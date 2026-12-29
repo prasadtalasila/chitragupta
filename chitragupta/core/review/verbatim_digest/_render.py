@@ -8,8 +8,8 @@ from pathlib import Path
 
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
-from chitragupta.core.review._digest_match import CLASSES, Checked, Finding
-from chitragupta.core.review._digest_model import DigestItem
+from chitragupta.core.review.verbatim_digest._match import CLASSES, Checked, Finding
+from chitragupta.core.review.verbatim_digest._model import DigestItem
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 
 AID = "digest"

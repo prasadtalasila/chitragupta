@@ -68,7 +68,7 @@ EXCEPTIONS = {
     "review/_claims.py": MARKER,
     "review/_units.py": MARKER,
     "review/_coverage_place.py": "a title's lines, left out of the section above it",
-    "review/_digest_runs.py": MARKER,
+    "review/verbatim_digest/_runs.py": MARKER,
     "review/_feedback_checks.py": ANSWER,
     "review/_rewrite_reply.py": ANSWER,
     "review/_verbatim_quote.py": ANSWER,

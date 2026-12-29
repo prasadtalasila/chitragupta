@@ -2,8 +2,8 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus.passages import Passage, distinctive
-from chitragupta.core.review import _digest_match as match
-from chitragupta.core.review._digest_runs import Run
+from chitragupta.core.review.verbatim_digest import _match as match
+from chitragupta.core.review.verbatim_digest._runs import Run
 
 KEY = "shao_analysis_2023"
 
@@ -355,10 +355,10 @@ def test_the_same_sentence_twice_on_one_line_counts_twice():
 
 
 def test_a_mapped_symbol_in_a_copied_run_matches_the_math_italic_source():
-    from chitragupta.core.review import _digest_runs
+    from chitragupta.core.review.verbatim_digest import _runs
 
     source = "The value 𝑇 ℎ is the temperature of the heater (measured in ◦ C )."
-    (run,) = _digest_runs.runs(
+    (run,) = _runs.runs(
         f"The value `T_h` is the temperature of the heater (measured in °C). [@{KEY}]\n"
     )
     checked = match.Checked()

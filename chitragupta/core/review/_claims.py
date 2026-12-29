@@ -124,8 +124,9 @@ def _body(text: str, latex: bool) -> list[str]:
 
 
 def claim_blocks(text: str, *, latex: bool = False) -> list[tuple[int, list[str], str]]:
-    """(first line, raw lines, prose text), in document order. `_digest_runs.py` must read exactly
-    these blocks. `latex` as `citation_gate.is_latex` says, or LaTeX's ``` `` ``` reads as code.
+    """(first line, raw lines, prose text), in document order. `verbatim_digest/_runs.py` must read
+    exactly these blocks. `latex` as `citation_gate.is_latex` says, or LaTeX's ``` `` ``` reads as
+    code.
     """
     lines = _body(text, latex)
     found = []

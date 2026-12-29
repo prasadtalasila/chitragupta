@@ -7,7 +7,7 @@ sentence with half the copied text resolves an item and worsens the digest. Payl
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.review._digest_match import CLASSES
+from chitragupta.core.review.verbatim_digest._match import CLASSES
 
 
 def load_baseline(path: str | Path) -> dict:

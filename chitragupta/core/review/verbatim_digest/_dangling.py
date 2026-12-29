@@ -8,7 +8,7 @@ everywhere. Advisory, never a gate.
 
 import re
 
-from chitragupta.core.review._digest_runs import Run
+from chitragupta.core.review.verbatim_digest._runs import Run
 
 _XREF = re.compile(
     r"\b(?P<kind>Fig(?:ure)?s?\.?|[Ee]qs?\.|Equations?|Sects?\.|Sections?|Chap(?:ter)?s?\.?"

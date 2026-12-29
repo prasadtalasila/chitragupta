@@ -1,7 +1,7 @@
 import pytest
 
-from chitragupta.core.review._digest_dangling import dangling
-from chitragupta.core.review._digest_runs import Run
+from chitragupta.core.review.verbatim_digest._dangling import dangling
+from chitragupta.core.review.verbatim_digest._runs import Run
 
 KEY = "fitzgerald_engineering_2024"
 OTHER = "oakes_case_2024"

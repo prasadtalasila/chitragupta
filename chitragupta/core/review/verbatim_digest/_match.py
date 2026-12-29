@@ -12,8 +12,8 @@ from collections.abc import Callable
 from chitragupta.core import config
 from chitragupta.core.corpus.passages import Passage, distinctive
 from chitragupta.core.review import _quotation_match
-from chitragupta.core.review._digest_dangling import dangling
-from chitragupta.core.review._digest_model import (
+from chitragupta.core.review.verbatim_digest._dangling import dangling
+from chitragupta.core.review.verbatim_digest._model import (
     CLASSES,
     FRACTION_CLASSES,
     Checked,
@@ -22,7 +22,7 @@ from chitragupta.core.review._digest_model import (
     Span,
     Unverifiable,
 )
-from chitragupta.core.review._digest_runs import Run
+from chitragupta.core.review.verbatim_digest._runs import Run
 from chitragupta.core.review.citation_provenance import score_claim
 
 # At least this share of an unfound sentence's distinctive words on one page makes it a drifted
@@ -174,7 +174,7 @@ def _check_own(run: Run, lookup: Lookup, checked: Checked) -> None:
 def check_run(
     run: Run, lookup: Lookup, checked: Checked, shown: frozenset[tuple[str, str]] = frozenset()
 ) -> None:
-    """`shown` is `_digest_runs.shown_figures` of the whole digest."""
+    """`shown` is `_runs.shown_figures` of the whole digest."""
     checked.words_total += run.words
     checked.findings += [
         Finding("dangling-reference", line, sentence, run.citekeys, detail)

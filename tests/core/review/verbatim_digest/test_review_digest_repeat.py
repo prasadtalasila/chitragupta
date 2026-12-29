@@ -1,5 +1,5 @@
-from chitragupta.core.review._digest_model import Span
-from chitragupta.core.review._digest_repeat import MIN_CHARS, repeats
+from chitragupta.core.review.verbatim_digest._model import Span
+from chitragupta.core.review.verbatim_digest._repeat import MIN_CHARS, repeats
 
 KEY = "fitzgerald_engineering_2024"
 OTHER = "carreira_foundations_2020"

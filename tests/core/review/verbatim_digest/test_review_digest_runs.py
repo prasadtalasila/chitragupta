@@ -1,4 +1,4 @@
-from chitragupta.core.review import _digest_runs as runs_mod
+from chitragupta.core.review.verbatim_digest import _runs as runs_mod
 
 KEY = "shao_analysis_2023"
 OTHER = "smith_example_2024"

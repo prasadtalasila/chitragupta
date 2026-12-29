@@ -8,11 +8,13 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core import review
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _digest_match as match
-from chitragupta.core.review import _digest_recheck as recheck
-from chitragupta.core.review import _digest_render as render
+from chitragupta.core.review.verbatim_digest import (
+    _match as match,
+    _recheck as recheck,
+    _render as render,
+)
 from chitragupta.core.review import verbatim_digest
-from chitragupta.core.review._digest_runs import Run
+from chitragupta.core.review.verbatim_digest._runs import Run
 from tests.conftest import add_item
 from tests.core.review.test_review_quotation import a_source
 from tests.core.review.test_review_units import draft_at

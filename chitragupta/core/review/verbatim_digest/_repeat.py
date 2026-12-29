@@ -4,7 +4,7 @@ from matching. The finding counts in no fraction: the text is still the source's
 """
 
 from chitragupta.core import sentences
-from chitragupta.core.review._digest_model import Finding, Span
+from chitragupta.core.review.verbatim_digest._model import Finding, Span
 from chitragupta.core.draft._flat_text import flatten
 
 MIN_CHARS = 40
