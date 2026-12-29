@@ -244,3 +244,16 @@ def dispatcher_parser(
     )
     parser.add_argument("rest", nargs=argparse.REMAINDER, help=argparse.SUPPRESS)
     return parser
+
+
+def verb_main(build_parser, verbs):
+    """The `main` of a layer whose verb modules each have a `run`."""
+
+    def main(argv: list[str] | None = None) -> int:
+        args = build_parser().parse_args(argv)
+        from chitragupta.cli._run import notices
+
+        with notices():
+            return verbs[args.verb].run(args)
+
+    return main

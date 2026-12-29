@@ -3,7 +3,7 @@ missing or holds a bad value.
 """
 
 from chitragupta.cli.config import get, listing, setting, wizard
-from chitragupta.cli.help_format import ClickParser
+from chitragupta.cli.help_format import ClickParser, verb_main
 from chitragupta.core.progname import prog_for
 
 VERBS = {"list": listing, "get": get, "set": setting, "wizard": wizard}
@@ -20,9 +20,4 @@ def build_parser() -> ClickParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    from chitragupta.cli._run import notices
-
-    with notices():
-        return VERBS[args.verb].run(args)
+main = verb_main(build_parser, VERBS)

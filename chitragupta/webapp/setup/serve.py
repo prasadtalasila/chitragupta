@@ -4,26 +4,20 @@ FastAPI or uvicorn at module level: the CLI imports this.
 
 import functools
 import os
-import sys
 from pathlib import Path
 
 from chitragupta.core import webapp_build, webapp_runtime
 from chitragupta.core.policy import guard
-from chitragupta.core.progname import prog_for_command
 from chitragupta.core.project_root import discover_setup_root
 from chitragupta.core.refusals import Refusal, WriteScopeRefused
 from chitragupta.core.runlock import AlreadyRunning, pipeline_lock
 from chitragupta.core.settings import file
 from chitragupta.webapp import _launch
 
-EXIT_REFUSED = 2
+EXIT_REFUSED = _launch.EXIT_REFUSED
+_refuse = _launch.refuse
 # Written by the first save, so a second run has to ask for it with --reconfigure.
 MARKER = "setup.done"
-
-
-def _refuse(message: str, code: int = EXIT_REFUSED) -> int:
-    print(f"{prog_for_command('webapp')}: {message}", file=sys.stderr)
-    return code
 
 
 def _set_up_before(root: Path) -> bool:

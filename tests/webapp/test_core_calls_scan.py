@@ -54,7 +54,6 @@ REGISTER = {
     ("setup/app.py", "chitragupta.core.settings.file.read"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.save.save"): SETUP,
     ("setup/serve.py", "chitragupta.core.policy.guard.refuse_always"): STARTS,
-    ("setup/serve.py", "chitragupta.core.progname.prog_for_command"): STARTS,
     ("setup/serve.py", "chitragupta.core.project_root.discover_setup_root"): STARTS,
     ("setup/serve.py", "chitragupta.core.settings.file.read"): STARTS,
     ("setup/serve.py", "chitragupta.core.webapp_build.missing_build_message"): STARTS,
@@ -68,6 +67,7 @@ REGISTER = {
     ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
     ("_app.py", "chitragupta.core.failures.explained"): PURE,
     ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
+    ("_launch.py", "chitragupta.core.progname.prog_for_command"): PURE,
     ("_launch.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
     ("_launch.py", "chitragupta.core.webapp_runtime.read_server"): RUNTIME,
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
@@ -333,7 +333,6 @@ REGISTER = {
     ("serve.py", "chitragupta.core.policy.guard.refuse_always"): STARTUP,
     ("serve.py", "chitragupta.core.webapp_runtime.serving"): RUNTIME,
     ("serve.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
-    ("serve.py", "chitragupta.core.progname.prog_for_command"): PURE,
 }
 
 
