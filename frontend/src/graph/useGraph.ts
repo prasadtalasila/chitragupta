@@ -9,7 +9,7 @@ import { findPointerAfresh } from "./pointer";
 
 const GLIDE = 300;
 
-export type Places = ReadonlyMap<string, Position>;
+type Places = ReadonlyMap<string, Position>;
 
 interface Screen {
   host: Readonly<Ref<HTMLElement | null>>;

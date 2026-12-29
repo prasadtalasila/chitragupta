@@ -203,6 +203,7 @@ watch(
   },
   { flush: "post" },
 );
+
 onBeforeUnmount(() => observer.disconnect());
 </script>
 
