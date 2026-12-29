@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.cli.corpus import sync
-from chitragupta.core import overlap_chroma
+from chitragupta.core.overlap import chroma
 from chitragupta.core.corpus import ledger, pdf_text, sync_residue
 from chitragupta.core.corpus.enrich import embed_text
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
@@ -252,12 +252,12 @@ class TestStaleReportSurvivesItsArtefacts:
 
     def test_a_chroma_error_is_a_note(self, isolated_config, monkeypatch):
         isolated_config.CHROMA_DIR.mkdir(parents=True)
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: (object(), object()))
+        monkeypatch.setattr(chroma, "optional_stack", lambda: (object(), object()))
 
         def broken(_module):
             raise RuntimeError("no such table: collections")
 
-        monkeypatch.setattr(overlap_chroma, "built_collection", broken)
+        monkeypatch.setattr(chroma, "built_collection", broken)
         found, notes = sync_residue.scan(["gone_2020"])
         assert found == {"gone_2020": []}
         assert any("no such table: collections" in note for note in notes)

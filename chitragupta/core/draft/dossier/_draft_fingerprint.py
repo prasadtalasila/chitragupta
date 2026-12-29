@@ -13,7 +13,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_unchanged
+from chitragupta.core.journal import write_unchanged
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks

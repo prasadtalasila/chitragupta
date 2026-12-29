@@ -8,7 +8,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core import chroma_paging, overlap_chroma
+from chitragupta.core import chroma_paging
+from chitragupta.core.overlap import chroma
 from chitragupta.core import config, events
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
@@ -136,14 +137,14 @@ def _scan_chroma(citekeys: list[str]) -> tuple[dict[str, Hit], "str | None"]:
     # use.
     if not config.CHROMA_DIR.is_dir():
         return {}, None
-    stack = overlap_chroma.optional_stack()
+    stack = chroma.optional_stack()
     if stack is None:
         return {}, (
             f"{CHROMA}: {config.CHROMA_DIR} exists but the enrich group is not "
             f"installed, so vectors were not scanned."
         )
     try:
-        collection = overlap_chroma.built_collection(stack[0])
+        collection = chroma.built_collection(stack[0])
         where = {"citekey": {"$in": sorted(citekeys)}}
         rows = collection and chroma_paging.all_rows(collection, where=where, include=["metadatas"])
     # Any chroma or sqlite error is noted, as in `_read_json` (#970).
@@ -162,12 +163,12 @@ def _scan_chroma(citekeys: list[str]) -> tuple[dict[str, Hit], "str | None"]:
 def scan(citekeys: list[str]) -> tuple[dict[str, list[Hit]], list[str]]:
     """A citekey with no residue maps to `[]`; notes name what could not be scanned or read."""
     notes: list[str] = []
-    chroma, note = _scan_chroma(citekeys)
+    in_chroma, note = _scan_chroma(citekeys)
     by_class = [
         _scan_overlap(citekeys, notes),
         _scan_topic_graph(citekeys, notes),
         _scan_topic_membership(citekeys, notes),
-        chroma,
+        in_chroma,
     ]
     found = {
         citekey: [hits[citekey] for hits in by_class if citekey in hits] for citekey in citekeys

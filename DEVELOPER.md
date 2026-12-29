@@ -131,7 +131,7 @@ chitragupta/              the package
   core/                     every module behind the entry points, grouped by layer: corpus/ (with the
                             optional enrich/), draft/, review/, figure/, policy/ and tokens/. What more
                             than one layer reads sits in core/ itself: config.py, runlock.py,
-                            overlap_index.py, reference_entries.py
+                            overlap/, reference_entries.py
   webapp/                   the loopback-only webapp's server (docs/SECURITY.md)
 frontend/                 the webapp's source: a Vue 3 + Vite app, its vitest tests and its end-to-end
                           tests in e2e/; never shipped (docs/PACKAGING.md). src/api/generated/ is

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import chitragupta.webapp._routes as routes_package
-from chitragupta.core import _journal_steps
+from chitragupta.core.journal import _steps
 from chitragupta.core.draft.dossier._archive import build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.webapp._routes import _authored
@@ -215,9 +215,9 @@ def test_a_rolling_back_bound_session_refuses_the_write(project, client, monkeyp
 
 
 def test_an_unfinished_carry_refuses_the_write_before_its_snapshot(project, client):
-    folder = _journal_steps.journal_dir()
+    folder = _steps.journal_dir()
     folder.mkdir(exist_ok=True)
-    step = {"op": "write", "path": _journal_steps._relative(project / SURVEY)}
+    step = {"op": "write", "path": _steps._relative(project / SURVEY)}
     (folder / "tx.committed.json").write_text(json.dumps({"steps": [step]}), encoding="utf-8")
     before = tree_state(project)
     answer = _send(client, "/api/draft/references", {"draft": SURVEY})

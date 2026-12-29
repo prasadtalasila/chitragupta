@@ -10,7 +10,7 @@ can only cite one source for a definition that many corpus papers
 reproduce, so every other one reports as UNCITED SOURCE".
 
 "Many corpus papers reproduce it" is a *measurable* property, and this
-repository already stores it. `overlap_index.postings_for_gram` returns
+repository already stores it. `overlap.postings_for_gram` returns
 every `(citekey, page, position)` posting for a gram, so the count of
 **distinct citekeys** in those postings is that gram's document
 frequency. No model, no new artefact, no new index: DF is a projection of
@@ -82,7 +82,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core import overlap_index  # noqa: E402
+from chitragupta.core import overlap  # noqa: E402
 
 # The same floor as bench_overlap_gate.py, and for the same reason: the
 # hand labels this arm joins to were only ever authored at or above it,
@@ -125,10 +125,9 @@ def df_profile(index, fragment):
     this" means; counting postings would let one verbose source imitate
     a field-wide consensus.
     """
-    grams = overlap_index.gram_hashes(fragment.split(), index.n)
+    grams = overlap.gram_hashes(fragment.split(), index.n)
     return [
-        len({citekey for citekey, _, _ in overlap_index.postings_for_gram(index, gram)})
-        for gram in grams
+        len({citekey for citekey, _, _ in overlap.postings_for_gram(index, gram)}) for gram in grams
     ]
 
 
@@ -347,7 +346,7 @@ def main():
     labels = json.loads(Path(args.labels).read_text(encoding="utf-8"))["labels"]
 
     print("  building the corpus index ...")
-    index = overlap_index.build_corpus_index()
+    index = overlap.build_corpus_index()
     header = json.loads((Path(config.OVERLAP_DIR) / "index.json").read_text(encoding="utf-8"))
     print(f"    {len(index.citekeys)} document(s), {len(index.grams)} distinct gram(s)")
 

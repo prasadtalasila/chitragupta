@@ -7,7 +7,7 @@ import pytest
 
 from chitragupta.core.corpus import _tokens, passages
 from chitragupta.core.corpus import retrieval
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap
 from chitragupta.core.corpus.retrieval import (
     cache as retrieval_cache,
     passages_cache as retrieval_passages_cache,
@@ -82,13 +82,13 @@ class TestEveryConsumerAgreesOnTheWords:
 
     @pytest.mark.parametrize("text", [text for text in EDGE_STRINGS if text.isascii()])
     def test_every_word_list_is_a_filter_of_one_split(self, text):
-        split = overlap_index._norm(text)
+        split = overlap._norm(text)
         assert split == _tokens.WORD.findall(text.lower())
         assert set(retrieval._tokenize(text)) <= set(split)
         assert passages.distinctive(text) <= set(retrieval._tokenize(text))
 
     def test_the_verbatim_split_also_reads_what_bm25_drops(self):
-        assert overlap_index._norm("naïve café \ufb01nite") == ["naïve", "café", "finite"]
+        assert overlap._norm("naïve café \ufb01nite") == ["naïve", "café", "finite"]
         assert _tokens.WORD.findall("naïve café \ufb01nite") == ["na", "ve", "caf", "nite"]
 
     def test_short_query_terms_names_exactly_what_the_index_floor_drops(self):

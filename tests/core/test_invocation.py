@@ -1,7 +1,7 @@
 import shlex
 from pathlib import Path
 
-from chitragupta.core import overlap_index, results
+from chitragupta.core import overlap, results
 from chitragupta.core.corpus import sync
 from chitragupta.core.corpus.enrich import run as enrich
 from chitragupta.core.draft.dossier._backups import BACKUPS
@@ -279,7 +279,7 @@ class TestTheFiveShapesOfC2:
         assert SCAN.command(arguments) == joined(
             "chitragupta.review", "verbatim", "scan", SURVEY, "--write"
         )
-        assert SCAN.command({**arguments, "min_run": overlap_index.DEFAULT_N}) == (
+        assert SCAN.command({**arguments, "min_run": overlap.DEFAULT_N}) == (
             SCAN.command(arguments)
         )
 

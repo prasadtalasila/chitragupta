@@ -7,14 +7,14 @@ re-derived on every read; an uncomputable fingerprint counts as stale.
 
 from pathlib import Path
 
-from chitragupta.core import config, events, ledger_paths, overlap_index, results
+from chitragupta.core import config, events, ledger_paths, overlap, results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import _moved
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.overlap_index_doc import words as fold_words
+from chitragupta.core.overlap.doc_index import words as fold_words
 from chitragupta.core.refusals import Refusal
 
 N = 8
@@ -41,16 +41,16 @@ def note_path(citekey: str) -> Path:
 
 def copied_runs(citekey: str, text: str, n: int = N) -> list[str]:
     """Each maximal run, as the lower-cased words."""
-    item = overlap_index.ledger_item(citekey)
+    item = overlap.ledger_item(citekey)
     if item is None:
         raise StyleNotesError(f"cannot compare against {citekey}: it has no parsed text.")
     pdf_hash, parsed_path = item
-    grams = overlap_index.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
+    grams = overlap.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
     words = fold_words(text)
     runs: list[str] = []
     start = None
     last = None
-    for index, gram in enumerate(overlap_index.gram_hashes(words, n)):
+    for index, gram in enumerate(overlap.gram_hashes(words, n)):
         if gram in grams:
             if start is None:
                 start = index

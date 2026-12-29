@@ -8,7 +8,7 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core.journal import write_draft_file
 from chitragupta.core.draft.dossier_files import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.envelope import Envelope

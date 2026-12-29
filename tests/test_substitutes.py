@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core import config, overlap_index, overlap_skipgram
+from chitragupta.core import config, overlap
+from chitragupta.core.overlap import skipgram
 from chitragupta.core.corpus import sync_pool
 from chitragupta.core.corpus.enrich import _docling_pool
 
@@ -15,7 +16,7 @@ def test_every_parse_pool_comes_from_the_substitute(monkeypatch, parser):
     assert _docling_pool._executor_for(3) == "3 fake workers"
 
 
-@pytest.mark.parametrize("module", [overlap_index, overlap_skipgram])
+@pytest.mark.parametrize("module", [overlap, skipgram])
 def test_each_fingerprint_build_reaches_the_hook(isolated_config, tmp_path, monkeypatch, module):
     parsed = tmp_path / "a.txt"
     parsed.write_text("digital twins require continuous validation against measurements")

@@ -7,7 +7,7 @@ from datetime import datetime
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core._journal import NotWritten, recover
+from chitragupta.core.journal import NotWritten, recover
 from chitragupta.core.draft.carry import CarryRefused, undo
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.listing import carry_records

@@ -1,11 +1,6 @@
-from chitragupta.core import (
-    _journal,
-    _journal_steps,
-    config_load,
-    overlap_index_corpus,
-    overlap_index_doc,
-    overlap_skipgram,
-)
+from chitragupta.core import config_load
+from chitragupta.core.journal import _steps, _transaction
+from chitragupta.core.overlap import _corpus_index, doc_index, skipgram
 from chitragupta.core.corpus import pdf_text, reranker, sync_pool
 from chitragupta.core.corpus.discover import _resolve
 from chitragupta.core.draft import style_check, style_profile
@@ -48,26 +43,24 @@ def _hooked(before, real, after=_nothing):
 
 # Each hook runs before the journal's own step; raising from it is the fault, and calling again
 # with no hook heals the journal.
-_PLACE, _PLACED = _journal_steps._place_one, _journal._placed
-_WRITE, _SYNC = _journal._write_file, _journal._sync_folder
+_PLACE, _PLACED = _steps._place_one, _transaction._placed
+_WRITE, _SYNC = _transaction._write_file, _transaction._sync_folder
 
 
 def before_placing_a_file(monkeypatch, hook=_nothing):
-    monkeypatch.setattr(
-        _journal_steps, "_place_one", _hooked(lambda entry, *_: hook(entry), _PLACE)
-    )
+    monkeypatch.setattr(_steps, "_place_one", _hooked(lambda entry, *_: hook(entry), _PLACE))
 
 
 def before_placing_any(monkeypatch, hook=_nothing):
-    monkeypatch.setattr(_journal, "_placed", _hooked(hook, _PLACED))
+    monkeypatch.setattr(_transaction, "_placed", _hooked(hook, _PLACED))
 
 
 def journal_writes(monkeypatch, *, before=_nothing, after=_nothing):
-    monkeypatch.setattr(_journal, "_write_file", _hooked(before, _WRITE, after))
+    monkeypatch.setattr(_transaction, "_write_file", _hooked(before, _WRITE, after))
 
 
 def before_journal_sync(monkeypatch, hook=_nothing):
-    monkeypatch.setattr(_journal, "_sync_folder", _hooked(hook, _SYNC))
+    monkeypatch.setattr(_transaction, "_sync_folder", _hooked(hook, _SYNC))
 
 
 def disk_full_placing(monkeypatch, relpath):
@@ -78,16 +71,16 @@ def disk_full_placing(monkeypatch, relpath):
     before_placing_a_file(monkeypatch, refuse)
 
 
-_BUILDS = overlap_index_doc._build_fingerprint, overlap_skipgram._build_fingerprint
-_TOKENIZER = overlap_index_doc._TOKENIZER_VERSION
+_BUILDS = doc_index._build_fingerprint, skipgram._build_fingerprint
+_TOKENIZER = doc_index._TOKENIZER_VERSION
 
 
 def before_fingerprinting(monkeypatch, hook=_nothing):
     grams, skipgrams = _BUILDS
-    monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", _hooked(hook, grams))
-    monkeypatch.setattr(overlap_skipgram, "_build_fingerprint", _hooked(hook, skipgrams))
+    monkeypatch.setattr(doc_index, "_build_fingerprint", _hooked(hook, grams))
+    monkeypatch.setattr(skipgram, "_build_fingerprint", _hooked(hook, skipgrams))
 
 
 def tokenizer_version(monkeypatch, version=_TOKENIZER):
-    monkeypatch.setattr(overlap_index_doc, "_TOKENIZER_VERSION", version)
-    monkeypatch.setattr(overlap_index_corpus, "_DOC_TOKENIZER_VERSION", version)
+    monkeypatch.setattr(doc_index, "_TOKENIZER_VERSION", version)
+    monkeypatch.setattr(_corpus_index, "_DOC_TOKENIZER_VERSION", version)

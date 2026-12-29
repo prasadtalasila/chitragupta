@@ -10,7 +10,7 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import read_held, write_unchanged
+from chitragupta.core.journal import read_held, write_unchanged
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._create import init as _init_dossier
 from chitragupta.core.draft.dossier._outline import parse as _parse_outline

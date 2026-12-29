@@ -13,8 +13,8 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core.draft.dossier_files import _resolve_dossier, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import duplicate_evidence_keys, evidence_blocks
-from chitragupta.core.overlap_index import _norm, gram_hashes
-from chitragupta.core.overlap_skipgram import stem_filter
+from chitragupta.core.overlap import _norm, gram_hashes
+from chitragupta.core.overlap.skipgram import stem_filter
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound

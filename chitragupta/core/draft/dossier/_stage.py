@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Literal, cast, get_args
 
-from chitragupta.core._journal_steps import write_unchanged
+from chitragupta.core.journal import write_unchanged
 from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core.draft.dossier_files import (

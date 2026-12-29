@@ -7,7 +7,8 @@ import types
 
 import pytest
 
-from chitragupta.core import chroma_paging, install, overlap_chroma
+from chitragupta.core import chroma_paging, install
+from chitragupta.core.overlap import chroma
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.review import overlap_embed, overlap_segments
@@ -105,24 +106,24 @@ def write_draft(cfg, text, *, dossier_rows=None):
 class TestOptionalStack:
     def test_it_reports_the_stack_when_both_import(self, fake_chromadb):
         fake_chromadb({})
-        assert overlap_chroma.optional_stack() is not None
+        assert chroma.optional_stack() is not None
 
     def test_a_missing_package_is_not_installed_rather_than_an_exception(self, monkeypatch):
         monkeypatch.setitem(sys.modules, "chromadb", None)
-        assert overlap_chroma.optional_stack() is None
+        assert chroma.optional_stack() is None
 
 
 class TestBuiltCollection:
     def test_no_chroma_directory_is_no_collection(self, isolated_config):
         assert not config.CHROMA_DIR.exists()
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: FakeClient({}))
-        assert overlap_chroma.built_collection(chromadb) is None
+        assert chroma.built_collection(chromadb) is None
 
     def test_a_directory_with_no_matching_collection_is_none(self, isolated_config, fake_chromadb):
         config.CHROMA_DIR.mkdir(parents=True)
         client = fake_chromadb({"corpus-someone-elses-model": FakeCollection()})
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
-        assert overlap_chroma.built_collection(chromadb) is None
+        assert chroma.built_collection(chromadb) is None
 
     def test_an_empty_collection_is_none_rather_than_a_tier_that_finds_nothing(
         self, isolated_config, fake_chromadb
@@ -132,7 +133,7 @@ class TestBuiltCollection:
         config.CHROMA_DIR.mkdir(parents=True)
         client = fake_chromadb({embed_index.collection_name(): FakeCollection(count=0)})
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
-        assert overlap_chroma.built_collection(chromadb) is None
+        assert chroma.built_collection(chromadb) is None
 
     def test_a_built_collection_comes_back(self, isolated_config, fake_chromadb):
         from chitragupta.core.corpus.enrich import embed_index
@@ -141,7 +142,7 @@ class TestBuiltCollection:
         collection = FakeCollection(count=17)
         client = fake_chromadb({embed_index.collection_name(): collection})
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
-        assert overlap_chroma.built_collection(chromadb) is collection
+        assert chroma.built_collection(chromadb) is collection
 
     def test_a_client_listing_bare_names_is_handled_too(self, isolated_config, fake_chromadb):
         from chitragupta.core.corpus.enrich import embed_index
@@ -156,7 +157,7 @@ class TestBuiltCollection:
 
         client = NameListingClient({name: collection})
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
-        assert overlap_chroma.built_collection(chromadb) is collection
+        assert chroma.built_collection(chromadb) is collection
 
     def test_each_open_forgets_the_indexes_chromadb_kept_open(
         self, isolated_config, monkeypatch, fake_chromadb
@@ -170,14 +171,14 @@ class TestBuiltCollection:
         client = fake_chromadb({})
         monkeypatch.setitem(sys.modules, "chromadb.api.client", stand_in)
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: client)
-        assert overlap_chroma.built_collection(chromadb) is None
+        assert chroma.built_collection(chromadb) is None
         assert cleared == [True]
 
     def test_with_no_chromadb_there_is_nothing_to_forget(self, isolated_config, monkeypatch):
         config.CHROMA_DIR.mkdir(parents=True)
         monkeypatch.setitem(sys.modules, "chromadb.api.client", None)
         chromadb = types.SimpleNamespace(PersistentClient=lambda path: FakeClient({}))
-        assert overlap_chroma.built_collection(chromadb) is None
+        assert chroma.built_collection(chromadb) is None
 
     @pytest.mark.skipif(not CHROMADB, reason="chromadb not installed")
     def test_a_collection_another_process_grew_is_read_as_it_is_now(self, isolated_config):
@@ -188,10 +189,10 @@ class TestBuiltCollection:
         name = embed_index.collection_name()
         client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
         client.create_collection(name).add(ids=["a"], embeddings=[[1.0, 0.0]])
-        assert overlap_chroma.built_collection(chromadb).count() == 1
+        assert chroma.built_collection(chromadb).count() == 1
         grown = run_python("-c", GROW, str(config.CHROMA_DIR), name)
         assert grown.returncode == 0, grown.stderr
-        collection = overlap_chroma.built_collection(chromadb)
+        collection = chroma.built_collection(chromadb)
         assert collection.count() == 2
         found = collection.query(query_embeddings=[[0.0, 1.0]], n_results=2)
         assert found["ids"] == [["b", "a"]]
@@ -202,7 +203,7 @@ class TestCorpusKey:
         from chitragupta.core.corpus.enrich import embed_index
 
         monkeypatch.setitem(sys.modules, "chromadb", None)
-        assert overlap_chroma.corpus_key() == embed_index.collection_name()
+        assert chroma.corpus_key() == embed_index.collection_name()
 
 
 class TestEmbedder:
@@ -227,15 +228,15 @@ class TestEmbedder:
 
     def test_it_encodes_normalized_so_a_dot_product_is_the_cosine(self):
         model = self.FakeModel()
-        overlap_chroma.Embedder(model).encode(["one", "two"])
+        chroma.Embedder(model).encode(["one", "two"])
         assert model.calls[0]["normalized"] is True
 
     def test_encode_lists_hands_chroma_plain_lists(self):
-        embedder = overlap_chroma.Embedder(self.FakeModel())
+        embedder = chroma.Embedder(self.FakeModel())
         assert embedder.encode_lists(["abc"]) == [3.0]
 
     def test_similarity_multiplies_two_already_encoded_batches(self):
-        embedder = overlap_chroma.Embedder(self.FakeModel())
+        embedder = chroma.Embedder(self.FakeModel())
         left = embedder.encode(["ab"])
         right = embedder.encode(["abc"])
         assert embedder.similarity(left, right) == [[6.0]]
@@ -250,7 +251,7 @@ class TestEmbedder:
         from chitragupta.core.corpus.enrich import embed_index
 
         monkeypatch.setattr(embed_index, "get_client_and_model", fake_get_client_and_model)
-        embedder = overlap_chroma.Embedder()
+        embedder = chroma.Embedder()
         assert loads == []
         embedder.encode(["one"])
         embedder.encode(["two"])
@@ -285,32 +286,33 @@ class OriginEmbedder:
 class TestShortlist:
     def test_a_single_citekey_is_returned_without_a_fetch(self):
         collection = ChunkCollection({})
-        assert overlap_chroma.shortlist(
-            collection, OriginEmbedder(), ["only_2024"], "prose", 5
-        ) == ["only_2024"]
+        assert chroma.shortlist(collection, OriginEmbedder(), ["only_2024"], "prose", 5) == [
+            "only_2024"
+        ]
         assert collection.gets == []
 
     def test_citekeys_come_back_nearest_first(self):
         collection = ChunkCollection({"far_2024": [0.9], "near_2024": [0.1]})
-        assert overlap_chroma.shortlist(
+        assert chroma.shortlist(
             collection, OriginEmbedder(), ["far_2024", "near_2024"], "prose", 5
         ) == ["near_2024", "far_2024"]
 
     def test_a_citekey_takes_its_best_distance_across_every_chunk(self):
         collection = ChunkCollection({"a_2024": [0.9, 0.05], "b_2024": [0.5]})
-        assert overlap_chroma.shortlist(
-            collection, OriginEmbedder(), ["b_2024", "a_2024"], "prose", 5
-        ) == ["a_2024", "b_2024"]
+        assert chroma.shortlist(collection, OriginEmbedder(), ["b_2024", "a_2024"], "prose", 5) == [
+            "a_2024",
+            "b_2024",
+        ]
 
     def test_a_citekey_the_collection_never_embedded_ranks_last_not_nowhere(self):
         collection = ChunkCollection({"indexed_2024": [0.2]})
-        assert overlap_chroma.shortlist(
+        assert chroma.shortlist(
             collection, OriginEmbedder(), ["missing_2024", "indexed_2024"], "prose", 5
         ) == ["indexed_2024", "missing_2024"]
 
     def test_the_cap_is_applied(self):
         collection = ChunkCollection({f"k{i}_2024": [0.1 * (i + 1)] for i in range(4)})
-        found = overlap_chroma.shortlist(
+        found = chroma.shortlist(
             collection, OriginEmbedder(), [f"k{i}_2024" for i in range(4)], "prose", 2
         )
         assert found == ["k0_2024", "k1_2024"]
@@ -327,7 +329,7 @@ class TestShortlist:
             }
         )
         cited = ["e_2024", "d_2024", "c_2024", "g_2024", "f_2024", "b_2024", "a_2024"]
-        assert overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5) == [
+        assert chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5) == [
             "a_2024",
             "b_2024",
             "c_2024",
@@ -346,7 +348,7 @@ class TestShortlist:
             limit = rng.randint(1, len(cited))
             embedded = sorted((k for k in cited if chunks[k]), key=lambda k: min(chunks[k]))
             expected = (embedded + [k for k in cited if not chunks[k]])[:limit]
-            found = overlap_chroma.shortlist(
+            found = chroma.shortlist(
                 ChunkCollection(chunks), OriginEmbedder(), cited, "prose", limit
             )
             assert found == expected, (chunks, cited, limit)
@@ -356,7 +358,7 @@ class TestShortlist:
         embedder = OriginEmbedder()
         calls = []
         embedder.encode_lists = lambda texts: calls.append(texts) or [[1.0] for _ in texts]
-        overlap_chroma.shortlist(collection, embedder, ["a_2024", "b_2024", "c_2024"], "prose", 5)
+        chroma.shortlist(collection, embedder, ["a_2024", "b_2024", "c_2024"], "prose", 5)
         assert len(calls) == 1
         assert collection.queries == []
         assert [g["where"] for g in collection.gets] == [
@@ -370,16 +372,16 @@ class TestShortlist:
         collection = ChunkCollection({"a_2024": [0.3], "b_2024": [0.1], "c_2024": [0.2]})
         vectors = {}
         cited = ["a_2024", "b_2024", "c_2024"]
-        first = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5, vectors)
+        first = chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5, vectors)
         fetched = len(collection.gets)
-        second = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "other", 5, vectors)
+        second = chroma.shortlist(collection, OriginEmbedder(), cited, "other", 5, vectors)
         assert first == second == ["b_2024", "c_2024", "a_2024"]
         assert fetched > 0
         assert len(collection.gets) == fetched
 
     def test_an_empty_section_ranks_nothing_and_fetches_nothing(self):
         collection = ChunkCollection({"a_2024": [0.9], "b_2024": [0.1]})
-        found = overlap_chroma.shortlist(
+        found = chroma.shortlist(
             collection, OriginEmbedder(), ["a_2024", "b_2024", "c_2024"], "   ", 2
         )
         assert found == ["a_2024", "b_2024"]
@@ -389,16 +391,16 @@ class TestShortlist:
         collection = ChunkCollection({"indexed_2024": [0.2]})
         vectors = {}
         cited = ["missing_2024", "indexed_2024"]
-        found = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5, vectors)
+        found = chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5, vectors)
         fetched = len(collection.gets)
-        again = overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "other", 5, vectors)
+        again = chroma.shortlist(collection, OriginEmbedder(), cited, "other", 5, vectors)
         assert found == again == ["indexed_2024", "missing_2024"]
         assert len(collection.gets) == fetched
 
     def test_every_page_of_a_large_source_is_read(self, monkeypatch):
         monkeypatch.setattr(chroma_paging, "PAGE_SIZE", 2)
         collection = ChunkCollection({"big_2024": [0.9, 0.8, 0.7, 0.6, 0.05], "small_2024": [0.3]})
-        found = overlap_chroma.shortlist(
+        found = chroma.shortlist(
             collection, OriginEmbedder(), ["small_2024", "big_2024"], "prose", 5
         )
         assert found == ["big_2024", "small_2024"]
@@ -412,9 +414,7 @@ class TestShortlist:
     def test_equal_distances_keep_input_order(self):
         collection = ChunkCollection({"a_2024": [0.5], "b_2024": [0.5]})
         for cited in (["a_2024", "b_2024"], ["b_2024", "a_2024"]):
-            assert (
-                overlap_chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5) == cited
-            )
+            assert chroma.shortlist(collection, OriginEmbedder(), cited, "prose", 5) == cited
 
     def test_embeddings_returned_as_a_numpy_array_rank_the_same(self):
         import numpy as np
@@ -425,7 +425,7 @@ class TestShortlist:
                 return {**got, "embeddings": np.asarray(got["embeddings"], dtype=np.float32)}
 
         collection = ArrayCollection({"far_2024": [0.9], "near_2024": [0.1]})
-        assert overlap_chroma.shortlist(
+        assert chroma.shortlist(
             collection, OriginEmbedder(), ["far_2024", "near_2024"], "prose", 5
         ) == ["near_2024", "far_2024"]
 
@@ -435,20 +435,20 @@ class TestAbsentCitekeys:
         collection = FakeCollection(
             get_response={"metadatas": [{"citekey": "a_2024"}, {"citekey": "b_2024"}]}
         )
-        assert overlap_chroma.absent_citekeys(collection, ["a_2024", "b_2024"]) == set()
+        assert chroma.absent_citekeys(collection, ["a_2024", "b_2024"]) == set()
 
     def test_a_citekey_with_no_chunk_anywhere_is_reported(self):
         collection = FakeCollection(get_response={"metadatas": [{"citekey": "a_2024"}]})
-        assert overlap_chroma.absent_citekeys(collection, ["a_2024", "b_2024"]) == {"b_2024"}
+        assert chroma.absent_citekeys(collection, ["a_2024", "b_2024"]) == {"b_2024"}
 
     def test_no_citekeys_is_no_query(self):
         collection = FakeCollection()
-        assert overlap_chroma.absent_citekeys(collection, []) == set()
+        assert chroma.absent_citekeys(collection, []) == set()
         assert collection.gets == []
 
     def test_it_queries_by_citekey_not_by_similarity(self):
         collection = FakeCollection(get_response={"metadatas": []})
-        overlap_chroma.absent_citekeys(collection, ["a_2024", "b_2024"])
+        chroma.absent_citekeys(collection, ["a_2024", "b_2024"])
         assert collection.gets == [
             {
                 "where": {"citekey": {"$in": ["a_2024", "b_2024"]}},
@@ -462,7 +462,7 @@ class TestAbsentCitekeys:
         present = [{"citekey": "a_2024"} for _ in range(SQLITE_VARIABLE_LIMIT + 1)]
         collection = FakeCollection(get_response={"metadatas": present})
 
-        assert overlap_chroma.absent_citekeys(collection, ["a_2024", "b_2024"]) == {"b_2024"}
+        assert chroma.absent_citekeys(collection, ["a_2024", "b_2024"]) == {"b_2024"}
 
 
 class TestOpenScope:
@@ -482,15 +482,15 @@ class TestOpenScope:
 
     def test_a_missing_enrichment_layer_says_how_to_install_it(self, isolated_config, monkeypatch):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: None)
+        monkeypatch.setattr(chroma, "optional_stack", lambda: None)
         scope, reason = overlap_embed.open_scope(draft)
         assert scope is None
         assert install.enrich_remedy() in reason
 
     def test_an_unbuilt_collection_says_how_to_build_it(self, isolated_config, monkeypatch):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: ("chromadb", None))
-        monkeypatch.setattr(overlap_chroma, "built_collection", lambda module: None)
+        monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
+        monkeypatch.setattr(chroma, "built_collection", lambda module: None)
         scope, reason = overlap_embed.open_scope(draft)
         assert scope is None
         assert "python -m chitragupta.enrich" in reason
@@ -498,8 +498,8 @@ class TestOpenScope:
     def test_everything_present_opens_a_scope(self, isolated_config, ledger_con, monkeypatch):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
         collection = FakeCollection()
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: ("chromadb", None))
-        monkeypatch.setattr(overlap_chroma, "built_collection", lambda module: collection)
+        monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
+        monkeypatch.setattr(chroma, "built_collection", lambda module: collection)
         scope, reason = overlap_embed.open_scope(draft)
         assert reason is None
         assert scope.citekeys_by_section == {"T": ["smith_2024"]}
@@ -510,8 +510,8 @@ class TestOpenScope:
         self, isolated_config, monkeypatch
     ):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: ("chromadb", None))
-        monkeypatch.setattr(overlap_chroma, "built_collection", lambda module: FakeCollection())
+        monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
+        monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
         assert not config.LEDGER_PATH.exists()
 
         scope, reason = overlap_embed.open_scope(draft)
@@ -524,8 +524,8 @@ class TestOpenScope:
         self, isolated_config, ledger_con, monkeypatch
     ):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: ("chromadb", None))
-        monkeypatch.setattr(overlap_chroma, "built_collection", lambda module: FakeCollection())
+        monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
+        monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
         scope, _reason = overlap_embed.open_scope(draft)
         try:
             with pytest.raises(sqlite3.OperationalError, match="readonly"):
@@ -537,8 +537,8 @@ class TestOpenScope:
         self, isolated_config, ledger_con, monkeypatch
     ):
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: ("chromadb", None))
-        monkeypatch.setattr(overlap_chroma, "built_collection", lambda module: FakeCollection())
+        monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
+        monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
         opened = []
         real = ledger.read_connection
 
@@ -564,7 +564,7 @@ class TestOpenScope:
         self, isolated_config, tmp_path, monkeypatch
     ):
         called = []
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: called.append(True))
+        monkeypatch.setattr(chroma, "optional_stack", lambda: called.append(True))
         stray = tmp_path / "elsewhere.md"
         stray.write_text("# T\n\nprose\n", encoding="utf-8")
         overlap_embed.open_scope(stray)

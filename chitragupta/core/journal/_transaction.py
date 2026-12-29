@@ -1,8 +1,7 @@
-"""A redo journal: a multi-file write lands whole, even across a crash.
+"""Running one transaction of the journal.
 
 The commit point is the rename of `<id>.pending.json` to `<id>.committed.json`: before it, every
-failure removes what was staged; after it, the staged temps are always placed. Imports nothing from
-`core/draft/`.
+failure removes what was staged; after it, the staged temps are always placed.
 """
 
 import contextlib
@@ -16,12 +15,10 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from chitragupta.core._file_lock import is_held
-from chitragupta.core._journal_recovery import _owned, _recovered, _taken, recover, told
-from chitragupta.core._journal_steps import (
+from chitragupta.core.journal._recovery import _owned, _recovered, _taken, told
+from chitragupta.core.journal._steps import (
     ABSENT,
     TXID,
-    Delete,
-    NotWritten,
     Outcome,
     Step,
     Unplaced,
@@ -32,7 +29,6 @@ from chitragupta.core._journal_steps import (
     _finish,
     _journals,
     _named,
-    _not_written,
     _placed,
     _relative,
     _sync_folder,
@@ -40,24 +36,9 @@ from chitragupta.core._journal_steps import (
     _unlinked,
     _write_file,
     journal_dir,
-    paths_in_flight,
+    not_written,
 )
 from chitragupta.core.refusals import Conflict
-
-__all__ = [
-    "ABSENT",
-    "Delete",
-    "NotWritten",
-    "Outcome",
-    "Step",
-    "Unplaced",
-    "Write",
-    "journal_dir",
-    "paths_in_flight",
-    "recover",
-    "run",
-    "told",
-]
 
 
 def _refuse_live(txid: str, what: str, names: set[str]) -> None:
@@ -218,7 +199,7 @@ def _rolled_back_on_failure(transaction: _Transaction) -> Iterator[None]:
         with contextlib.suppress(OSError):
             transaction.roll_back()
         if isinstance(exc, OSError):
-            raise _not_written(transaction.what, exc) from exc
+            raise not_written(transaction.what, exc) from exc
         raise
 
 

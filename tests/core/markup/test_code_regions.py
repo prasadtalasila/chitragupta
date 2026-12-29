@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from chitragupta.core import _code_regions
+from chitragupta.core.markup import code_regions
 from chitragupta.core.draft import citation_gate, style_typeset
 from chitragupta.core.draft.render_output._tables import line_of
 
@@ -65,18 +65,18 @@ def oracle_bodies(pattern: "re.Pattern", group: int, text: str) -> list:
 class TestAgreesWithTheReplacedRegexes:
     def test_gate_blanking(self):
         for text in documents(4000):
-            assert _code_regions.blank_latex_verbatim(text) == oracle_blank(text), repr(text)
+            assert code_regions.blank_latex_verbatim(text) == oracle_blank(text), repr(text)
 
     def test_fenced_bodies(self):
         for text in documents(4000, seed=1):
-            assert _code_regions.fenced_bodies(text) == oracle_bodies(FENCE_ORACLE, 3, text), repr(
+            assert code_regions.fenced_bodies(text) == oracle_bodies(FENCE_ORACLE, 3, text), repr(
                 text
             )
 
     def test_latex_verbatim_bodies(self):
         for text in documents(4000, seed=2):
             expected = oracle_bodies(TEX_ORACLE, 2, text)
-            assert _code_regions.latex_verbatim_bodies(text) == expected, repr(text)
+            assert code_regions.latex_verbatim_bodies(text) == expected, repr(text)
 
     @pytest.mark.parametrize(
         "text",
@@ -90,7 +90,7 @@ class TestAgreesWithTheReplacedRegexes:
         ],
     )
     def test_the_fence_regexs_edge_cases(self, text):
-        assert _code_regions.fenced_bodies(text) == oracle_bodies(FENCE_ORACLE, 3, text)
+        assert code_regions.fenced_bodies(text) == oracle_bodies(FENCE_ORACLE, 3, text)
 
     @pytest.mark.parametrize(
         "text",
@@ -102,7 +102,7 @@ class TestAgreesWithTheReplacedRegexes:
         ],
     )
     def test_the_gate_regexs_edge_cases(self, text):
-        assert _code_regions.blank_latex_verbatim(text) == oracle_blank(text)
+        assert code_regions.blank_latex_verbatim(text) == oracle_blank(text)
 
 
 class TestLinearCost:
@@ -111,13 +111,13 @@ class TestLinearCost:
     @staticmethod
     def counting(monkeypatch, name: str) -> list:
         calls = []
-        real = getattr(_code_regions, name)
+        real = getattr(code_regions, name)
 
         def counted(*args):
             calls.append(None)
             return real(*args)
 
-        monkeypatch.setattr(_code_regions, name, counted)
+        monkeypatch.setattr(code_regions, name, counted)
         return calls
 
     def test_unclosed_verbatim_costs_one_lookup_per_opener(self, monkeypatch, tmp_path):
@@ -150,7 +150,7 @@ class TestLinearCost:
         draft = tmp_path / "descending.md"
         draft.write_text("\n".join(lines) + "\n")
         assert style_typeset.findings(draft) == []
-        assert len(_code_regions.fenced_bodies(draft.read_text())) == count // 2
+        assert len(code_regions.fenced_bodies(draft.read_text())) == count // 2
         assert len(probes) <= 2 * len(lines)  # findings, then the direct call
 
     def test_unclosed_tex_verbatim_costs_one_lookup_per_opener(self, monkeypatch, tmp_path):

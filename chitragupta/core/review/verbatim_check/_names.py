@@ -4,7 +4,7 @@ agenda must not mark such a run unattended. The flag only downgrades: no finding
 
 import re
 
-from chitragupta.core.overlap_skipgram import STOPWORDS
+from chitragupta.core.overlap.skipgram import STOPWORDS
 
 _WORD = re.compile(r"[^\W\d_][\w'-]*")
 _SENTENCE_BREAK = re.compile(r"[.!?:]\s+$")

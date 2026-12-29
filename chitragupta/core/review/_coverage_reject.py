@@ -8,7 +8,7 @@ the re-read and the replace; nothing a person's editor honours can close it.
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._journal_steps import read_held, write_unchanged
+from chitragupta.core.journal import read_held, write_unchanged
 from chitragupta.core.draft.dossier import (
     REJECTED_MD,
     _ROW_SPLIT,

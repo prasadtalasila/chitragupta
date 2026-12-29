@@ -3,7 +3,8 @@ import json
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core import _journal_steps, reference_entries, references_ieee
+from chitragupta.core import reference_entries, references_ieee
+from chitragupta.core.journal import _steps
 from chitragupta.core.draft import references_section
 from chitragupta.core.draft import references, references_renumber
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
@@ -641,9 +642,9 @@ class TestApply:
         con.close()
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("Body text citing [@smith2024].\n")
-        folder = _journal_steps.journal_dir()
+        folder = _steps.journal_dir()
         folder.mkdir(exist_ok=True)
-        step = {"op": "write", "path": _journal_steps._relative(draft)}
+        step = {"op": "write", "path": _steps._relative(draft)}
         (folder / "tx.committed.json").write_text(json.dumps({"steps": [step]}), encoding="utf-8")
         with pytest.raises(Conflict, match="still has files to place here"):
             references.build_references(str(draft))
@@ -658,7 +659,7 @@ class TestApply:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("Body text citing [@smith2024].\n")
         written = []
-        monkeypatch.setattr(_journal_steps, "write_atomically", lambda p, t: written.append((p, t)))
+        monkeypatch.setattr(_steps, "write_atomically", lambda p, t: written.append((p, t)))
         references.build_references(str(draft))
         assert written and written[0][0] == draft and b"## References" in written[0][1]
         assert draft.read_text() == "Body text citing [@smith2024].\n"

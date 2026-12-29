@@ -8,7 +8,7 @@ break may wrap one phrase. A formula counts as one word.
 import re
 from dataclasses import dataclass
 
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.figure._rules import Finding
 from chitragupta.core.tikz._scan import declaration, path_spans
 

@@ -12,6 +12,7 @@ CORPUS = PACKAGE / "core" / "corpus"
 ENRICH = "chitragupta.core.corpus.enrich."
 ENRICH_FRONT_END = PACKAGE / "cli" / "enrich.py"
 UPPER_LAYERS = ("chitragupta.core.draft.", "chitragupta.core.review.")
+LOWER_PACKAGES = ("corpus", "journal", "markup", "overlap")
 VERDICTS = "chitragupta/core/verdicts.py"
 MODULE_NAME = re.compile(r"(chitragupta(?:\.\w+)+)(?::\w+)?")
 
@@ -48,6 +49,27 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
     )
 
 
+@pytest.mark.parametrize("package", ["journal", "overlap"])
+def test_no_module_outside_a_core_package_imports_its_private_modules(package):
+    root = PACKAGE / "core" / package
+    private = {
+        f"chitragupta.core.{package}.{path.stem}"
+        for path in root.glob("_*.py")
+        if path.stem != "__init__"
+    }
+    assert private
+    offenders = sorted(
+        f"{path.relative_to(REPO_ROOT)}: {name}"
+        for path in _modules(PACKAGE)
+        if root not in path.parents
+        for name in _imported_modules(path) & private
+    )
+    assert not offenders, (
+        f"a module outside chitragupta/core/{package}/ imports one of its private modules; export "
+        f"the name from the package's __init__.py instead: {offenders}"
+    )
+
+
 def _string_names(tree: ast.Module) -> set[str]:
     return {
         match.group(1)
@@ -65,8 +87,10 @@ def _upward(source: str, path: str) -> set[str]:
     return {name for name in named if f"{name}.".startswith(UPPER_LAYERS)}
 
 
-def test_the_corpus_layer_and_the_top_of_the_core_name_no_upper_layer():
-    paths = [*_modules(CORPUS), *sorted((PACKAGE / "core").glob("*.py"))]
+def test_nothing_below_the_drafting_and_review_layers_names_one_of_them():
+    core = PACKAGE / "core"
+    paths = [path for name in LOWER_PACKAGES for path in _modules(core / name)]
+    paths += sorted(core.glob("*.py"))
     sources = {
         path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8") for path in paths
     }

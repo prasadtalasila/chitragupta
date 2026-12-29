@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from chitragupta.core import chroma_paging, overlap_chroma
+from chitragupta.core import chroma_paging
+from chitragupta.core.overlap import chroma
 from chitragupta.core.corpus import sync_residue
 from tests.conftest import reported
 
@@ -81,8 +82,8 @@ class FakeCollection:
 
 def use_fake_chroma(monkeypatch, cfg, rows):
     cfg.CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: (object(), object()))
-    monkeypatch.setattr(overlap_chroma, "built_collection", lambda _module: FakeCollection(rows))
+    monkeypatch.setattr(chroma, "optional_stack", lambda: (object(), object()))
+    monkeypatch.setattr(chroma, "built_collection", lambda _module: FakeCollection(rows))
 
 
 class TestScan:
@@ -188,15 +189,15 @@ class TestChromaBranches:
 
     def test_an_uninstalled_stack_is_reported_as_unscanned(self, isolated_config, monkeypatch):
         isolated_config.CHROMA_DIR.mkdir(parents=True)
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: None)
+        monkeypatch.setattr(chroma, "optional_stack", lambda: None)
         hits, note = sync_residue._scan_chroma(["x_2000"])
         assert hits == {}
         assert "not scanned" in note
 
     def test_an_unbuilt_collection_is_not_an_unscanned_note(self, isolated_config, monkeypatch):
         isolated_config.CHROMA_DIR.mkdir(parents=True)
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: (object(), object()))
-        monkeypatch.setattr(overlap_chroma, "built_collection", lambda _module: None)
+        monkeypatch.setattr(chroma, "optional_stack", lambda: (object(), object()))
+        monkeypatch.setattr(chroma, "built_collection", lambda _module: None)
         assert sync_residue._scan_chroma(["x_2000"]) == ({}, None)
 
     def test_a_collection_holding_no_matching_vector_reports_nothing(
@@ -246,7 +247,7 @@ class TestReport:
 
     def test_an_unscanned_class_is_noted(self, isolated_config, monkeypatch, emitted):
         isolated_config.CHROMA_DIR.mkdir(parents=True)
-        monkeypatch.setattr(overlap_chroma, "optional_stack", lambda: None)
+        monkeypatch.setattr(chroma, "optional_stack", lambda: None)
         sync_residue.report(["x_2000"])
         assert "NOTE: chroma vectors:" in reported(emitted)
 

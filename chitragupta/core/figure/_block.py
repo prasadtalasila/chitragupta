@@ -16,7 +16,7 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for_command
 from chitragupta.core import config
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 
 # Leading whitespace is tolerated, so a re-indented region reads as modified, not missing, which
 # would stamp a second copy.

@@ -7,7 +7,7 @@ import functools
 import re
 
 from chitragupta.core import config
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.tikz._scan import NESTING, braced
 
 # Closed, so a style called `Flow-Edge` is not read as a tip at each end.

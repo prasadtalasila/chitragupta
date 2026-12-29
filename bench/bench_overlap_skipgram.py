@@ -44,7 +44,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core import overlap_skipgram  # noqa: E402
+from chitragupta.core.overlap import skipgram  # noqa: E402
 
 # Same recorded-field discipline as bench_overlap_gate.py: no `fragment`,
 # `context` or `draft_text` -- copyrighted source/draft prose -- since
@@ -72,7 +72,7 @@ CAPABILITY_SOURCE = (
 # Even strides only: an odd stride does not keep every substitution on
 # one original-index parity, so a miss there would not test the
 # family-split design -- it would just be noise. See
-# chitragupta/core/overlap_skipgram.py's module docstring.
+# chitragupta/core/overlap/skipgram.py's module docstring.
 CAPABILITY_STRIDES = (2, 4, 6, 8, 10, 12, 14)
 
 
@@ -85,14 +85,14 @@ def _swap_every_nth_word(words, stride):
 
 def capability_sweep():
     """Detection rate at each stride in `CAPABILITY_STRIDES` -- no
-    corpus, no ledger, pure function of `overlap_skipgram.skipgram_postings`.
+    corpus, no ledger, pure function of `overlap.skipgram.skipgram_postings`.
     """
-    n = overlap_skipgram.DEFAULT_N
-    source_hashes = {h for h, _s, _e in overlap_skipgram.skipgram_postings(CAPABILITY_SOURCE, n)}
+    n = skipgram.DEFAULT_N
+    source_hashes = {h for h, _s, _e in skipgram.skipgram_postings(CAPABILITY_SOURCE, n)}
     rows = []
     for stride in CAPABILITY_STRIDES:
         edited = _swap_every_nth_word(CAPABILITY_SOURCE, stride)
-        edited_postings = overlap_skipgram.skipgram_postings(edited, n)
+        edited_postings = skipgram.skipgram_postings(edited, n)
         caught = any(h in source_hashes for h, _s, _e in edited_postings)
         rows.append({"stride": stride, "caught": caught})
     return rows
@@ -106,10 +106,10 @@ def self_check():
     as "caught everything" for a reason that has nothing to do with the
     tier actually working.
     """
-    n = overlap_skipgram.DEFAULT_N
-    source_hashes = {h for h, _s, _e in overlap_skipgram.skipgram_postings(CAPABILITY_SOURCE, n)}
+    n = skipgram.DEFAULT_N
+    source_hashes = {h for h, _s, _e in skipgram.skipgram_postings(CAPABILITY_SOURCE, n)}
     every_word_swapped = _swap_every_nth_word(CAPABILITY_SOURCE, 1)
-    edited_postings = overlap_skipgram.skipgram_postings(every_word_swapped, n)
+    edited_postings = skipgram.skipgram_postings(every_word_swapped, n)
     assert not any(h in source_hashes for h, _s, _e in edited_postings), (
         "the capability sweep reported a catch with every word replaced -- "
         "it is not measuring what it claims to"
@@ -247,7 +247,7 @@ def main(argv=None):
             json.dumps(
                 {
                     "source_words": len(CAPABILITY_SOURCE),
-                    "n": overlap_skipgram.DEFAULT_N,
+                    "n": skipgram.DEFAULT_N,
                     "strides": rows,
                 },
                 indent=1,

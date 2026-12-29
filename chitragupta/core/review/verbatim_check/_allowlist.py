@@ -5,7 +5,7 @@ config.VERBATIM_ALLOWLIST_PATH is gitignored, per-host data (docs/PLAGIARISM.md)
 import tomllib
 
 from chitragupta.core import config
-from chitragupta.core import overlap_skipgram
+from chitragupta.core.overlap import skipgram
 from chitragupta.core.review.verbatim_check._corpus import norm
 
 _ALLOWLIST_KEYS = ("acronyms", "phrases", "definitions", "paragraphs")
@@ -64,15 +64,15 @@ def _mask_allowlisted(
 def _mask_allowlisted_stemmed(
     span_word_strs: list[str], allowlist_tuples: list[tuple[str, ...]]
 ) -> list[bool]:
-    """Phrases match after `overlap_skipgram`'s stem-and-drop-stopwords reduction, since a literal
+    """Phrases match after `overlap.skipgram`'s stem-and-drop-stopwords reduction, since a literal
     check would almost never fire on a stemmed finding. The mask stays indexed by original
     positions, covering the whole matched stretch, stopwords and all.
     """
-    span_stems, span_positions = overlap_skipgram.stem_filter(span_word_strs)
+    span_stems, span_positions = skipgram.stem_filter(span_word_strs)
     masked = [False] * len(span_word_strs)
     m = len(span_stems)
     for phrase in allowlist_tuples:
-        stems, _ = overlap_skipgram.stem_filter(list(phrase))
+        stems, _ = skipgram.stem_filter(list(phrase))
         length = len(stems)
         if length == 0 or length > m:
             continue

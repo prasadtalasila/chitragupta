@@ -3,9 +3,9 @@ import os
 
 import pytest
 
-from chitragupta.core import _journal, config, events
+from chitragupta.core import config, events
+from chitragupta.core.journal import NotWritten, _transaction, recover
 from chitragupta.core._file_lock import is_held
-from chitragupta.core._journal import NotWritten, recover
 from chitragupta.core.draft.authorship import (
     Run,
     _files,
@@ -389,11 +389,11 @@ def test_a_crash_leaves_both_text_and_labels_or_neither(source, target, monkeypa
     applied = _carry(source, target, move=True) if act == "undo" else None
     held = _who(source), _who(target)
     with monkeypatch.context() as patched:
-        patched.setattr(_journal._Transaction, "roll_back", lambda self: None)
+        patched.setattr(_transaction._Transaction, "roll_back", lambda self: None)
         if boundary == "commit":
             before_placing_any(patched, _crash)
         else:
-            patched.setattr(_journal._Transaction, boundary, _crash)
+            patched.setattr(_transaction._Transaction, boundary, _crash)
         with pytest.raises(SystemExit):
             if applied is None:
                 _carry(source, target, move=True)
@@ -476,13 +476,13 @@ def test_a_damaged_target_record_warns_and_the_carry_goes_ahead(source, target):
 
 def test_the_authorship_lock_is_held_until_the_carry_is_placed(source, target, monkeypatch):
     held = []
-    real = _journal._Transaction.finish
+    real = _transaction._Transaction.finish
 
     def finish_journal(self, outcome):
         held.append(is_held(_files.folder(target) / ".lock"))
         real(self, outcome)
 
-    monkeypatch.setattr(_journal._Transaction, "finish", finish_journal)
+    monkeypatch.setattr(_transaction._Transaction, "finish", finish_journal)
     _carry(source, target)
     assert held == [True]
     assert not is_held(_files.folder(target) / ".lock")

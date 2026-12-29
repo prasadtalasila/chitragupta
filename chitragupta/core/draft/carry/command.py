@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import results
-from chitragupta.core._journal import Unplaced
+from chitragupta.core.journal import Unplaced
 from chitragupta.core.draft.carry import ANSWERS, Answers, Choice, markers
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import CarriedFile, canonical

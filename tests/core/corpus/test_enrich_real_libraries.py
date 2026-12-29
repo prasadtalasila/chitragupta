@@ -6,7 +6,8 @@ import types
 import numpy
 import pytest
 
-from chitragupta.core import chroma_paging, overlap_chroma
+from chitragupta.core import chroma_paging
+from chitragupta.core.overlap import chroma
 from chitragupta.core import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
@@ -147,7 +148,7 @@ class TestShortlistAgainstRealChromadb:
             embeddings=[[x, 0.0] for _, x in placed],
             metadatas=[{"citekey": key} for key, _ in placed],
         )
-        found = overlap_chroma.shortlist(
+        found = chroma.shortlist(
             collection,
             self.PointEmbedder(),
             ["d2024", "c2024", "b2024", "a2024"],
@@ -192,7 +193,7 @@ class TestShortlistAgainstRealChromadb:
                 )
                 nearest[key] = min(d for row in raw["distances"] for d in row)
             expected = [*sorted(keys, key=nearest.__getitem__), "ghost2024"]
-            found = overlap_chroma.shortlist(
+            found = chroma.shortlist(
                 collection, SectionEmbedder(section.tolist()), cited, "One sentence.", 6
             )
             assert found == expected
@@ -231,7 +232,7 @@ class TestTheFakesStillMatchTheRealApi:
             assert self._accepts(real, keyword), (
                 f"chromadb's Collection.{method}() no longer accepts {keyword!r}, "
                 "which chitragupta/core/corpus/enrich/embed_index.py or "
-                "chitragupta/core/overlap_chroma.py passes and the fakes in "
+                "chitragupta/core/overlap/chroma.py passes and the fakes in "
                 "tests/core/corpus/test_enrich_embed_index.py or "
                 "tests/core/review/test_overlap_embed.py model."
             )

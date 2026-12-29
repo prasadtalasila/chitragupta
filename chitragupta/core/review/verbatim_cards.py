@@ -7,7 +7,7 @@ import io
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import events, overlap_index, results, review
+from chitragupta.core import events, overlap, results, review
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
@@ -60,7 +60,7 @@ def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCar
     """At the filed report's floor and never its limit. The count is how many of the last full run's
     restatements no longer match the draft.
     """
-    min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
+    min_run = _lexical.filed_int(filed, "min_run", overlap.DEFAULT_N)
     try:
         scanned = _lexical.scan(draft, min_run, _lexical.filed_int(filed, "gap", 1), text)
     except ValueError as exc:

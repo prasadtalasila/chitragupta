@@ -60,7 +60,7 @@ REGISTER = {
     ("corpus/retrieval/cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,
     ("corpus/retrieval/passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("corpus/retrieval/spelling.py", "_MEMO"): MEMO_BY_INDEX,
-    ("overlap_index_doc.py", "_patterns"): CONSTANT,
+    ("overlap/doc_index.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
     ("results.py", "_OUTSIDE"): "outside a builder call only; every route call is inside one",

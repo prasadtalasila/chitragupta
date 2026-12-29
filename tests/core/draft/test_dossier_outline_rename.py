@@ -1,7 +1,6 @@
 import pytest
 
-from chitragupta.core import _journal
-from chitragupta.core._journal_steps import Unplaced
+from chitragupta.core.journal import NotWritten, Outcome, Unplaced, _transaction
 from chitragupta.core.draft.dossier import _outline_rename, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline_rename import build_dossier_rename_heading
 from chitragupta.core.refusals import Conflict, NotFound
@@ -114,7 +113,7 @@ def test_a_heading_the_draft_lacks_or_a_missing_draft_is_refused():
 def test_when_the_second_file_cannot_be_written_the_first_is_not_either(monkeypatch):
     draft = drafted()
     before = held(draft)
-    real, calls = _journal._write_file, []
+    real, calls = _transaction._write_file, []
 
     def failing(path, data):
         calls.append(path.name)
@@ -122,8 +121,8 @@ def test_when_the_second_file_cannot_be_written_the_first_is_not_either(monkeypa
             raise OSError("disk full")
         real(path, data)
 
-    monkeypatch.setattr(_journal, "_write_file", failing)
-    with pytest.raises(_journal.NotWritten):
+    monkeypatch.setattr(_transaction, "_write_file", failing)
+    with pytest.raises(NotWritten):
         rename(draft, apply=True)
     assert any(name.startswith(".outline.md") for name in calls)
     assert held(draft) == before
@@ -131,6 +130,6 @@ def test_when_the_second_file_cannot_be_written_the_first_is_not_either(monkeypa
 
 def test_a_file_still_to_be_placed_is_named(monkeypatch):
     left = Unplaced(path="content/x", reason="held")
-    outcome = _journal.Outcome(unplaced=[left])
+    outcome = Outcome(unplaced=[left])
     monkeypatch.setattr(_outline_rename, "run", lambda *_args, **_kwargs: outcome)
     assert rename(drafted(), apply=True)["unplaced"] == [left]

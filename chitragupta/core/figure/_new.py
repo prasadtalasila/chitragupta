@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.figure._block import House
 from chitragupta.core.figure._layout import declared_layout
 from chitragupta.core.figure._sync import Outcome, sync_file

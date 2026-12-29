@@ -5,7 +5,7 @@ embedding findings still true of a draft after an edit.
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap
 from chitragupta.core.draft import citation_gate, style_exceptions
 from chitragupta.core.review.verbatim_check._allowlist import (
     _load_allowlist_phrases,
@@ -60,7 +60,7 @@ def _not_contained(skipgram: list[dict], exact: list[dict]) -> list[dict]:
 def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) -> Scanned:
     """Raises `ValueError` as `scan_findings` documents."""
     if min_run is None:
-        min_run = overlap_index.DEFAULT_N
+        min_run = overlap.DEFAULT_N
     if text is None:
         text = Path(draft).read_text(encoding="utf-8")
     words, paragraph_citekeys = _tokenize_draft(

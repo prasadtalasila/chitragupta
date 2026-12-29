@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core import _code_regions
+from chitragupta.core.markup import code_regions
 from chitragupta.core.draft import references_section
 from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.core.draft.draft_diff import _sections
@@ -82,7 +82,7 @@ def _changed(old: list[str], new: list[str]) -> int:
 
 
 def _code_lines(body: str) -> list[str]:
-    bodies = _code_regions.fenced_bodies(body) + _code_regions.latex_verbatim_bodies(body)
+    bodies = code_regions.fenced_bodies(body) + code_regions.latex_verbatim_bodies(body)
     return [line.rstrip() for _, code in bodies for line in code.split("\n")]
 
 

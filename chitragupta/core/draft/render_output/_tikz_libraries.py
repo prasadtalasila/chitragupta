@@ -10,7 +10,7 @@ from pathlib import Path
 # `strip_comments` lives in a leaf module so `chitragupta.core.figure` can use it without importing
 # this package; older callers still import it from here.
 from chitragupta.core import events
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.draft.render_output._figures import _TEX_FORMATS, _resolve_sibling
 
 # PGF has no optional-argument form.

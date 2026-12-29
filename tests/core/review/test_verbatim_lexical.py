@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core import config, overlap_index
+from chitragupta.core import config, overlap
 from chitragupta.core import review
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _verbatim_run
@@ -345,7 +345,7 @@ class TestLexicalRefile:
 
         payload = refile(draft)
 
-        assert (payload["min_run"], payload["gap"]) == (overlap_index.DEFAULT_N, 1)
+        assert (payload["min_run"], payload["gap"]) == (overlap.DEFAULT_N, 1)
 
     @pytest.mark.parametrize(
         ("option", "flag"),

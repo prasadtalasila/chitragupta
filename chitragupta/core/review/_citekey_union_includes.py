@@ -7,7 +7,7 @@ included non-unit files entered outside any record, which `appeared` reports.
 import re
 from pathlib import Path
 
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.draft.render_output._assets import _URI_SCHEME_RE
 from chitragupta.core.draft.render_output._figures import _local_tex_include_refs, _resolve_sibling
 

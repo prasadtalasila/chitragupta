@@ -1,6 +1,7 @@
 import json
 
-from chitragupta.core._journal_steps import _relative, journal_dir
+from chitragupta.core.journal import journal_dir
+from chitragupta.core.journal._steps import _relative
 
 REFUSED = (
     "{what} was refused: an unfinished carry, Undo or rollback ({journal}) still has files to "

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from chitragupta.core import overlap_chroma
+from chitragupta.core.overlap import chroma
 from chitragupta.core.review import overlap_embed, overlap_segments
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
@@ -184,7 +184,7 @@ def _coverage_reasons(
                 "partial": True,
             }
         )
-    stale = overlap_chroma.absent_citekeys(scope.collection, cited)
+    stale = chroma.absent_citekeys(scope.collection, cited)
     if stale:
         reasons.append(
             {

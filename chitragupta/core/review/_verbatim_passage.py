@@ -2,13 +2,13 @@
 
 from collections import Counter
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap
 from chitragupta.core.draft.paper_passages import PaperPassage, passage_digest
 from chitragupta.core.review._sources_cards import Papers, SourcePassage
 
 
 def _words(text: str) -> list[str]:
-    return overlap_index.words(text)
+    return overlap.words(text)
 
 
 def _source_words(finding: dict) -> list[str]:

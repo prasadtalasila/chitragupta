@@ -8,7 +8,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from chitragupta.core import _file_lock, config
-from chitragupta.core._journal_steps import _relative, journal_dir
+from chitragupta.core.journal import journal_dir
+from chitragupta.core.journal._steps import _relative
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.authorship import (
     Claim,

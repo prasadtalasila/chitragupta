@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core.corpus import bib_reader, ledger, ledger_upsert
 from chitragupta.core import config, config_path
-from chitragupta.core import overlap_index_ledger
+from chitragupta.core.overlap import ledger_items
 from chitragupta.core.corpus import passages
 from chitragupta.core.corpus import retrieval
 from chitragupta.core.corpus.retrieval import cache as retrieval_cache
@@ -56,9 +56,9 @@ class TestRelativeRowsAreRead:
         self, relative_row, monkeypatch, tmp_path_factory
     ):
         monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))
-        _hash, path = overlap_index_ledger.ledger_item("rel2024")
+        _hash, path = ledger_items.ledger_item("rel2024")
         assert Path(path).read_text(encoding="utf-8") == RELATIVE_TEXT
-        ((_ck, _h, listed),) = overlap_index_ledger._ledger_items()
+        ((_ck, _h, listed),) = ledger_items._ledger_items()
         assert Path(listed).read_text(encoding="utf-8") == RELATIVE_TEXT
 
     def test_outputs_present(self, relative_row, monkeypatch, tmp_path_factory):
@@ -232,8 +232,8 @@ class TestLedgerParsedPathIsConfined:
         config.PARSED_DIR.mkdir(parents=True)
         with ledger.connection() as con:
             insert(con, "leaky2024", parsed_path=str(outside_file))
-        assert overlap_index_ledger.ledger_item("leaky2024") is None
-        assert overlap_index_ledger._ledger_items() == []
+        assert ledger_items.ledger_item("leaky2024") is None
+        assert ledger_items._ledger_items() == []
 
     def test_discover_reads_no_outside_file(self, isolated_config, outside_file):
         config.PARSED_DIR.mkdir(parents=True)

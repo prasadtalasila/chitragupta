@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import config, overlap_chroma
+from chitragupta.core import config
+from chitragupta.core.overlap import chroma
 from chitragupta.core.corpus.enrich import _index_reader, embed_index
 from chitragupta.core.draft import query
 from chitragupta.webapp import _jobs, _searcher, _searcher_worker
@@ -165,7 +166,7 @@ def opened(isolated_config, fake_enrich_deps, monkeypatch):  # noqa: F811
     index = config.CHROMA_DIR / "chroma.sqlite3"
     index.write_text("one", encoding="utf-8")
     forgotten = []
-    monkeypatch.setattr(overlap_chroma, "forget_open_indexes", lambda: forgotten.append(1))
+    monkeypatch.setattr(chroma, "forget_open_indexes", lambda: forgotten.append(1))
     return index, forgotten, _index_reader._client(str(config.CHROMA_DIR))
 
 

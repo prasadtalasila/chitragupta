@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
+from chitragupta.core.journal import refuse_in_flight, write_draft_file
 from chitragupta.core.draft.dossier_files import (
     FIGURE_CONVENTIONS_MD,
     SCOPE_MD,

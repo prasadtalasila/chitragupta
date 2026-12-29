@@ -2,7 +2,8 @@ import hashlib
 
 import pytest
 
-from chitragupta.core import _journal_steps, config
+from chitragupta.core import config
+from chitragupta.core.journal import _steps
 from chitragupta.core.draft.dossier import (
     _draft_fingerprint,
     _figure_conventions,
@@ -77,9 +78,9 @@ def _picked(path):
 
 
 def _no_journal_left(project):
-    folder = _journal_steps.journal_dir()
+    folder = _steps.journal_dir()
     assert not folder.is_dir() or not [p for p in folder.iterdir() if p.suffix == ".json"]
-    assert not [p for p in project.rglob(f"*{_journal_steps.TEMP_SUFFIX}")]
+    assert not [p for p in project.rglob(f"*{_steps.TEMP_SUFFIX}")]
 
 
 class TestPrune:

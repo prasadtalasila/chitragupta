@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
-from chitragupta.core._code_regions import blank_latex_verbatim
+from chitragupta.core.markup.code_regions import blank_latex_verbatim
 from chitragupta.core.markup._markdown_inert import blank
 
 BEFORE_FIRST_HEADING = "(before the first heading)"

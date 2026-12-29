@@ -1,6 +1,6 @@
 """Tier 1: exact contiguous n-gram matches against the corpus-wide index."""
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
 from chitragupta.core.review.verbatim_check._merge import _merge_runs
@@ -27,24 +27,24 @@ def _exact_tier_findings(
     """Source positions are global (#131), so a run across a page break keeps one diagonal and
     merges.
     """
-    index = overlap_index.build_corpus_index()
+    index = overlap.build_corpus_index()
     if min_run < index.n:
         raise ValueError(
             f"--min-run must be >= {index.n} (the corpus index's own n-gram "
-            "size, chitragupta.core.overlap_index.DEFAULT_N) -- a shorter run cannot be "
+            "size, chitragupta.core.overlap.DEFAULT_N) -- a shorter run cannot be "
             "detected without rebuilding the whole corpus index at a "
             "different n. Change the index's n, not this flag, if that is "
             "really what's needed."
         )
 
     n = index.n
-    draft_hashes = overlap_index.gram_hashes(word_strs, n)
+    draft_hashes = overlap.gram_hashes(word_strs, n)
 
     # (citekey, diagonal) -> {draft position: source page}. Not keyed on page, which would split
     # runs across a page break (#131).
     groups = {}
     for j, gh in enumerate(draft_hashes):
-        for citekey, page, src_pos in overlap_index.postings_for_gram(index, gh):
+        for citekey, page, src_pos in overlap.postings_for_gram(index, gh):
             groups.setdefault((citekey, src_pos - j), {})[j] = page
 
     citekeys_at_position = _citekeys_at_positions(groups)

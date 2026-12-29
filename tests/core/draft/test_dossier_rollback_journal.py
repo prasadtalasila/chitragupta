@@ -3,20 +3,27 @@ import shutil
 
 import pytest
 
-from chitragupta.core import _journal, _journal_steps, config, events
-from chitragupta.core._journal import Outcome, Unplaced, Write, recover
-from chitragupta.core._journal_steps import journal_dir
+from chitragupta.core import config, events
+from chitragupta.core.journal import (
+    NotWritten,
+    Outcome,
+    Unplaced,
+    Write,
+    _steps,
+    _transaction,
+    journal_dir,
+    recover,
+)
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
 from chitragupta.core.refusals import Conflict, OutsideProject
-from chitragupta.core._journal_steps import NotWritten
 from tests.conftest import VERSIONED_DRAFT
 from tests.conftest import versioned_draft as _draft
 from tests.journal_named import unfinished
 
 REAL_REPLACE = os.replace
-REAL_WRITE = _journal_steps._write_file
+REAL_WRITE = _steps._write_file
 
 
 class _Killed(BaseException):
@@ -85,11 +92,11 @@ def _counting(monkeypatch, kill_at):
             raise _Killed
         with monkeypatch.context() as inside:
             inside.setattr(os, "replace", replace)
-            inside.setattr(_journal, "_write_file", write)
-            inside.setattr(_journal_steps, "_write_file", write)
+            inside.setattr(_transaction, "_write_file", write)
+            inside.setattr(_steps, "_write_file", write)
             return real_run(*args, **kwargs)
 
-    monkeypatch.setattr(_journal._Transaction, "roll_back", lambda self: None)
+    monkeypatch.setattr(_transaction._Transaction, "roll_back", lambda self: None)
     monkeypatch.setattr(_rollback, "run", run)
     return seen
 
@@ -199,12 +206,12 @@ def _abandon(monkeypatch, path, after_commit):
         raise _Killed
 
     with monkeypatch.context() as patched:
-        patched.setattr(_journal._Transaction, "roll_back", lambda self: None)
+        patched.setattr(_transaction._Transaction, "roll_back", lambda self: None)
         patched.setattr(os, "replace", replace)
         if not after_commit:
-            patched.setattr(_journal._Transaction, "check", stage)
+            patched.setattr(_transaction._Transaction, "check", stage)
         with pytest.raises(_Killed):
-            _journal.run(
+            _transaction.run(
                 "old",
                 "The carry",
                 [Write(path.absolute(), b"abandoned\n")],

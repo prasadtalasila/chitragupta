@@ -2,7 +2,7 @@
 
 from bisect import bisect_left, bisect_right
 
-from chitragupta.core.overlap_index_corpus import CorpusIndex
+from chitragupta.core.overlap._corpus_index import CorpusIndex
 
 
 def pages_for_gram(index: CorpusIndex, gram_hash: int, citekey: "str | None" = None) -> list[int]:

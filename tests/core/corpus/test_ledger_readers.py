@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 
 from chitragupta.core.corpus import retrieval
-from chitragupta.core import overlap_index_ledger
+from chitragupta.core.overlap import ledger_items
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.corpus.discover import _data as discover_data
@@ -41,7 +41,7 @@ class TestLibraryReaders:
 
     def test_the_overlap_index_raises_a_ledger_needing_sync(self, stale_ledger):
         with pytest.raises(ledger.StaleLedger):
-            overlap_index_ledger.ledger_item("smith_2024")
+            ledger_items.ledger_item("smith_2024")
 
     def test_discover_names_the_sync_for_a_ledger_needing_one(self, stale_ledger):
         with pytest.raises(discover_data.MissingArtefact, match="corpus sync"):
@@ -59,7 +59,7 @@ class TestAnUnreadableLedgerIsRefusedNotATraceback:
 
     def test_the_overlap_index_raises_it(self, hot_ledger):
         with pytest.raises(ledger.UnreadableLedger):
-            overlap_index_ledger.ledger_item("smith_2024")
+            ledger_items.ledger_item("smith_2024")
 
     def test_the_dossier_drift_scan_is_skipped(self, hot_ledger):
         assert dossier._corpus_rows() is None

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core import _file_lock, config, events
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._declared import (
     AGENT,

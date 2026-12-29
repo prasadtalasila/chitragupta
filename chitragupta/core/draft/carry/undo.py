@@ -14,8 +14,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run, told
-from chitragupta.core._journal_steps import _not_written
+from chitragupta.core.journal import Delete, Step, Unplaced, Write, not_written, recover, run, told
 from chitragupta.core.draft.authorship import undoing
 from chitragupta.core.draft.authorship._files import journal_path
 from chitragupta.core.draft.carry import (
@@ -169,7 +168,7 @@ def undo_carry(target: Path, carry: str) -> Undone:
             record = dossier_dir(target) / CARRIES_DIR / f"{carry}.json"
             found = recover([target, record, journal_path(target)])
         except OSError as exc:
-            raise _not_written("The Undo", exc) from exc
+            raise not_written("The Undo", exc) from exc
         with told(found):
             undone = _undone(target, carry)
     return {**undone, "notes": notes}

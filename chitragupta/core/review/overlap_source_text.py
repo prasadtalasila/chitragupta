@@ -1,33 +1,34 @@
 """The source document's own text behind a range of global token positions, with its real casing and
-punctuation. The spans must be `overlap_index_doc.word_spans`, whose words are exactly `_norm`'s:
+punctuation. The spans must be `overlap.doc_index.word_spans`, whose words are exactly `_norm`'s:
 any other tokenization shifts every position.
 """
 
 from __future__ import annotations
 
-from chitragupta.core import overlap_index, overlap_index_doc
+from chitragupta.core import overlap
+from chitragupta.core.overlap import doc_index
 
 # citekey -> (validity key, [(page_text, [(char_start, char_end), ...])]). Keyed on
-# `overlap_index._fingerprint_key`, not the citekey: a reparse rewrites the text without touching
+# `overlap._fingerprint_key`, not the citekey: a reparse rewrites the text without touching
 # the PDF.
 _PAGES: dict[str, tuple[list, list[tuple[str, list[tuple[int, int]]]]]] = {}
 
 
 def _tokenized_pages(citekey: str) -> list[tuple[str, list[tuple[int, int]]]] | None:
     """`None` when the ledger, the citekey or the file is gone. The page split must be
-    `overlap_index`'s own: another would shift every position and return the wrong passage silently.
+    `core.overlap`'s own: another would shift every position and return the wrong passage silently.
     """
-    item = overlap_index.ledger_item(citekey)
+    item = overlap.ledger_item(citekey)
     if item is None:
         return None
     pdf_hash, parsed_path = item
-    key = overlap_index._fingerprint_key(pdf_hash, parsed_path)
+    key = overlap._fingerprint_key(pdf_hash, parsed_path)
     cached = _PAGES.get(citekey)
     if cached is not None and cached[0] == key:
         return cached[1]
     pages = [
-        (text, [(start, end) for start, end, _ in overlap_index_doc.word_spans(text)])
-        for text in overlap_index._pages_from_parsed_text(parsed_path)
+        (text, [(start, end) for start, end, _ in doc_index.word_spans(text)])
+        for text in overlap._pages_from_parsed_text(parsed_path)
     ]
     _PAGES[citekey] = (key, pages)
     return pages

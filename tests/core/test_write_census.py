@@ -206,8 +206,8 @@ REGISTER = {
     "ledger_paths.py::mark_parsed": SYNC,
     "ledger_tables.py::replace_collection_names": SYNC,
     "ledger_tables.py::replace_stale": SYNC,
-    "overlap_index_doc.py::_atomic_write_json": "cache",
-    "overlap_index_doc.py::_atomic_write_bytes": "cache",
+    "overlap/doc_index.py::_atomic_write_json": "cache",
+    "overlap/doc_index.py::_atomic_write_bytes": "cache",
     "policy/guard.py::_use_once": "guard",
     "policy/scope.py::_regular_text": "read",
     "review/__init__.py::write_json": REPORTS,
@@ -224,16 +224,16 @@ REGISTER = {
     "tikz/_probe.py::measure": "temp",
     "_file_lock.py::_open": "journal",
     "_file_lock.py::held": "journal",
-    "_journal.py::_Transaction._record_made": "journal",
-    "_journal.py::_Transaction.commit": "journal",
-    "_journal.py::_Transaction.roll_back": "journal",
-    "_journal_recovery.py::_forget": "journal",
-    "_journal_recovery.py::_rolled_back": "journal",
-    "_journal_steps.py::_finish": "journal",
-    "_journal_steps.py::_mark_done": "journal",
-    "_journal_steps.py::_place_one": "journal",
-    "_journal_steps.py::_sync_folder": "journal",
-    "_journal_steps.py::_write_file": "journal",
+    "journal/_transaction.py::_Transaction._record_made": "journal",
+    "journal/_transaction.py::_Transaction.commit": "journal",
+    "journal/_transaction.py::_Transaction.roll_back": "journal",
+    "journal/_recovery.py::_forget": "journal",
+    "journal/_recovery.py::_rolled_back": "journal",
+    "journal/_steps.py::_finish": "journal",
+    "journal/_steps.py::_mark_done": "journal",
+    "journal/_steps.py::_place_one": "journal",
+    "journal/_steps.py::_sync_folder": "journal",
+    "journal/_steps.py::_write_file": "journal",
     "runlock.py::pipeline_lock._record_holder": "lock",
     "runlock.py::pipeline_lock.__enter__": "lock",
     "security_log.py::_rotate": "security-log",
@@ -264,7 +264,7 @@ NAMED = frozenset(
 GUARDS = frozenset({"write_draft_file", "refuse_in_flight", "write_unchanged"})
 GUARDED = frozenset(
     {
-        "_journal_steps.py::write_unchanged",
+        "journal/_steps.py::write_unchanged",
         "draft/_style_table.py::write_rows",
         "draft/authorship/_declare.py::_check",
         "draft/dossier/_archive.py::restore",
@@ -337,8 +337,8 @@ ATOMIC = {
     "figure/_look.py::_build": "figure look",
     "figure/_look_draft.py::_page": "figure look",
     "init.py::_settle": "project scaffold",
-    "overlap_index_doc.py::_atomic_write_bytes": "cache",
-    "overlap_index_doc.py::_atomic_write_json": "cache",
+    "overlap/doc_index.py::_atomic_write_bytes": "cache",
+    "overlap/doc_index.py::_atomic_write_json": "cache",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
 }
@@ -539,7 +539,7 @@ def _uses():
 def test_every_caller_of_write_atomically_says_why_no_journal_names_its_file():
     calls, _ = _uses()
     found = {site for site, names in calls.items() if "write_atomically" in names}
-    assert sorted(found - set(ATOMIC) - {"_journal_steps.py::write_draft_file"}) == []
+    assert sorted(found - set(ATOMIC) - {"journal/_steps.py::write_draft_file"}) == []
     assert sorted(set(ATOMIC) - found) == []
     assert all(ATOMIC[site] != "unguarded" or site in UNGUARDED for site in ATOMIC)
 
@@ -547,7 +547,7 @@ def test_every_caller_of_write_atomically_says_why_no_journal_names_its_file():
 def test_every_guarded_writer_refuses_while_a_journal_names_its_file():
     calls, _ = _uses()
     found = {site for site, names in calls.items() if names & GUARDS}
-    assert sorted(found - GUARDED - {"_journal_steps.py::write_draft_file"}) == []
+    assert sorted(found - GUARDED - {"journal/_steps.py::write_draft_file"}) == []
     assert sorted(GUARDED - found) == []
 
 

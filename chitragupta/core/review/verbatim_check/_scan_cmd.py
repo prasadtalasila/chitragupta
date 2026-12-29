@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import NotRequired
 
 from chitragupta.core import config
-from chitragupta.core import overlap_chroma, overlap_index
+from chitragupta.core.overlap import chroma
+from chitragupta.core import overlap
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -76,7 +77,7 @@ def scan_payload(
             "tiers_not_run": not_run or [],
             # Recorded even when the embedding tier did not run, so `recheck` can warn of a model
             # rebuild (#500).
-            "corpus_key": overlap_chroma.corpus_key(),
+            "corpus_key": chroma.corpus_key(),
             "findings": [published(f) for f in findings],
         }
     )
@@ -86,7 +87,7 @@ def scan_payload(
 INVOCATION = Invocation(
     "review verbatim scan",
     Positional("draft", kind="path"),
-    Option("min_run", "--min-run", kind="int", default=overlap_index.DEFAULT_N, resolved=True),
+    Option("min_run", "--min-run", kind="int", default=overlap.DEFAULT_N, resolved=True),
     Option("gap", "--gap", kind="int", default=1, resolved=True),
     Option("limit", "--limit", kind="int"),
     Flag("write", "--write"),
@@ -155,7 +156,7 @@ def _full(path: str, min_run: int | None, gap: int | None, formats: Sequence[str
 def _refiled(path: str) -> _Ran:
     """At the filed report's floor; never loads the embedder."""
     filed = _filed_reports.filed(Path(path), "verbatim")
-    min_run = _lexical.filed_int(filed, "min_run", overlap_index.DEFAULT_N)
+    min_run = _lexical.filed_int(filed, "min_run", overlap.DEFAULT_N)
     gap = _lexical.filed_int(filed, "gap", 1)
     scanned = _lexical.scan(Path(path), min_run, gap)
     before = (filed or {}).get("findings")

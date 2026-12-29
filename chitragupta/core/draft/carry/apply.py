@@ -15,8 +15,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal import Outcome, Step, Unplaced, Write, recover, run, told
-from chitragupta.core._journal_steps import _not_written
+from chitragupta.core.journal import Outcome, Step, Unplaced, Write, not_written, recover, run, told
 from chitragupta.core.draft.authorship import Carried, carrying
 from chitragupta.core.draft.authorship._files import journal_path
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits
@@ -167,7 +166,7 @@ def apply_carry(plan: CarryPlan) -> Applied:
     try:
         found = recover([anchored(path) for path in held])
     except OSError as exc:
-        raise _not_written("The carry", exc) from exc
+        raise not_written("The carry", exc) from exc
     with told(found):
         return _applied(plan)
 

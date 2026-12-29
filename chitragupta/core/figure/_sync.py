@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core.journal import write_draft_file
 from chitragupta.core.figure._block import House, Region, State, classify, newer_than_install, stamp
 from chitragupta.core.refusals import Conflict
 

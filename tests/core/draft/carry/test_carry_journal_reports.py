@@ -3,7 +3,7 @@ import os
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core._journal import journal_dir
+from chitragupta.core.journal import journal_dir
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.carry.listing import carry_records
 from chitragupta.core.draft.carry.undo import undo_carry

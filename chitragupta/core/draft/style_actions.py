@@ -6,7 +6,7 @@ from typing import Literal, NamedTuple, TypedDict
 from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
+from chitragupta.core.journal import refuse_in_flight, write_draft_file
 from chitragupta.core.draft import style_check, style_dismissed, style_fix, style_fixed
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier import STYLE_FIXED_MD, dossier_dir

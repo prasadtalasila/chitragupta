@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config, failures, results
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.authorship._store import open_path
 from chitragupta.core.draft.dossier_files import RETRIEVAL_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import append_revision

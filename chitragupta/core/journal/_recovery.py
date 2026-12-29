@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core import config, events
 from chitragupta.core._file_lock import Busy, held
-from chitragupta.core._journal_steps import (
+from chitragupta.core.journal._steps import (
     _MALFORMED,
     CHANGED,
     TXID,
@@ -24,12 +24,12 @@ from chitragupta.core._journal_steps import (
     _inside,
     _journals,
     _named,
-    _not_written,
     _placed,
     _relative,
     _temp,
     _unlinked,
     journal_dir,
+    not_written,
 )
 from chitragupta.core.refusals import Conflict, Refusal
 
@@ -47,7 +47,7 @@ def _taken(lock: Path, what: str) -> Iterator[None]:
                 "Nothing was changed."
             ) from exc
         except OSError as exc:
-            raise _not_written(what, exc) from exc
+            raise not_written(what, exc) from exc
         yield
 
 

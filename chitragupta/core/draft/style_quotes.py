@@ -7,7 +7,7 @@ unclosed mark cannot silence the next paragraph.
 
 import re
 
-from chitragupta.core import quote_spans
+from chitragupta.core.markup import quote_spans
 
 # The verbatim scan does not read these. An apostrophe inside ("it's") does not close it, and a
 # blank line does. Neither pattern scans past a second opener, or a run of unclosed ones would cost

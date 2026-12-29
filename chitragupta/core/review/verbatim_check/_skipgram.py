@@ -1,6 +1,6 @@
 """Deterministic light-paraphrase detection via stemmed skip-grams (docs/PLAGIARISM-DESIGN.md)."""
 
-from chitragupta.core import overlap_skipgram
+from chitragupta.core.overlap import skipgram
 from chitragupta.core.review import overlap_source_text
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted_stemmed
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
@@ -27,12 +27,12 @@ def _skipgram_tier_findings(
     """A posting is a whole `(start, end)` window, so the diagonal comes from each window's start.
     `matched_words` counts only family members a matched window touched. Advisory only.
     """
-    index = overlap_skipgram.build_corpus_index()
+    index = skipgram.build_corpus_index()
     n = index.n
 
     groups = {}
-    for gh, start_j, end_j in overlap_skipgram.skipgram_postings(word_strs, n):
-        for citekey, page, src_pos in overlap_skipgram.postings_for_gram(index, gh):
+    for gh, start_j, end_j in skipgram.skipgram_postings(word_strs, n):
+        for citekey, page, src_pos in skipgram.postings_for_gram(index, gh):
             groups.setdefault((citekey, src_pos - start_j), []).append((start_j, end_j, page))
 
     citekeys_at_position = _skipgram_citekeys_at_positions(groups)
@@ -120,7 +120,7 @@ def _skipgram_matched_positions(
     for m_start, m_end, _page in members:
         parity = m_start % 2
         for p in range(m_start, m_end):
-            if p % 2 == parity and word_strs[p] not in overlap_skipgram.STOPWORDS:
+            if p % 2 == parity and word_strs[p] not in skipgram.STOPWORDS:
                 matched_positions.add(p)
     return matched_positions
 
