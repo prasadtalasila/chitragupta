@@ -47,8 +47,6 @@ PLAIN = {str: "string", int: "integer", float: "number", bool: "boolean", type(N
 # dict under a bare `list`.
 UNTYPED = (list, dict, Any, object)
 
-# A builder module's keys that its command's `--json` does not print.
-HIDDEN = "NOT_YET_PRINTED"
 VERB = "verb"
 KIND = "kind"
 
@@ -174,8 +172,7 @@ class Walker:
 
 def hidden(build: Any, cls: Any) -> tuple[str, ...]:
     declared = typing.get_type_hints(cls)
-    listed = getattr(sys.modules[build.__module__], HIDDEN, ())
-    return tuple(key for key in listed if key in declared)
+    return tuple(key for key in results.unprinted(build) if key in declared)
 
 
 def members(build: Any) -> list:

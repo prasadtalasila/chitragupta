@@ -4,6 +4,7 @@ envelope and the notes.
 
 import functools
 import inspect
+import sys
 from collections.abc import Callable, Hashable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
@@ -246,6 +247,11 @@ def command(
         return built
 
     return decorate
+
+
+def unprinted(builder: Callable[..., Any]) -> tuple[str, ...]:
+    """The keys `builder`'s module lists as not yet printed, one list for all its builders."""
+    return getattr(sys.modules[builder.__module__], "NOT_YET_PRINTED", ())
 
 
 def printed(payload: Mapping[str, Any], hidden: tuple[str, ...]) -> Any:
