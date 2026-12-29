@@ -74,6 +74,17 @@ different and worse, mend the card and try once more. **Stop** if it cannot be
 told apart, or is worse again. One topic and one reader show whether the card has
 an effect, not how large it is elsewhere.
 
+### First round, 2026-12-29
+
+The owner read the two chapters as X and Y and kept **X, the one with no
+profile**. The passage that decided it defines the field model and the surrogate
+model side by side, in plain words, with the limit of each. The chapter with the
+card introduces both in the middle of its story of faults and repairs. By the
+rule above, the card is mended and the trial repeated once.
+
+The letters had been given away for the first labels, so the chapters were
+relabelled by a second random draw before the owner read them.
+
 ## The catalogue
 
 `assets/profiles/writing/catalogue/`, one TOML file for each family, and
