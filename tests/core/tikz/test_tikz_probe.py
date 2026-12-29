@@ -369,10 +369,10 @@ class TestCompileErrorDetail:
     def test_it_reports_the_first_tex_error_line(self):
         log = "This is pdfTeX\n! Undefined control sequence.\n! Emergency stop.\n"
 
-        assert tikz._probe._compile_error_detail(log) == "! Undefined control sequence."
+        assert tikz._probe.compile_error_detail(log) == "! Undefined control sequence."
 
     def test_a_failure_with_no_error_line_still_says_something(self):
-        assert "without reporting" in tikz._probe._compile_error_detail("")
+        assert "without reporting" in tikz._probe.compile_error_detail("")
 
 
 class TestBoxedScaffold:

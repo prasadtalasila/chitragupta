@@ -227,13 +227,13 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
                 "a loop in the figure's TeX is the usual cause"
             ) from exc
         if result.returncode != 0:
-            raise FigureCompileError(_compile_error_detail(result.stdout))
+            raise FigureCompileError(compile_error_detail(result.stdout))
         log = result.stdout
         drawn = parse_drawn(log) if boxed else None
         return Measurement(parse_boxes(log), parse_input_width(log), drawn, parse_panels(log))
 
 
-def _compile_error_detail(log: str) -> str:
+def compile_error_detail(log: str) -> str:
     for line in log.splitlines():
         if line.startswith("!"):
             return line.strip()

@@ -18,7 +18,7 @@ from chitragupta.core.figure._labels import drawing, nodes
 from chitragupta.core.figure._overlap import is_badge
 from chitragupta.core.figure._rules import FIGURE, Finding
 from chitragupta.core.tikz import Drawn, DrawnNode, FigureResult
-from chitragupta.core.tikz._check_one import _expand_loops as expand_loops
+from chitragupta.core.tikz._check_one import expand_loops
 from chitragupta.core.tikz._paint import Paint
 from chitragupta.core.tikz._scan import blank_groups, declaration, path_spans
 
