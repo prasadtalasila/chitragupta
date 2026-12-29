@@ -70,6 +70,7 @@ that switch.
 | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
 | [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, not built: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
 | [technical-repertoire/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/technical-repertoire/README.md) | How do good books explain technical subjects? A catalogue of writing techniques, each with a check, and the twelve books it was drawn from |
+| [reader/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md) | What does a reader already know, and how do I have a language model read a draft as that reader? Sample reader profiles and one-page reader cards for engineering and software graduates |
 
 ## ↔ Terminal and webapp, side by side
 
