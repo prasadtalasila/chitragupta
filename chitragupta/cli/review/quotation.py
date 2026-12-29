@@ -3,7 +3,6 @@
 import argparse
 from functools import partial
 
-from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.review._quotation_render import body
 from chitragupta.core.review.quotation import QuotationPayload, QuotationReport, build_quotation
@@ -12,25 +11,12 @@ BUILD = build_quotation  # pylint: disable=invalid-name
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    if parser is None:
-        parser = ClickParser(
-            description="Check each quoted span against the source it is attributed to.",
-        )
-    parser.add_argument("draft", help="Path to the draft to check")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the verdicts as JSON instead of as text. "
-        "--write files it beside the report either way.",
+    return _emit.report_parser(
+        parser,
+        "Check each quoted span against the source it is attributed to.",
+        draft="Path to the draft to check",
+        printed="verdicts",
     )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:

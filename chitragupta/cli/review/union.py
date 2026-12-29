@@ -4,7 +4,6 @@ import argparse
 from functools import partial
 
 from chitragupta.cli._run import DEFAULT_STYLE
-from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.refusals import Conflict, OutsideProject, UsageRefused
 from chitragupta.core.review.citekey_union import (
@@ -23,25 +22,12 @@ _WITHHELD = "not determinable -- an unchecked unit below may record it, so this 
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    if parser is None:
-        parser = ClickParser(
-            description="Report whether an assembled book carries every citekey its units do.",
-        )
-    parser.add_argument("draft", help="Path to the assembled document (e.g. book.tex)")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the findings as JSON instead of as text. "
-        "--write files it beside the report either way.",
+    return _emit.report_parser(
+        parser,
+        "Report whether an assembled book carries every citekey its units do.",
+        draft="Path to the assembled document (e.g. book.tex)",
+        printed="findings",
     )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
 
 
 def main(argv: list[str]) -> int:

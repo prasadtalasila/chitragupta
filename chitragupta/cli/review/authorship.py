@@ -4,7 +4,6 @@ import argparse
 from functools import partial
 
 from chitragupta.cli._run import DEFAULT_STYLE
-from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.draft.authorship._files import JournalRefused
 from chitragupta.core.refusals import UsageRefused
@@ -21,25 +20,12 @@ REFUSALS = {UsageRefused: DEFAULT_STYLE, JournalRefused: DEFAULT_STYLE}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
-    if parser is None:
-        parser = ClickParser(
-            description="Report who wrote the words, equations, code and figures of a draft.",
-        )
-    parser.add_argument("draft", help="Path to the draft")
-    parser.add_argument(
-        "--json",
-        action="store_true",
-        help="Print the report as JSON instead of as text. "
-        "--write files it beside the report either way.",
+    return _emit.report_parser(
+        parser,
+        "Report who wrote the words, equations, code and figures of a draft.",
+        draft="Path to the draft",
+        printed="report",
     )
-    parser.add_argument(
-        "--write",
-        action="store_true",
-        help="Also write the report to content/review/, mirroring the "
-        "draft's path. Off by default: printing is the usual use.",
-    )
-    _emit.add_formats(parser)
-    return parser
 
 
 def main(argv: list[str]) -> int:
