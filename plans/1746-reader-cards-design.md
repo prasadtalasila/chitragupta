@@ -1,0 +1,419 @@
+# Profiles, part 1: reader cards and the read-through
+
+Status: **design, approved by the owner 2026-12-29.** Written that day for
+[#1746](https://github.com/prasadtalasila/chitragupta/issues/1746), from `main`
+at 9.58.9.
+
+**Written for** whoever plans and builds part 1. **Assumed:** the margin cards
+(`frontend/src/cards/`), `review feedback`
+(`plans/1483-section-feedback-design.md`), the command policy
+(`chitragupta/core/policy/`) and the parity census (`tests/feature-parity/`).
+
+Mockups: <https://claude.ai/artifact/1cbyUwpXcMrg5EbusWB6LY> (private to the
+owner, who approved the three screens on 2026-12-29).
+
+## Why
+
+An author wants a draft read as any reader, or any mix of readers, without
+writing each card by hand. In the trials on seven chapters, a model reading as
+one reader found unexplained terms and wrong numbers. Today the cards are sample
+pages in `docs/`, a run is pasted by hand, and its findings end up in issue
+comments, away from the sentences they are about.
+
+## The whole, and this part
+
+The owner chose one new category, **Profiles**, beside Corpus and Activity. It
+holds two halves with one shape: a full set, a profile that selects from it, and
+a card, which is the short text a skill reads.
+
+| Part | Holds | Issues |
+| --- | --- | --- |
+| **1 (this design)** | reader cards, the read-through, the Profiles screen | #1746 |
+| 2 | reader profiles, subject and chapter graphs, cards worked out from them | #1757, #1758, #1759, half of #1722 |
+| 3 | techniques, books, writing profiles and their cards | #1722, #1723 |
+
+Parts 2 and 3 get designs of their own. This part must leave room for them and
+build nothing of them: the menu shows no entry that does nothing.
+
+**Goals.** Keep, copy, write and edit reader cards. Read one draft as one card.
+Save the findings and show them beside their sentences. Do all of it from the
+command line and the webapp.
+
+**Non-goals.** No graphs, no profiles, no set operations, no use of a card while
+drafting, no score.
+
+**Anti-goals.** The read-through never changes the draft. No finding blocks
+anything. Never show a finding that names a citekey the ledger does not hold.
+Never call a model from `chitragupta/core/`. An upgrade never touches an
+author's cards. With no card in a project, every command behaves as today.
+
+## Decided by the owner, 2026-12-29
+
+1. A category of its own, named **Profiles**.
+2. The model saves a card; the author edits it. There is no accept step.
+3. **One card is one file.** There are no versions beside it. A redo starts from
+   its present text.
+4. The model runs the draft against the card, saves the findings, and they show
+   in the review cards panel.
+5. A finding has two answers: **Reader knows this** moves its term to *Use
+   freely*, for every chapter; **Dismiss** hides it for that sentence until the
+   sentence changes.
+6. Two editors: **Sections** and **Markdown**. Sections is shown first.
+7. **A copied card must have a new name.**
+8. **Chapters are read in sequence.** What an earlier chapter defined and
+   explained need not be explained again.
+9. **A separate agent does the reading**, never the conversation that asked.
+10. A term an earlier chapter explains but its glossary lacks is suggested for
+    that glossary.
+11. The findings are **a review report of the draft**, like the other checks,
+    and are items in its **agenda**.
+
+## Approaches considered
+
+| Home | Trade-off | |
+| --- | --- | --- |
+| **A. One category, Profiles** | one way to list, edit, check and make cards, built once; the shared shape must be right early | **chosen** |
+| B. Two categories, Readers and Writing | plainest names; five places in the top bar, similar screens and commands built twice | |
+| C. No category, steps inside a draft | least to build; one card serves many drafts, so it has no clear home | |
+
+The order was also weighed: this part comes before the graphs, because six cards
+already exist and the author sees findings at once. Until part 2, a card a model
+writes can miss terms: the hand-written Chapter 5 card named 26 of 78.
+
+Everything below this line is the designer's proposal unless it repeats a
+decision above.
+
+## The card
+
+One Markdown file with fixed headings. The name is the file's stem: lower-case
+letters, digits and hyphens, at most 40 characters.
+
+```markdown
+# ECE + ME
+
+## Reader
+An engineering graduate, mechanical or electronics. ...
+
+## Use freely
+- calculus
+- Bayes' theorem
+
+## Remind in one clause
+- time constant
+
+## Explain at first use
+### software
+- API
+- broker
+
+## Say which meaning is intended
+- load: force, electrical power, or data traffic
+
+## Start from
+- Models: a warm body cooling, beside a capacitor discharging
+
+## Wrong beliefs
+- a live link makes a digital twin
+
+## By chapter
+### Data for digital twins
+New, in this order: tuple, binding, broker, schema.
+Shorten: aliasing, quantisation.
+```
+
+- **Reader** and at least one of the three term lists are required. The rest may
+  be missing. An unknown `##` heading is an error.
+- **One term is one bullet.** Terms hold commas, so a comma list cannot be split
+  safely. `###` groups a list's terms and is optional.
+- **By chapter** is free text under a heading for each chapter, for a card
+  written with one book in mind. The skill uses the entry that fits the draft
+  and passes over the rest. Its terms are not checked against the three lists.
+- A term stands in one of the three lists only. Terms are compared without
+  regard to case or runs of white space.
+- The instructions to the model, today's `# TASK`, are not in the card. They
+  belong to the skill.
+- `profile card check` reports each problem with its line. A card that fails
+  cannot be used for a read-through, and can always be opened and mended.
+
+### Where cards live
+
+| | Place | Changed by |
+| --- | --- | --- |
+| samples | `assets/profiles/readers/cards/` in the package | nobody; read-only |
+| the author's | `content/profiles/readers/cards/<name>.md` | the author and the agent |
+
+The six cards in `docs/communication-model/reader/cards/` move to `assets/` in
+the new form, and the docs pages link there, so there is one copy. Terms that
+share a line today are split into bullets. The chapter notes of the ECE, ME and
+CS cards go under *By chapter*. Only `# TASK` and the reading rules beside it
+leave the cards, for the skill.
+
+**Names.** A name is unique over samples and the author's cards together. Copy
+always asks for a name and refuses one in use, the original's included. If an
+upgrade ships a sample whose name an author already uses, the author's card
+wins, and the list says that a sample is hidden behind it.
+
+## Commands
+
+```text
+chitragupta profile card list   [--json]
+chitragupta profile card show   <name> [--json]
+chitragupta profile card check  <name> [--json]
+chitragupta profile card copy   <name> <new-name>
+chitragupta profile card knows  <name> <term>...
+chitragupta profile card delete <name>
+
+chitragupta review reader <draft> --card <name> [--alone] [--json]
+chitragupta review reader <draft> --card <name> --brief [--alone] [--json]
+chitragupta review reader <draft> --card <name> --move-to <new-name>
+chitragupta review agenda <draft> --accept <id>      # Dismiss
+chitragupta review agenda <draft> --unaccept <id>    # Undo
+```
+
+- An author edits a card in any text editor and runs `check`, or uses the
+  webapp.
+- `review reader --move-to` gives this draft's findings for one card, with their
+  dismissals, to a copy of it. It is a review command, so that `core/profile/`
+  needs no review code.
+- `knows` moves a term from *Remind* or *Explain* to *Use freely*, or adds it
+  there. It refuses a sample and says to copy it first.
+- `review reader --card` takes in what an agent found (next section). With no
+  handoff file waiting, it prints the filed report. It never starts a model.
+- `profile` is a fifth command group: `chitragupta/profile.py`, `cli/profile/`,
+  `core/profile/`. `core/profile/` imports neither the drafting nor the review
+  code; review may import it.
+
+## The read-through
+
+Two new skills, both shipped to users:
+
+- **`reader-card-writer`** writes or revises one card from the author's
+  description, a syllabus or the sample nearest to it, saves it, and runs
+  `check`. It marks nothing as proposed: the author edits the file.
+- **`reader-read-through`** reads one draft, or one section, as one card. It
+  reads the card with what earlier chapters taught, the draft and the dossier's
+  `scope.md`, whose reader stays the draft's main reader.
+
+**Who reads.** The conversation that was asked starts a fresh subagent and gives
+it only the card, the terms taught earlier, the paths of the draft, its
+`scope.md` and the earlier chapters, and the task. It passes on nothing it knows
+about the draft: it may have written it. The subagent reads, searches and runs
+`review reader`; the conversation gets back the counts and what was dropped.
+Stop ends the subagent too, and its tokens count towards the draft. In a harness
+that cannot start one, the skill says so, asks for a new conversation to do the
+reading, and stops.
+
+The skill keeps the task the trials used: two lists, worst first.
+
+| Kind | Limit | Each finding holds |
+| --- | --- | --- |
+| **wording** | 20 | the quote, the card line it breaks, the smallest fix, and the term if it is about one |
+| **correction** | none | the quote, what is wrong with the working shown, the right value and what it assumes |
+
+The agent writes `reader.json` in the draft's dossier and runs `review reader
+--card`, as `section-feedback` does with `feedback.json`:
+
+```json
+{"section": null, "findings": [
+  {"kind": "wording", "term": "broker", "quote": "The sentence.",
+   "why": "New to this reader.", "fix": "a message broker, a program that ..."}]}
+```
+
+The command deletes the file whatever happens, checks each finding, files the
+report, and prints counts, what was dropped and why, and the report's path. It
+prints no long list, because the agent stream cuts output at 16 KB.
+
+**A finding is dropped, with the reason,** when its quote is not in the draft
+exactly once, or when it names a citekey that is not in the ledger. A quote may
+come from anywhere in the draft, tables, equations, code, captions and headings
+included, because that is where many wrong numbers are. This is wider than
+`review feedback`, whose rewrites need plain prose. Each run keeps its first 20
+wording findings. Corrections are capped at 200, to refuse a runaway file.
+
+## What earlier chapters taught
+
+The reader of Chapter 5 is the card's reader **who has read Chapters 1 to 4**.
+The trials ignored this: Chapter 2's glossary defines *REST API*, and the shared
+card still asked for it to be explained in Chapters 3 and 4.
+
+**Where it comes from.** For a draft that is a unit of a book, code collects the
+terms in the `## Glossary` of each unit before it in the book's outline
+(`spec.md`), with their definitions and chapters. No model is used. Units after
+it, appendices included, do not count. An earlier unit counts whether or not it
+has been accepted; one with no glossary is named in the result. A draft in no
+book has nothing taught earlier.
+
+### How it is used
+
+| The term is | The read-through |
+| --- | --- |
+| in an earlier glossary, in the same sense | treats it as known: no finding |
+| in an earlier glossary, in another sense | may ask which meaning is intended, and names the earlier chapter |
+| in no earlier glossary, but explained in earlier prose | the skill searches the earlier chapters before it reports a term, and leaves this one out |
+| used earlier, never explained | reports it |
+
+The second row is real: Chapter 4 defines *schema* as "twin as schema", and
+Chapter 5 uses the word for a data format. Only the model can judge the sense,
+so code gives it the definition and never drops a finding on the word alone.
+
+**Missing glossary lines.** When the reader finds a term explained in an earlier
+chapter whose glossary lacks it, it hands over the term, the chapter, the
+sentence that explains it and a definition. The command checks that the sentence
+is in that chapter once and that the glossary still lacks the term, and lists
+the line in the report under `glossary`. It is a suggestion, not a finding: it
+is not counted, and nothing writes it unasked. The command line prints the line;
+the webapp lists it with the Reader report, where **Ask agent to add** fills the
+agent box. One whose term has since been added is no longer shown.
+
+- **The card is not changed.** What a book teaches belongs to the book; the card
+  serves other drafts too. **Reader knows this** is for what the reader brought.
+- `review reader <draft> --card <name> --brief` prints the card with the terms
+  taught earlier. The skill starts from it, and a person can read it.
+- `--alone`, and a tick box in **Read as…**, read a chapter as if it stood by
+  itself, for a reader who dips in. It is off by default.
+- The report records which it was, and the earlier terms it used. A part is
+  stale when one of those terms has gone, moved after this chapter or been
+  redefined. New ones do not make it stale.
+
+## The report
+
+`reader` is a review **aid**, the thirteenth, beside `support`, `verbatim` and
+the rest. It files `content/review/<topic>/<stem>.reader.json` and `.md`, with
+`.tex` and `.pdf` as for the others. `review results`, `review activity`, the
+export bundle and the Checks page take it in as they do any aid.
+
+**One report for a draft holds a part for each card.** A run replaces its card's
+part. A run on one section replaces that section's findings for that card.
+
+**A finding's place** is the sentence holding its quote, or every sentence the
+quote touches. In a table it is the row, in code the line, and an equation, a
+caption or a heading is one place. Its id is an agenda id, and hashes the class,
+the section, the place, and the term, or the quote where there is no term. A
+wording id also hashes the card.
+
+**A decision outlives a re-run** in which the model words things differently. A
+new finding takes the id of an earlier one of the same kind, at the same place,
+and about the same term; or, with no term, whose quote overlaps its own. The
+report therefore keeps a dismissed finding while its place exists, even when a
+later run does not find it again. A second error found in the same table row
+gets an id of its own and stays open.
+
+**What is shown.** A finding whose place is no longer in the draft is not shown.
+One whose term is now under *Use freely* on its card shows as settled, and so
+does a dismissed one: one muted line with Undo, as other card types do.
+
+**Stale.** The report records the draft's fingerprint and the card as they were
+when each part was read. The time goes in a small file beside it, because review
+reports hold no date. A part is stale when either has changed since, the report
+is stale when any part is, and the dot's age is that of its oldest part. Terms
+added to *Use freely* do not count as a change; otherwise each press of **Reader
+knows this** would mark every report stale.
+
+## The agenda
+
+The agenda reads the filed reader report, as it reads the other aids', and gains
+two classes:
+
+| Class | Rank | Means |
+| --- | --- | --- |
+| `reader-correction` | after `prose`, before `unsupported-claim` | a number, count, reference or statement that a read-through found wrong |
+| `reader-wording` | last | wording this reader cannot follow |
+
+- **Both are always `[surfaced]`.** They are a model's judgement, and no re-run
+  of a check can settle one, so `agenda-reviser` never repairs them. A person
+  hands one to `draft-reviser`.
+- **One item for one correction**, naming every card whose reader found it.
+- **Dismiss is the agenda's acceptance**, as Accept is on the Source, Uncited
+  and Verbatim cards: the same record, `<stem>.accepted.json`, so a card and the
+  agenda never disagree. The button says *Dismiss*, because "Accept" beside a
+  suggested wording would read as taking the suggestion. A wording finding is
+  dismissed for its card; a correction for every card, because a number is right
+  or wrong for every reader.
+- **Settled findings are no items**, those settled by the card included.
+- **`--baseline` cannot re-run it**, since that needs a model. The reader
+  classes are left out of the comparison on both sides, and `notes` says so.
+  `reader` is not listed in `not_refreshed`, which would stop `agenda-reviser`
+  every time.
+- With no reader report, `## Sources` says *not run*, as for any aid.
+
+## The webapp
+
+1. **Profiles › Readers › Cards.** A list of card, reader, whose, and where it
+   was used, with **Edit** on the author's own and **Copy to edit** on samples.
+   Copy asks for the new name at once and shows why a name is refused. **New
+   card…** asks who the reader is, and fills the agent box for the person to
+   send.
+2. **The card editor.** Sections and Markdown edit the same unsaved text, and
+   switching keeps it. A text that does not parse stays in Markdown, with its
+   problems listed, until it does. Save checks the card, and refuses to
+   overwrite a file changed on disk since it was opened, offering both texts.
+   Delete asks once.
+3. **Beside a draft.** A new card type, **Reader**, in Edit and Read view, with
+   filters All, Wording, Corrections and Settled. Its dot names the card and the
+   age of its report. When several cards have been read, the Filters menu picks
+   one at a time, the newest first.
+   - **Ask agent to fix** fills the agent box with the finding for
+     `draft-reviser`. The person sends it.
+   - **Reader knows this** shows only on findings with a term. On a sample it
+     asks for a copy and its new name first. This draft's findings for the
+     sample, with their dismissals, then move to the copy, so the finding
+     settles without another read. Those of other drafts stay with the sample,
+     and the dialog says so.
+   - **Dismiss** takes one click, with Undo.
+   - **Read as…**, beside Feedback…, asks for a card and a part of the draft. It
+     is off while there are unsaved changes, because the agent reads the file.
+
+4. **Review › Checks** gains **Reader**, under the question "Can this reader
+   follow it?": what the report counted for each card, its findings, Read the
+   report and Download. **Run** opens **Read as…**, because an agent does the
+   reading.
+5. **Review › Report** lists the two reader classes among the agenda's items,
+   with Dismiss.
+
+At phone width the Profiles menu and its page are two tabs, as Corpus is.
+
+## Constraints
+
+- Python 3 standard code only: no new dependency.
+- Every command has a policy row and a webapp route, or a recorded reason.
+  `knows`, `copy`, `delete`, `--move-to` and the agenda's `--accept` and
+  `--unaccept` need the person's approval each time when an agent runs them.
+- The initial JavaScript stays within its budget: Profiles loads on first visit.
+- 100% line and branch coverage. One guide page, `docs/PROFILES.md`, its
+  counterpart for the webapp, the help bundle, `REVIEW.md`, `AGENDA.md` and
+  `ARCHITECTURE.md` are updated.
+- The skills state no rule twice that a shared reference already holds.
+- Citekeys are never generated, guessed or rewritten, and no check becomes a
+  gate.
+
+## Done when
+
+- [ ] Each of the six samples passes `check`, and nothing of the present pages
+  is missing from it but the task and its reading rules
+- [ ] A card copied, edited in Sections, then in Markdown, and saved is the same
+  file as one edited by hand
+- [ ] Copying to a name in use is refused, in both surfaces
+- [ ] A real chapter read with a card gives a filed report whose findings all
+  stand beside their sentences
+- [ ] After **Reader knows this**, no chapter's report for that card shows that
+  term as open; after **Dismiss**, a second run keeps that finding settled until
+  its sentence changes
+- [ ] A read asked for in a conversation that wrote the draft is done by a
+  separate agent, in each harness that can start one
+- [ ] A term explained in an earlier chapter and missing from its glossary is
+  suggested once, and goes when the glossary has it
+- [ ] In the trial book, *REST API* gets no finding in Chapters 3 and 4, and
+  gets one with `--alone`
+- [ ] A wrong number in a table row and one in an equation each get a finding
+  beside them
+- [ ] An upgrade leaves `content/profiles/` untouched
+- [ ] The report stands in Review › Checks and its open findings in the agenda;
+  one dismissed on a card is gone from the agenda, and the reverse
+- [ ] A `--baseline` recheck by `agenda-reviser` runs to its end with a reader
+  report on file
+- [ ] Everything above works from the command line and from the webapp
+
+## Left to the builder
+
+Module names inside the packages, how the parser reports lines, the wording of
+messages, the exact policy tiers, and the order of tasks.
