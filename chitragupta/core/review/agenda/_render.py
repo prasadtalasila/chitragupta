@@ -4,6 +4,7 @@ cannot disagree.
 
 from chitragupta.core import review
 from chitragupta.core.draft.style_report import not_shown
+from chitragupta.core.review._report_parts import summary
 from chitragupta.core.review.agenda._items import CLASSES
 from chitragupta.core.review.agenda._payload import AcceptedRecord, AgendaItem, AgendaSources
 from chitragupta.core.review.agenda._sources import AID_NAMES
@@ -122,18 +123,6 @@ def _accepted_lines(agenda) -> list[str]:
     return lines
 
 
-def _summary_lines(agenda) -> list[str]:
-    counts: dict[str, int] = {}
-    for item in agenda.items:
-        counts[item.cls] = counts.get(item.cls, 0) + 1
-    lines = ["## Summary", ""]
-    for cls in CLASSES:
-        if counts.get(cls):
-            lines.append(f"- {counts[cls]} {cls}")
-    lines.append("")
-    return lines
-
-
 def _findings_lines(agenda) -> list[str]:
     """The blank line before each later heading is load-bearing: directly under a bullet, `###` is
     lazy continuation, and the heading vanishes into the item above it.
@@ -178,7 +167,7 @@ def render_markdown(agenda, command: str) -> str:
         lines += ["No items -- nothing for this worklist to report.", ""]
         return "\n".join(lines)
 
-    lines += _summary_lines(agenda)
+    lines += summary((item.cls for item in agenda.items), CLASSES)
     lines += _findings_lines(agenda)
     return "\n".join(lines)
 
