@@ -1,11 +1,12 @@
 """The author's reader cards beside the shipped samples: list, show, check, copy, edit, delete."""
 
+import os
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
-from chitragupta.core import config, results
+from chitragupta.core import config, events, results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.failures import decoded
@@ -72,6 +73,19 @@ def _named(name: str) -> str:
     return name
 
 
+def _real(path: Path) -> Path:
+    if path.is_symlink() or not config.resolves_inside(path, config.CONTENT_DIR):
+        raise OutsideProject(
+            f"{path} is a symlink or lies outside the content folder; a card is read and "
+            "written only as a real file there."
+        )
+    return path
+
+
+def _place(name: str) -> Path:
+    return _real(config.READER_CARDS_DIR / f"{name}.md")
+
+
 def _read(path: Path, name: str, sample: bool) -> Held:
     raw = path.read_bytes()
     try:
@@ -83,8 +97,8 @@ def _read(path: Path, name: str, sample: bool) -> Held:
 def held(name: str) -> Held:
     _named(name)
     own = config.READER_CARDS_DIR / f"{name}.md"
-    if own.is_file():
-        return _read(own, name, False)
+    if os.path.lexists(own):
+        return _read(_real(own), name, False)
     sample = config.SAMPLE_CARDS_DIR / f"{name}.md"
     if sample.is_file():
         return _read(sample, name, True)
@@ -128,7 +142,9 @@ def _names(folder: Path) -> set[str]:
     return {
         path.stem
         for path in folder.glob("*.md")
-        if path.is_file() and len(path.stem) <= MAX_NAME and NAME.fullmatch(path.stem)
+        if (path.is_file() or path.is_symlink())
+        and len(path.stem) <= MAX_NAME
+        and NAME.fullmatch(path.stem)
     }
 
 
@@ -145,10 +161,18 @@ def _row(found: Held) -> CardRow:
     )
 
 
+def _listed(name: str) -> CardRow | None:
+    try:
+        return _row(held(name))
+    except OutsideProject as refused:
+        events.note(f"{name}: {refused}")
+        return None
+
+
 @results.command(Invocation("profile card list"))
 def build_card_list() -> CardListPayload:
     names = sorted(_names(config.READER_CARDS_DIR) | _names(config.SAMPLE_CARDS_DIR))
-    return CardListPayload(cards=[_row(held(name)) for name in names])
+    return CardListPayload(cards=[row for name in names if (row := _listed(name))])
 
 
 @results.command(Invocation("profile card show", Positional("name")))
@@ -179,16 +203,6 @@ def _own(name: str) -> Held:
             f"`profile card copy {name} <new-name>`."
         )
     return found
-
-
-def _place(name: str) -> Path:
-    path = config.READER_CARDS_DIR / f"{name}.md"
-    if path.is_symlink() or not config.resolves_inside(path, config.CONTENT_DIR):
-        raise OutsideProject(
-            f"{path} is a symlink or lies outside the content folder; a card is written only "
-            "as a real file there."
-        )
-    return path
 
 
 def _put(name: str, text: str) -> CardWritten:

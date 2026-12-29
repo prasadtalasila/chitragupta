@@ -1,5 +1,7 @@
 import json
+import os
 
+import pytest
 
 from chitragupta.cli.profile import card as cli
 from chitragupta.cli import profile as layer
@@ -96,3 +98,18 @@ def test_each_verb_prints_its_text_from_its_document(cards, capsys):
         capsys,
         between=lambda: mine.write_text(CARD, encoding="utf-8"),
     )
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_a_symlinked_card_prints_none_of_its_target(cards, tmp_path, capsys):
+    target = tmp_path / "secret.md"
+    target.write_text(CARD.replace("A reader.", "TOPSECRET reader."), encoding="utf-8")
+    (cards / "mine.md").symlink_to(target)
+    for argv in (["show", "mine"], ["check", "mine"], ["copy", "mine", "x"], ["list"]):
+        cli.main(argv)
+        out, err = capsys.readouterr()
+        assert "TOPSECRET" not in out + err
+    assert cli.main(["show", "mine"]) == 1
+    capsys.readouterr()
+    assert cli.main(["list"]) == 0
+    assert "mine: " in capsys.readouterr().err

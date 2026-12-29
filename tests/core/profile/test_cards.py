@@ -257,3 +257,48 @@ def test_a_save_of_the_lossy_text_is_refused_and_keeps_the_bytes(cards):
     with pytest.raises(UsageRefused, match="replacement characters"):
         save("bad", shown["text"], shown["expect"])
     assert path.read_bytes() == BAD
+
+
+SECRET = CARD.replace("A reader.", "TOPSECRET reader.")
+
+
+@pytest.fixture(params=["file", "folder"])
+def linked(request, cards, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "ece.md").write_text(SECRET, encoding="utf-8")
+    if request.param == "file":
+        (cards / "ece.md").symlink_to(outside / "ece.md")
+    else:
+        cards.rmdir()
+        cards.symlink_to(outside, target_is_directory=True)
+    return outside
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_a_card_is_never_read_through_a_symlink(linked):
+    for read in (
+        lambda: build_card_show("ece"),
+        lambda: build_card_check("ece"),
+        lambda: build_card_copy("ece", "mine"),
+        lambda: held("ece"),
+    ):
+        with pytest.raises(OutsideProject) as refused:
+            read()
+        assert "TOPSECRET" not in str(refused.value)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_a_list_skips_a_symlinked_card_and_says_so(linked):
+    payload = build_card_list()
+    assert "ece" not in [row["name"] for row in payload["cards"]]
+    assert any(note.startswith("ece: ") for note in payload["notes"])
+    assert "TOPSECRET" not in str(payload)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_a_dangling_symlinked_card_does_not_fall_through_to_its_sample(cards, tmp_path):
+    (cards / "ece.md").symlink_to(tmp_path / "nowhere.md")
+    with pytest.raises(OutsideProject):
+        held("ece")
+    assert "ece" not in [row["name"] for row in build_card_list()["cards"]]
