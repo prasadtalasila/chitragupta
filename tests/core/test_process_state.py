@@ -27,6 +27,7 @@ MEMO_BY_FINGERPRINT = "kept: keyed on the PDF's hash and the parsed text's finge
 CONSTANT = (
     "constant: shipped files or the code's own version, which a running process cannot change"
 )
+PURE = "kept: a pure function's last answers, keyed on the whole text it was given"
 REGISTRY = "a registry, filled at import and only read afterwards"
 PIPELINE = "pipeline only: parse and enrich run in a subprocess, never on a webapp read (#1271)"
 NOT_A_READ = (
@@ -60,6 +61,8 @@ REGISTER = {
     ("corpus/retrieval/cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,
     ("corpus/retrieval/passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("corpus/retrieval/spelling.py", "_MEMO"): MEMO_BY_INDEX,
+    ("markup/_shown.py", "markdown_views"): PURE,
+    ("markup/structure.py", "_read"): PURE,
     ("overlap/doc_index.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
