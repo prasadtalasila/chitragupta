@@ -55,8 +55,8 @@ give it.
 Each layer is `chitragupta <layer> <verb>`, and
 `python -m chitragupta.<layer> <verb>` is the same command.
 `chitragupta --help` lists every layer and command, and each command's
-own `--help` has its flags. `chitragupta --version` prints the installed
-version.
+own `--help` has its flags. `chitragupta --version` prints the
+version of the code that runs: in a checkout, the checkout's own.
 
 ### 📦 The package itself
 

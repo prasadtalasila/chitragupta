@@ -1,3 +1,4 @@
+import importlib.metadata
 import os
 import sys
 
@@ -58,7 +59,7 @@ class TestOsDeps:
 
 @pytest.fixture
 def installed(monkeypatch):
-    monkeypatch.setattr(core_install.importlib.metadata, "version", lambda _dist: "6.75.1")
+    monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
     monkeypatch.setattr(core_install.programs, "resolve_program", lambda b: "/usr/bin/bash")
     monkeypatch.setattr(core_install.sys, "platform", "linux")
 
@@ -116,9 +117,9 @@ class TestExtras:
 
     def test_a_checkout_is_refused_with_its_equivalent(self, monkeypatch, capsys, extra):
         def not_installed(_dist):
-            raise core_install.importlib.metadata.PackageNotFoundError
+            raise importlib.metadata.PackageNotFoundError
 
-        monkeypatch.setattr(core_install.importlib.metadata, "version", not_installed)
+        monkeypatch.setattr(importlib.metadata, "version", not_installed)
         assert install.main([extra]) == 1
         assert core_install.CHECKOUT_EXTRA[extra] in capsys.readouterr().err
 
@@ -203,7 +204,7 @@ class TestAboutToRun:
 
     def test_the_gpu_step_prints_nothing_of_its_own(self, monkeypatch, capsys):
         monkeypatch.setattr(core_install.sys, "platform", "linux")
-        monkeypatch.setattr(core_install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(core_install.programs, "resolve_program", lambda b: "/usr/bin/bash")
         monkeypatch.setattr(core_install.subprocess, "run", RecordedRun())
         assert install.main(["images"]) == 0

@@ -15,7 +15,7 @@ from chitragupta.core import config
 from chitragupta.core.failures import explained
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.results import RefusalBody, RouteRefusal, refusal_document
-from chitragupta.core.version import installed_version
+from chitragupta.core.version import version
 from chitragupta.webapp import (
     _executor,
     _routes,
@@ -39,7 +39,7 @@ NONCE_SLOT = "__CSP_NONCE__"
 def status_payload() -> StatusPayload:
     return StatusPayload(
         project=config.PROJECT_ROOT.name,
-        version=installed_version(),
+        version=version(),
         min_passage_chars=config.WEBAPP_MIN_PASSAGE_CHARS,
     )
 

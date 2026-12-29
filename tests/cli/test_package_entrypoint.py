@@ -3,6 +3,7 @@ import sys
 import pytest
 
 from chitragupta.cli import main as entry
+from chitragupta.core import envelope
 from tests.conftest import run_python
 
 
@@ -117,6 +118,12 @@ class TestTheHelpTree:
 
     def test_the_version_flag_reads_like_click(self, monkeypatch, capsys):
         assert "--version   Show the version and exit." in self._help(monkeypatch, capsys)
+
+    def test_the_version_is_the_one_a_report_header_names(self, capsys):
+        with pytest.raises(SystemExit):
+            entry.main(["--version"])
+        env = envelope.envelope("doctor", "chitragupta doctor")
+        assert capsys.readouterr().out.strip() == env["version"]
 
     def test_a_verb_is_not_a_top_level_command(self, capsys):
         with pytest.raises(SystemExit) as excinfo:

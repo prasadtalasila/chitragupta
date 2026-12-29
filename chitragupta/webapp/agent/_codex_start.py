@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.policy.scope import VARIABLE
-from chitragupta.core.version import installed_version
+from chitragupta.core.version import version
 from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent._codex_values import option
@@ -28,7 +28,7 @@ class Start:
 
 
 async def handshake(start: Start, resume: str | None) -> dict:
-    client = {"name": "chitragupta-webapp", "version": installed_version()}
+    client = {"name": "chitragupta-webapp", "version": version()}
     await start.call("initialize", {"clientInfo": client})
     await start.write({"jsonrpc": "2.0", "method": "initialized"})
     read = await start.call("config/read", {"cwd": str(start.cwd)})
