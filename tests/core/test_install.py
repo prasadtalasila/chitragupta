@@ -3,7 +3,7 @@ import importlib.metadata
 import pytest
 
 import chitragupta.core.install as install
-from tests.conftest import RecordedRun
+from tests.kits.install import RecordedRun
 
 
 class TestRemedy:

@@ -13,7 +13,8 @@ from chitragupta.core import runlock
 from chitragupta.core.corpus import bib_reader, logging_setup, pdf_text
 from chitragupta.core.corpus import sync as core_sync
 from tests.cli._same_dict import assert_same_lines, assert_stream
-from tests.conftest import REPO_ROOT, fake_extract_text_factory
+from tests.conftest import REPO_ROOT
+from tests.kits.corpus import fake_extract_text_factory
 
 BIB = """
 @article{smith_example_2024,
@@ -221,7 +222,7 @@ class TestTheTerminalLine:
         assert err.startswith("No bib file at")
 
 
-SLOW_PDFTOTEXT = "#!/bin/sh\nexec sleep 20\n"
+SLOW_PDFTOTEXT = '#!/bin/sh\n: > "$0.$$"\nexec sleep 20\n'
 
 PROJECT_CONFIG = """[bib]
 path = "papers/bibliography.bib"
@@ -280,7 +281,9 @@ def test_sigint_during_the_pool_ends_the_stream_with_interrupted_and_130(tmp_pat
         line = child.stdout.readline()
         assert line, (seen, child.stderr.read())
         seen.append(json.loads(line))
-    time.sleep(1.0)
+    while len(list(slow.glob("pdftotext.*"))) < 2:
+        assert child.poll() is None
+        time.sleep(0.02)
     child.send_signal(signal.SIGINT)
     rest, _err = child.communicate(timeout=60)
     lines = seen + parsed_lines(rest)

@@ -7,13 +7,8 @@ from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _floats, _unicode
 from tests.conftest import reported
-from tests.conftest import (
-    content_draft,
-    lualatex_available,
-    pandoc_available,
-    pdf_text,
-    pdftotext_available,
-)
+from tests.conftest import content_draft, lualatex_available, pandoc_available, pdftotext_available
+from tests.kits.draft import pdf_text
 
 
 class TestMappedCharacters:

@@ -24,7 +24,6 @@ from chitragupta.core.draft.dossier._renames import planned
 from chitragupta.core.draft.dossier._upkeep_words import (
     NO_FILE,
     acronyms_said,
-    counted,
     prunable,
     renamable,
 )
@@ -32,6 +31,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.wording import counted
 
 _RELIES, _GONE = "the draft relies on", "not in the corpus"
 _NO_CORPUS = "There is no corpus to compare with. Sync it first."

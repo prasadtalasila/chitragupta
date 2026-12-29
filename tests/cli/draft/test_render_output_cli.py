@@ -14,8 +14,8 @@ from chitragupta.core.draft import render as _core
 from chitragupta.core.draft.render import _unicode_repair_hint
 from tests.conftest import reported
 from tests.conftest import content_draft
-from tests.conftest import MARKED_MD
 from tests.conftest import lualatex_available, pandoc_available, pdflatex_available
+from tests.kits.figure import MARKED_MD
 
 
 class TestMainCli:

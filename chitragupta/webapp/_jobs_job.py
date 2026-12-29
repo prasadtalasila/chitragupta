@@ -4,17 +4,13 @@ import asyncio
 import json
 import secrets
 from asyncio.subprocess import Process
-from datetime import UTC, datetime
 
+from chitragupta.core.clock import utc_now
 from chitragupta.webapp._jobs_buffer import TERMINAL, Buffer, Line, Reader, encode
 from chitragupta.webapp._jobs_events import RUNNER_KINDS, JobState, Outcome, Verb
 
 OUTPUT_CHARS = 2000
 STDERR_LINES = 100
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _parsed(text: str) -> dict | None:
@@ -37,7 +33,7 @@ class Job:
     def __init__(self, verb: Verb, process: Process, subject: str | None = None) -> None:
         self.id = secrets.token_hex(8)
         self.verb, self.process, self.subject = verb, process, subject
-        self.started_at, self.ended_at = _now(), None
+        self.started_at, self.ended_at = utc_now(), None
         self.state, self.outcome, self.exit_code = "running", None, None
         self.command: str | None = None
         self.last_id = 0
@@ -110,7 +106,7 @@ class Job:
     def finish(self, exit_code: int) -> None:
         outcome: Outcome = self.outcome or "stopped"
         self.outcome, self.exit_code = outcome, exit_code
-        self.state, self.ended_at = "ended", _now()
+        self.state, self.ended_at = "ended", utc_now()
         if outcome in ("error", "stopped"):
             self.stderr_tail = _tail(self.stderr)
         final = encode({"kind": "job", "job": self.snapshot()})

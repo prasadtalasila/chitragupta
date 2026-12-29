@@ -101,7 +101,7 @@ def build(draft_text: str, dossier: Path, con, *, latex: bool = False) -> str | 
     return "\n".join(out).rstrip() + "\n"
 
 
-def sidecar_path(draft: Path, out_dir: Path, output_format: str = "md") -> Path:
+def appendix_path(draft: Path, out_dir: Path, output_format: str = "md") -> Path:
     """The writer, `_archive.py` and `.gitignore` must agree on this name."""
     return out_dir / f"{draft.stem}.{SUFFIX}.{output_format}"
 
@@ -145,7 +145,7 @@ def write(draft: Path, out_dir: Path, draft_text: str | None = None) -> Path | N
         events.note(_private_use.note(markers))
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = sidecar_path(draft, out_dir)
+    out_path = appendix_path(draft, out_dir)
     if not _is_current(out_path, text, draft):
         out_path.write_text(text, encoding="utf-8")
     return out_path

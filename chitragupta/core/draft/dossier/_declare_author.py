@@ -19,10 +19,6 @@ class DossierDeclareAuthorPayload(Envelope, results.Noted):
     steps: int
 
 
-def counted(number: int, noun: str) -> str:
-    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
-
-
 DECLARE_AUTHOR = Invocation(
     "draft dossier declare-author",
     Positional("draft", kind="path"),

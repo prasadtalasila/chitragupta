@@ -1,6 +1,8 @@
+from dataclasses import replace
+
 from chitragupta.core import config_load
 from chitragupta.core.journal import _steps, _transaction
-from chitragupta.core.overlap import _corpus_index, doc_index, skipgram
+from chitragupta.core.overlap import doc_index, skipgram
 from chitragupta.core.corpus import pdf_text, reranker, sync_pool
 from chitragupta.core.corpus.discover import _resolve
 from chitragupta.core.draft import style_check, style_profile
@@ -25,6 +27,18 @@ def discover_models(monkeypatch, *, embedder=None, cross_encoder=None):
 def vale_run(monkeypatch, run):
     monkeypatch.setattr(style_check, "_run", run)
     monkeypatch.setattr(style_profile, "_run", run)
+
+
+def look_run(monkeypatch, run):
+    from chitragupta.core.figure import _look
+
+    monkeypatch.setattr(_look, "_run", run)
+
+
+def look_draft_run(monkeypatch, run):
+    from chitragupta.core.figure import _look_draft
+
+    monkeypatch.setattr(_look_draft, "_run", run)
 
 
 def _nothing(*_args):
@@ -71,16 +85,13 @@ def disk_full_placing(monkeypatch, relpath):
     before_placing_a_file(monkeypatch, refuse)
 
 
-_BUILDS = doc_index._build_fingerprint, skipgram._build_fingerprint
-_TOKENIZER = doc_index._TOKENIZER_VERSION
+_TIERS = doc_index.TIER, skipgram.TIER
 
 
 def before_fingerprinting(monkeypatch, hook=_nothing):
-    grams, skipgrams = _BUILDS
-    monkeypatch.setattr(doc_index, "_build_fingerprint", _hooked(hook, grams))
-    monkeypatch.setattr(skipgram, "_build_fingerprint", _hooked(hook, skipgrams))
+    for module, tier in zip((doc_index, skipgram), _TIERS):
+        monkeypatch.setattr(module, "TIER", replace(tier, build=_hooked(hook, tier.build)))
 
 
-def tokenizer_version(monkeypatch, version=_TOKENIZER):
-    monkeypatch.setattr(doc_index, "_TOKENIZER_VERSION", version)
-    monkeypatch.setattr(_corpus_index, "_DOC_TOKENIZER_VERSION", version)
+def tokenizer_version(monkeypatch, version=doc_index.TIER.tokenizer_version):
+    monkeypatch.setattr(doc_index, "TIER", replace(doc_index.TIER, tokenizer_version=version))

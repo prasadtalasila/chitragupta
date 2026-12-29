@@ -6,8 +6,13 @@ import asyncio
 import contextlib
 import json
 from asyncio.subprocess import Process
+from collections.abc import AsyncIterator
+
+from chitragupta.webapp.agent.adapter import Item
 
 STDERR_KEEP = 4096
+# Put on an adapter's queue last: `drain` ends there.
+END = object()
 
 
 async def tail(stream: asyncio.StreamReader) -> bytes:
@@ -26,6 +31,26 @@ async def write(process: Process | None, message: dict) -> bool:
     except (BrokenPipeError, ConnectionResetError):
         return False
     return True
+
+
+def alive(process: Process | None) -> bool:
+    return process is not None and process.returncode is None
+
+
+def kill(process: Process | None) -> None:
+    if process is not None:
+        with contextlib.suppress(ProcessLookupError):
+            process.kill()
+
+
+async def finished(pumping: asyncio.Task | None) -> None:
+    if pumping is not None:
+        await pumping
+
+
+async def drain(queue: asyncio.Queue) -> AsyncIterator[Item]:
+    while (item := await queue.get()) is not END:
+        yield item
 
 
 async def end(process: Process, grace: float) -> None:

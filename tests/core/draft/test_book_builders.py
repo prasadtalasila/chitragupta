@@ -13,13 +13,13 @@ from chitragupta.core.draft.unit import UnitError
 from chitragupta.core.draft.unit import _commands as unit_commands
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.core.verdicts import exit_code
-from tests.conftest import (
+from tests.kits.book import (
+    accept_unit,
+    edit_one_chapter,
     MODEL_GLOSSARY,
     MODEL_UNIT,
     REGISTRY_SPEC,
     SPEC_TWO_CHAPTERS,
-    accept_unit,
-    edit_one_chapter,
     write_spec,
 )
 

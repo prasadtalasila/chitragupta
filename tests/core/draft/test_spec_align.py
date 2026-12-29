@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core.draft import spec
 from chitragupta.core.draft.spec._align import chapter_draft
-from tests.conftest import ALIGN_SPEC
+from tests.kits.book import ALIGN_SPEC
 
 
 BOOK_SPEC = ALIGN_SPEC

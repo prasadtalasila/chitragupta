@@ -19,6 +19,7 @@ from chitragupta.core.draft._preference_store import Declined, Held, Lists, chan
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
+from chitragupta.core.wording import counted as _many
 
 # How many more choices bring a declined proposal back.
 AGAIN = 5
@@ -61,10 +62,6 @@ class _Words(NamedTuple):
     says: str
     asks: str
     done: str
-
-
-def _many(count: int, noun: str) -> str:
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
 
 
 def _named(key: Key) -> str:

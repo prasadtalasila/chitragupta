@@ -6,8 +6,7 @@ from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.figure import _look
 from chitragupta.core.figure import _look_command
-from tests.conftest import NARROW_FIGURE as NARROW
-from tests.conftest import FakeTeX, rendered
+from tests.kits.figure import FakeTeX, NARROW_FIGURE as NARROW, rendered
 
 
 @pytest.fixture

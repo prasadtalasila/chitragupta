@@ -5,6 +5,8 @@ share.
 from collections.abc import Iterable
 from typing import Protocol
 
+from chitragupta.core.wording import counted
+
 NO_RENAME = "No recorded rename applies to this draft."
 NOTHING_TO_PRUNE = "Nothing to prune."
 NO_FILE = "[style].acronyms is not set in config.toml, so you have no acronyms file to add to."
@@ -13,10 +15,6 @@ NO_FILE = "[style].acronyms is not set in config.toml, so you have no acronyms f
 class Renamed(Protocol):
     new: str
     same_pdf: bool
-
-
-def counted(count: int, noun: str) -> str:
-    return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
 def renamed(applied: "Iterable[Renamed]", refused: dict[str, str]) -> str:

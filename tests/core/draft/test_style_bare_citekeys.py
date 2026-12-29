@@ -2,7 +2,8 @@ import pytest
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_bare_citekeys, style_check
-from tests.conftest import add_citable, draft_with, make_reference
+from tests.conftest import add_citable, make_reference
+from tests.kits.draft import draft_with
 from tests.skeleton_kit import set_line, skeleton
 
 RULE = "chitragupta.BareCitekey"

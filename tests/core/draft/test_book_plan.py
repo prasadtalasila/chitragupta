@@ -3,7 +3,7 @@ import pytest
 from chitragupta.core.draft.book._plan import read_plan
 from chitragupta.core.draft.spec import SpecError
 from tests.core.draft import book_kit
-from tests.conftest import make_spec_book
+from tests.kits.book import make_spec_book
 
 
 @pytest.fixture

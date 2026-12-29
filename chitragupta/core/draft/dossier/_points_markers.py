@@ -8,6 +8,8 @@ import re
 from collections.abc import Iterator
 from typing import Literal, get_args
 
+from chitragupta.core.wording import one_line
+
 Kind = Literal[
     "point",
     "figure",
@@ -66,13 +68,9 @@ _KIND_OF = {name.replace(" ", "").casefold(): kind for name, kind in LABELS.item
 _NUMBERED_IN_PROSE: frozenset[Kind] = frozenset({"example", "exercise"})
 
 
-def folded(text: str) -> str:
-    return " ".join(text.split())
-
-
 def marker(line: str, latex: bool) -> tuple[Kind, str] | None:
     found = (_TEX_MARKER if latex else _MD_MARKER).match(line)
-    return (LABELS[found.group(1)], folded(found.group(2))) if found else None
+    return (LABELS[found.group(1)], one_line(found.group(2))) if found else None
 
 
 def opens(line: str) -> bool:

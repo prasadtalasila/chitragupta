@@ -14,6 +14,7 @@ from chitragupta.core.review._paths import report_dir
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
+from chitragupta.webapp._routes._draft_reads import answered
 
 
 class ReviewReport(ReportFile):
@@ -65,10 +66,7 @@ def _index() -> ReviewIndex:
 async def review_files(
     request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 ) -> JSONResponse:
-    refusal = refused(request, ("draft",), draft=draft)
-    if refusal:
-        return refusal
-    return JSONResponse(await _executor.call(request, _files, draft))
+    return await answered(request, _files, draft)
 
 
 async def review_index(request: Request) -> JSONResponse:

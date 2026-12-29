@@ -14,7 +14,8 @@ from chitragupta.core.corpus.enrich import _docling_pool, run
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from chitragupta.core.corpus.enrich.embed_index import EmbedDone, EmbedReached
 from tests.cli._same_dict import assert_same_lines, assert_stream
-from tests.conftest import REPO_ROOT, stub_enrich_corpus, stub_enrich_stage
+from tests.conftest import REPO_ROOT
+from tests.kits.corpus import stub_enrich_corpus, stub_enrich_stage
 
 DOCS = [
     CorpusDoc(citekey="a2024", title="A", pdf_path="a.pdf"),
@@ -143,11 +144,14 @@ class TestTheTerminalLine:
 
 
 SLOW_STAGE = """
-import signal, sys, time
+import pathlib, signal, sys, time
 signal.signal(signal.SIGINT, signal.default_int_handler)
 from chitragupta.core.corpus.enrich import corpus, stages
 corpus.build_corpus = lambda: []
-stages.STAGE_FUNCS["embed"] = lambda docs, options: time.sleep(30)
+def embed(docs, options):
+    pathlib.Path("embedding").touch()
+    time.sleep(30)
+stages.STAGE_FUNCS["embed"] = embed
 sys.argv = ["enrich", "--stages", "embed", "--json"]
 from chitragupta.cli.enrich import main
 raise SystemExit(main())
@@ -178,7 +182,9 @@ def test_sigint_during_a_stage_ends_the_stream_with_interrupted_and_130(tmp_path
         line = child.stdout.readline()
         assert line, (seen, child.stderr.read())
         seen.append(json.loads(line))
-    time.sleep(0.5)
+    while not (tmp_path / "embedding").exists():
+        assert child.poll() is None
+        time.sleep(0.02)
     child.send_signal(signal.SIGINT)
     rest, _err = child.communicate(timeout=60)
     lines = seen + [json.loads(line) for line in rest.splitlines()]

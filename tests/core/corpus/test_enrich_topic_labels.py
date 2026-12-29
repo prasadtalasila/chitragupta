@@ -5,6 +5,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus.enrich import topic_labels
+from tests.kits.corpus import track_connections
 
 
 def add_item(con, citekey, author=None, bib_fields=...):
@@ -145,17 +146,7 @@ class TestCitationNoise:
 
 class TestTheConnectionIsClosedWhenItIsOwned:
     def test_a_connection_opened_here_is_closed_here(self, ledger_con, monkeypatch):
-        from chitragupta.core.corpus import ledger
-
-        opened = []
-        real = ledger.read_connection
-
-        def tracked():
-            con = real()
-            opened.append(con)
-            return con
-
-        monkeypatch.setattr(ledger, "read_connection", tracked)
+        opened = track_connections(monkeypatch)
         topic_labels.author_names()
         assert len(opened) == 1
         with pytest.raises(Exception):  # noqa: B017 -- sqlite3.ProgrammingError on a closed handle

@@ -3,8 +3,7 @@ import pytest
 from chitragupta.core.draft import spec, unit
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from chitragupta.core.draft.unit._commands import build_unit_accept
-from tests.conftest import FRESH_OUTLINE as FRESH
-from tests.conftest import make_spec_book
+from tests.kits.book import FRESH_OUTLINE as FRESH, make_spec_book
 
 RETROFIT = """# Digital Twins
 

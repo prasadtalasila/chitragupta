@@ -8,8 +8,8 @@ from chitragupta.core import review
 from chitragupta.core import tikz
 from chitragupta.core.review import figure_layout
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import figure_shown, filed_then
 from tests.core.review.test_figure_layout import _draft_with_figure
+from tests.kits.review import figure_shown, filed_then
 
 
 def text_of(draft, results):

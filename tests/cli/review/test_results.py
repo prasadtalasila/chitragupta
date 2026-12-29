@@ -4,7 +4,7 @@ from chitragupta.core import config, review
 from chitragupta.core.review.uncited_prose import build_uncited
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import drafted_as
+from tests.kits.draft import drafted_as
 
 
 def _check(aid, **over):

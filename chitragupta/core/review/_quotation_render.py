@@ -115,6 +115,18 @@ def _origin(items: list, origin: str) -> list:
     return [item for item in items if item.get("origin", "dossier") == origin]
 
 
+def _settled(quotes: list, heading: str) -> list[str]:
+    """The quotes that are no finding, those of either kind under their title in `heading`."""
+    out = []
+    for title, lines in (
+        ("Confirmed", _confirmed_lines(quotes)),
+        ("Not checkable from this parse", _skipped_lines(quotes)),
+    ):
+        if lines:
+            out += [heading.format(title), "", *lines, ""]
+    return out
+
+
 def _dossier_lines(payload) -> list[str]:
     if payload["universe"] in _EMPTY:
         return _EMPTY[payload["universe"]] + [""]
@@ -124,13 +136,7 @@ def _dossier_lines(payload) -> list[str]:
         out = ["## Absent from the source they cite", ""] + _finding_lines(found)
     else:
         out = ["## No absent span", ""] + _clean(quotes) + [""]
-    for title, lines in (
-        ("Confirmed", _confirmed_lines(quotes)),
-        ("Not checkable from this parse", _skipped_lines(quotes)),
-    ):
-        if lines:
-            out += [f"## {title}", ""] + lines + [""]
-    return out
+    return out + _settled(quotes, "## {}")
 
 
 def _prose_lines(payload) -> list[str]:
@@ -144,13 +150,7 @@ def _prose_lines(payload) -> list[str]:
     if not found:
         out += _clean(quotes) + [""]
     out += _finding_lines(found)
-    for title, lines in (
-        ("Confirmed", _confirmed_lines(quotes)),
-        ("Not checkable from this parse", _skipped_lines(quotes)),
-    ):
-        if lines:
-            out += [f"{title}:", ""] + lines + [""]
-    return out
+    return out + _settled(quotes, "{}:")
 
 
 def body(payload) -> list[str]:

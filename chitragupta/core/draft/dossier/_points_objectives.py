@@ -6,9 +6,9 @@ from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._points import NUMBER, Parsed
-from chitragupta.core.draft.dossier._points_markers import folded
 from chitragupta.core.draft.dossier._points_text import Lines, normal
 from chitragupta.core.draft.dossier._sections import sections
+from chitragupta.core.wording import one_line
 
 _OBJECTIVES = re.compile(rf"^{NUMBER}Learning Objectives$", re.IGNORECASE)
 _BEFORE = re.compile(rf"^{NUMBER}Before You Start$", re.IGNORECASE)
@@ -37,7 +37,7 @@ def _lists(lines: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
                 found.append([])
                 inside, numbered, indent = True, digit, start
             if start <= indent:
-                found[-1].append((number, folded(item[3])))
+                found[-1].append((number, one_line(item[3])))
         elif line.lstrip().startswith("\\end{") or (
             blank and line.strip() and line == line.lstrip()
         ):

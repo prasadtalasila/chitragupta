@@ -1,7 +1,8 @@
 import pytest
 
 from chitragupta.core.draft import style_equations
-from tests.conftest import REPO_ROOT, draft_with
+from tests.conftest import REPO_ROOT
+from tests.kits.draft import draft_with
 
 EQUATION = "<!-- equation: energy -->\n<!-- math -->\n```\nE = m * c^2\n```\n"
 

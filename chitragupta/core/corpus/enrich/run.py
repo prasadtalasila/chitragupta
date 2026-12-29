@@ -13,6 +13,7 @@ from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import corpus
 from chitragupta.core.corpus.enrich._stage_details import StageDetail
 from chitragupta.core.corpus.enrich._docling_pool import StageProgress
+from chitragupta.core.corpus.enrich._outcome import skipped
 from chitragupta.core.corpus.enrich._scope import resolve_scope, scope_corpus
 from chitragupta.core.corpus.enrich.embed_index import EmbedDone, EmbedReached
 from chitragupta.core.corpus.enrich.stages import STAGE_FUNCS
@@ -166,7 +167,7 @@ def _without_module(exc: ModuleNotFoundError) -> dict:
     if (exc.name or "").partition(".")[0] not in _EXTRA_MODULES:
         return {"status": ERROR, "detail": f"{type(exc).__name__}: {exc}"}
     reason = f"{exc.name} is not installed, so this stage cannot run -- {install.enrich_remedy()}"
-    return {"status": "skipped", "detail": {"reason": reason}}
+    return skipped(reason)
 
 
 def _jsonable(detail: object) -> StageDetail:

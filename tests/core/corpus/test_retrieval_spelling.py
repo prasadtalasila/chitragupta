@@ -49,29 +49,31 @@ class TestOffIsStructural:
 
 
 class TestWhatIsCorrected:
-    def test_an_unseen_typo_gains_its_corpus_spelling(self, on):
-        assert correct(["strucutral", "health"], None, NONE) == [("strucutral", "structural")]
-
-    def test_a_word_in_one_paper_is_never_corrected(self, on):
-        assert correct(["simulaton"], None, NONE) == []
-
-    def test_a_word_in_one_paper_is_never_a_target(self, on):
-        assert correct(["architecure"], None, NONE) == []
-
-    def test_under_five_characters_is_never_corrected(self, on):
-        assert correct(["beng"], None, NONE) == []
-
-    def test_two_slips_away_is_not_corrected(self, on):
-        assert correct(["strcutrul"], None, NONE) == []
-
-    def test_a_token_with_a_digit_is_never_corrected(self, on):
-        assert correct(["iso23247", "simul4tion"], None, NONE) == []
+    @pytest.mark.parametrize(
+        "typed, expected",
+        [
+            pytest.param(
+                ["strucutral", "health"],
+                [("strucutral", "structural")],
+                id="an unseen typo gains its corpus spelling",
+            ),
+            pytest.param(["simulaton"], [], id="a word in one paper is never corrected"),
+            pytest.param(["architecure"], [], id="a word in one paper is never a target"),
+            pytest.param(["beng"], [], id="under five characters is never corrected"),
+            pytest.param(["strcutrul"], [], id="two slips away is not corrected"),
+            pytest.param(
+                ["iso23247", "simul4tion"], [], id="a token with a digit is never corrected"
+            ),
+            pytest.param(
+                ["dinger"], [("dinger", "ginger")], id="a non ascii fragment is treated as a word"
+            ),
+        ],
+    )
+    def test_what_is_corrected(self, on, typed, expected):
+        assert correct(typed, None, NONE) == expected
 
     def test_an_interrogative_is_never_a_target(self, on):
         assert correct(["wherre"], None, frozenset({"where"})) == []
-
-    def test_a_non_ascii_fragment_is_treated_as_a_word(self, on):
-        assert correct(["dinger"], None, NONE) == [("dinger", "ginger")]
 
 
 class TestWhichCorrection:

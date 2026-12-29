@@ -1,5 +1,5 @@
 from chitragupta.core.draft import style_tables
-from tests.conftest import draft_with
+from tests.kits.draft import draft_with
 
 
 TABLE = "| Starting point | Core idea |\n|---|---|\n| DTaaS | One platform |\n"

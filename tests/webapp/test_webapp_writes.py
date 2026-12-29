@@ -16,6 +16,7 @@ from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, draft_writes, project_writes, review_writes
 from tests.fixed_day import DAY, fix_day
+from tests.webapp.agent.agent_app import eventually
 from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
 BASE = f"http://127.0.0.1:{PORT}"
@@ -129,7 +130,7 @@ def test_another_output_queues_behind_the_first_on_the_one_core_thread(app, held
             other = asyncio.create_task(
                 client.post(RENDER, json={"input_path": DRAFT, "output_format": "md"})
             )
-            await asyncio.sleep(0.05)
+            await eventually(lambda: app.app.state.core._work_queue.qsize() == 1)
             held.release.set()
             return await first, await other
 

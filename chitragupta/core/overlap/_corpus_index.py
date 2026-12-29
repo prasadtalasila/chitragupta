@@ -1,24 +1,22 @@
-"""The merged corpus-wide n-gram index, `index.bin`/`index.json`."""
+"""The merged corpus-wide n-gram index of each tier: a `.bin` and the `.json` that describes it."""
 
 import hashlib
 import json
 from array import array
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, TypeVar
 
 from chitragupta.core import config, events
-from chitragupta.core.overlap.doc_index import (
-    DEFAULT_N,
+from chitragupta.core.overlap._tier_files import (
+    Tier,
     _atomic_write_bytes,
     _atomic_write_json,
     _fingerprint_key,
-    fingerprint_document,
+    fingerprint,
 )
-from chitragupta.core.overlap.doc_index import _TOKENIZER_VERSION as _DOC_TOKENIZER_VERSION
+from chitragupta.core.overlap.doc_index import DEFAULT_N
+from chitragupta.core.overlap import doc_index
 from chitragupta.core.overlap.ledger_items import _ledger_items
-
-_HEADER_VERSION = 1
 
 REBUILDING = (
     "rebuilding the overlap index once: this version reads words differently, so the first scan "
@@ -36,12 +34,12 @@ class CorpusIndex:
     positions: "array[int]"  # 'I'
 
 
-def _index_header_path() -> Path:
-    return config.OVERLAP_DIR / "index.json"
+def _index_header_path(tier: Tier) -> Path:
+    return config.OVERLAP_DIR / f"{tier.index_stem}.json"
 
 
-def _index_bin_path() -> Path:
-    return config.OVERLAP_DIR / "index.bin"
+def _index_bin_path(tier: Tier) -> Path:
+    return config.OVERLAP_DIR / f"{tier.index_stem}.bin"
 
 
 def _corpus_key(doc_keys: list[tuple[str, list]]) -> str:
@@ -96,9 +94,7 @@ def _parse_corpus_index_binary(
     header_version: int,
     bin_path: Path,
 ) -> "tuple[list, array, array, array, array] | None":
-    """Shared with `skipgram.py`; the version constants are parameters so each tier keeps
-    its own cache invalidation. `None` for any cache miss.
-    """
+    """`None` for any cache miss."""
     checked = _checked_corpus_index_header(header, corpus_key, n, tokenizer_version, header_version)
     if checked is None:
         return None
@@ -114,19 +110,22 @@ def _parse_corpus_index_binary(
     return citekeys, grams, citekey_ids, pages, positions
 
 
-def _load_corpus_index(n: int, corpus_key: str) -> "CorpusIndex | None":
+def _is_of_another_version(header: object, tier: Tier) -> bool:
+    if not isinstance(header, dict):
+        return False
+    return header.get("tokenizer_version") not in (None, tier.tokenizer_version)
+
+
+def _load_corpus_index(tier: Tier, n: int, corpus_key: str) -> "CorpusIndex | None":
     try:
-        with open(_index_header_path(), encoding="utf-8") as f:
+        with open(_index_header_path(tier), encoding="utf-8") as f:
             header = json.load(f)
     except (OSError, json.JSONDecodeError):
         return None
-    if isinstance(header, dict) and header.get("tokenizer_version") not in (
-        None,
-        _DOC_TOKENIZER_VERSION,
-    ):
+    if tier.announces_rebuild and _is_of_another_version(header, tier):
         events.note(REBUILDING)
     parsed = _parse_corpus_index_binary(
-        header, corpus_key, n, _DOC_TOKENIZER_VERSION, _HEADER_VERSION, _index_bin_path()
+        header, corpus_key, n, tier.tokenizer_version, tier.header_version, _index_bin_path(tier)
     )
     if parsed is None:
         return None
@@ -141,17 +140,17 @@ def _load_corpus_index(n: int, corpus_key: str) -> "CorpusIndex | None":
     )
 
 
-def _save_corpus_index(index: CorpusIndex, corpus_key: str) -> None:
+def _save_corpus_index(tier: Tier, index: CorpusIndex, corpus_key: str) -> None:
     raw = (
         index.grams.tobytes()
         + index.citekey_ids.tobytes()
         + index.pages.tobytes()
         + index.positions.tobytes()
     )
-    _atomic_write_bytes(_index_bin_path(), raw)
+    _atomic_write_bytes(_index_bin_path(tier), raw)
     header = {
-        "version": _HEADER_VERSION,
-        "tokenizer_version": _DOC_TOKENIZER_VERSION,
+        "version": tier.header_version,
+        "tokenizer_version": tier.tokenizer_version,
         "n": index.n,
         "key": corpus_key,
         "citekeys": index.citekeys,
@@ -159,20 +158,11 @@ def _save_corpus_index(index: CorpusIndex, corpus_key: str) -> None:
     }
     # Written after index.bin: a crash between leaves a key mismatch, which the loader reads as a
     # cache miss.
-    _atomic_write_json(_index_header_path(), header)
+    _atomic_write_json(_index_header_path(tier), header)
 
 
-_IndexT = TypeVar("_IndexT")
-
-
-def _merge_corpus_index(
-    n: int,
-    load_cached: Callable[[int, str], "_IndexT | None"],
-    fingerprint_fn: Callable[[str, str, str, int], object],
-    index_cls: Callable[..., _IndexT],
-    save_fn: Callable[[_IndexT, str], None],
-) -> _IndexT:
-    """Shared by both tiers. Only documents whose key changed are re-fingerprinted."""
+def merged_index(tier: Tier, n: int) -> CorpusIndex:
+    """Only documents whose key changed are re-fingerprinted."""
     items = _ledger_items()
     corpus_key = _corpus_key(
         [
@@ -180,7 +170,7 @@ def _merge_corpus_index(
             for citekey, pdf_hash, parsed_path in items
         ]
     )
-    cached = load_cached(n, corpus_key)
+    cached = _load_corpus_index(tier, n, corpus_key)
     if cached is not None:
         return cached
 
@@ -197,7 +187,7 @@ def _merge_corpus_index(
     )
     for citekey in citekeys_sorted:
         pdf_hash, parsed_path = by_citekey[citekey]
-        fp = fingerprint_fn(citekey, pdf_hash, parsed_path, n)
+        fp = fingerprint(tier, citekey, pdf_hash, parsed_path, n)
         citekey_id = id_by_citekey[citekey]
         for gram_hash, page, position in fp.postings:
             unsorted_grams.append(gram_hash)
@@ -207,7 +197,7 @@ def _merge_corpus_index(
 
     order = sorted(range(len(unsorted_grams)), key=unsorted_grams.__getitem__)
 
-    index = index_cls(
+    index = CorpusIndex(
         n=n,
         citekeys=citekeys_sorted,
         grams=array("Q", (unsorted_grams[i] for i in order)),
@@ -215,11 +205,9 @@ def _merge_corpus_index(
         pages=array("I", (unsorted_pages[i] for i in order)),
         positions=array("I", (unsorted_positions[i] for i in order)),
     )
-    save_fn(index, corpus_key)
+    _save_corpus_index(tier, index, corpus_key)
     return index
 
 
 def build_corpus_index(n: int = DEFAULT_N) -> CorpusIndex:
-    return _merge_corpus_index(
-        n, _load_corpus_index, fingerprint_document, CorpusIndex, _save_corpus_index
-    )
+    return merged_index(doc_index.TIER, n)

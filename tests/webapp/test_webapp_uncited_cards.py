@@ -11,7 +11,7 @@ from chitragupta.webapp import corpus
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, review_reads, review_writes
 from tests.webapp import _spare_builders as builders
-from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
+from tests.webapp.conftest import AUTH, in_flight, PORT, posting_client, TOKEN
 
 CARDS = "/api/review/uncited-cards"
 REFILE = "/api/review/uncited/refile"
@@ -88,11 +88,6 @@ async def _refiling(client, draft=SURVEY):
     return (await client.get(CARDS, params={"draft": draft})).json()["refile_running"]
 
 
-async def _in_flight(app, path):
-    while not any(key.startswith(path + "{") for key in app.state.writing):
-        await asyncio.sleep(0.02)
-
-
 def test_a_refile_reports_running_drops_a_duplicate_and_shares_the_lane_with_a_recheck(
     held_app, gates
 ):
@@ -100,11 +95,11 @@ def test_a_refile_reports_running_drops_a_duplicate_and_shares_the_lane_with_a_r
         async with posting_client(held_app) as client:
             before = await _refiling(client)
             refile = asyncio.create_task(client.post(REFILE, json={"draft": SURVEY}))
-            await _in_flight(held_app.app, REFILE)
+            await in_flight(held_app.app, REFILE)
             during = await _refiling(client), await _refiling(client, OTHER)
             again = await client.post(REFILE, json={"draft": SURVEY})
             recheck = asyncio.create_task(client.post(RECHECK, json={"draft": SURVEY}))
-            await _in_flight(held_app.app, RECHECK)
+            await in_flight(held_app.app, RECHECK)
             both = not refile.done() and not recheck.done()
             for name in ("uncited", "provenance"):
                 (gates / name).write_text("go", encoding="utf-8")

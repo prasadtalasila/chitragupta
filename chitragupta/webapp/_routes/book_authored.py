@@ -2,7 +2,6 @@
 agent's sign-off card, so a person reads the same sentence whichever way the record is asked for.
 """
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -21,7 +20,7 @@ from chitragupta.core.draft.unit._commands import build_unit_accept
 from chitragupta.core.draft.unit import recorded_sources
 from chitragupta.core.policy.cards import SignOff
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, book_problem, confined
-from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
+from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, said
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp.agent._signoff import subject_card
@@ -165,10 +164,6 @@ def _chapters(arguments: dict[str, Any]) -> tuple[str, ...]:
     return tuple(str(chapter_draft(Path(arguments["book"]), c["id"])) for c, _ in chapters(parsed))
 
 
-def _said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
-    return lambda arguments: Confirmation(title, text.format(**arguments))
-
-
 ROUTES = (
     AuthoredRoute(
         "/api/draft/spec/init",
@@ -176,7 +171,7 @@ ROUTES = (
         Init,
         build_spec_init,
         lambda b: {"book": _book(b), "title": b.title, "author": b.author},
-        _said("Start the book?", "This writes `{book}`'s spec.md, an outline to fill in."),
+        said("Start the book?", "This writes `{book}`'s spec.md, an outline to fill in."),
         _spec_files,
     ),
     AuthoredRoute(
@@ -194,7 +189,7 @@ ROUTES = (
         Seed,
         build_spec_seed,
         lambda b: {"book": _book(b), "genre": b.genre, "dry_run": False},
-        _said(
+        said(
             "Seed the chapters?",
             "This adds each section the signed outline names to its chapter's outline.md, "
             "creating a {genre} dossier where there is none. It never removes a heading.",

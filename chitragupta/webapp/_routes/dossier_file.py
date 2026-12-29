@@ -20,6 +20,7 @@ from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DOSSIERS, DRAFTS, MAX_PATH, confined, refused, unlinked
 from chitragupta.webapp._routes._authored import Expect, fingerprint, refuse_held
+from chitragupta.webapp._routes._draft_reads import answered
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
 from chitragupta.webapp._routes.draft_text import MAX_TEXT
@@ -159,10 +160,7 @@ def _save(saved: dict, body: SaveBody, bound: bool) -> DossierSaved:
 async def list_files(
     request: Request, draft: Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
 ) -> JSONResponse:
-    refusal = refused(request, ("draft",), draft=draft)
-    if refusal:
-        return refusal
-    return JSONResponse(await _executor.call(request, _list, draft))
+    return await answered(request, _list, draft)
 
 
 async def read_file(

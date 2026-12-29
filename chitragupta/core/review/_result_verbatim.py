@@ -2,8 +2,9 @@
 `--limit`, and by what it could read, so each bound that applied is said beside them.
 """
 
-from chitragupta.core.review._result_phrases import joined, number, was
+from chitragupta.core.review._result_phrases import joined, was
 from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
+from chitragupta.core.wording import counted
 
 
 def verbatim(report: dict, rows: list[dict]) -> str:
@@ -41,7 +42,7 @@ def _runs(least: int, rows: list[dict], none: str) -> str:
     if not runs:
         return none
     verb = "is" if runs == 1 else "are"
-    return f"{number(runs, 'run')} {what} {verb} shared with a paper{_changed(runs, near)}."
+    return f"{counted(runs, 'run')} {what} {verb} shared with a paper{_changed(runs, near)}."
 
 
 def _changed(runs: int, near: int) -> str:
@@ -57,7 +58,7 @@ def _reworded(count: int) -> str:
         return ""
     verb = "is" if count == 1 else "are"
     return (
-        f"{number(count, 'passage')} {verb} close in meaning to a paper; at most one is listed "
+        f"{counted(count, 'passage')} {verb} close in meaning to a paper; at most one is listed "
         "for each section."
     )
 

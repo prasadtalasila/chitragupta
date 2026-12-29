@@ -6,11 +6,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.draft import apparatus, citation_gate
+from chitragupta.core.draft.carry.dossier_edits import read
 from chitragupta.core.draft.carry.selection import inserted, lf, lines_of, newline
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._glossary import _bullets, glossary_entries
 from chitragupta.core.draft.style_check_blocks import _pattern
-from chitragupta.core.failures import decoded
+from chitragupta.core.wording import one_line
 
 _HEADING = "## Glossary"
 
@@ -21,14 +22,6 @@ class GlossaryEdit:
     terms: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     checklist: list[str] = field(default_factory=list)
-
-
-def _read(path: Path) -> str:
-    return decoded(path.read_bytes(), path) if path.is_file() else ""
-
-
-def _words(definition: str) -> str:
-    return " ".join(definition.split())
 
 
 def used_terms(draft: Path, text: str, linked: list[str]) -> list[str]:
@@ -42,7 +35,7 @@ def used_terms(draft: Path, text: str, linked: list[str]) -> list[str]:
 
 
 def _raw_bullets(draft: Path, terms: list[str]) -> list[str]:
-    lines = lines_of(_read(dossier_dir(draft) / SCOPE_MD))
+    lines = lines_of(read(dossier_dir(draft) / SCOPE_MD))
     starts = {entry.line: entry.term for entry in glossary_entries(draft)}
     found = []
     for bullet in _bullets(draft):
@@ -55,7 +48,7 @@ def _raw_bullets(draft: Path, terms: list[str]) -> list[str]:
 def _with_bullets(draft: Path, text: str, bare: list[str]) -> str:
     """Each ends as the file's lines do, or as the draft's for a file with none."""
     lines = lines_of(text)
-    ending = newline(text, newline(_read(draft)))
+    ending = newline(text, newline(read(draft)))
     raw = [line + ending for line in bare]
     held = _bullets(draft)
     if held:
@@ -79,7 +72,7 @@ def target_edit(text: str, drafts: tuple[Path, Path], linked: list[str]) -> Glos
         held = theirs.get(term.casefold())
         if held is None:
             edit.terms.append(term)
-        elif _words(held.definition) != _words(ours[term].definition):
+        elif one_line(held.definition) != one_line(ours[term].definition):
             edit.warnings.append(
                 f"The target keeps its own glossary definition of {held.term}; "
                 "the source's differs."
@@ -87,7 +80,7 @@ def target_edit(text: str, drafts: tuple[Path, Path], linked: list[str]) -> Glos
     if not edit.terms:
         return edit
     path = dossier_dir(target) / SCOPE_MD
-    edit.files[path] = _with_bullets(target, _read(path), _raw_bullets(source, edit.terms))
+    edit.files[path] = _with_bullets(target, read(path), _raw_bullets(source, edit.terms))
     if apparatus.is_textbook(target):
         edit.checklist.append(
             "The target is a textbook chapter: a section the carried text now introduces "

@@ -17,7 +17,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli.draft.test_retrieve import merged
 from tests.cli.draft.test_render import refusing
 from tests.document_schemas import assert_matches_schema
-from tests.conftest import (
+from tests.kits.draft import (
     diff_draft,
     diff_review_dir,
     fake_tex_render,

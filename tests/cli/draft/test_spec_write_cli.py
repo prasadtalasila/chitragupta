@@ -3,7 +3,7 @@ import json
 
 from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.core.draft import spec
-from tests.conftest import SPEC_TWO_CHAPTERS, write_spec
+from tests.kits.book import SPEC_TWO_CHAPTERS, write_spec
 
 REWORDED = SPEC_TWO_CHAPTERS.replace("Composable Digital Twins", "Composable Twins")
 

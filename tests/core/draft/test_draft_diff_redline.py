@@ -11,7 +11,13 @@ from chitragupta.core.draft.draft_diff import _redline, _titles
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, FigureChange, SectionChange
 from chitragupta.core.draft.draft_diff._views import VersionView
 from chitragupta.core.draft.render_output import MissingBinary
-from tests.conftest import LOOPING_TEX, REPO_ROOT, lualatex_available
+from tests.conftest import REPO_ROOT, lualatex_available
+
+
+LOOPING_TEX = (
+    "\\documentclass{article}\n\\begin{document}\n\\loop\\iftrue\\repeat\n\\end{document}\n"
+)
+
 
 FIXTURE = REPO_ROOT / "tests" / "fixtures" / "draft_diff" / "latexdiff-output.tex"
 

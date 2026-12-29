@@ -2,14 +2,11 @@
 
 from collections.abc import Mapping
 
+from chitragupta.core.policy.claude_calls import as_text
 from chitragupta.webapp.agent.adapter import mapping
 from chitragupta.webapp.agent.events import ModelOption
 
 OUTPUT_LIMIT = 16 * 1024
-
-
-def as_text(value: object) -> str:
-    return value if isinstance(value, str) else "" if value is None else str(value)
 
 
 def option(model: Mapping) -> ModelOption:

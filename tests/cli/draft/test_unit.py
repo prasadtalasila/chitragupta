@@ -7,7 +7,8 @@ from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import spec, unit
 from chitragupta.core.draft.spec._commands import build_spec_sign
-from tests.conftest import UNIT_SPEC, make_reference, write_unit_draft
+from tests.conftest import make_reference
+from tests.kits.book import UNIT_SPEC, write_unit_draft
 
 
 BOOK_SPEC = GOOD_SPEC = UNIT_SPEC

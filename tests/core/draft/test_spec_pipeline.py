@@ -10,14 +10,8 @@ from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.draft.unit import _commands as unit_commands
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.verdicts import exit_code
-from tests.conftest import (
-    ALIGN_SPEC,
-    MODEL_UNIT,
-    REGISTRY_SPEC,
-    accept_unit,
-    write_book_spec,
-)
 from tests.core.draft import book_kit
+from tests.kits.book import accept_unit, ALIGN_SPEC, MODEL_UNIT, REGISTRY_SPEC, write_book_spec
 
 BOOK_SPEC = REGISTRY_SPEC
 BROKEN = "# Book\n\n## Part I\n"

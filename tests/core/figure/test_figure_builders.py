@@ -11,7 +11,7 @@ from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.figure import _check, _commands, _look_command, _look_draft, _new
 from chitragupta.core.figure._check_report import payload
 from chitragupta.core.figure._look import look_entry
-from tests.conftest import ONE_PICTURE, ONE_TWIN, fake_look, measured_figure, refusing, rendered
+from tests.kits.figure import fake_look, measured_figure, ONE_PICTURE, ONE_TWIN, refusing, rendered
 
 
 class TestBuildFigureSync:

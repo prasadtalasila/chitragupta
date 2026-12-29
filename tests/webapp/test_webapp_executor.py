@@ -12,6 +12,7 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, paper
 from chitragupta.webapp._app import build_app
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
+from tests.webapp.agent.agent_app import eventually
 
 PORT = 8123
 TOKEN = "t" * 43
@@ -67,7 +68,7 @@ def test_two_requests_run_on_one_core_thread_in_arrival_order(app, monkeypatch):
             first = asyncio.create_task(_get(client, OVERVIEW))
             await _started(recorder)
             second = asyncio.create_task(_get(client, SYNC))
-            await asyncio.sleep(0.05)
+            await eventually(lambda: app.app.state.core._work_queue.qsize() == 1)
             recorder.release.set()
             return await first, await second
 

@@ -5,7 +5,7 @@ from chitragupta.core import config
 from chitragupta.core.figure import _commands
 from chitragupta.core.figure._look import look
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import FIGURE_PICTURE as PICTURE
+from tests.kits.figure import FIGURE_PICTURE as PICTURE
 
 TEXT = "# A\n\n<!-- figure: figures/flow -->\n\n<!-- figure: figures/gone -->\n"
 

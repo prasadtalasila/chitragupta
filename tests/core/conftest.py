@@ -3,6 +3,8 @@ import sys
 import pytest
 
 from chitragupta.core import config
+from tests.kits.install import init_source
+from tests.kits.book import fresh_book
 
 
 @pytest.fixture

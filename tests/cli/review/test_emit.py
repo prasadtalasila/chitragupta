@@ -11,7 +11,19 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 from tests.cli._refusal import refusal_in
-from tests.conftest import content_draft, with_appended
+from tests.conftest import content_draft
+
+
+def with_appended(document: str, indent: int = 2, **fields) -> str:
+    body = document.rstrip("\n")
+    assert body.endswith("}")
+    pad = " " * indent
+    lines = [
+        f"{pad}{json.dumps(key)}: " + json.dumps(value, indent=indent).replace("\n", "\n" + pad)
+        for key, value in fields.items()
+    ]
+    closing = body.rfind("\n")
+    return body[:closing] + ",\n" + ",\n".join(lines) + body[closing:] + "\n"
 
 
 def _build(report, written, notice=None):

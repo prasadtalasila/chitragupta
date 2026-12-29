@@ -8,6 +8,7 @@ import json
 
 from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index
+from chitragupta.core.corpus.enrich._outcome import ran, skipped
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 
@@ -91,18 +92,10 @@ def run_stage(docs: list[CorpusDoc], seed_phrases: tuple) -> dict:
     """`skipped`, not an error, for no phrases: most libraries have no seed file."""
     if not seed_phrases:
         # Both sources by name, so an empty keywords.toml isn't blamed on the author's file.
-        return {
-            "status": "skipped",
-            "detail": {
-                "reason": f"no seed topics in {config.SEED_TOPICS_PATH} or {config.KEYWORDS_PATH}"
-            },
-        }
+        return skipped(f"no seed topics in {config.SEED_TOPICS_PATH} or {config.KEYWORDS_PATH}")
     result = run_topic_seeding(docs, seed_phrases)
-    return {
-        "status": "ok",
-        "detail": {
-            "n_docs": result["n_docs"],
-            "matched": {topic["phrase"]: len(topic["matches"]) for topic in result["topics"]},
-            "unmatched": len(result["unmatched"]),
-        },
-    }
+    return ran(
+        n_docs=result["n_docs"],
+        matched={topic["phrase"]: len(topic["matches"]) for topic in result["topics"]},
+        unmatched=len(result["unmatched"]),
+    )

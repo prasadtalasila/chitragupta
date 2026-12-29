@@ -22,7 +22,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.corpus.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
-from chitragupta.core.review import _support_run
+from chitragupta.core.review import _run_record
 from chitragupta.core.review import citation_provenance
 
 
@@ -187,5 +187,5 @@ def build_support(
         notes=notes,
     )
     if written:
-        _support_run.record(draft_path, time.monotonic() - started)
+        _run_record.record(draft_path, "support", time.monotonic() - started)
     return SupportPayload(**payload, written=written)

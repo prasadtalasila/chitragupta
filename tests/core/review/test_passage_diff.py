@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core.review.passage_diff import annotate, marked, one_line
+from chitragupta.core.review.passage_diff import annotate, marked
 
 
 @pytest.mark.parametrize(
@@ -102,22 +102,6 @@ class TestLongPassages:
 
         assert "**cat**" in marked_draft
         assert "**dog**" in marked_source
-
-
-class TestOneLine:
-    def test_newlines_and_runs_of_space_collapse_to_one_space(self):
-        assert one_line("a\nb  c\n\n  d\te") == "a b c d e"
-
-    def test_text_already_on_one_line_is_unchanged(self):
-        assert one_line("already flat") == "already flat"
-
-    def test_leading_and_trailing_whitespace_goes(self):
-        assert one_line("  padded  ") == "padded"
-
-    def test_it_is_never_applied_to_the_stored_passage(self):
-        original = "a\nb"
-        assert one_line(original) == "a b"
-        assert original == "a\nb"
 
 
 class TestDegenerateInput:

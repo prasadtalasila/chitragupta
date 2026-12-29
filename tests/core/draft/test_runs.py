@@ -18,8 +18,8 @@ from chitragupta.core.draft.dossier._versions import (
 )
 from chitragupta.core.draft.dossier._versions_commands import taken_by
 from chitragupta.core.tokens import _log, _mark
-from tests.conftest import versioned_draft
 from tests.core.tokens.test_mark import _in_claude
+from tests.kits.draft import versioned_draft
 from tests.old_snapshots import old_agent_run
 
 HERE = ("codex", "s1")

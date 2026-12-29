@@ -14,7 +14,7 @@ from chitragupta.core.draft.dossier._archive import (
     restore,
 )
 from tests.archive_kit import tar_with
-from tests.conftest import versioned_draft
+from tests.kits.draft import versioned_draft
 
 
 def _row(draft, session, kind="mark"):

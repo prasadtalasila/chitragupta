@@ -6,6 +6,7 @@ from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.corpus.passages import Passage
 from chitragupta.core.review import _ids
+from chitragupta.core.review._report_parts import summary
 
 
 def _band(score: float) -> str:
@@ -65,15 +66,8 @@ def render_markdown(report, command: str) -> str:
 
 
 def _summary_lines(report) -> list[str]:
-    counts: dict[str, int] = {}
-    for finding in report.findings:
-        counts[_band(finding.score)] = counts.get(_band(finding.score), 0) + 1
-    lines = ["## Summary", ""]
-    for band in ("no support found", "weak", "supported"):
-        if counts.get(band):
-            lines.append(f"- {counts[band]} {band}")
-    lines.append("")
-
+    bands = ("no support found", "weak", "supported")
+    lines = summary((_band(finding.score) for finding in report.findings), bands)
     if report.unreadable:
         lines += ["## Sources that could not be read", ""]
         for citekey, reason in sorted(report.unreadable.items()):

@@ -11,7 +11,7 @@ from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.refusals import NotFound, UsageRefused
-from tests.conftest import (
+from tests.kits.draft import (
     PRUNE_EVIDENCE,
     REWORDED_BLOCK,
     seed_corpus,

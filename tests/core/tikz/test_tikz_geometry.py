@@ -6,49 +6,57 @@ from chitragupta.core import tikz
 
 
 class TestOverlap:
-    def test_overlapping_boxes_are_reported(self):
-        boxes = {"a": (0.0, 0.0, 40.0, 10.0), "b": (20.0, 0.0, 60.0, 10.0)}
-
-        assert tikz.overlaps(boxes) == [("a", "b")]
-
-    def test_spaced_boxes_are_not(self):
-        boxes = {"a": (0.0, 0.0, 10.0, 10.0), "b": (50.0, 0.0, 60.0, 10.0)}
-
-        assert tikz.overlaps(boxes) == []
-
-    def test_boxes_that_only_touch_are_not_overlapping(self):
-        boxes = {"a": (0.0, 0.0, 10.0, 10.0), "b": (10.0, 0.0, 20.0, 10.0)}
-
-        assert tikz.overlaps(boxes) == []
-
-    def test_separated_vertically_is_not_an_overlap(self):
-        boxes = {"a": (0.0, 0.0, 40.0, 10.0), "b": (0.0, 50.0, 40.0, 60.0)}
-
-        assert tikz.overlaps(boxes) == []
-
-    def test_a_zone_node_containing_its_children_is_not_an_overlap(self):
-        boxes = {
-            "control-plane": (0.0, 0.0, 300.0, 100.0),
-            "auth": (20.0, 20.0, 80.0, 60.0),
-            "registry": (120.0, 20.0, 180.0, 60.0),
-        }
-
-        assert tikz.overlaps(boxes) == []
-
-    def test_a_genuine_partial_collision_is_still_reported(self):
-        boxes = {"a": (0.0, 0.0, 40.0, 20.0), "b": (20.0, 10.0, 60.0, 30.0)}
-
-        assert tikz.overlaps(boxes) == [("a", "b")]
-
-    def test_two_nodes_stacked_on_one_place_overlap(self):
-        boxes = {"a": (0.0, 0.0, 40.0, 20.0), "b": (0.0, 0.0, 40.0, 20.0)}
-
-        assert tikz.overlaps(boxes) == [("a", "b")]
-
-    def test_two_nodes_within_the_tolerance_of_each_other_overlap(self):
-        boxes = {"a": (0.0, 0.0, 56.9, 28.5), "b": (0.57, 0.0, 57.47, 28.5)}
-
-        assert tikz.overlaps(boxes) == [("a", "b")]
+    @pytest.mark.parametrize(
+        "boxes, expected",
+        [
+            pytest.param(
+                {"a": (0.0, 0.0, 40.0, 10.0), "b": (20.0, 0.0, 60.0, 10.0)},
+                [("a", "b")],
+                id="overlapping boxes are reported",
+            ),
+            pytest.param(
+                {"a": (0.0, 0.0, 10.0, 10.0), "b": (50.0, 0.0, 60.0, 10.0)},
+                [],
+                id="spaced boxes are not",
+            ),
+            pytest.param(
+                {"a": (0.0, 0.0, 10.0, 10.0), "b": (10.0, 0.0, 20.0, 10.0)},
+                [],
+                id="boxes that only touch are not overlapping",
+            ),
+            pytest.param(
+                {"a": (0.0, 0.0, 40.0, 10.0), "b": (0.0, 50.0, 40.0, 60.0)},
+                [],
+                id="separated vertically is not an overlap",
+            ),
+            pytest.param(
+                {
+                    "control-plane": (0.0, 0.0, 300.0, 100.0),
+                    "auth": (20.0, 20.0, 80.0, 60.0),
+                    "registry": (120.0, 20.0, 180.0, 60.0),
+                },
+                [],
+                id="a zone node containing its children is not an overlap",
+            ),
+            pytest.param(
+                {"a": (0.0, 0.0, 40.0, 20.0), "b": (20.0, 10.0, 60.0, 30.0)},
+                [("a", "b")],
+                id="a genuine partial collision is still reported",
+            ),
+            pytest.param(
+                {"a": (0.0, 0.0, 40.0, 20.0), "b": (0.0, 0.0, 40.0, 20.0)},
+                [("a", "b")],
+                id="two nodes stacked on one place overlap",
+            ),
+            pytest.param(
+                {"a": (0.0, 0.0, 56.9, 28.5), "b": (0.57, 0.0, 57.47, 28.5)},
+                [("a", "b")],
+                id="two nodes within the tolerance of each other overlap",
+            ),
+        ],
+    )
+    def test_the_boxes_that_overlap_are_reported(self, boxes, expected):
+        assert tikz.overlaps(boxes) == expected
 
     def test_stacked_nodes_are_each_a_leaf(self):
         boxes = {"a": (0.0, 0.0, 40.0, 20.0), "b": (0.0, 0.0, 40.0, 20.0)}

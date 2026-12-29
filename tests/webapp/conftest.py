@@ -13,6 +13,7 @@ from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions
 from tests.conftest import REPO_ROOT
+from tests.kits.corpus import citations_corpus, citations_unsynced
 from tests.webapp._papers import KEYS, write
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
@@ -32,6 +33,11 @@ def posting_client(app):
     base = f"http://127.0.0.1:{PORT}"
     transport = httpx.ASGITransport(app=app)
     return httpx.AsyncClient(transport=transport, base_url=base, headers={**AUTH, "Origin": base})
+
+
+async def in_flight(app, path):
+    while not any(key.startswith(path + "{") for key in app.state.writing):
+        await asyncio.sleep(0.02)
 
 
 def make_app_dir(directory):

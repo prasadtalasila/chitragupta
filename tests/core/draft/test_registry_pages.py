@@ -6,9 +6,8 @@ from chitragupta.core.draft import registry
 from chitragupta.core.draft.registry import _pages
 from chitragupta.core.draft.render_output import _markdown_to_latex
 from tests.conftest import pandoc_available
-
-from tests.conftest import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
-from tests.conftest import accept_unit as accept
+from tests.kits.book import accept_unit as accept
+from tests.kits.book import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
 
 
 @pytest.fixture

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import render_output
-from tests.conftest import ASCII_FIGURE, MARKED_MD, TIKZ_FIGURE, figure_pair
+from tests.kits.figure import ASCII_FIGURE, figure_pair, MARKED_MD, TIKZ_FIGURE
 
 
 class TestLocalImageRefs:

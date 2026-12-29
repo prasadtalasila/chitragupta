@@ -79,56 +79,10 @@ subsections.
 
 Measured on 2026-12-27 at 9.55.0 over `chitragupta/` and `scripts/` (not
 `tests/` or `bench/`, for the reasons in [What is not debt](#-what-is-not-debt)).
-Each item is copies or sizes counted by an AST walk, not a judgement of
-style. Each one also costs something already: a fix that lands in one
-copy and not the other, or an edit that must split code before it can
-change it. None is on the C1/C2 register, and none is a gate. Paying one
-deletes its entry, in the PR that pays it.
-
-### Logic that exists in more than one place
-
-- **R2.** **`core/overlap/doc_index.py` and `core/overlap/skipgram.py`
-  share two function bodies, identical down to the AST:**
-  `fingerprint_document`
-  (`:253`/`:169`) and `_save_doc_cache` (`:223`/`:140`). A third pair,
-  `postings_for_gram` (`core/overlap/_query.py:22`/`core/overlap/skipgram.py:246`),
-  is identical too.
-  *Refactor:* one implementation, parameterised by the fingerprint type.
-- **R5.** **Each aid renders its report its own way.** `render_markdown` is
-  defined in 11 modules, `_finding_lines` in 6,
-  `_summary` in 4 and `_how_to_read` in 3, all under `chitragupta/core/review/`.
-  `review.header` is the only part they share. *Refactor:* a report
-  skeleton (header, how-to-read, summary, findings) that each aid fills.
-- **R7.** **`_grouped` is identical** in `core/draft/registry/_pages.py:26` and
-  `core/draft/registry/_terms.py:46`. *Refactor:* keep one, in `core/draft/registry/__init__.py`.
-- **R8.** **The caption modules repeat one interface.** `core/draft/render_output/_equation_captions.py`,
-  `_figure_captions.py` and `_tables.py` each define `references` and
-  `warnings`, and the `references` of `_equation_captions.py:57` and
-  `_tables.py:57` are identical. *Refactor:* one caption-kind table
-  driving the three.
-- **R9.** **The same `drifted` property is defined twice,** on
-  `core/draft/dossier/_drift.py:103` and `core/draft/dossier/_status.py:78`.
-  *Refactor:* a shared mixin, or a function both call.
-- **R12.** **Two subprocess wrappers in `scripts/`:**
-  `check_version_bump.py:176` (`_git`) and `merge_pr.py:187` (`_gh`).
-  Each re-derives "decode UTF-8, not the locale", and `merge_pr`
-  documents this by pointing at `check_version_bump`. *Refactor:* one
-  `scripts/_proc.py`.
-- **R13.** **Four functions called `sidecar_path`.** Two are citekey-keyed
-  paths, `core/corpus/passages/_sidecar.py:11` and `core/draft/tldr.py:25`,
-  the second re-implementing the first's naming "the same way". The other two,
-  `core/draft/evidence_appendix.py:104` and
-  `core/draft/render_output/_index_terms.py:10`, are different things
-  under the same name.
-  *Refactor:* one citekey-sidecar helper, and rename the other two.
-- **R14.** **Four enrich stages hand-build the same result dict.** `run_stage`
-  in `core/corpus/enrich/keyword_extract.py`, `topic_converge.py`,
-  `topic_graph.py` and `topic_seeding.py` each spell out `{"status", "detail"}`.
-  The placement was forced when the stages lived in
-  `core/corpus/enrich/__main__.py` at the C2 ceiling. They have since moved to
-  `core/corpus/enrich/stages.py` (60 code lines), so nothing still forces it.
-  *Refactor:* a `StageResult` constructor, with every stage's shaping in
-  `stages.py`.
+Each item is sizes or imports counted by an AST walk, not a judgement of
+style. Each one also costs something already, such as an edit that must
+split code before it can change it. None is on the C1/C2 register, and none
+is a gate. Paying one deletes its entry, in the PR that pays it.
 
 ### Size at or near the limit
 
@@ -154,8 +108,7 @@ deletes its entry, in the PR that pays it.
   `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py` (249),
   `scripts/generate_unicode_sty.py` (248) and
-  `core/corpus/ledger_view.py` (246). The cost is
-  already visible in R14's scattered code.
+  `core/corpus/ledger_view.py` (246).
 
 ### Private names used as public API
 
@@ -289,12 +242,11 @@ category, and `pyproject.toml`'s `[tool.ruff]` carries the ruff
 selection. `bench/` stays outside the linters by its own standing
 decision; `bench/README.md` has the reasoning.
 
-**One gap is open.** `pylint`'s `duplicate-code` is in `.pylintrc`'s
-`disable=` list, and no other tool re-implements it for `chitragupta/`
-or `scripts/`. A new duplicated block there is caught by nothing. Run on
-its own (`--disable=all --enable=duplicate-code`), it reports 123 today.
-`tests/test_duplicate_helper_scan.py` covers module-level helpers in
-`tests/` only.
+`pylint`'s `duplicate-code` stays in the `disable=` list.
+`tests/test_duplicate_code_scan.py` fails on two functions of
+`chitragupta/` or `scripts/` with one body, and
+`tests/test_duplicate_helper_scan.py` does it for `tests/`. Neither sees a
+block repeated inside longer functions.
 
 ### 🎲 Tests that failed once and were not reproduced
 
@@ -314,10 +266,6 @@ the page: 8 dispatched end-to-end runs with it passed in both browsers.
 | `uncited.test.ts`, the message and the card gone after Accept | 7 times on CI, never in some 570 local runs | The messages, every Uncited card with its buttons, the status dots, the last requests and their answers |
 | `tests/test_git_hooks.py`, "a deleted workflow does not trigger it", on Windows | once in 1,502 Windows slices | Nothing more: bash itself ended with 0x80000004, a debug exception, before the hook said anything |
 | `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | once | Nothing more than the failed check |
-
-`tests/test_content_guard.py`'s end-to-end tests run a nested pytest,
-3.9 s alone. They passed their 60 s limit everywhere except one local
-run at a load average of 75.
 
 ## 🔍 Where the citation gate and pandoc differ
 
@@ -374,6 +322,8 @@ worse.
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:89`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
 | Two JSON caches that look alike, `core/corpus/retrieval/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
+| Eleven review modules that each define `render_markdown`, and several `_summary` or `_how_to_read` | Only two of the eleven, `_synthesis_render.py` and `_uncited_render.py`, have one shape. The rest differ in the order of their sections, their headings and their blank lines, so one skeleton would need a switch for each aid. What two or more do print the same way is in `core/review/_report_parts.py` |
+| `_git` in `scripts/check_version_bump.py` and `_gh` in `scripts/merge_pr.py`, two short `subprocess.run` wrappers | Each script runs as a file and as a module, so it loads a sibling by path. Sharing one call would add that loading block to `check_version_bump.py`, longer than the call it saves |
 | Writers that make their own temp file instead of calling `_atomic_write.write_atomically`: those under `webapp/` that set a file's mode to 0600, and the journal's | They need more than `write_atomically` gives |
 | 57 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
 | Long parameter lists: `build_carry` (19), `build_discover` (17) and the other `build_*` functions, `log_retrieval` (10), `cli/review/_emit.py::run` (8), `core/figure/_check.py::apply` (7) | A `build_*` function's parameters are its command's own options, and `assets/schemas/` is generated from them. The other three would only move the list into a type: `log_retrieval` takes one value per column, from one caller; `run`'s options have defaults, so a new one changes no other caller; `apply` has one caller |
@@ -394,9 +344,5 @@ Ordered by what breaks if it is left, not by size.
 
 1. **From Tier 3, what touches a person's own work:** F1 and F4 (their
    backups), then F2 (the record of who wrote what).
-2. **Duplicate code in `chitragupta/` and `scripts/` goes undetected.**
-   See [Tier 5](#-tier-5-continuous-integration-and-the-linters). The
-   cost is a fix landing in one copy and not the other. Any detector
-   added must be binary, like the others.
-3. **The C1/C2 register.** Each entry is taken in its own pull request,
+2. **The C1/C2 register.** Each entry is taken in its own pull request,
    largest first; the register says which.

@@ -28,7 +28,7 @@ def test_a_signed_outline_with_every_chapter_accepted_and_an_author_goes_on(book
 
 
 def test_an_outline_nobody_signed_stops_at_the_outline_stage(isolated_config, example_ledger):
-    from tests.conftest import write_book_spec
+    from tests.kits.book import write_book_spec
 
     book = write_book_spec(isolated_config.DRAFTS_DIR / "twins", book_kit.OUTLINE)
     stop = _stop(book_kit.context(book))

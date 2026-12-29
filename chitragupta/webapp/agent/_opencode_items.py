@@ -10,6 +10,7 @@ from typing import Literal
 from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import event, mapping
+from chitragupta.webapp.agent.adapter import text_or_empty as as_text
 from chitragupta.webapp.agent.events import Choice, ModelOption
 
 ABORTED = "MessageAbortedError"
@@ -41,10 +42,6 @@ class RejectQuestion:
 @dataclass(frozen=True)
 class Tripped:
     tool: str
-
-
-def as_text(value: object) -> str:
-    return value if isinstance(value, str) else ""
 
 
 def error(message: str, agent: str | None = None) -> dict:

@@ -14,18 +14,17 @@ from __future__ import annotations
 
 # pylint: disable=unused-import
 from chitragupta.core.overlap._corpus_index import (
-    _HEADER_VERSION,
     CorpusIndex,
     _checked_corpus_index_header,
     _corpus_key,
     _index_bin_path,
     _index_header_path,
     _load_corpus_index,
-    _merge_corpus_index,
     _parse_corpus_index_binary,
     _save_corpus_index,
     _unpack_index_arrays,
     build_corpus_index,
+    merged_index,
 )
 from chitragupta.core.overlap.doc_index import (
     _BASE,
@@ -33,17 +32,9 @@ from chitragupta.core.overlap.doc_index import (
     _TOKENIZER_VERSION,
     DEFAULT_N,
     WORD,
-    DocFingerprint,
-    _atomic_write_bytes,
-    _atomic_write_json,
     _build_fingerprint,
-    _doc_cache_path,
-    _fingerprint_key,
-    _load_doc_cache,
     _norm,
     _pages_from_parsed_text,
-    _parse_cached_postings,
-    _save_doc_cache,
     _word_hash,
     fingerprint_document,
     gram_hashes,
@@ -51,6 +42,17 @@ from chitragupta.core.overlap.doc_index import (
     words,
 )
 from chitragupta.core.overlap.ledger_items import _ledger_connect_ro, _ledger_items, ledger_item
+from chitragupta.core.overlap._tier_files import (
+    DocFingerprint,
+    Tier,
+    _atomic_write_bytes,
+    _atomic_write_json,
+    _doc_cache_path,
+    _fingerprint_key,
+    _load_doc_cache,
+    _parse_cached_postings,
+    _save_doc_cache,
+)
 from chitragupta.core.overlap._query import pages_for_gram, postings_for_gram
 
 # pylint: enable=unused-import

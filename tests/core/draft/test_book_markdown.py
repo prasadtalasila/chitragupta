@@ -2,8 +2,8 @@ import pytest
 
 from chitragupta.core.draft.book._markdown import book_markdown
 from chitragupta.core.draft.book._plan import read_plan
-from tests.conftest import make_spec_book
 from tests.core.draft import book_kit
+from tests.kits.book import make_spec_book
 
 
 @pytest.fixture

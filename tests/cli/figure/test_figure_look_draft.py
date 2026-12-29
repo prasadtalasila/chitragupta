@@ -8,7 +8,8 @@ from chitragupta.core.draft.render import RenderRefused
 from chitragupta.core.figure import _look_draft
 from chitragupta.cli.draft import render as _cli
 from tests.conftest import content_draft, lualatex_available, pandoc_available, tikz_available
-from tests.conftest import fake_look, needs_poppler, rendered
+from tests.conftest import needs_poppler
+from tests.kits.figure import fake_look, rendered
 from chitragupta.cli.figure import main as figure_main
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.figure._look import lines

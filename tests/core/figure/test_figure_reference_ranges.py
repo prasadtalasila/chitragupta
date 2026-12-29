@@ -18,25 +18,37 @@ TABLE = """\
 
 
 class TestDeclaredLayout:
-    def test_a_full_line_comment_names_the_layout(self):
-        assert _layout.declared_layout("% cg-layout: pipeline\n\\begin{tikzpicture}") == "pipeline"
-
-    def test_leading_space_and_doubled_percent_are_a_comment_still(self):
-        assert _layout.declared_layout("  %% cg-layout:   control-loop  \n") == "control-loop"
-
-    def test_none_declared_is_empty(self):
-        assert _layout.declared_layout("\\begin{tikzpicture}\\end{tikzpicture}\n") == ""
-
-    def test_a_trailing_comment_on_a_drawing_line_does_not_count(self):
-        assert _layout.declared_layout("\\node (a) {A}; % cg-layout: pipeline\n") == ""
+    @pytest.mark.parametrize(
+        "source, layout",
+        [
+            pytest.param(
+                "% cg-layout: pipeline\n\\begin{tikzpicture}",
+                "pipeline",
+                id="a full line comment names the layout",
+            ),
+            pytest.param(
+                "  %% cg-layout:   control-loop  \n",
+                "control-loop",
+                id="leading space and doubled percent are a comment still",
+            ),
+            pytest.param(
+                "\\begin{tikzpicture}\\end{tikzpicture}\n", "", id="none declared is empty"
+            ),
+            pytest.param(
+                "\\node (a) {A}; % cg-layout: pipeline\n",
+                "",
+                id="a trailing comment on a drawing line does not count",
+            ),
+            pytest.param("% cg-layout:\n", "", id="an empty name is none"),
+        ],
+    )
+    def test_a_layout_is_declared_by_a_comment(self, source, layout):
+        assert _layout.declared_layout(source) == layout
 
     def test_the_first_line_wins(self):
         source = "% cg-layout: map\n% cg-layout: pipeline\n"
 
         assert _layout.declared_layout(source) == "map"
-
-    def test_an_empty_name_is_none(self):
-        assert _layout.declared_layout("% cg-layout:\n") == ""
 
 
 class TestRangeRows:

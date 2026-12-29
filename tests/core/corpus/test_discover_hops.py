@@ -28,17 +28,18 @@ class TestSharedCases:
             assert typed == row["expected_via"], row["name"]
 
 
-class TestBuild:
-    def graph(self) -> dict:
-        row = cases()[0]
-        return {
-            "topics": [{"label": label} for label in ("E", "a", "b", "c", "island")],
-            "edges_overlap": row["edges_overlap"],
-            "edges_semantic": row["edges_semantic"],
-        }
+def _graph() -> dict:
+    row = cases()[0]
+    return {
+        "topics": [{"label": label} for label in ("E", "a", "b", "c", "island")],
+        "edges_overlap": row["edges_overlap"],
+        "edges_semantic": row["edges_semantic"],
+    }
 
+
+class TestBuild:
     def test_rings_are_typed_at_one_hop_only_and_count_the_unreached(self):
-        data = _hops.build_hops(self.graph(), "E", 2)
+        data = _hops.build_hops(_graph(), "E", 2)
         assert data["rings"][0]["topics"] == [
             {"label": "a", "via": "overlap"},
             {"label": "b", "via": "semantic"},
@@ -50,26 +51,26 @@ class TestBuild:
         assert "unreached from here: 1 topic" in prose
 
     def test_all_walks_to_the_deepest_ring(self):
-        data = _hops.build_hops(self.graph(), "E", None)
+        data = _hops.build_hops(_graph(), "E", None)
         assert data["max_hops"] == "all"
         assert [ring["hop"] for ring in data["rings"]] == [1, 2]
 
     def test_a_bound_below_the_deepest_ring_cuts_honestly(self):
-        data = _hops.build_hops(self.graph(), "E", 1)
+        data = _hops.build_hops(_graph(), "E", 1)
         assert [ring["hop"] for ring in data["rings"]] == [1]
 
     def test_an_isolated_topic_says_so(self):
-        prose = _hops.render_hops(_hops.build_hops(self.graph(), "island", 2))
+        prose = _hops.render_hops(_hops.build_hops(_graph(), "island", 2))
         assert "no topic is reachable from here" in prose
 
     def test_a_fully_reached_corpus_needs_no_unreached_apology(self):
-        graph = self.graph()
+        graph = _graph()
         graph["topics"] = [t for t in graph["topics"] if t["label"] != "island"]
         prose = _hops.render_hops(_hops.build_hops(graph, "E", None))
         assert "unreached" not in prose
 
     def test_an_edge_between_two_roots_types_neither(self):
-        graph = self.graph()
+        graph = _graph()
         via = _hops.reached_via(graph, ["E", "a"])
         assert "E" not in via
         assert "a" not in via
@@ -77,27 +78,19 @@ class TestBuild:
 
 
 class TestOneFamily:
-    def graph(self) -> dict:
-        row = cases()[0]
-        return {
-            "topics": [{"label": label} for label in ("E", "a", "b", "c", "island")],
-            "edges_overlap": row["edges_overlap"],
-            "edges_semantic": row["edges_semantic"],
-        }
-
     def test_the_walk_narrows_and_the_payload_says_which(self):
-        both = _hops.build_hops(self.graph(), "E", 2)
+        both = _hops.build_hops(_graph(), "E", 2)
         assert both["families"] == ["overlap", "semantic"]
         assert [t["label"] for t in both["rings"][1]["topics"]] == ["c"]
 
-        one = _hops.build_hops(self.graph(), "E", 2, ["overlap"])
+        one = _hops.build_hops(_graph(), "E", 2, ["overlap"])
         assert one["families"] == ["overlap"]
         assert [ring["hop"] for ring in one["rings"]] == [1]
         assert [t["label"] for t in one["rings"][0]["topics"]] == ["a"]
         assert one["unreached"] == 3
 
     def test_ring_one_is_typed_over_the_family_walked(self):
-        graph = self.graph()
+        graph = _graph()
         graph["edges_semantic"] = graph["edges_semantic"] + [
             {"a": "E", "b": "a", "similarity": 0.5, "bridge": ["p1", "p2"]}
         ]
@@ -105,16 +98,16 @@ class TestOneFamily:
         assert _hops.reached_via(graph, ["E"], ["overlap"])["a"] == "overlap"
 
     def test_the_prose_names_the_family_it_walked(self):
-        prose = _hops.render_hops(_hops.build_hops(self.graph(), "E", 2, ["semantic"]))
+        prose = _hops.render_hops(_hops.build_hops(_graph(), "E", 2, ["semantic"]))
         assert "over semantic nearness" in prose
-        assert "over" not in _hops.render_hops(_hops.build_hops(self.graph(), "E", 2))
+        assert "over" not in _hops.render_hops(_hops.build_hops(_graph(), "E", 2))
 
     def test_an_unreachable_topic_says_which_family_could_not_reach_it(self):
-        prose = _hops.render_hops(_hops.build_hops(self.graph(), "island", 2, ["overlap"]))
+        prose = _hops.render_hops(_hops.build_hops(_graph(), "island", 2, ["overlap"]))
         assert "no topic is reachable from here over shared papers" in prose
-        assert "in either family" in _hops.render_hops(_hops.build_hops(self.graph(), "island", 2))
+        assert "in either family" in _hops.render_hops(_hops.build_hops(_graph(), "island", 2))
 
     def test_the_families_default_to_both(self):
-        assert _hops.build_hops(self.graph(), "E", 2) == _hops.build_hops(
-            self.graph(), "E", 2, ["overlap", "semantic"]
+        assert _hops.build_hops(_graph(), "E", 2) == _hops.build_hops(
+            _graph(), "E", 2, ["overlap", "semantic"]
         )

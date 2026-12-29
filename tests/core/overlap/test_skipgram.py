@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, overlap
 from chitragupta.core.overlap import skipgram
 from tests.conftest import add_parsed_item
 from tests.substitutes import before_fingerprinting
@@ -250,8 +250,6 @@ class TestFingerprintDocument:
         assert fp.n == 4
 
     def test_own_cache_file_is_independent_of_the_exact_tiers(self, isolated_config, tmp_path):
-        from chitragupta.core import overlap
-
         parsed = tmp_path / "smith_2024.txt"
         parsed.write_text(
             "digital twins require continuous validation against physical measurements"
@@ -373,9 +371,34 @@ class TestBuildCorpusIndex:
         index = skipgram.build_corpus_index(n=5)
         assert len(index.grams) > 0
         gh = index.grams[0]
-        postings = skipgram.postings_for_gram(index, gh)
+        postings = overlap.postings_for_gram(index, gh)
         assert postings
         for citekey, page, position in postings:
             assert citekey == "smith_2024"
             assert page >= 1
             assert position >= 0
+
+
+def test_each_tiers_files_keep_the_names_and_fields_an_earlier_release_wrote(ledger_con, tmp_path):
+    add_parsed_item(ledger_con, tmp_path, "smith_2024", "digital twins need validation " * 4)
+    overlap.build_corpus_index()
+    skipgram.build_corpus_index()
+    written = {
+        p.relative_to(config.OVERLAP_DIR).as_posix() for p in config.OVERLAP_DIR.rglob("*.*")
+    }
+    assert written == {
+        "docs/smith_2024.fpr",
+        "docs/smith_2024.skipgram.fpr",
+        "index.bin",
+        "index.json",
+        "skipgram_index.bin",
+        "skipgram_index.json",
+    }
+    for name in written - {"index.bin", "skipgram_index.bin"}:
+        held = json.loads((config.OVERLAP_DIR / name).read_text(encoding="utf-8"))
+        fields = ["tokenizer_version", "n", "key"]
+        if name.startswith("docs/"):
+            assert list(held) == [*fields, "postings"]
+        else:
+            assert list(held) == ["version", *fields, "citekeys", "count"]
+            assert held["version"] == 1

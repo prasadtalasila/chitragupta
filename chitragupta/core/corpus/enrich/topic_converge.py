@@ -12,6 +12,7 @@ from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus import seed_topics
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index, topic_model, topic_seeding
+from chitragupta.core.corpus.enrich._outcome import ran, skipped
 
 
 def converge(descriptors: dict, seed_vectors: dict, min_similarity: "float | None" = None) -> dict:
@@ -151,17 +152,11 @@ def run_stage(docs, seed_phrases: tuple) -> dict:
     corpus.
     """
     if not config.TOPICS_PATH.exists():
-        return {
-            "status": "skipped",
-            "detail": {"reason": f"no {config.TOPICS_PATH}; run bertopic first"},
-        }
+        return skipped(f"no {config.TOPICS_PATH}; run bertopic first")
     result = run_topic_converge(docs, seed_phrases)
-    return {
-        "status": "ok",
-        "detail": {
-            "n_docs": result["n_docs"],
-            "seed_named": result["n_seed_named"],
-            "emergent": result["n_emergent"],
-            "uncovered": len(result["uncovered"]),
-        },
-    }
+    return ran(
+        n_docs=result["n_docs"],
+        seed_named=result["n_seed_named"],
+        emergent=result["n_emergent"],
+        uncovered=len(result["uncovered"]),
+    )

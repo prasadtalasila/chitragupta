@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
+from chitragupta.webapp._routes._write_view import same as _same
+
 
 @dataclass(frozen=True)
 class ReadView:
@@ -29,10 +31,6 @@ class ReadView:
             "single": list(self.single),
             "optional": list(self.optional),
         }
-
-
-def _same(*names: str) -> dict[str, str]:
-    return {name: name for name in names}
 
 
 BOOK_TEX = "Gates the book.tex in the book's rendered mirror; the CLI names that file instead."

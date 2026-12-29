@@ -3,7 +3,7 @@
 import shlex
 
 from chitragupta.cli.review import _emit
-from chitragupta.core.review.passage_diff import one_line
+from chitragupta.core.wording import one_line
 from chitragupta.core.review.verbatim_check import (
     VerbatimLocatePayload,
     VerbatimOverlapPayload,

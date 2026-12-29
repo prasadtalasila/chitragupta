@@ -7,11 +7,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.ledger_view import STATUSES, build_ledger, ledger_verdict
 from chitragupta.core.envelope import envelope
 from chitragupta.core.refusals import UsageRefused
-from tests.conftest import (
-    WRITE_LOCK_HOLD,
-    make_reference,
-    read_under_a_held_write_lock,
-)
+from tests.conftest import make_reference
+from tests.kits.corpus import read_under_a_held_write_lock, WRITE_LOCK_HOLD
 
 
 class TestViews:

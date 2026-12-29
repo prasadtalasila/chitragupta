@@ -245,13 +245,36 @@ class TestUnnamedPic:
             ("unnamed-pic", "cgstore at (0,1.5)", "not in a named cgwell")
         ]
 
-    def test_a_computed_position_is_read_whole(self):
-        assert [f[1] for f in self._pics("\\pic at ($(w)+(0,1)$) {cgstore};")] == [
-            "cgstore at ($(w)+(0,1)$)"
-        ]
-
-    def test_a_pic_with_no_position_is_at_the_origin(self):
-        assert [f[1] for f in self._pics("\\pic {cgchip};")] == ["cgchip at (0,0)"]
+    @pytest.mark.parametrize(
+        "source, pics",
+        [
+            pytest.param(
+                "\\pic at ($(w)+(0,1)$) {cgstore};",
+                ["cgstore at ($(w)+(0,1)$)"],
+                id="a computed position is read whole",
+            ),
+            pytest.param(
+                "\\pic {cgchip};", ["cgchip at (0,0)"], id="a pic with no position is at the origin"
+            ),
+            pytest.param(
+                "\\pic at (0,1)",
+                ["pic at (0,1)"],
+                id="a pic cut off before its type is read without one",
+            ),
+            pytest.param(
+                "\\path pic {cgchip};",
+                ["cgchip at (0,0)"],
+                id="a pic operation with no point before it is at the origin",
+            ),
+            pytest.param(
+                "\\path (1,1) pic[red]",
+                ["pic at (1,1)"],
+                id="a pic operation cut off before its type is read without one",
+            ),
+        ],
+    )
+    def test_a_pic_is_named_with_its_position(self, source, pics):
+        assert [f[1] for f in self._pics(source)] == pics
 
     def test_a_pic_at_a_node_that_is_not_a_well_fires(self):
         body = "\\node[cgbox] (a) {A};\n\\pic at (a) {cgshield};"
@@ -263,9 +286,6 @@ class TestUnnamedPic:
 
     def test_the_house_blocks_pic_definitions_are_not_pics(self):
         assert self._pics(BLOCK + "\\tikzset{pics/cgstore/.style={code={}}}") == []
-
-    def test_a_pic_cut_off_before_its_type_is_read_without_one(self):
-        assert [f[1] for f in self._pics("\\pic at (0,1)")] == ["pic at (0,1)"]
 
     def test_a_pic_operation_on_a_path_at_a_coordinate_fires(self):
         assert self._pics("\\path (2,2) pic {cgdocs};") == [
@@ -280,14 +300,8 @@ class TestUnnamedPic:
     def test_a_pic_operation_in_a_named_well_is_clean(self):
         assert self._pics(self.WELL + "\\path (well) pic {cgstore};") == []
 
-    def test_a_pic_operation_with_no_point_before_it_is_at_the_origin(self):
-        assert [f[1] for f in self._pics("\\path pic {cgchip};")] == ["cgchip at (0,0)"]
-
     def test_the_pic_colour_key_in_a_path_is_not_a_pic(self):
         assert self._pics("\\draw[cg pic colour=cgAlt] (0,0) -- (1,0);") == []
-
-    def test_a_pic_operation_cut_off_before_its_type_is_read_without_one(self):
-        assert [f[1] for f in self._pics("\\path (1,1) pic[red]")] == ["pic at (1,1)"]
 
 
 class TestSourceRules:

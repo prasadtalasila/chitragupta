@@ -8,8 +8,8 @@ unnumbered one.
 import re
 from typing import NamedTuple
 
+from chitragupta.core.draft.render_output._caption_marks import line_of, marks, reused, undeclared
 from chitragupta.core.draft.render_output._markers import live, sub_live
-from chitragupta.core.draft.render_output._tables import line_of
 
 # A deliberate copy, not an import (see `_tables.py`).
 _LATEX_BOUND = {"tex", "latex", "pdf"}
@@ -49,7 +49,7 @@ def figures(text: str, latex: "bool | None" = None) -> "list[Figure]":
 
 
 def references(text: str) -> "list[tuple[str, int]]":
-    return [(m.group("id"), line_of(text, m.start())) for m in _FIGUREREF_RE.finditer(text)]
+    return marks(_FIGUREREF_RE, text)
 
 
 def _caption_wrap_for(figure: "Figure", marker: str, output_format: str) -> str:
@@ -127,17 +127,8 @@ def _continuation_line(text: str, match: "re.Match[str]") -> str | None:
 def warnings(text: str, latex: bool = False) -> "list[str]":
     declared = figures(text, latex)
     declared_ids = [figure.id for figure in declared]
-    found = [
-        f"`{figure_id}` is declared by more than one figure"
-        for figure_id in sorted(set(declared_ids))
-        if declared_ids.count(figure_id) > 1
-    ]
-    found += [
-        f"`{ref}` is referred to but no figure declares it"
-        for ref in sorted(
-            {m.group("id") for m in live(_FIGUREREF_RE, text, latex)} - set(declared_ids)
-        )
-    ]
+    found = reused(declared_ids, "figure")
+    found += undeclared(_FIGUREREF_RE, text, latex, declared_ids, "figure")
     found += [
         f"`{figure.id}`'s caption is immediately followed by a non-blank line "
         f'("{continuation}") -- the caption may really be the first line of that '

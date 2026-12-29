@@ -17,12 +17,12 @@ from chitragupta.core.refusals import NotFound
 from tests.conftest import (
     _IS_COVERAGE_BOOTSTRAP,
     content_draft,
-    gated,
     make_reference,
     real_bibliography_path,
     run_python,
     synced,
 )
+from tests.kits.review import gated
 
 pandoc_available = shutil.which("pandoc") is not None
 pdflatex_available = shutil.which("pdflatex") is not None

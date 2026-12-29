@@ -5,7 +5,7 @@ from chitragupta.core.draft.spec import _commands as spec_commands
 from chitragupta.core.draft.spec import _edit
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.refusals import Conflict, UsageRefused
-from tests.conftest import SPEC_TWO_CHAPTERS, write_spec
+from tests.kits.book import SPEC_TWO_CHAPTERS, write_spec
 
 REWORDED = SPEC_TWO_CHAPTERS.replace("Composable Digital Twins", "Composable Twins")
 

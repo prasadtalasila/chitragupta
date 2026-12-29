@@ -5,8 +5,9 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.review import agenda
-from tests.conftest import content_draft, gated
+from tests.conftest import content_draft
 from tests.core.review.test_feature_workflows import _add_paper, _drop_paper
+from tests.kits.review import gated
 
 STEM = "agenda-reviser-e2e"
 

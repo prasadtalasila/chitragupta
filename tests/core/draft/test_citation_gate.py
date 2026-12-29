@@ -44,52 +44,51 @@ class TestExtractLatexCitations:
     def test_capitalized_biblatex_forms(self, cmd):
         assert citation_gate.extract_citekeys_from_line(f"\\{cmd}{{smith2024}}") == ["smith2024"]
 
-    def test_starred_variant(self):
-        assert citation_gate.extract_citekeys_from_line("\\citep*{smith2024}") == ["smith2024"]
-
-    def test_multiple_keys_comma_separated(self):
-        assert citation_gate.extract_citekeys_from_line("\\cite{a2024,b2024}") == ["a2024", "b2024"]
-
-    def test_multiple_keys_with_spaces(self):
-        assert citation_gate.extract_citekeys_from_line("\\cite{a2024, b2024}") == [
-            "a2024",
-            "b2024",
-        ]
-
-    def test_optional_bracket_args_before_key(self):
-        assert citation_gate.extract_citekeys_from_line("\\citep[see][p.\\ 5]{smith2024}") == [
-            "smith2024"
-        ]
-
-    def test_biblatex_multicite_second_group_is_caught(self):
-        assert citation_gate.extract_citekeys_from_line("\\cites{a2024}{b2024}") == [
-            "a2024",
-            "b2024",
-        ]
-
-    def test_multicite_with_pre_post_notes_per_key(self):
-        assert citation_gate.extract_citekeys_from_line(
-            "\\parencites[see][p.\\ 3]{a2024}[cf.][p.\\ 9]{b2024}"
-        ) == ["a2024", "b2024"]
+    @pytest.mark.parametrize(
+        "line, keys",
+        [
+            pytest.param("\\citep*{smith2024}", ["smith2024"], id="starred variant"),
+            pytest.param(
+                "\\cite{a2024,b2024}", ["a2024", "b2024"], id="multiple keys comma separated"
+            ),
+            pytest.param(
+                "\\cite{a2024, b2024}", ["a2024", "b2024"], id="multiple keys with spaces"
+            ),
+            pytest.param(
+                "\\citep[see][p.\\ 5]{smith2024}",
+                ["smith2024"],
+                id="optional bracket args before key",
+            ),
+            pytest.param(
+                "\\cites{a2024}{b2024}",
+                ["a2024", "b2024"],
+                id="biblatex multicite second group is caught",
+            ),
+            pytest.param(
+                "\\parencites[see][p.\\ 3]{a2024}[cf.][p.\\ 9]{b2024}",
+                ["a2024", "b2024"],
+                id="multicite with pre post notes per key",
+            ),
+            pytest.param(
+                "\\cites{a2024}[\\emph{cf}]{b2024}",
+                ["a2024", "b2024"],
+                id="braces inside a between group bracket note are not keys",
+            ),
+            pytest.param(
+                "\\citep{a2024} {emphasised}",
+                ["a2024"],
+                id="a prose brace group after whitespace is not a second key",
+            ),
+            pytest.param("\\section{Introduction}", [], id="unrelated command not matched"),
+            pytest.param("Just some prose.", [], id="plain text no match"),
+        ],
+    )
+    def test_a_commands_keys_are_read(self, line, keys):
+        assert citation_gate.extract_citekeys_from_line(line) == keys
 
     def test_multicite_in_a_document_reports_the_right_line(self):
         text = "Prose first.\n\\cites{a2024}{b2024} close the argument.\n"
         assert citation_gate.extract_citekeys(text) == [(2, "a2024"), (2, "b2024")]
-
-    def test_braces_inside_a_between_group_bracket_note_are_not_keys(self):
-        assert citation_gate.extract_citekeys_from_line("\\cites{a2024}[\\emph{cf}]{b2024}") == [
-            "a2024",
-            "b2024",
-        ]
-
-    def test_a_prose_brace_group_after_whitespace_is_not_a_second_key(self):
-        assert citation_gate.extract_citekeys_from_line("\\citep{a2024} {emphasised}") == ["a2024"]
-
-    def test_unrelated_command_not_matched(self):
-        assert citation_gate.extract_citekeys_from_line("\\section{Introduction}") == []
-
-    def test_plain_text_no_match(self):
-        assert citation_gate.extract_citekeys_from_line("Just some prose.") == []
 
     @pytest.mark.parametrize(
         "text",
@@ -273,58 +272,45 @@ class TestLatexSingleTokenKeys:
 
 
 class TestExtractPandocCitations:
-    def test_bracketed_single_key(self):
-        assert citation_gate.extract_citekeys_from_line("Some claim [@smith2024].") == ["smith2024"]
-
-    def test_bracketed_multiple_keys(self):
-        assert citation_gate.extract_citekeys_from_line("[@a2024; @b2024]") == ["a2024", "b2024"]
-
-    def test_bare_at_key(self):
-        assert citation_gate.extract_citekeys_from_line("As @smith2024 showed...") == ["smith2024"]
-
-    def test_suppress_author_form(self):
-        assert citation_gate.extract_citekeys_from_line("Smith (-@smith2024) showed...") == [
-            "smith2024"
-        ]
-
-    def test_digit_start_key_is_caught(self):
-        assert citation_gate.extract_citekeys_from_line("[@3dprinting_2020]") == ["3dprinting_2020"]
-
-    def test_underscore_start_key_is_caught(self):
-        assert citation_gate.extract_citekeys_from_line("As @_draft2020 argued...") == [
-            "_draft2020"
-        ]
-
-    def test_key_with_hyphens_and_underscores(self):
-        assert citation_gate.extract_citekeys_from_line("[@jacoby_open-source_2023]") == [
-            "jacoby_open-source_2023"
-        ]
-
-    def test_key_with_double_hyphen(self):
-        assert citation_gate.extract_citekeys_from_line(
-            "[@zech_digital-twins-as--service_2024]"
-        ) == ["zech_digital-twins-as--service_2024"]
-
-    def test_internal_colon_is_part_of_the_key(self):
-        assert citation_gate.extract_citekeys_from_line("see [@smith:2020]") == ["smith:2020"]
-
-    def test_internal_dot_is_part_of_the_key(self):
-        assert citation_gate.extract_citekeys_from_line("as @doe.2020 showed") == ["doe.2020"]
-
-    def test_internal_plus_is_part_of_the_key(self):
-        assert citation_gate.extract_citekeys_from_line("as @a+b showed") == ["a+b"]
-
-    def test_sentence_final_punctuation_is_not_part_of_the_key(self):
-        assert citation_gate.extract_citekeys_from_line("shown by @key.") == ["key"]
-
-    def test_group_mixes_plain_and_punctuated_keys(self):
-        assert citation_gate.extract_citekeys_from_line("[@a; @b:c]") == ["a", "b:c"]
-
-    def test_email_address_not_mistaken_for_citation(self):
-        assert (
-            citation_gate.extract_citekeys_from_line("Contact us at name@example.com for details.")
-            == []
-        )
+    @pytest.mark.parametrize(
+        "line, keys",
+        [
+            pytest.param("Some claim [@smith2024].", ["smith2024"], id="bracketed single key"),
+            pytest.param("[@a2024; @b2024]", ["a2024", "b2024"], id="bracketed multiple keys"),
+            pytest.param("As @smith2024 showed...", ["smith2024"], id="bare at key"),
+            pytest.param("Smith (-@smith2024) showed...", ["smith2024"], id="suppress author form"),
+            pytest.param("[@3dprinting_2020]", ["3dprinting_2020"], id="digit start key is caught"),
+            pytest.param(
+                "As @_draft2020 argued...", ["_draft2020"], id="underscore start key is caught"
+            ),
+            pytest.param(
+                "[@jacoby_open-source_2023]",
+                ["jacoby_open-source_2023"],
+                id="key with hyphens and underscores",
+            ),
+            pytest.param(
+                "[@zech_digital-twins-as--service_2024]",
+                ["zech_digital-twins-as--service_2024"],
+                id="key with double hyphen",
+            ),
+            pytest.param(
+                "see [@smith:2020]", ["smith:2020"], id="internal colon is part of the key"
+            ),
+            pytest.param("as @doe.2020 showed", ["doe.2020"], id="internal dot is part of the key"),
+            pytest.param("as @a+b showed", ["a+b"], id="internal plus is part of the key"),
+            pytest.param(
+                "shown by @key.", ["key"], id="sentence final punctuation is not part of the key"
+            ),
+            pytest.param("[@a; @b:c]", ["a", "b:c"], id="group mixes plain and punctuated keys"),
+            pytest.param(
+                "Contact us at name@example.com for details.",
+                [],
+                id="email address not mistaken for citation",
+            ),
+        ],
+    )
+    def test_a_pandoc_citations_keys_are_read(self, line, keys):
+        assert citation_gate.extract_citekeys_from_line(line) == keys
 
     def test_email_alongside_real_citation(self):
         line = "See [@smith2024] or email name@example.com."
@@ -477,8 +463,25 @@ class TestLatexBlanking:
 
 
 class TestLatexCommentsAndVerb:
-    def test_a_commented_out_citation_is_not_a_citation(self):
-        assert citation_gate.extract_citekeys("% \\cite{commented}\n", latex=True) == []
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param("% \\cite{commented}\n", id="a commented out citation is not a citation"),
+            pytest.param("% see @commented2024\n", id="a commented pandoc key is inert too"),
+            pytest.param(
+                "Row \\\\% \\cite{dead}\n", id="a percent after a line break is a comment"
+            ),
+            pytest.param("\\verb|\\cite{x}|\n", id="verb content is inert"),
+            pytest.param("\\verb+\\cite{x}+\n", id="verb takes an arbitrary delimiter"),
+            pytest.param("\\verb*|\\cite{x}|\n", id="the starred verb is recognized"),
+            pytest.param("\\verb**\\cite{x}*\n", id="verb with a star delimiter"),
+            pytest.param(
+                "% \\verb|x| \\cite{dead}\n", id="a verb inside a comment is still commented out"
+            ),
+        ],
+    )
+    def test_a_citation_in_a_comment_or_verb_is_not_one(self, text):
+        assert citation_gate.extract_citekeys(text, latex=True) == []
 
     def test_a_comment_after_real_prose_on_the_same_line(self):
         text = "Cited \\citep{real2024}.  % was \\citep{dropped2024}\n"
@@ -488,9 +491,6 @@ class TestLatexCommentsAndVerb:
         text = "% \\cite{commented}\nStill cited \\citep{real2024}.\n"
         assert citation_gate.extract_citekeys(text, latex=True) == [(2, "real2024")]
 
-    def test_a_commented_pandoc_key_is_inert_too(self):
-        assert citation_gate.extract_citekeys("% see @commented2024\n", latex=True) == []
-
     def test_an_escaped_percent_does_not_start_a_comment(self):
         text = "\\citep[see 5\\% of]{real2024} and \\citep{second2024}\n"
         assert citation_gate.extract_citekeys(text, latex=True) == [
@@ -498,24 +498,9 @@ class TestLatexCommentsAndVerb:
             (1, "second2024"),
         ]
 
-    def test_a_percent_after_a_line_break_is_a_comment(self):
-        assert citation_gate.extract_citekeys("Row \\\\% \\cite{dead}\n", latex=True) == []
-
     def test_a_literal_percent_after_a_line_break_still_escapes(self):
         text = "Row \\\\\\% \\citep{real2024}\n"
         assert citation_gate.extract_citekeys(text, latex=True) == [(1, "real2024")]
-
-    def test_verb_content_is_inert(self):
-        assert citation_gate.extract_citekeys("\\verb|\\cite{x}|\n", latex=True) == []
-
-    def test_verb_takes_an_arbitrary_delimiter(self):
-        assert citation_gate.extract_citekeys("\\verb+\\cite{x}+\n", latex=True) == []
-
-    def test_the_starred_verb_is_recognized(self):
-        assert citation_gate.extract_citekeys("\\verb*|\\cite{x}|\n", latex=True) == []
-
-    def test_verb_with_a_star_delimiter(self):
-        assert citation_gate.extract_citekeys("\\verb**\\cite{x}*\n", latex=True) == []
 
     def test_a_delimiter_is_never_a_letter(self):
         text = "\\verbatiminput{sample.tex} \\citep{fabricated2024}\n"
@@ -524,9 +509,6 @@ class TestLatexCommentsAndVerb:
     def test_a_percent_inside_verb_does_not_comment_out_the_rest(self):
         text = "\\verb|50%| then \\citep{real2024}\n"
         assert citation_gate.extract_citekeys(text, latex=True) == [(1, "real2024")]
-
-    def test_a_verb_inside_a_comment_is_still_commented_out(self):
-        assert citation_gate.extract_citekeys("% \\verb|x| \\cite{dead}\n", latex=True) == []
 
     def test_an_unclosed_verb_leaves_the_line_alone(self):
         text = "\\verb|unclosed \\citep{fabricated2024}\n"

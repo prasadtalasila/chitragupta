@@ -14,7 +14,7 @@ from chitragupta.core.mtime import iso_at
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.review import (
     _sources_render,
-    _support_run,
+    _run_record,
     claim_support,
     entailment,
     sources,
@@ -393,17 +393,17 @@ class TestSupport:
         draft = _draft()
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
         claim_support.build_support(draft, formats=["md"])
-        assert not _support_run.run_path(draft).exists()
+        assert not _run_record.run_path(draft, "support").exists()
 
     def test_an_unreadable_run_record_gives_no_time(self):
         draft = _draft()
-        path = _support_run.run_path(draft)
+        path = _run_record.run_path(draft, "support")
         path.parent.mkdir(parents=True, exist_ok=True)
         for text in ("{", "[]", '{"seconds": "slow"}', '{"seconds": -1}'):
             path.write_text(text, encoding="utf-8")
-            assert _support_run.last_seconds(draft) is None
+            assert _run_record.last_seconds(draft, "support") is None
         path.write_text('{"seconds": 7}', encoding="utf-8")
-        assert _support_run.last_seconds(draft) == 7.0
+        assert _run_record.last_seconds(draft, "support") == 7.0
 
     def test_the_support_formats_are_those_filed_or_md(self, monkeypatch):
         draft = _draft()

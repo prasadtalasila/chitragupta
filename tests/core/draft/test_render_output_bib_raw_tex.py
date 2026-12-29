@@ -15,10 +15,10 @@ from tests.conftest import (
     content_draft,
     lualatex_available,
     pandoc_available,
-    pdf_text,
     pdftotext_available,
     reported,
 )
+from tests.kits.draft import pdf_text
 
 _FILTER = "bib_raw_tex_as_text.lua"
 _SECRET = "NOTFORTHEPDF"  # letters only: survives math italic recognisably

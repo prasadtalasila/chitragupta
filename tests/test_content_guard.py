@@ -173,7 +173,8 @@ class TestTheRealHooksEndToEnd:
             f"from chitragupta.core import config\n\n\ndef test_probe():\n    {body}\n",
             encoding="utf-8",
         )
-        args = ["-m", "pytest", "-p", "no:cacheprovider", "-p", "tests.conftest", "-q"]
+        own = [f"--rootdir={tmp_path}", f"--basetemp={tmp_path / 'base'}"]
+        args = ["-m", "pytest", *own, "-p", "no:cacheprovider", "-p", "tests.conftest", "-q"]
         return run_python(
             *args, str(probe), env={**os.environ, "CONTENT_DIR": str(content)}, check=False
         )

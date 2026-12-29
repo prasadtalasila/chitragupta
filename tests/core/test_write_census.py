@@ -207,17 +207,15 @@ REGISTER = {
     "ledger_paths.py::mark_parsed": SYNC,
     "ledger_tables.py::replace_collection_names": SYNC,
     "ledger_tables.py::replace_stale": SYNC,
-    "overlap/doc_index.py::_atomic_write_json": "cache",
-    "overlap/doc_index.py::_atomic_write_bytes": "cache",
+    "overlap/_tier_files.py::_atomic_write_json": "cache",
+    "overlap/_tier_files.py::_atomic_write_bytes": "cache",
     "policy/guard.py::_use_once": "guard",
     "policy/scope.py::_regular_text": "read",
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
-    "review/_support_run.py::record": (78,),
     "review/feedback.py::_taken": (136,),
-    "review/_coverage_run.py::record": (68,),
-    "review/_verbatim_run.py::record": (64,),
+    "review/_run_record.py::record": (64, 68, 78),
     "review/_coverage_reject.py::reject": (126,),
     "review/agenda/__init__.py::_drop_renders": (83, 123),
     "review/agenda/_accept.py::write": (83,),
@@ -339,8 +337,8 @@ ATOMIC = {
     "figure/_look.py::_build": "figure look",
     "figure/_look_draft.py::_page": "figure look",
     "init.py::_settle": "project scaffold",
-    "overlap/doc_index.py::_atomic_write_bytes": "cache",
-    "overlap/doc_index.py::_atomic_write_json": "cache",
+    "overlap/_tier_files.py::_atomic_write_bytes": "cache",
+    "overlap/_tier_files.py::_atomic_write_json": "cache",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
 }
@@ -392,17 +390,19 @@ def _writes(call):
     return func.attr == "open" and bool(WRITE_MODES & set(str(_mode(call))))
 
 
-class _Sites(ast.NodeVisitor):
-    def __init__(self):
-        self.scope = []
-        self.found = set()
-
+class _Scoped(ast.NodeVisitor):
     def _nested(self, node):
         self.scope.append(node.name)
         self.generic_visit(node)
         self.scope.pop()
 
     visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _nested
+
+
+class _Sites(_Scoped):
+    def __init__(self):
+        self.scope = []
+        self.found = set()
 
     def visit_Call(self, node):
         if _writes(node):
@@ -495,18 +495,11 @@ def test_a_write_at_module_level_and_in_a_method_is_named_by_its_scope():
     assert _sites_in("new.py", source) == {"new.py::<module>", "new.py::A.m"}
 
 
-class _Uses(ast.NodeVisitor):
+class _Uses(_Scoped):
     def __init__(self):
         self.scope = []
         self.calls = {}
         self.named = {}
-
-    def _nested(self, node):
-        self.scope.append(node.name)
-        self.generic_visit(node)
-        self.scope.pop()
-
-    visit_FunctionDef = visit_AsyncFunctionDef = visit_ClassDef = _nested
 
     def _site(self):
         return ".".join(self.scope) or "<module>"

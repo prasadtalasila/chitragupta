@@ -2,12 +2,12 @@
 reloads, or a person with `cat`, sees where the assembly stands."""
 
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
 from chitragupta.core import events
 from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.clock import utc_now
 from chitragupta.core.draft.book._types import (
     STATUS_FILE,
     STEP,
@@ -56,10 +56,6 @@ def read_status(folder: Path) -> AssembleStatus | None:
     return found if _shaped(found) else None
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
 def _pending() -> list[AssembleStep]:
     return [
         AssembleStep(
@@ -86,7 +82,7 @@ class Status:
             book=book,
             folder=relative,
             state="running",
-            started=_now(),
+            started=utc_now(),
             ended=None,
             options=options,
             steps=_pending(),
@@ -111,5 +107,5 @@ class Status:
         events.emit({"kind": STEP, "step": dict(step)})
 
     def end(self, state: RunState, stopped_at: StoppedAt | None = None) -> None:
-        self.doc["state"], self.doc["stopped_at"], self.doc["ended"] = state, stopped_at, _now()
+        self.doc["state"], self.doc["stopped_at"], self.doc["ended"] = state, stopped_at, utc_now()
         self.flush()

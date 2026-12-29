@@ -23,6 +23,7 @@ from tests.webapp.agent.agent_app import (
     make_agent,
     opened,
     prompt,
+    loop_idle,
     served,
     steps,
     texts,
@@ -123,7 +124,7 @@ def test_a_reload_within_the_grace_keeps_the_process_and_replays_the_turn(agent)
             async with opened(client) as stream:
                 replay = [await stream.next() for _ in range(4)]
                 agent.clock.advance(1000)
-                await asyncio.sleep(0.2)
+                await loop_idle()
                 verdict = await answer(client, before[-1]["request"], "once")
                 rest = await stream.until(turn_end)
         return before, replay, verdict, rest
@@ -208,7 +209,7 @@ def test_an_ask_waits_however_far_the_clock_runs(agent):
             await prompt(client, steps(bash("ls /elsewhere")))
             asked = await stream.kind("approval")
             agent.clock.advance(10**9)
-            await asyncio.sleep(0.5)
+            await loop_idle()
             waiting = list(agent.sessions.session(TAB).pending)
             await answer(client, asked["request"], "deny")
             rest = await stream.until(turn_end)

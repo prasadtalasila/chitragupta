@@ -12,9 +12,9 @@ from chitragupta.webapp.agent import _resume
 from chitragupta.webapp.agent import claude
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from tests.webapp.agent.agent_app import eventually
+from tests.webapp.agent.adapter_kit import WAIT, until
 
 FAKE = Path(__file__).with_name("fake_claude.py")
-WAIT = 20
 
 
 @pytest.fixture
@@ -43,15 +43,6 @@ def _steps(*steps):
     return json.dumps(list(steps))
 
 
-async def _until(stream, done):
-    found = []
-    while True:
-        item = await asyncio.wait_for(anext(stream), WAIT)
-        found.append(item)
-        if done(item):
-            return found
-
-
 def _turn_end(item):
     return isinstance(item, dict) and item["kind"] == "turn_end"
 
@@ -73,9 +64,9 @@ def test_two_prompts_share_one_process_and_context(tmp_path, state):
         await adapter.start()
         assert adapter.session_id is None and adapter.resume is None
         await adapter.send(_steps({"text": "one two three", "chunks": 3}))
-        first = await _until(stream, _turn_end)
+        first = await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        second = await _until(stream, _turn_end)
+        second = await until(stream, _turn_end)
         await adapter.stop()
         assert await anext(stream, "ended") == "ended"
         return adapter, first, second
@@ -89,16 +80,16 @@ def test_two_prompts_share_one_process_and_context(tmp_path, state):
     assert len(_runs(state)) == 1
 
 
-def test_the_command_line_the_settings_and_the_scope_variable(tmp_path, state):
-    async def body():
-        adapter = _adapter(tmp_path)
-        stream = adapter.messages()
-        await adapter.start()
-        await adapter.send("hello")
-        await _until(stream, _turn_end)
-        await adapter.stop()
+async def _one_turn(adapter):
+    stream = adapter.messages()
+    await adapter.start()
+    await adapter.send("hello")
+    await until(stream, _turn_end)
+    await adapter.stop()
 
-    asyncio.run(body())
+
+def test_the_command_line_the_settings_and_the_scope_variable(tmp_path, state):
+    asyncio.run(_one_turn(_adapter(tmp_path)))
     (run,) = _runs(state)
     assert run["argv"] == [*claude.FLAGS, "--settings", str(tmp_path / "claude-settings.json")]
     assert "--dangerously-skip-permissions" not in run["argv"]
@@ -110,15 +101,7 @@ def test_the_command_line_the_settings_and_the_scope_variable(tmp_path, state):
 def test_claude_starts_with_bash_held_to_the_project_directory(tmp_path, state, monkeypatch):
     monkeypatch.setenv("CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR", "0")
 
-    async def body():
-        adapter = _adapter(tmp_path)
-        stream = adapter.messages()
-        await adapter.start()
-        await adapter.send("hello")
-        await _until(stream, _turn_end)
-        await adapter.stop()
-
-    asyncio.run(body())
+    asyncio.run(_one_turn(_adapter(tmp_path)))
     (run,) = _runs(state)
     assert run["keeps_directory"] == "1"
 
@@ -130,13 +113,13 @@ def test_an_approval_allowed_runs_with_its_input_and_one_denied_reaches_the_mode
         await adapter.start()
         tool = {"tool": "Bash", "input": {"command": "ls content"}}
         await adapter.send(_steps(tool, tool))
-        items = await _until(stream, lambda item: isinstance(item, ApprovalRequest))
+        items = await until(stream, lambda item: isinstance(item, ApprovalRequest))
         first = items[-1]
         await adapter.answer(first, True)
         await adapter.answer(first, False, "too late")
-        items += await _until(stream, lambda item: isinstance(item, ApprovalRequest))
+        items += await until(stream, lambda item: isinstance(item, ApprovalRequest))
         await adapter.answer(items[-1], False, "Refused by the person")
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return first, items
 
@@ -157,11 +140,11 @@ def test_an_interrupt_ends_a_streaming_turn_and_the_next_prompt_works(tmp_path, 
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"text": "x" * 40, "chunks": 40, "delay": 0.2}))
-        await _until(stream, lambda item: item["kind"] == "text")
+        await until(stream, lambda item: item["kind"] == "text")
         await adapter.interrupt()
-        interrupted = await _until(stream, _turn_end)
+        interrupted = await until(stream, _turn_end)
         await adapter.send("after")
-        after = await _until(stream, _turn_end)
+        after = await until(stream, _turn_end)
         await adapter.stop()
         return interrupted, after
 
@@ -177,16 +160,16 @@ def test_a_turn_begun_before_the_prompt_was_read_does_not_end_it(tmp_path, state
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"echo": True}, {"text": "one"}))
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         await adapter.send(
             _steps({"text": "stray"}, {"over": True}, {"echo": True}, {"text": "two"})
         )
-        both = await _until(stream, _turn_end)
+        both = await until(stream, _turn_end)
         await adapter.send(_steps({"text": "stray"}, {"over": True}, {"wait": 30}))
-        await _until(stream, lambda item: _kinds([item]) == ["text"])
+        await until(stream, lambda item: _kinds([item]) == ["text"])
         await eventually(lambda: adapter._reader.held)
         await adapter.interrupt()
-        stopped = await _until(stream, _turn_end)
+        stopped = await until(stream, _turn_end)
         await adapter.stop()
         return both, stopped
 
@@ -201,12 +184,12 @@ def test_an_interrupt_withdraws_a_pending_approval(tmp_path, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"tool": "Bash", "input": {"command": "touch x"}}))
-        (*_, request) = await _until(stream, lambda item: isinstance(item, ApprovalRequest))
+        (*_, request) = await until(stream, lambda item: isinstance(item, ApprovalRequest))
         await adapter.interrupt()
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.answer(request, True)
         await adapter.send("after")
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return request, items
 
@@ -243,7 +226,7 @@ def test_two_approvals_wait_at_once_and_each_answer_reaches_its_own_call(tmp_pat
         first, second = await _requests(stream, 2)
         await adapter.answer(second, True)
         await adapter.answer(first, False, "Refused by the person")
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return first, second, items
 
@@ -265,7 +248,7 @@ def test_an_interrupt_withdraws_both_approvals_waiting_at_once(tmp_path, state):
         await adapter.send(_steps({"together": [tool, tool]}))
         requests = await _requests(stream, 2)
         await adapter.interrupt()
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return requests, items
 
@@ -281,7 +264,7 @@ def test_resume_starts_the_same_conversation_in_a_new_process(tmp_path, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send("remember MARKER-7")
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         await adapter.stop()
         return adapter.session_id
 
@@ -291,7 +274,7 @@ def test_resume_starts_the_same_conversation_in_a_new_process(tmp_path, state):
         await adapter.start(resume=session_id)
         assert adapter.session_id == session_id
         await adapter.send(_steps({"recall": True}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -308,12 +291,12 @@ def test_an_unexpected_exit_ends_the_turn_and_the_next_prompt_resumes(tmp_path, 
         stream = adapter.messages()
         await adapter.start()
         await adapter.send("remember MARKER-9")
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         session_id = adapter.session_id
         await adapter.send(_steps({"text": "going"}, {"exit": 3, "stderr": "boom on stderr"}))
-        crashed = await _until(stream, _turn_end)
+        crashed = await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        resumed = await _until(stream, _turn_end)
+        resumed = await until(stream, _turn_end)
         await adapter.stop()
         return session_id, crashed, resumed
 
@@ -335,9 +318,9 @@ def test_a_crash_with_an_approval_pending_withdraws_it(tmp_path, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"tool": "Bash", "input": {"command": "ls"}}))
-        (*_, request) = await _until(stream, lambda item: isinstance(item, ApprovalRequest))
+        (*_, request) = await until(stream, lambda item: isinstance(item, ApprovalRequest))
         adapter._process.kill()
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.answer(request, True)
         await adapter.stop()
         return request, items
@@ -355,7 +338,7 @@ def test_an_idle_crash_reports_an_error_and_ends_no_turn(tmp_path, state):
         adapter._process.kill()
         error = await asyncio.wait_for(anext(stream), WAIT)
         await adapter.send("again")
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return error, items
 
@@ -391,7 +374,7 @@ def test_a_prompt_whose_write_fails_is_sent_again_after_a_restart(tmp_path, stat
         adapter._alive = lambda: True
         await adapter.send("again")
         adapter._alive = original
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -406,7 +389,7 @@ def test_an_unknown_control_request_is_refused(tmp_path, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"control": "mystery"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -450,7 +433,7 @@ def test_a_message_of_an_unexpected_shape_is_reported_and_reading_goes_on(tmp_pa
         adapter = _adapter(tmp_path, (sys.executable, str(script)))
         stream = adapter.messages()
         await adapter.start()
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -467,7 +450,7 @@ def test_an_overlong_line_is_dropped_and_reading_goes_on(tmp_path, state, monkey
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"text": "y" * 4096}, {"text": "short"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -502,7 +485,7 @@ def test_stop_terminates_a_process_that_ignores_end_of_input(tmp_path, state, mo
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"linger": 60}))
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         await adapter.stop()
         return adapter._process.returncode, await anext(stream, "ended")
 
@@ -517,7 +500,7 @@ def test_stop_mid_turn_withdraws_and_interrupts_without_an_error(tmp_path, state
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"tool": "Bash", "input": {"command": "ls"}}))
-        (*_, request) = await _until(stream, lambda item: isinstance(item, ApprovalRequest))
+        (*_, request) = await until(stream, lambda item: isinstance(item, ApprovalRequest))
         await adapter.stop()
         rest = [item async for item in stream]
         return request, rest
@@ -615,11 +598,11 @@ def test_a_choice_restarts_the_empty_process_quietly_and_outlives_a_crash(tmp_pa
         await adapter.start()
         await adapter.choose(A_HIGH)
         await adapter.send("hello")
-        first = await _until(stream, _turn_end)
+        first = await until(stream, _turn_end)
         await adapter.send(_steps({"exit": 3}))
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        last = await _until(stream, _turn_end)
+        last = await until(stream, _turn_end)
         await adapter.stop()
         return adapter, first, last
 
@@ -640,14 +623,14 @@ def test_a_choice_on_a_resumed_conversation_keeps_it(tmp_path, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send("remember me")
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         await adapter.stop()
         resumed = _adapter(tmp_path)
         stream = resumed.messages()
         await resumed.start(adapter.session_id)
         await resumed.choose({"model": "model-b", "effort": None})
         await resumed.send(_steps({"recall": True}))
-        found = await _until(stream, _turn_end)
+        found = await until(stream, _turn_end)
         await resumed.stop()
         return adapter.session_id, found
 
@@ -668,7 +651,7 @@ def test_an_interrupt_right_after_a_choice_reaches_the_new_process(tmp_path, sta
         await asyncio.sleep(0)
         await adapter.interrupt()
         await sending
-        found = await _until(stream, _turn_end)
+        found = await until(stream, _turn_end)
         await adapter.stop()
         return found[-1]["stop"]
 

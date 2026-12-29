@@ -6,6 +6,7 @@ import pytest
 from chitragupta.core import config, tokens
 from chitragupta.core.draft.dossier import _runs
 from chitragupta.webapp.agent._session_kit import Busy, Working
+from tests.webapp.agent.agent_app import loop_idle
 from tests.webapp.agent.test_session import _drained
 from tests.webapp.agent.test_session_tokens import (
     DRAFT,
@@ -88,7 +89,7 @@ def test_a_conversation_closed_during_the_token_start_opens_no_authorship_run(tm
         found, _adapter, _run = _made(tmp_path, run=run)
         await found.start()
         prompting = asyncio.create_task(found.prompt("go"))
-        await asyncio.sleep(0.05)
+        await loop_idle()
         await found.close()
         gate.set()
         with pytest.raises(Busy):
@@ -153,7 +154,7 @@ def _with_a_mark_in_flight(tmp_path, then):
         await _drained(adapter)
         found.binder.draft = OTHER
         second = asyncio.create_task(found.prompt("two"))
-        await asyncio.sleep(0.05)
+        await loop_idle()
         assert [args[2] for args in run.starts] == [DRAFT]
         assert sent == ["one"]
         await then(found, run, second)
@@ -207,7 +208,7 @@ def test_a_prompt_whose_conversation_ended_during_the_start_is_refused(tmp_path,
         run.gate = asyncio.Event()
         await found.start()
         prompting = asyncio.create_task(found.prompt("go"))
-        await asyncio.sleep(0.05)
+        await loop_idle()
         assert run.starts and not prompting.done()
         with pytest.raises(Busy):
             await found.prompt("again")
@@ -248,10 +249,10 @@ def _held_at_the_start(tmp_path, item, then):
         run.gate = asyncio.Event()
         await found.start()
         prompting = asyncio.create_task(found.prompt("go"))
-        await asyncio.sleep(0.05)
+        await loop_idle()
         assert run.starts and not prompting.done()
         adapter.queue.put_nowait(item)
-        await asyncio.sleep(0.05)
+        await loop_idle()
         await then(found, adapter, run, prompting)
         await found.close()
 

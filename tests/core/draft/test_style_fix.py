@@ -4,7 +4,7 @@ from chitragupta.core.journal import _steps
 from chitragupta.core.draft import dossier, style_actions, style_check, style_fix, style_fixed
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import UsageRefused
-from tests.conftest import with_dossier
+from tests.kits.draft import with_dossier
 
 
 TEXT = "It is obviously true.\n\nThe set is comprised of parts. Utilize it \\citep{sample_dt_overview_2024}.\n"

@@ -22,10 +22,6 @@ def reason(filed: str) -> str:
     return next((plain for opening, plain in REASONS if filed.startswith(opening)), filed)
 
 
-def number(count: int, noun: str) -> str:
-    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
-
-
 def joined(*sentences: str) -> str:
     return " ".join(each for each in sentences if each)
 

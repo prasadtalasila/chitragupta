@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core.draft.authorship import Claim, decided_by, planned, run_open
-from chitragupta.core.draft.dossier._declare_author import build_dossier_declare_author, counted
+from chitragupta.core.draft.dossier._declare_author import build_dossier_declare_author
+from chitragupta.core.wording import counted
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes.draft_authored import Label, OnDraft, draft_of
 

@@ -13,9 +13,14 @@ from chitragupta.core.review import verbatim_check as vc
 from tests.cli._refusal import refusal_in
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import add_parsed_item, content_draft, filed_then
-from tests.core.review.test_verbatim_check import _content_draft, _rendered_finding
+from tests.conftest import add_parsed_item, content_draft
+from tests.core.review.test_verbatim_check import (
+    _content_draft,
+    _located_finding,
+    _rendered_finding,
+)
 from tests.core.review.test_verbatim_lexical import RESTATED, embedding, filed, published_dict
+from tests.kits.review import filed_then
 
 
 def cmd_scan(
@@ -469,22 +474,16 @@ class TestAllowlistSuppression:
 
 
 class TestEveryRenderedSurfaceCarriesTheLocators:
-    def _finding(self, **overrides):
-        base = _rendered_finding("exact")
-        base.update({"line": 35, "paragraph": 9, "end_paragraph": 9, "page": 7, "end_page": 7})
-        base.update(overrides)
-        return base
-
     def test_the_terminal_form(self):
-        printed = format_scan([self._finding()], 8)
+        printed = format_scan([_located_finding()], 8)
         assert "pdf p.7, draft line 35, paragraph 9" in printed
 
     def test_a_multi_paragraph_run_reports_the_range(self):
-        printed = format_scan([self._finding(end_paragraph=10)], 8)
+        printed = format_scan([_located_finding(end_paragraph=10)], 8)
         assert "paragraphs 9-10" in printed
 
     def test_a_finding_from_a_report_predating_the_fields_degrades_key_by_key(self):
-        finding = self._finding()
+        finding = _located_finding()
         del finding["paragraph"]
         del finding["end_paragraph"]
         printed = format_scan([finding], 8)
@@ -492,7 +491,7 @@ class TestEveryRenderedSurfaceCarriesTheLocators:
         assert "paragraph" not in printed
 
     def test_no_locator_at_all_prints_no_empty_brackets(self):
-        finding = self._finding()
+        finding = _located_finding()
         for key in ("line", "paragraph", "end_paragraph"):
             del finding[key]
         printed = format_scan([finding], 8)
@@ -512,30 +511,31 @@ class TestBothSidesOfAnEmbeddingFinding:
         assert "draft:" not in printed
 
 
-class TestScanWrite:
-    def _planted(self, ledger_con, tmp_path, name="dt/survey.md"):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = config.DRAFTS_DIR / name
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(
-            "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta appears here.\n"
-        )
-        return draft
+def _planted(ledger_con, tmp_path, name="dt/survey.md"):
+    add_parsed_item(
+        ledger_con,
+        tmp_path,
+        "cited_2024",
+        "alpha beta gamma delta epsilon zeta eta theta iota kappa",
+    )
+    draft = config.DRAFTS_DIR / name
+    draft.parent.mkdir(parents=True, exist_ok=True)
+    draft.write_text(
+        "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta appears here.\n"
+    )
+    return draft
 
+
+class TestScanWrite:
     def test_off_by_default(self, ledger_con, isolated_config, tmp_path, capsys):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
         cmd_scan(str(draft))
         assert not config.REVIEW_DIR.exists()
 
     def test_write_lands_in_the_mirrored_review_dir(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -562,7 +562,7 @@ class TestScanWrite:
     def test_limit_is_recorded_in_the_command_line(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), limit=1, write=True, formats=["md"])
 
@@ -572,7 +572,7 @@ class TestScanWrite:
     def test_the_recorded_command_regenerates_the_file(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -582,7 +582,7 @@ class TestScanWrite:
     def test_two_runs_over_unchanged_input_are_byte_identical(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
         report = config.REVIEW_DIR / "dt" / "survey.verbatim.md"
 
         cmd_scan(str(draft), write=True, formats=["md"])
@@ -592,7 +592,7 @@ class TestScanWrite:
         assert report.read_bytes() == first
 
     def test_a_short_run_lands_under_the_short_heading(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)  # an 8-word run, below LONG_RUN_WORDS
+        draft = _planted(ledger_con, tmp_path)  # an 8-word run, below LONG_RUN_WORDS
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -634,7 +634,7 @@ class TestScanWrite:
         assert "### Short verbatim runs" not in text
 
     def test_report_names_the_allowlist_file_when_none_is_configured(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -644,7 +644,7 @@ class TestScanWrite:
     def test_the_allowlist_path_is_shown_relative_to_the_project(
         self, ledger_con, tmp_path, monkeypatch
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
         monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
 
         cmd_scan(str(draft), write=True, formats=["md"])
@@ -657,7 +657,7 @@ class TestScanWrite:
         )
 
     def test_report_records_the_allowlist_path_and_suppressed_count(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
         config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
         config.VERBATIM_ALLOWLIST_PATH.write_text(
             'phrases = ["alpha beta gamma delta epsilon zeta eta theta"]\n'
@@ -670,7 +670,7 @@ class TestScanWrite:
         assert "1 finding(s) suppressed" in text
 
     def test_report_caveats_when_limit_truncated_before_bucketing(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), limit=1, write=True, formats=["md"])
 
@@ -678,7 +678,7 @@ class TestScanWrite:
         assert "capped at `--limit 1`" in text
 
     def test_report_has_no_limit_caveat_when_limit_is_unset(self, ledger_con, tmp_path):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -831,24 +831,10 @@ class TestFindingLocators:
 
 
 class TestScanJsonSibling:
-    def _planted(self, ledger_con, tmp_path, name="dt/survey.md"):
-        add_parsed_item(
-            ledger_con,
-            tmp_path,
-            "cited_2024",
-            "alpha beta gamma delta epsilon zeta eta theta iota kappa",
-        )
-        draft = config.DRAFTS_DIR / name
-        draft.parent.mkdir(parents=True, exist_ok=True)
-        draft.write_text(
-            "As shown [@cited_2024], alpha beta gamma delta epsilon zeta eta theta appears here.\n"
-        )
-        return draft
-
     def test_written_without_json_being_asked_for(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -858,7 +844,7 @@ class TestScanJsonSibling:
     def test_it_is_reported_like_the_report_itself(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -867,7 +853,7 @@ class TestScanJsonSibling:
     def test_stdout_stays_pure_json_when_both_flags_are_given(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"], as_json=True)
 
@@ -878,7 +864,7 @@ class TestScanJsonSibling:
     def test_what_it_prints_is_what_it_files_then_what_was_written(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"], as_json=True)
 
@@ -890,7 +876,7 @@ class TestScanJsonSibling:
     def test_two_runs_over_unchanged_input_are_byte_identical(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
         sibling = config.REVIEW_DIR / "dt" / "survey.verbatim.json"
 
         cmd_scan(str(draft), write=True, formats=["md"])
@@ -902,7 +888,7 @@ class TestScanJsonSibling:
     def test_the_recorded_command_regenerates_the_file(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), limit=1, write=True, formats=["md"], as_json=True)
 
@@ -914,7 +900,7 @@ class TestScanJsonSibling:
     def test_the_report_and_its_payload_record_the_same_command(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 
@@ -925,7 +911,7 @@ class TestScanJsonSibling:
     def test_naming_json_in_formats_still_yields_the_payload(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md", "json"])
 
@@ -949,7 +935,7 @@ class TestScanJsonSibling:
     def test_the_payload_says_it_is_not_a_verdict(
         self, ledger_con, isolated_config, tmp_path, capsys
     ):
-        draft = self._planted(ledger_con, tmp_path)
+        draft = _planted(ledger_con, tmp_path)
 
         cmd_scan(str(draft), write=True, formats=["md"])
 

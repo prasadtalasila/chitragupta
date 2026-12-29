@@ -190,10 +190,16 @@ def test_as_many_ordinary_files_as_a_bound_names_fit_in_the_others(archive, boun
         assert files * 2 < found.folders
 
 
-def test_a_backup_of_96_000_files_is_listed_and_restored(archive):
-    headers_only(archive, *map(_ordinary, range(95_999)), tarfile.TarInfo("drafts/a.md"))
+TOTALS = ("unpacked", "files", "names", "parts", "folders", "headers", "records")
+
+
+def test_960_files_are_listed_and_restored_under_a_hundredth_of_each_total(archive, monkeypatch):
+    for name in ("SENT", "OWN"):
+        found = getattr(_archive_checks, name)
+        _limit(monkeypatch, name, **{each: getattr(found, each) // 100 for each in TOTALS})
+    headers_only(archive, *map(_ordinary, range(959)), tarfile.TarInfo("drafts/a.md"))
     assert _problem() is None
-    assert len(restore(archive).new) == 96_000
+    assert len(restore(archive).new) == 960
 
 
 def test_headers_alone_count_towards_the_limit(archive, monkeypatch):

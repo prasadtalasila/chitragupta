@@ -1,9 +1,9 @@
 import pytest
 
-from chitragupta.core import config, events
+from chitragupta.core import config
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review.verbatim_check import _lexical
-from tests.conftest import drafted_as
+from tests.kits.draft import drafted_as
 
 
 @pytest.fixture
@@ -144,42 +144,36 @@ class TestTheMove:
     def project(self, isolated_config, monkeypatch):
         monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR.parent)
 
-    @pytest.fixture
-    def notes(self):
-        seen = []
-        with events.sink(lambda event: seen.append(event["text"])):
-            yield seen
-
-    def test_the_new_place_alone_is_read_with_no_note(self, notes):
+    def test_the_new_place_alone_is_read_with_no_note(self, said):
         path = _terms(config.STYLE_DIR / "style_exceptions.toml", "Rational Rose")
         assert style_exceptions.file_terms() == ("Rational Rose",)
         assert style_exceptions.exceptions_path() == path
-        assert notes == []
+        assert said == []
 
-    def test_with_neither_the_new_place_is_named_and_no_note_is_sent(self, notes):
+    def test_with_neither_the_new_place_is_named_and_no_note_is_sent(self, said):
         assert style_exceptions.exceptions_path() == config.STYLE_EXCEPTIONS_PATH
         assert style_exceptions.file_terms() == ()
-        assert notes == []
+        assert said == []
 
-    def test_the_old_place_alone_is_read_with_one_note_over_two_calls(self, notes):
+    def test_the_old_place_alone_is_read_with_one_note_over_two_calls(self, said):
         old = _terms(config.CONTENT_DIR / "style_exceptions.toml", "Rational Rose")
         assert style_exceptions.exceptions_path() == old
         assert style_exceptions.file_terms() == ("Rational Rose",)
         assert style_exceptions.file_terms() == ("Rational Rose",)
-        assert notes == [OLD_READ]
+        assert said == [OLD_READ]
 
-    def test_with_both_the_new_one_is_read_and_one_note_says_so(self, notes):
+    def test_with_both_the_new_one_is_read_and_one_note_says_so(self, said):
         _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Old Name")
         _terms(config.STYLE_EXCEPTIONS_PATH, "New Name")
         assert style_exceptions.file_terms() == ("New Name",)
         assert style_exceptions.file_terms() == ("New Name",)
-        assert notes == [OLD_NOT_READ]
+        assert said == [OLD_NOT_READ]
 
-    def test_a_file_where_the_folder_belongs_leaves_the_old_place_read(self, notes):
+    def test_a_file_where_the_folder_belongs_leaves_the_old_place_read(self, said):
         _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Rational Rose")
         config.STYLE_DIR.write_text("not a folder", encoding="utf-8")
         assert style_exceptions.file_terms() == ("Rational Rose",)
-        assert notes == [OLD_READ]
+        assert said == [OLD_READ]
 
     @pytest.mark.parametrize("body, found", [("", ()), ("terms = [", None)])
     def test_an_empty_or_malformed_new_file_never_falls_back(self, body, found):
@@ -199,11 +193,11 @@ class TestTheMove:
             style_exceptions.file_terms()
         assert str(raised.value).startswith(f"{old}: malformed TOML")
 
-    def test_a_content_directory_outside_the_project_is_named_in_full(self, notes, monkeypatch):
+    def test_a_content_directory_outside_the_project_is_named_in_full(self, said, monkeypatch):
         monkeypatch.setattr(config, "PROJECT_ROOT", config.CONTENT_DIR / "elsewhere")
         old = _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Rational Rose")
         style_exceptions.file_terms()
-        assert notes[0].startswith(f"[note] {old} is read, ")
+        assert said[0].startswith(f"[note] {old} is read, ")
 
     def test_the_verbatim_scan_reads_the_same_terms(self):
         draft = drafted_as("# One\n\nText.\n")

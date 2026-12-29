@@ -18,6 +18,7 @@ from chitragupta.core.tikz import (
     has_extent,
     leaves,
 )
+from chitragupta.core.wording import counted
 
 # An arrow under 3mm reads as a tick, not a direction; measured edge to edge.
 SQUASH_PT = 3 * 72.27 / 25.4
@@ -57,12 +58,12 @@ def advise(
     nodes, edges = len(figure.declared), len(figure.edges)
     reports.append(
         Finding(
-            "budget-nodes", "figure", f"{_count(nodes, 'node')}; {_beside(layout, rows, 'nodes')}"
+            "budget-nodes", "figure", f"{counted(nodes, 'node')}; {_beside(layout, rows, 'nodes')}"
         )
     )
     reports.append(
         Finding(
-            "budget-edges", "figure", f"{_count(edges, 'edge')}; {_beside(layout, rows, 'edges')}"
+            "budget-edges", "figure", f"{counted(edges, 'edge')}; {_beside(layout, rows, 'edges')}"
         )
     )
     return reports, not_measured
@@ -119,7 +120,7 @@ def _squash(
         not_measured.append(
             (
                 "size-squash",
-                f"{_count(len(on_path), 'edge')} {_verb(on_path, 'sits', 'sit')} on a path "
+                f"{counted(len(on_path), 'edge')} {_verb(on_path, 'sits', 'sit')} on a path "
                 f"with `edge` or a named node, so what it joins is not read: {_shown(on_path)}",
             )
         )
@@ -127,7 +128,7 @@ def _squash(
         not_measured.append(
             (
                 "size-squash",
-                f"{_count(len(unreadable), 'edge')} {_verb(unreadable, 'ends', 'end')} "
+                f"{counted(len(unreadable), 'edge')} {_verb(unreadable, 'ends', 'end')} "
                 f"at no measured node: {_shown(unreadable)}",
             )
         )
@@ -188,10 +189,6 @@ def _beside(layout: str, rows: list[RangeRow] | None, column: str) -> str:
     low, high = span(rows, column)
     shown = (lambda v: f"{v:g}") if column in ("nodes", "edges") else (lambda v: f"{v:.2f}")
     return f"{layout} reference {shown(low)}" + ("" if low == high else f" to {shown(high)}")
-
-
-def _count(n: int, noun: str) -> str:
-    return f"{n} {noun}{'' if n == 1 else 's'}"
 
 
 def _verb(edges: list, one: str, many: str) -> str:

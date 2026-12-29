@@ -14,7 +14,7 @@
 "tests/cli/test_entry.py" = 2
 "tests/cli/test_exit_codes.py" = 1
 "tests/cli/test_terminal_hook_log.py" = 1
-"tests/conftest.py" = 5
+"tests/conftest.py" = 3
 "tests/core/corpus/test_discover.py" = 1
 "tests/core/corpus/test_enrich_docling_parse.py" = 12
 "tests/core/corpus/test_enrich_embed_index.py" = 1

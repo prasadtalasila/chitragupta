@@ -916,15 +916,9 @@ class TestParagraphLocator:
 
 
 class TestEveryRenderedSurfaceCarriesTheLocators:
-    def _finding(self, **overrides):
-        base = _rendered_finding("exact")
-        base.update({"line": 35, "paragraph": 9, "end_paragraph": 9, "page": 7, "end_page": 7})
-        base.update(overrides)
-        return base
-
     def test_the_markdown_report(self):
         rendered = vc.render_scan_markdown(
-            Path("content/drafts/t/survey.md"), vc.ScanResult([self._finding()], 8), "cmd"
+            Path("content/drafts/t/survey.md"), vc.ScanResult([_located_finding()], 8), "cmd"
         )
         assert "p.7" in rendered
         assert "At draft line 35, paragraph 9." in rendered
@@ -963,6 +957,13 @@ def _rendered_finding(tier, **overrides) -> dict:
     }
     finding.update(overrides)
     return finding
+
+
+def _located_finding(**overrides):
+    base = _rendered_finding("exact")
+    base.update({"line": 35, "paragraph": 9, "end_paragraph": 9, "page": 7, "end_page": 7})
+    base.update(overrides)
+    return base
 
 
 class TestWordsNote:
@@ -2525,22 +2526,18 @@ class TestNamesHeavy:
         text = "established by the National Institute of Standards and Technology in"
         assert names_heavy(text) is True
 
-    def test_lowercase_prose_is_not(self):
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param(
+                "the model is updated from sensor data at each step", id="lowercase prose is not"
+            ),
+            pytest.param("Data. Models", id="sentence initial words do not count"),
+            pytest.param("", id="empty is not"),
+            pytest.param("of the National", id="one content word is not"),
+        ],
+    )
+    def test_what_is_not_names_heavy(self, text):
         from chitragupta.core.review.verbatim_check._names import names_heavy
 
-        assert names_heavy("the model is updated from sensor data at each step") is False
-
-    def test_sentence_initial_words_do_not_count(self):
-        from chitragupta.core.review.verbatim_check._names import names_heavy
-
-        assert names_heavy("Data. Models") is False
-
-    def test_empty_is_not(self):
-        from chitragupta.core.review.verbatim_check._names import names_heavy
-
-        assert names_heavy("") is False
-
-    def test_one_content_word_is_not(self):
-        from chitragupta.core.review.verbatim_check._names import names_heavy
-
-        assert names_heavy("of the National") is False
+        assert names_heavy(text) is False

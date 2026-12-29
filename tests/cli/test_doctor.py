@@ -6,7 +6,7 @@ import chitragupta.core.doctor as core_doctor
 from chitragupta.cli import doctor
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import codex_launcher, webapp_build_project
+from tests.kits.install import codex_launcher, webapp_build_project
 
 PAYLOAD = {
     "checks": [

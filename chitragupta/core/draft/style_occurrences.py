@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import style_edits
 from chitragupta.core.draft.style_edits import FixEdit
+from chitragupta.core.wording import one_line
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.style_check import StyleFinding
@@ -85,7 +86,7 @@ def _words(lines: list[str], span: SentenceSpan | None) -> str:
     held = lines[span["from_line"] - 1 : span["to_line"]]
     held[-1] = held[-1][: span["to_col"]]
     held[0] = held[0][span["from_col"] :]
-    return _collapsed("\n".join(held))
+    return one_line("\n".join(held))
 
 
 def _paragraph(lines: list[str], line: int) -> tuple[int, int]:
@@ -120,10 +121,6 @@ def _sentence_span(lines: list[str], line: int, column: int | None) -> SentenceS
         to_line=first + 1 + text.count("\n", 0, end),
         to_col=end - (text.rfind("\n", 0, end) + 1),
     )
-
-
-def _collapsed(text: str) -> str:
-    return " ".join(text.split())
 
 
 def _kind(action: dict | None) -> tuple[str, list[str | None]] | None:

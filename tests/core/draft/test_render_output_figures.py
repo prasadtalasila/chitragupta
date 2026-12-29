@@ -2,13 +2,13 @@ import shutil
 import subprocess
 import pytest
 from chitragupta.core.draft import render_output
-from tests.conftest import (
+from tests.kits.figure import (
     ASCII_FIGURE,
     CAPTIONED_MD,
+    figure_pair,
     MARKED_INPUT,
     MARKED_MD,
     TIKZ_FIGURE,
-    figure_pair,
 )
 
 

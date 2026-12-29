@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core import config, overlap
 from chitragupta.core import review
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _verbatim_run
+from chitragupta.core.review import _run_record, _verbatim_run
 from chitragupta.core.review import verbatim_check as vc
 from chitragupta.core.review.verbatim_check import _lexical, _scan, _scan_notes
 from chitragupta.core.review.verbatim_cards import build_verbatim_cards
@@ -385,7 +385,7 @@ class TestRunTime:
         at, seconds = _verbatim_run.last(written_draft)
         assert isinstance(at, str) and seconds >= 0
 
-        _verbatim_run.run_path(written_draft).unlink()
+        _run_record.run_path(written_draft, "verbatim").unlink()
         refile(written_draft)
         assert _verbatim_run.last(written_draft) == (None, None)
 
@@ -408,7 +408,7 @@ class TestRunTime:
         "body", ["{", "[]", '{"at": 3, "seconds": "x"}', '{"at": "t", "seconds": -1}']
     )
     def test_a_damaged_record_reads_as_nothing(self, written_draft, body):
-        path = _verbatim_run.run_path(written_draft)
+        path = _run_record.run_path(written_draft, "verbatim")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
 

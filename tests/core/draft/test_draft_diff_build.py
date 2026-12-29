@@ -19,10 +19,10 @@ from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
 from tests.core.draft.test_render import failing
-from tests.conftest import (
+from tests.kits.draft import (
+    diff_draft,
     DIFF_NEW,
     DIFF_OLD,
-    diff_draft,
     diff_review_dir,
     fake_tex_render,
     seed_diff_keys,

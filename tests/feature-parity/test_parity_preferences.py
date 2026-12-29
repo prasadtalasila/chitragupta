@@ -6,13 +6,12 @@ from _parity_run import cli, compare, request, run
 from chitragupta.core import config
 from chitragupta.core.draft.preferences import build_preferences_accept
 from chitragupta.core.policy import scope
-from tests.core.draft._chosen import chose
+from tests.core.draft._chosen import dismissed_often
 
 
 @pytest.fixture(autouse=True)
 def _dismissed_often(project):
-    for draft in ("one", "two"):
-        chose(draft, "proselint.Very", "very", 3)
+    dismissed_often()
 
 
 def _start(case):

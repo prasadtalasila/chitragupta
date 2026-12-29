@@ -57,6 +57,10 @@ class Confirmation:
     blocked: bool = False
 
 
+def said(title: str, text: str) -> Callable[[dict[str, Any]], Confirmation]:
+    return lambda arguments: Confirmation(title, text.format(**arguments))
+
+
 @dataclass(frozen=True)
 class AuthoredRoute(WriteRoute):
     confirm: Callable[[dict[str, Any]], Confirmation]

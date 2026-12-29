@@ -14,8 +14,8 @@ from chitragupta.core.draft.dossier._versions_commands import (
     unchanged_since,
 )
 from chitragupta.core.refusals import EnvironmentRefused
-from tests.conftest import VERSIONED_DRAFT, versioned_draft
 from tests.old_snapshots import old_agent_run
+from tests.kits.draft import VERSIONED_DRAFT, versioned_draft
 
 LOOP = "figures/estimator-loop"
 NONE_TAKEN = "No text, TikZ figure or dossier note has changed since 001, sent to supervisor. No new version was taken."

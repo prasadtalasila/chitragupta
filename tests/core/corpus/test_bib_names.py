@@ -10,26 +10,22 @@ def _printed(authors):
 
 
 class TestSplitName:
-    def test_comma_form_is_family_then_given(self):
-        assert bib_names.split_name("Doe, Jane") == ("Jane", "Doe")
-
-    def test_space_form_is_given_then_family(self):
-        assert bib_names.split_name("Jane Doe") == ("Jane", "Doe")
-
-    def test_a_single_token_is_all_family(self):
-        assert bib_names.split_name("Cher") == ("", "Cher")
-
-    def test_only_the_last_space_splits(self):
-        assert bib_names.split_name("Jane Mary Doe") == ("Jane Mary", "Doe")
-
-    def test_only_the_first_comma_splits(self):
-        assert bib_names.split_name("Doe, Jr., Jane") == ("Jr., Jane", "Doe")
-
-    def test_whitespace_around_the_comma_is_dropped(self):
-        assert bib_names.split_name("Doe ,   Jane") == ("Jane", "Doe")
-
-    def test_an_empty_name_is_an_empty_family_name(self):
-        assert bib_names.split_name("") == ("", "")
+    @pytest.mark.parametrize(
+        "name, expected",
+        [
+            pytest.param("Doe, Jane", ("Jane", "Doe"), id="comma form is family then given"),
+            pytest.param("Jane Doe", ("Jane", "Doe"), id="space form is given then family"),
+            pytest.param("Cher", ("", "Cher"), id="a single token is all family"),
+            pytest.param("Jane Mary Doe", ("Jane Mary", "Doe"), id="only the last space splits"),
+            pytest.param("Doe, Jr., Jane", ("Jr., Jane", "Doe"), id="only the first comma splits"),
+            pytest.param(
+                "Doe ,   Jane", ("Jane", "Doe"), id="whitespace around the comma is dropped"
+            ),
+            pytest.param("", ("", ""), id="an empty name is an empty family name"),
+        ],
+    )
+    def test_a_name_splits_into_given_and_family(self, name, expected):
+        assert bib_names.split_name(name) == expected
 
 
 class TestBothCallersUseTheSharedGrammar:
@@ -60,30 +56,43 @@ class TestBothCallersUseTheSharedGrammar:
 
 
 class TestSplitAuthors:
-    def test_a_wrapped_and_splits_like_a_spaced_one(self):
-        assert bib_names.split_authors("Doe, Jane and\n  Roe, Rick") == (
-            ["Doe, Jane", "Roe, Rick"],
-            False,
-        )
-
-    def test_and_inside_a_word_does_not_split(self):
-        assert bib_names.split_authors("Sandra Anderson and Rand Paul") == (
-            ["Sandra Anderson", "Rand Paul"],
-            False,
-        )
+    @pytest.mark.parametrize(
+        "field, expected",
+        [
+            pytest.param(
+                "Doe, Jane and\n  Roe, Rick",
+                (["Doe, Jane", "Roe, Rick"], False),
+                id="a wrapped and splits like a spaced one",
+            ),
+            pytest.param(
+                "Sandra Anderson and Rand Paul",
+                (["Sandra Anderson", "Rand Paul"], False),
+                id="and inside a word does not split",
+            ),
+            pytest.param(
+                "{Barnes and Noble} and Doe, Jane",
+                (["{Barnes and Noble}", "Doe, Jane"], False),
+                id="a braced name stays one unit",
+            ),
+            pytest.param(
+                "{A {and} B} and C",
+                (["{A {and} B}", "C"], False),
+                id="nested braces close before the split",
+            ),
+            pytest.param(
+                "{Barnes AND Noble} AND Doe, Jane",
+                (["{Barnes AND Noble}", "Doe, Jane"], False),
+                id="and in capitals inside braces does not split",
+            ),
+            pytest.param("others", ([], True), id="others alone is no author"),
+        ],
+    )
+    def test_a_field_splits_into_its_authors(self, field, expected):
+        assert bib_names.split_authors(field) == expected
 
     def test_and_others_is_dropped_and_reported(self):
         assert bib_names.split_authors("Doe, Jane and others") == (["Doe, Jane"], True)
         assert bib_names.split_authors("Doe, Jane and Others") == (["Doe, Jane"], True)
-
-    def test_a_braced_name_stays_one_unit(self):
-        assert bib_names.split_authors("{Barnes and Noble} and Doe, Jane") == (
-            ["{Barnes and Noble}", "Doe, Jane"],
-            False,
-        )
-
-    def test_nested_braces_close_before_the_split(self):
-        assert bib_names.split_authors("{A {and} B} and C") == (["{A {and} B}", "C"], False)
 
     @pytest.mark.parametrize("separator", ["AND", "And", "aNd"])
     def test_and_in_any_case_separates_authors(self, separator):
@@ -92,18 +101,9 @@ class TestSplitAuthors:
             False,
         )
 
-    def test_and_in_capitals_inside_braces_does_not_split(self):
-        assert bib_names.split_authors("{Barnes AND Noble} AND Doe, Jane") == (
-            ["{Barnes AND Noble}", "Doe, Jane"],
-            False,
-        )
-
     def test_an_empty_field_has_no_authors(self):
         assert bib_names.split_authors("") == ([], False)
         assert bib_names.split_authors("  and  ") == ([], False)
-
-    def test_others_alone_is_no_author(self):
-        assert bib_names.split_authors("others") == ([], True)
 
 
 class TestIsBraced:
