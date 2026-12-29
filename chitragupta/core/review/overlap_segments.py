@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.draft import dossier
 from chitragupta.core import sentences
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 
 # A segment longer than this is cut into overlapping windows, `WINDOW_STRIDE` apart. Load-bearing:

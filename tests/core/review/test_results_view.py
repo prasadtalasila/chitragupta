@@ -388,7 +388,7 @@ class TestQuotation:
 @pytest.mark.parametrize("opening", [opening for opening, _ in REASONS])
 def test_each_reason_put_in_plain_words_is_one_an_aid_gives(opening):
     core = Path(review.__file__).parents[1]
-    files = ("draft/passages.py", "review/claim_support.py", "review/_quotation_match.py")
+    files = ("corpus/passages/__init__.py", "review/claim_support.py", "review/_quotation_match.py")
     source = "".join((core / name).read_text(encoding="utf-8") for name in files)
     assert opening in re.sub(r'"\n\s*f?"', "", source)
 

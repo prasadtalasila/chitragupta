@@ -8,7 +8,7 @@ from pathlib import Path
 from chitragupta.core.draft import apparatus, citation_gate, dossier, style_elements
 from chitragupta.core.draft.render_output._check_blocks import has_check_block
 from chitragupta.core.draft.render_output._tables import line_of
-from chitragupta.core.references_section import REFERENCE_TITLE
+from chitragupta.core.draft.references_section import REFERENCE_TITLE
 
 RULES = {"section-no-check": "chitragupta.SectionNoCheck"}
 

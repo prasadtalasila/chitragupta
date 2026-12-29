@@ -6,7 +6,10 @@ import pytest
 from chitragupta.core.corpus import bib_reader, ledger, ledger_upsert
 from chitragupta.core import config, config_path
 from chitragupta.core import overlap_index_ledger
-from chitragupta.core.draft import passages, retrieval, retrieval_cache, tldr
+from chitragupta.core.corpus import passages
+from chitragupta.core.corpus import retrieval
+from chitragupta.core.corpus.retrieval import cache as retrieval_cache
+from chitragupta.core.draft import tldr
 from chitragupta.core.corpus.discover import _overview
 from chitragupta.core.corpus.enrich import corpus as enrich_corpus
 from chitragupta.core.review.verbatim_check import _corpus as verbatim_corpus

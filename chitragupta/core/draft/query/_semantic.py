@@ -7,7 +7,7 @@ import re
 from typing import TypedDict
 
 from chitragupta.core import config, install
-from chitragupta.core.draft.passages import Passage, structural_passages
+from chitragupta.core.corpus.passages import Passage, structural_passages
 from chitragupta.core.draft.query._collections import parsed_rows
 from chitragupta.core.draft.query._passages import (
     PASSAGES_PER_PAPER,
@@ -15,7 +15,7 @@ from chitragupta.core.draft.query._passages import (
     Shown,
     by_paper,
 )
-from chitragupta.core.draft.retrieval_passages_cache import passage_stats
+from chitragupta.core.corpus.retrieval.passages_cache import passage_stats
 from chitragupta.core.refusals import NotFound, ToolMissing
 
 SHARED_RUNS = 5

@@ -13,7 +13,7 @@ from chitragupta.core import overlay
 from chitragupta.core.draft import spec, unit
 
 # Borrowed private conventions rather than a second regex for the same shape.
-from chitragupta.core.draft.acronyms import _REFERENCES_HEADING
+from chitragupta.core.acronyms import _REFERENCES_HEADING
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
 from chitragupta.core.draft.citation_gate import _blank_code, extract_citekeys_from_line, is_latex
 from chitragupta.core.draft.registry import _apparatus, _symbols, _terms

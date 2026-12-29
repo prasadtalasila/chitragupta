@@ -296,7 +296,7 @@ def run(
     trust.
     """
     from chitragupta.core.draft import dossier
-    from chitragupta.core.draft import retrieval
+    from chitragupta.core.corpus import retrieval
 
     if real_ledger is not None:
         docs, parsed_bytes = adopt_real_corpus(real_ledger, config.LEDGER_PATH)

@@ -6,7 +6,8 @@ import pytest
 from chitragupta.core import _atomic_write, config, init, results
 from chitragupta.core.config_load import ConfigValueError, load
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
-from chitragupta.core.draft import acronyms, citation_gate
+from chitragupta.core import acronyms
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.citation_gate import build_gate
 from chitragupta.core.draft.dossier._discover import build_dossier_discover
 from chitragupta.core.failures import explained

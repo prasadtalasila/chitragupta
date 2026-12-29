@@ -8,7 +8,7 @@ from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core import programs
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus.pdf_text import ExtractionError, write_failed
 from chitragupta.core.corpus.pdf_text._converter import _docling_converter, check_docling_status

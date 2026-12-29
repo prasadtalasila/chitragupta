@@ -6,7 +6,7 @@ import pytest
 import chitragupta
 
 PACKAGE = Path(chitragupta.__file__).resolve().parent
-ALLOWED = {"core/draft/passages.py", "core/draft/paper_passages.py"}
+ALLOWED = {"core/corpus/passages/__init__.py", "core/draft/paper_passages.py"}
 ATTRIBUTE = "page_text"
 
 

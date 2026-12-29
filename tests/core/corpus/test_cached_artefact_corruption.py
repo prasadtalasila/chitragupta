@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from chitragupta.core.corpus.enrich import _docling_cache, doc_vectors, docling_parse
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from tests.core.corpus.test_enrich_docling_parse import FakeDocumentConverter, fake_docling  # noqa: F401

@@ -27,9 +27,9 @@ flowchart TB
     LED --> PT --> TXT
 
     XOR{{"<b>3 · RETRIEVE</b><br/>one ranker, never both"}}
-    BM25["<b>retrieval.py</b> · BM25<br/>the default"]
+    BM25["<b>retrieval/</b> · BM25<br/>the default"]
     EMB["<b>embed_index.py</b> · semantic<br/>if chroma/ exists"]
-    PASS["<b>passages.py</b><br/>the evidence ladder"]
+    PASS["<b>passages/</b><br/>the evidence ladder"]
     XOR -- "default" --> BM25
     XOR -.-> EMB
     BM25 --> PASS

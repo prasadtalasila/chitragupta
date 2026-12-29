@@ -7,7 +7,8 @@ import unicodedata
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import config, references_section
+from chitragupta.core import config
+from chitragupta.core.draft import references_section
 
 # C0 controls other than tab, newline and carriage return, plus DEL.
 _UNSAFE_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")

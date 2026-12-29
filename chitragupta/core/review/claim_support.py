@@ -20,7 +20,7 @@ from chitragupta.core.review import entailment
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.draft.passages import Passage, distinctive, source_passages
+from chitragupta.core.corpus.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import _claim_support_render as _render
 from chitragupta.core.review import _support_run
 from chitragupta.core.review import citation_provenance

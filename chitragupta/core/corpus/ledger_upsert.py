@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger_bib_fields
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 if TYPE_CHECKING:
     # Type hint only: citation_gate imports ledger, which imports this, and must not require

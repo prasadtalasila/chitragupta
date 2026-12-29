@@ -21,7 +21,7 @@ paper, and 96 queries logged in real drafting sessions.
 
 | | **BM25** | **embeddings** | **topic model** |
 | --- | --- | --- | --- |
-| Code | `chitragupta/core/draft/retrieval*.py` | `chitragupta/core/corpus/enrich/embed_index.py` | `chitragupta/core/corpus/enrich/topic_model.py` |
+| Code | `chitragupta/core/corpus/retrieval/` | `chitragupta/core/corpus/enrich/embed_index.py` | `chitragupta/core/corpus/enrich/topic_model.py` |
 | Question it answers | which sources match this query? | *the same question* | what clusters exist in my corpus? |
 | Takes a query | yes | yes | **no** |
 | Method | Okapi BM25 over words | dense vectors, cosine distance | UMAP then HDBSCAN over one vector per document |
@@ -52,7 +52,7 @@ flowchart TB
 
   subgraph SEARCH["<b>SEARCHING</b>: pick one; nothing merges them"]
     direction TB
-    BM25["<b>BM25</b> · <code>retrieval.py</code><br/>stdlib, always available"]
+    BM25["<b>BM25</b> · <code>retrieval/</code><br/>stdlib, always available"]
     EMB["<b>semantic</b> · <code>embed_index.py</code><br/>enrich group, a drop-in"]
   end
 

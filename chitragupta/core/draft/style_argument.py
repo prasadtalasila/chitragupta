@@ -5,7 +5,7 @@ is for a person: each repair rewrites the argument. Quoted text is exempt, as fo
 import re
 from pathlib import Path
 
-from chitragupta.core import references_section
+from chitragupta.core.draft import references_section
 from chitragupta.core.draft import citation_gate, dossier, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
 

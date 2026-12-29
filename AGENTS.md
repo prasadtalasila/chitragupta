@@ -394,7 +394,7 @@ enrichment layer is optional and nothing above it needs it.
 
 ## 🔎 Retrieval
 
-`chitragupta/core/draft/retrieval.py` (BM25 over a cached term-frequency index,
+`chitragupta/core/corpus/retrieval/` (BM25 over a cached term-frequency index,
 stdlib-only, no venv or model download needed) is what the genre skills use by
 default. `chitragupta/core/corpus/enrich/embed_index.py`
 (sentence-transformers + Chroma) is a working upgrade path with a matching
@@ -402,7 +402,7 @@ default. `chitragupta/core/corpus/enrich/embed_index.py`
 judgement call, not a corpus-size threshold. docs/RETRIEVAL.md has the caching
 mechanics and the choose-between-them guidance.
 
-Retrieval finds a *document*; `chitragupta/core/draft/passages.py` decides which
+Retrieval finds a *document*; `chitragupta/core/corpus/passages/` decides which
 part of it may be shown. Anything that needs to point at a span of a source
 instead of the whole of it (`citation_provenance`, `verbatim_check`, the
 enrichment layer) goes through that one ladder instead of re-deriving passages,

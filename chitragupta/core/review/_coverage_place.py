@@ -11,7 +11,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from chitragupta.core import config
-from chitragupta.core.draft import _tokens, citation_gate
+from chitragupta.core.corpus import _tokens
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._outline import Outline
 
 Method = Literal["exact", "outline", "heading", "text", "none"]

@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core import ledger_tables
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core.corpus.bib_collections import (
     AmbiguousCollection,
     UnknownCollection,
@@ -356,7 +356,7 @@ class TestRetrievalFilter:
         assert {r.citekey for r in found} == {"in_sub_2024"}
 
     def test_passage_search_filters_by_the_same_rule(self, collection_corpus):
-        from chitragupta.core.draft import retrieval_passages
+        from chitragupta.core.corpus.retrieval import passages as retrieval_passages
 
         with pytest.raises(UnknownCollection):
             retrieval_passages.search_passages("modelling", k=10, collection="nope")

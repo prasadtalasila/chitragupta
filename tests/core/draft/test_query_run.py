@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core.draft.query import build_query_run, papers_of
 from chitragupta.core.corpus.ledger_refusals import NoLedger, UnreadableLedger
 from tests.core.draft.query_kit import FACTORY, OVERVIEW, SYNC, para, paper, refs_of

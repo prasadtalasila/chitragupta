@@ -8,7 +8,7 @@ from pathlib import Path
 from chitragupta.core.draft import citation_gate, style_elements
 from chitragupta.core.draft.dossier._argument import argument_fields
 from chitragupta.core.draft.render_output._tables import line_of
-from chitragupta.core.references_section import REFERENCE_TITLE
+from chitragupta.core.draft.references_section import REFERENCE_TITLE
 
 RULES = {"key-terms-absent": "chitragupta.KeyTermsAbsent"}
 

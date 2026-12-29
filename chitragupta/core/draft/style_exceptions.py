@@ -8,7 +8,8 @@ import re
 import tomllib
 from pathlib import Path
 
-from chitragupta.core.draft import _moved, acronyms
+from chitragupta.core.draft import _moved
+from chitragupta.core import acronyms
 from chitragupta.core import config
 
 

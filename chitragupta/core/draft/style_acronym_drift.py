@@ -4,7 +4,7 @@ vocabulary, which Vale never reads. It does not scan the draft body.
 
 from pathlib import Path
 
-from chitragupta.core.draft import acronyms
+from chitragupta.core import acronyms
 from chitragupta.core.draft import dossier
 
 RULE = "chitragupta.AcronymDrift"

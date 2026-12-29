@@ -4,7 +4,7 @@ import sqlite3
 
 from chitragupta.core.corpus import bib_collections, ledger
 from chitragupta.core import ledger_tables
-from chitragupta.core.draft import retrieval_cache
+from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 
 # Matches `survey-writer`'s `search(sub_theme, k=15)`, so a paper is surfaced iff the draft's
 # original search would have shown it.
@@ -28,7 +28,7 @@ class Corpus:
     def index(self) -> dict:
         if self._index is None:
             # A report must not write the cache it inspects.
-            from chitragupta.core.draft import retrieval
+            from chitragupta.core.corpus import retrieval
 
             self._index = retrieval_cache.read_only_index(self.rows, retrieval._tokenize_item)
         return self._index
@@ -94,7 +94,7 @@ class Corpus:
         """A scoped query is filtered *before* taking top-k, as `retrieval.search()` does; filtering
         after reports the wrong k.
         """
-        from chitragupta.core.draft import retrieval
+        from chitragupta.core.corpus import retrieval
 
         hits: dict[str, list[str]] = {}
         with retrieval_cache.held_stats():

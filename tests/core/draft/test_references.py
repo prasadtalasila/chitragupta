@@ -3,7 +3,8 @@ import json
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core import _journal_steps, reference_entries, references_ieee, references_section
+from chitragupta.core import _journal_steps, reference_entries, references_ieee
+from chitragupta.core.draft import references_section
 from chitragupta.core.draft import references, references_renumber
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 

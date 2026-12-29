@@ -25,7 +25,7 @@ content/rendered/*
 !content/rendered/digital-twins-for-software-engineers/
 
 # ...with one carve-out from those exceptions: an evidence sidecar
-# (chitragupta/core/evidence_appendix.py) is never tracked, in the example
+# (chitragupta/core/draft/evidence_appendix.py) is never tracked, in the example
 # topic or anywhere else. It exists to carry verbatim quoted spans from
 # the sources a draft cites, which is exactly why content/dossiers/ is
 # ignored above -- and the two directories re-included here are the only
@@ -34,7 +34,7 @@ content/rendered/*
 # follow the re-inclusions rather than precede them.
 #
 # The `.evidence` infix is `evidence_appendix.SUFFIX`, and
-# tests/test_evidence_appendix.py asserts git ignores the path that
+# tests/core/draft/test_evidence_appendix.py asserts git ignores the path that
 # module actually chooses rather than a copy of this pattern -- so
 # renaming the convention fails a test instead of quietly publishing a
 # quote.

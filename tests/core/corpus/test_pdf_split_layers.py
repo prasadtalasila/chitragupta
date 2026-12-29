@@ -10,7 +10,7 @@ from chitragupta.core.corpus import pdf_split, pdf_text, sync_pool
 from chitragupta.core.corpus.enrich import _docling_pool, docling_parse
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from chitragupta.core.corpus.pdf_split import _book, _join, _piece
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 from tests.core.corpus.test_pdf_split import FakeConverter, _pdf, _raise
 

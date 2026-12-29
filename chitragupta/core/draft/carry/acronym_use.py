@@ -5,7 +5,8 @@ expands only after that use. A warning, never a refusal: whether to expand is th
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import acronyms, citation_gate
+from chitragupta.core import acronyms
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry.selection import lines_of
 from chitragupta.core.draft.dossier import glossary_terms
 from chitragupta.core.draft.render_output._tables import line_of

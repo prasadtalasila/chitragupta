@@ -6,7 +6,8 @@ the vocabulary or the draft is wrong is a person's call.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import acronyms, citation_gate, style_elements, style_quotes
+from chitragupta.core import acronyms
+from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"acronym-case": "chitragupta.AcronymCase"}

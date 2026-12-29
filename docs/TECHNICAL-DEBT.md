@@ -115,9 +115,9 @@ deletes its entry, in the PR that pays it.
   documents this by pointing at `check_version_bump`. *Refactor:* one
   `scripts/_proc.py`.
 - **R13.** **Four functions called `sidecar_path`.** Two are citekey-keyed
-  paths, `core/draft/_passage_sidecar.py:11` and `core/draft/tldr.py:25`, the second
-  re-implementing the first's naming "the same way". The other two,
-  `core/evidence_appendix.py:104` and
+  paths, `core/corpus/passages/_sidecar.py:11` and `core/draft/tldr.py:25`,
+  the second re-implementing the first's naming "the same way". The other two,
+  `core/draft/evidence_appendix.py:104` and
   `core/draft/render_output/_index_terms.py:10`, are different things
   under the same name.
   *Refactor:* one citekey-sidecar helper, and rename the other two.
@@ -143,7 +143,7 @@ deletes its entry, in the PR that pays it.
   `core/draft/dossier/_archive.py::restore`,
   `core/draft/dossier/_archive_checks.py::safe_members`,
   `core/draft/dossier/_style_sources.py::choose`,
-  `core/draft/passages.py::source_passages`,
+  `core/corpus/passages/__init__.py::source_passages`,
   `core/draft/render_output/__init__.py::render`,
   `core/draft/render_output/_pandoc.py::_pandoc_command`,
   `core/draft/spec/__init__.py::parse`,
@@ -153,12 +153,12 @@ deletes its entry, in the PR that pays it.
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
-  `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
+  `webapp/agent/session.py`, and 88 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py` and
   `core/draft/render_output/_pandoc.py` (249 each),
   `scripts/generate_unicode_sty.py` (248),
-  `core/draft/dossier/_sections.py` (247), `core/corpus/ledger_view.py`
-  and `core/draft/citation_gate.py` (246 each). The cost is
+  `core/draft/dossier/_sections.py` (247) and
+  `core/corpus/ledger_view.py` (246). The cost is
   already visible in R14's scattered code.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
   path:** 230 code lines, `render` at 25 statements and 14 parameters, and 47
@@ -221,7 +221,7 @@ deletes its entry, in the PR that pays it.
   `core/corpus/discover/_render.py::render_topic` (11, and at 25 statements).
   *Refactor:* table-driven dispatch where the branches are cases, as
   `_aid_note`'s are.
-- **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
+- **R32.** **`core/markup/_markdown_inert.py` holds two of them:**
   `Container._block` (20 statements, 12 branches) and `_list_item`
   (9 branches), in a 238-line module whose block-opener patterns already moved to
   `_markdown_openers.py`. It is the code every gate run uses to tell
@@ -266,8 +266,8 @@ the code, and left because its fix was not part of that change.
   the file had.
 - **F6.** **The start of a reference list is decided in several places, which
   disagree.**
-  `_REFERENCES_HEADING` (`core/draft/acronyms.py:93`) knows only a bare
-  `References`; `core/references_section.py` also reads `Bibliography`,
+  `_REFERENCES_HEADING` (`core/acronyms.py:93`) knows only a bare
+  `References`; `core/draft/references_section.py` also reads `Bibliography`,
   `References {-}` and `{.unnumbered}`. Under those, a venue's abbreviation is
   suggested as the draft's own acronym, and `style_acronym_case.py` and
   `registry/__init__.py` read the list as prose. In
@@ -352,7 +352,7 @@ run at a load average of 75.
 
 The gate reads a Markdown draft as pandoc 3.7, the bundled and CI
 version, reads it, through several readings of its blocks
-(`chitragupta/core/draft/_markdown_readings.py`). Every reading after the
+(`chitragupta/core/markup/_markdown_readings.py`). Every reading after the
 first only adds citations, so where the gate and pandoc might differ the
 gate reports the key. A key the gate reports and pandoc does not cite
 fails a sound draft; a key pandoc cites that the gate does not see could
@@ -402,7 +402,7 @@ worse.
 | Very long comments; `scripts/install_full_pipeline.sh` roughly half prose | Debt, paid down deliberately. [The comment rules](CODE-STANDARDS.md#-the-comment-rules-record-only-what-binds) keep only constraints that still bind; the rest is trimmed when a change touches it or in a dedicated PR, never as a drive-by |
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:89`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
-| Two JSON caches that look alike, `core/draft/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
+| Two JSON caches that look alike, `core/corpus/retrieval/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
 | Writers that make their own temp file instead of calling `_atomic_write.write_atomically`: those under `webapp/` that set a file's mode to 0600, and the journal's | They need more than `write_atomically` gives |
 | 57 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |

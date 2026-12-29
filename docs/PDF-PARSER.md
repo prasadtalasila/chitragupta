@@ -68,7 +68,7 @@ depends on:
 
 | What the repo uses | Where |
 | --- | --- |
-| Per-item `label`, `text`, `prov[0].page_no`, `prov[0].bbox`, and the tables | passage provenance, `chitragupta/core/draft/_passage_records.py` |
+| Per-item `label`, `text`, `prov[0].page_no`, `prov[0].bbox`, and the tables | passage provenance, `chitragupta/core/corpus/passages/_records.py` |
 | `pic.caption_text(dl_doc)`: figure caption matched to "Figure N" in prose | `_figure_records` in `chitragupta/core/corpus/enrich/_docling_figures.py`; see `DEVELOPER.md`'s "Figures and copyright" (git checkout only) |
 | `export_to_markdown()` | `content/parsed/<citekey>.txt` and `content/docling/<citekey>.md` |
 | `AcceleratorOptions(device="cuda:N", num_threads=...)` set **per worker process** | `init_worker`, one GPU claimed round-robin |

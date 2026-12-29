@@ -27,7 +27,9 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core.draft import passages, retrieval, retrieval_scoring  # noqa: E402
+from chitragupta.core.corpus import passages  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
+from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring  # noqa: E402
 
 # #762's field-weight grid, shared by the two scripts that score BM25
 # against a ground truth (bench_retrieval_keyword_selfretrieval.py and
@@ -80,7 +82,7 @@ def _field_texts_with_tables(item):
     """`retrieval_scoring.field_texts` plus the item's table text.
 
     A table record already carries its own caption as its first line
-    (`_passage_records.passage_records` prepends it), so this is as close
+    (`passages.passage_records` prepends it), so this is as close
     to #770's *`caption`* field as any weight can get: the sidecar has no
     `caption` label, and figure captions are deliberately not in it.
     """
@@ -98,7 +100,7 @@ def enable_table_field(index_path):
 
     **Why this is a bench-local patch and not a config key.** #770 asks
     for `caption` and `table` as weighted fields. `caption` cannot exist
-    -- `_passage_records.PASSAGE_LABELS` deliberately keeps figure
+    -- `passages.PASSAGE_LABELS` deliberately keeps figure
     captions out of the sidecar, so there are zero caption records in
     this corpus -- and the `table` arms below measure a loss on both
     ground truths. Shipping a config key whose measured answer is "do not
@@ -130,7 +132,7 @@ def arm_table_field(tag):
     both are demonstrably real. Called by every script that runs
     FIELD_WEIGHT_GRID, before its first arm."""
     from chitragupta.core.corpus import ledger
-    from chitragupta.core.draft import retrieval_cache
+    from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 
     index_path = BENCH_DIR / "results" / Path(tag).name / "_table_field_index.json"
     index_path.parent.mkdir(parents=True, exist_ok=True)
@@ -299,7 +301,7 @@ def bm25_row(ground_truth):
         results = retrieval.search(row["query"], k=K_REPORT)
         ranked_by_query[key] = [r.citekey for r in results]
     return {
-        "row": "BM25 (chitragupta/core/draft/retrieval.py)",
+        "row": "BM25 (chitragupta/core/corpus/retrieval/)",
         **score_rows(ranked_by_query, ground_truth),
     }
 

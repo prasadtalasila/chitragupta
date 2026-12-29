@@ -11,7 +11,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.corpus import ledger, ledger_bib_fields, ledger_upsert
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 from tests.conftest import make_reference, parsed_file, plant_sidecar, reported
 

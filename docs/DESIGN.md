@@ -25,7 +25,7 @@ form of concurrency. What runs and what it writes is in
    services rather than assume availability. Missing dependencies should
    degrade to honest reporting, not crashes or silent success.
 4. **Incremental processing is a central design goal.**
-   `ledger_upsert.py` uses stat-before-hash skipping, `retrieval_cache.py`
+   `ledger_upsert.py` uses stat-before-hash skipping, `retrieval/cache.py`
    caches term statistics, `embed_index.py` skips documents whose text is
    unchanged, `doc_vectors.py` caches the topic model's document
    embeddings, and `docling_parse.py` fingerprints each PDF by

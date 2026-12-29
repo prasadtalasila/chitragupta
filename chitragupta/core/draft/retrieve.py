@@ -8,11 +8,12 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import collection_filter, events, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import figure_refs, retrieval_added
+from chitragupta.core.draft import figure_refs
+from chitragupta.core.corpus.retrieval import added as retrieval_added
 from chitragupta.core.draft.figure_refs import FigureRefs
-from chitragupta.core.draft.retrieval import _full_text, _windows, query_terms
+from chitragupta.core.corpus.retrieval import _full_text, _windows, query_terms
 from chitragupta.core.draft.retrieve_hits import SearchHit, document_hits, passage_hits
-from chitragupta.core.draft.retrieval import short_query_terms
+from chitragupta.core.corpus.retrieval import short_query_terms
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.ledger_citable import PARSED

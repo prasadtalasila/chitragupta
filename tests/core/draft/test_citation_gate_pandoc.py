@@ -9,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft import _braced_keys, citation_gate, references
+from chitragupta.core.markup import _braced_keys
+from chitragupta.core.draft import citation_gate, references
 from tests.conftest import REPO_ROOT
 
 ROOT = REPO_ROOT
@@ -980,12 +981,12 @@ SUFFIX_RULE = re.compile(r"""suffix(?:\.lower\(\))?\s*==\s*["']\.tex["']""")
 
 
 def test_no_caller_derives_the_latex_flag_from_a_suffix_itself():
-    gate = ROOT / "chitragupta" / "core" / "draft" / "citation_gate.py"
+    reader = ROOT / "chitragupta" / "core" / "markup" / "citekeys.py"
     offenders = [
         f"{path.relative_to(ROOT)}:{n}"
         for top in ("chitragupta", "scripts", ".claude/hooks")
         for path in sorted((ROOT / top).rglob("*.py"))
-        if path != gate
+        if path != reader
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
         if SUFFIX_RULE.search(line)
     ]

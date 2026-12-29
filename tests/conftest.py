@@ -140,7 +140,10 @@ def _no_real_state_home(tmp_path_factory, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fresh_retrieval_memos(monkeypatch):
-    from chitragupta.core.draft import retrieval_cache, retrieval_spelling
+    from chitragupta.core.corpus.retrieval import (
+        cache as retrieval_cache,
+        spelling as retrieval_spelling,
+    )
 
     monkeypatch.setattr(retrieval_cache, "_READ_ONLY_MEMO", None)
     monkeypatch.setattr(retrieval_spelling, "_MEMO", None)
@@ -319,7 +322,7 @@ def emitted():
 
 @pytest.fixture
 def acronym_corpus(ledger_con, monkeypatch):
-    from chitragupta.core.draft import acronyms
+    from chitragupta.core import acronyms
 
     monkeypatch.setattr(
         acronyms, "load_vocabulary", lambda: {"DT": "digital twin", "DM": "digital model"}
@@ -395,7 +398,7 @@ def drafts_survey(isolated_config):
 
 @pytest.fixture
 def collection_corpus(isolated_config, ledger_con):
-    from chitragupta.core.draft import retrieval_cache
+    from chitragupta.core.corpus.retrieval import cache as retrieval_cache
 
     for citekey, collections in (
         ("in_sub_2024", ("digital-twins.modelling",)),

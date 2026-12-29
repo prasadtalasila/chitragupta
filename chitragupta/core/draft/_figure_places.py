@@ -4,7 +4,7 @@ import html
 import re
 from collections import defaultdict
 
-from chitragupta.core.draft.passages import Passage
+from chitragupta.core.corpus.passages import Passage
 
 _IMAGE = re.compile(r"!\[Image\]\((.+)\)\s*$")
 _MARKER = re.compile(r"^\s*(?:#+|[-*]|\d+\.)\s+")

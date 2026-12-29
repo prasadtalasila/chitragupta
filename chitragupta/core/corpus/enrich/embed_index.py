@@ -211,7 +211,7 @@ def search(
     whole: bool = False,
     citekeys: "set[str] | None" = None,
 ) -> list[dict]:
-    """Same result shape as `chitragupta.core.draft.retrieval.search()`; rows whose PDF is missing
+    """Same result shape as `chitragupta.core.corpus.retrieval.search()`; rows whose PDF is missing
     or unparsed are dropped (#1118).
 
     The per-citekey cap is applied to the over-fetched list *before* truncating to k, so a dominant

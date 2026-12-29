@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core import _code_regions, references_section
+from chitragupta.core import _code_regions
+from chitragupta.core.draft import references_section
 from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.core.draft.draft_diff import _sections
 from chitragupta.core.draft.draft_diff._sections import Section

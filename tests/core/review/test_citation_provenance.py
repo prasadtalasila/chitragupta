@@ -8,7 +8,8 @@ from chitragupta.core.review import citation_provenance as cp
 from chitragupta.core import config, events, review
 from chitragupta.core.policy import scope
 from chitragupta.core.refusals import NotFound, OutsideProject
-from chitragupta.core.draft import passages, render_output
+from chitragupta.core.corpus import passages
+from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from tests.conftest import add_item, plant_sidecar
 
@@ -410,8 +411,8 @@ class TestReport:
 
         assert "> Hysteresis prevents relay chatter." in text
         assert "Best match is on **page 1**" in text
-        assert "(see chitragupta/core/draft/passages.py)" in text
-        assert Path(passages.__file__).as_posix().endswith("chitragupta/core/draft/passages.py")
+        assert "(see chitragupta/core/corpus/passages/)" in text
+        assert Path(passages.__file__).as_posix().endswith("/core/corpus/passages/__init__.py")
 
     def test_unreadable_source_is_explained_not_reported_as_unsupported(
         self, isolated_config, ledger_con

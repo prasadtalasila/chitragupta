@@ -4,7 +4,7 @@ from pathlib import Path
 
 from chitragupta.core import config, ledger_tables, programs
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from tests._ledger_items import add_item, plant_sidecar
 
 SAMPLE = Path(__file__).resolve().parents[2] / "docs" / "examples" / "sample-project"

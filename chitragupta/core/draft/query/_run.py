@@ -2,7 +2,7 @@
 
 from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import retrieval
+from chitragupta.core.corpus import retrieval
 from chitragupta.core.draft.query import _store
 from chitragupta.core.draft.query._collections import (
     QueryCollection,

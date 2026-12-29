@@ -6,9 +6,9 @@ import logging
 from pathlib import Path
 
 from chitragupta.core.progname import prog_for
-from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core.corpus import logging_setup
+from chitragupta.core.markup.citekeys import extract_citekeys_for
 from chitragupta.core.refusals import Refusal
 
 # A fixed name, not __name__: the scope lines are `chitragupta.enrich` records in
@@ -50,9 +50,7 @@ def draft_citekeys(path: Path) -> set[str]:
     r"""The hard gate's own reader, so the scope is exactly what the gate checks. Whole-document, so
     a `\citep` wrapped across lines contributes every key.
     """
-    return {
-        key for _, key in citation_gate.extract_citekeys_for(path, path.read_text(encoding="utf-8"))
-    }
+    return {key for _, key in extract_citekeys_for(path, path.read_text(encoding="utf-8"))}
 
 
 def resolve_scope(for_draft: str, selected: set[str]) -> set[str]:

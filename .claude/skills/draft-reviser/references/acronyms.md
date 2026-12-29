@@ -19,7 +19,7 @@ diff, and no mechanical check here reads it. Two edits, not one:
    current expansion. This is what the finding named, so it is never
    optional.
 2. **Find the term's own first-use expansion in the draft body** (the
-   same "Name (ACRONYM)" shape `chitragupta/core/draft/acronyms.py` looks
+   same "Name (ACRONYM)" shape `chitragupta/core/acronyms.py` looks
    for, or whatever shape this draft actually used) and update it too, if
    it disagrees.
    You can see this half because you are reading the section anyway;

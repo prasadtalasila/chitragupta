@@ -3,9 +3,11 @@ text references."""
 
 from typing import TypedDict
 
-from chitragupta.core.draft import figure_refs, passages, retrieval_iterative
+from chitragupta.core.draft import figure_refs
+from chitragupta.core.corpus.retrieval import iterative as retrieval_iterative
+from chitragupta.core.corpus import passages
 from chitragupta.core.draft.figure_refs import FigureRefs
-from chitragupta.core.draft.retrieval import rank
+from chitragupta.core.corpus.retrieval import rank
 
 
 class SearchHit(TypedDict):
@@ -50,7 +52,7 @@ def document_hits(query: str, k: int, chars: int, collection, y_prev) -> dict:
 
 def passage_hits(query: str, k: int, collection) -> dict:
     # So the default unit never pays for this ranker.
-    from chitragupta.core.draft import retrieval_passages
+    from chitragupta.core.corpus.retrieval import passages as retrieval_passages
 
     found = retrieval_passages.search_passages(query, k=k, collection=collection)
     resolver = figure_refs.Resolver()

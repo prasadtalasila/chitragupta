@@ -9,7 +9,7 @@ export interface TexCite {
   at: string;
 }
 
-// The core's rules, in `core/draft/citation_gate.py` and `core/_code_regions.py`: what LaTeX does not read as text,
+// The core's rules, in `core/markup/citekeys.py` and `core/_code_regions.py`: what LaTeX does not read as text,
 // and every command whose name holds "cite".
 const VERBATIM = /\\begin\{(verbatim|lstlisting|minted)\*?\}[\s\S]*?\\end\{\1\*?\}/g;
 const INERT = /\\verb\*?([^A-Za-z\s])[^\n]*?\1|(\\(?:url|href)\{[^}\n]*\}|\\[\s\S])|%[^\n]*/g;

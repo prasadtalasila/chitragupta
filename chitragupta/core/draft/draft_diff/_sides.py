@@ -10,7 +10,8 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from chitragupta.core.draft import _latex_cites, _pandoc_cites, citation_gate
+from chitragupta.core.markup import _latex_cites, _pandoc_cites
+from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core import ledger_citable
 from chitragupta.core.draft.dossier._versions_figures import _FIGURE_FORMS

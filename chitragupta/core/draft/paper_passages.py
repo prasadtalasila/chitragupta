@@ -11,9 +11,9 @@ from typing import NotRequired, TypedDict
 from chitragupta.core import results
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from chitragupta.core.draft._passage_at import Point, Selection, passage_at
-from chitragupta.core.draft.passages import Passage, Source
+from chitragupta.core.corpus.passages import Passage, Source
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused

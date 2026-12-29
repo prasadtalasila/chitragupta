@@ -10,8 +10,9 @@ from typing import TypedDict
 
 from chitragupta.core import events, failures, results
 from chitragupta.core._journal_steps import write_draft_file
-from chitragupta.core.references_section import setext_rows
-from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core.draft.references_section import setext_rows
+from chitragupta.core.markup import _pandoc_cites
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
     _SECTIONS_TEMPLATE,

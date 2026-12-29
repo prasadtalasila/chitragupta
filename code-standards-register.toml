@@ -34,5 +34,5 @@ name = "tests/test_release.py::make_repo"
 statements = 37
 
 [[c1]]
-name = "chitragupta/core/draft/retrieval.py::_windows"
+name = "chitragupta/core/corpus/retrieval/__init__.py::_windows"
 statements = 27

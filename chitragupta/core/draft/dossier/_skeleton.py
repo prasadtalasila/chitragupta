@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpat
 from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.references_section import section_start
+from chitragupta.core.draft.references_section import section_start
 from chitragupta.core.refusals import Conflict, NotFound
 
 MAX_LEVEL = 6

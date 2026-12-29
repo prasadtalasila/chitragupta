@@ -19,7 +19,7 @@ from chitragupta.core.draft.dossier._points_markers import (
 )
 from chitragupta.core.draft.dossier._points_text import Lines, normal
 from chitragupta.core.draft.dossier._sections import _TEX_HEADING, Section, _braced, sections
-from chitragupta.core.references_section import REFERENCE_TITLE
+from chitragupta.core.draft.references_section import REFERENCE_TITLE
 
 NUMBER = r"(?:\d+(?:\.\d+)*[.)]?\s+)?"
 _ORDINARY = re.compile(rf"^{NUMBER}(?:Before You Start|Learning Objectives)$", re.IGNORECASE)

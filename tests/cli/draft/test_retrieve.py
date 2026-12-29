@@ -15,7 +15,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import add_citable
-from tests.core.draft.test_retrieval_passages import FILLER, paragraph, seeded
+from tests.core.corpus.test_retrieval_passages import FILLER, paragraph, seeded
 
 HIT = {
     "citekey": "a2024",

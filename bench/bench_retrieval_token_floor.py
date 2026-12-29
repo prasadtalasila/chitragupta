@@ -2,7 +2,7 @@
 retrieval on this corpus -- recall *and* precision, before and after,
 over every ground truth this host can build.
 
-`chitragupta/core/draft/retrieval.py::_tokenize` **used to** keep a token only if it
+`chitragupta/core/corpus/retrieval/__init__.py::_tokenize` **used to** keep a token only if it
 was longer than two characters, so "AI", "DT", "ML" and "5G" were in no
 document's term frequencies and in no query's terms, and
 `retrieval.short_query_terms` existed only to let the CLI *warn* about
@@ -114,8 +114,9 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core.corpus import ledger  # noqa: E402
-from chitragupta.core.draft import retrieval, retrieval_scoring  # noqa: E402
-from chitragupta.core.draft._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
+from chitragupta.core.corpus import retrieval  # noqa: E402
+from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring  # noqa: E402
+from chitragupta.core.corpus._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
 from bench_retrieval_live_logs import build_live_ground_truth  # noqa: E402

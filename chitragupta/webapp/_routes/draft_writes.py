@@ -17,7 +17,7 @@ from chitragupta.core.draft.registry._commands import build_registry_build
 from chitragupta.core.draft.registry._index_command import build_registry_index
 from chitragupta.core.draft.render import build_render
 from chitragupta.core.draft.render_output._csl import names_a_style
-from chitragupta.core.evidence_appendix import build_evidence
+from chitragupta.core.draft.evidence_appendix import build_evidence
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp._paths import DOSSIERS, RENDERED, confined
 from chitragupta.webapp._routes._reads import Many, Text, given

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from chitragupta.core import config, ledger_paths
 from chitragupta.core.citekey_safety import citekey_path
-from chitragupta.core.draft.passages import sidecar_path
+from chitragupta.core.corpus.passages import sidecar_path
 from chitragupta.core.draft.query._collections import parsed_rows
 from chitragupta.core.draft.query._passages import Mode
 
