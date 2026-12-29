@@ -180,3 +180,21 @@ def test_json_reports_a_running_server_and_its_url_without_the_token(project, ca
     assert (document["running"], document["port"]) == (True, 8123)
     assert document["url"] == "http://127.0.0.1:8123/"
     assert mismatch(document, "webapp") is None
+
+
+@pytest.mark.parametrize(
+    "argv", [["--reconfigure"], ["--setup", "--agent", "claude"], ["--setup", "--json"]]
+)
+def test_setup_flags_that_do_not_go_together_are_a_usage_error(argv):
+    with pytest.raises(SystemExit) as stopped:
+        webapp.main(argv)
+    assert stopped.value.code == 2
+
+
+def test_setup_passes_its_flags_on(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(
+        "chitragupta.webapp.setup.serve.serve", lambda **given: seen.update(given) or 0
+    )
+    assert webapp.main(["--setup", "--reconfigure", "--no-browser", "--port", "8123"]) == 0
+    assert seen == {"port": 8123, "open_browser": False, "reconfigure": True}

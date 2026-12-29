@@ -57,9 +57,12 @@ const figuresNote = computed(() => {
   return index.value?.figures === null ? `Figures are not shown: ${index.value.reason}` : null;
 });
 provide(IMAGES, computed(() => (void index.value, new Map<string, Promise<string>>())));
-// The note and the figures would move the passages under the pointer if they came after them; once drawn they stay.
+const pdf = usePaperPdf(() => (loaded.value === "ready" || loaded.value === "empty" ? payload.value : null));
+const { view: shape, why: noPdf, blob, failed: pdfFailed } = pdf;
+// The figures, their note and the header's words on the PDF would move the passages under the pointer if they came after
+// them; once drawn they stay.
 const drawnFor = ref<string | null>(null);
-const answered = computed(() => Boolean(props.only) || (line.value !== undefined && line.value.state !== "loading"));
+const answered = computed(() => noPdf.value !== "" && (Boolean(props.only) || (line.value !== undefined && line.value.state !== "loading")));
 const view = computed(() => (loaded.value === "ready" && drawnFor.value !== props.citekey ? "loading" : loaded.value));
 let wait: ReturnType<typeof setTimeout> | undefined;
 watch(
@@ -73,8 +76,6 @@ watch(
   { immediate: true },
 );
 onBeforeUnmount(() => clearTimeout(wait));
-const pdf = usePaperPdf(() => (loaded.value === "ready" || loaded.value === "empty" ? payload.value : null));
-const { view: shape, why: noPdf, blob, failed: pdfFailed } = pdf;
 const switched = computed(() => view.value === "ready" || view.value === "empty");
 const inPdf = computed(() => switched.value && shape.value === "pdf");
 // The cited passage's page, else that of the passage at the top of the text.

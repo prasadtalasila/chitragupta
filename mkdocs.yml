@@ -219,6 +219,7 @@ nav:
           - User interface: docs/web/USER-INTERFACE.md
           - Quickstart: docs/web/QUICKSTART.md
           - Import library: docs/web/IMPORT-LIBRARY.md
+          - Set up a project: docs/web/SETUP.md
       - Writing:
           - Write a draft: docs/web/WRITING-A-DRAFT.md
           - Outline and retrieval: docs/web/OUTLINE-AND-RETRIEVAL.md

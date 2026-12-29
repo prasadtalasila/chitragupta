@@ -6,7 +6,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.dossier import FEEDBACK_JSON, _versions, dossier_dir
-from chitragupta.core.draft.dossier._archive import bundle_members
+from chitragupta.core.draft.dossier.archive import bundle_members
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import feedback

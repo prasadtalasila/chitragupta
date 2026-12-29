@@ -49,9 +49,11 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
     )
 
 
-@pytest.mark.parametrize("package", ["journal", "overlap", "profile"])
+@pytest.mark.parametrize(
+    "package", ["draft.dossier.archive", "draft.dossier.discover", "journal", "overlap", "profile"]
+)
 def test_no_module_outside_a_core_package_imports_its_private_modules(package):
-    root = PACKAGE / "core" / package
+    root = PACKAGE.joinpath("core", *package.split("."))
     private = {
         f"chitragupta.core.{package}.{path.stem}"
         for path in root.glob("_*.py")
@@ -65,7 +67,7 @@ def test_no_module_outside_a_core_package_imports_its_private_modules(package):
         for name in _imported_modules(path) & private
     )
     assert not offenders, (
-        f"a module outside chitragupta/core/{package}/ imports one of its private modules; export "
+        f"a module outside chitragupta.core.{package} imports one of its private modules; export "
         f"the name from the package's __init__.py instead: {offenders}"
     )
 

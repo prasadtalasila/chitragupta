@@ -4,7 +4,7 @@ from pathlib import Path
 from chitragupta.core import overlap, results
 from chitragupta.core.corpus import sync
 from chitragupta.core.corpus.enrich import run as enrich
-from chitragupta.core.draft.dossier._backups import BACKUPS
+from chitragupta.core.draft.dossier.archive.backups import BACKUPS
 from chitragupta.core.draft.dossier._declare_author import DECLARE_AUTHOR
 from chitragupta.core.draft.render import RENDER
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional

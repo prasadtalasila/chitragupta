@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { h, nextTick } from "vue";
 
 import { PROMPT_ID } from "@/agent/keys";
 import type { Item } from "@/agent/reduce";
+import PaneSection from "@/panes/PaneSection.vue";
 
 import { button, pane, paneText, promptBox, SESSION } from "./agent-dom";
-import { stubIntersectionObserver, stubResizeObserver, unmountAll } from "./helpers";
+import { mountWithApp, stubIntersectionObserver, stubResizeObserver, unmountAll } from "./helpers";
 
 let scrollTo: ReturnType<typeof vi.fn>;
 
@@ -73,6 +74,26 @@ describe("the Agent pane's states", () => {
     await pane({ items: [{ kind: "text", key: 2, agent: null, text: "so far", open: true }] }, "offline");
     expect(paneText()).toContain("The server is not answering. Trying again…");
     expect(paneText()).toContain("so far");
+  });
+});
+
+describe("the Agent pane's scrolling body", () => {
+  const body = () => document.querySelector<HTMLElement>('[data-pane="agent"] [data-pane-body]')!;
+
+  it.each([
+    ["a text-only conversation", { items: [{ kind: "text", key: 1, agent: null, text: "x", open: false }] }],
+    ["no conversation", {}],
+    ["no session", { session: null }],
+  ])("is a named tab stop with %s, where nothing in it takes focus", async (_, state) => {
+    await pane(state);
+    expect(body().querySelector("button, summary, a, input")).toBeNull();
+    expect([body().tabIndex, body().getAttribute("role"), body().getAttribute("aria-label")]).toEqual([0, "group", "Agent messages"]);
+  });
+
+  it("is no tab stop in a pane that says nothing of its own scrolling", async () => {
+    await mountWithApp({ render: () => h(PaneSection, { pane: "view", title: "Corpus" }) });
+    const other = document.querySelector("[data-pane-body]")!;
+    expect(["tabindex", "role", "aria-label"].map((name) => other.getAttribute(name))).toEqual([null, null, null]);
   });
 });
 

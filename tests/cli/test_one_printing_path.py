@@ -10,6 +10,8 @@ PRINTING_PATH = frozenset(
 )
 
 WRITES_LEFT_TO_MOVE = {
+    "config/setting.py": 2,
+    "config/wizard.py": 1,
     "corpus/discover.py": 5,
     "corpus/sync.py": 3,
     "draft/__init__.py": 1,

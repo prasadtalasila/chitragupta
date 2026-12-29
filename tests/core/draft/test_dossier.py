@@ -10,7 +10,6 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier import (
     _acronyms,
-    _archive,
     _brief,
     _citekeys,
     _draft_fingerprint,
@@ -21,6 +20,7 @@ from chitragupta.core.draft.dossier import (
     _sections,
     _status,
 )
+from chitragupta.core.draft.dossier import archive as _archive
 from tests.conftest import REPO_ROOT
 from tests.kits.corpus import read_under_a_held_write_lock, WRITE_LOCK_HOLD
 from tests.kits.draft import (

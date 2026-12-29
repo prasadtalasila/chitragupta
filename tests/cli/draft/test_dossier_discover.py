@@ -6,7 +6,7 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft._dossier_run import COMMANDS, RENDERS
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._discover import build_dossier_discover
+from chitragupta.core.draft.dossier.discover import build_dossier_discover
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ

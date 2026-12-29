@@ -74,7 +74,7 @@ export default defineConfig({
     manifest: true,
     // nosniff refuses a worker whose type the server guesses wrong, and not
     // every Python serves .mjs as JavaScript: pdf.js's worker leaves as .js.
-    rolldownOptions: { output: { assetFileNames: (asset) => (asset.names[0]?.endsWith(".mjs") ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]") } },
+    rolldownOptions: { input: ["index.html", "setup.html"].map((page) => fileURLToPath(new URL(page, import.meta.url))), output: { assetFileNames: (asset) => (asset.names[0]?.endsWith(".mjs") ? "assets/[name]-[hash].js" : "assets/[name]-[hash][extname]") } },
   },
   test: {
     environment: "jsdom",

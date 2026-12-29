@@ -17,7 +17,7 @@ from fastapi import FastAPI, Request
 
 from chitragupta.core import config, results
 from chitragupta.core.journal import CHANGED, findings, recover
-from chitragupta.core.draft.dossier._archive_name import sweep_uploads
+from chitragupta.core.draft.dossier.archive.name import sweep_uploads
 from chitragupta.core.refusals import Conflict
 
 THREAD_NAME = "chitragupta-core"

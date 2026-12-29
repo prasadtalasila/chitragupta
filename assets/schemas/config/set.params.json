@@ -1,0 +1,28 @@
+{
+  "leaf": "config set",
+  "help": "change settings; all are saved, or none",
+  "parameters": [
+    {
+      "dest": "pairs",
+      "flag": null,
+      "kind": "str",
+      "many": true,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "table.key and its value, repeated"
+    },
+    {
+      "dest": "yes",
+      "flag": "--yes",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "save without asking"
+    }
+  ]
+}

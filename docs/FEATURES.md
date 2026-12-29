@@ -515,7 +515,7 @@ carries the evidence for the topic stages, and
 
 | Feature | What it gives you | Detail |
 | --- | --- | --- |
-| One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `init`, `doctor`, `install`, `figure` and `webapp` | [PACKAGING.md](PACKAGING.md) |
+| One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `config`, `init`, `doctor`, `install`, `figure` and `webapp` | [PACKAGING.md](PACKAGING.md) |
 | `--help` everywhere | every layer and command has `--help` in one layout | [CLI.md](CLI.md#-every-command-and-flag) |
 | `--json` and its schemas | one JSON document instead of text, with a JSON Schema for each under `assets/schemas/` | [CLI.md](CLI.md#-structured-output---json) |
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
@@ -527,6 +527,8 @@ carries the evidence for the topic stages, and
 | `chitragupta figure new` | starts a figure from a layout's scaffold | [CLI.md](CLI.md#-chitragupta-figure-new) |
 | `chitragupta figure look` | shows one figure as it will print, as a PDF and a PNG, or with `--draft` on its page | [CLI.md](CLI.md#-chitragupta-figure-look) |
 | Config in one file | `config.toml`, every key overridable by environment variable | [CONFIG.md](CONFIG.md) |
+| `chitragupta webapp --setup` | a browser form that edits `config.toml` and does nothing else | [web/SETUP.md](web/SETUP.md) |
+| `chitragupta config` | lists, reads and changes settings from a terminal | [CLI.md](CLI.md#-chitragupta-config) |
 | Hooks | the citation gate enforced on every draft write | [HOOKS.md](HOOKS.md) |
 | Limits on the agent | what a coding agent may run and write in a project, and what asks you first | [APPROVAL-MODEL.md](APPROVAL-MODEL.md) |
 | Docker | two images: the Pandoc/TeX toolchain when you lack root, and a Claude Code agent with the published package | [DOCKER.md](../DOCKER.md) |

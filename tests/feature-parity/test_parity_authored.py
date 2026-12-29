@@ -8,7 +8,7 @@ from _parity_run import BASE, cli, compare
 from test_parity_write import _changes, _digest, _restore, files
 
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier.archive import build_dossier_export
 from chitragupta.core.draft.dossier._outline import span_digest
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._stage_command import build_dossier_stage

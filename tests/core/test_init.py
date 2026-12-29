@@ -48,7 +48,6 @@ class TestScaffold:
         assert (dest / "config.toml").read_text(encoding="utf-8") == (
             source / "config.toml.example"
         ).read_text(encoding="utf-8")
-        assert not (dest / "config.toml.example").exists()
 
     def test_nested_files_land_at_the_matching_relative_path(self, source, tmp_path):
         dest = tmp_path / "project"
@@ -149,9 +148,10 @@ class TestManifestAgreesWithTheReleaseZip:
         zip_top_level = {
             p.split("/", 1)[0] for p in release.tracked_files()
         } | release.EMPTY_TOP_LEVEL
-        renamed = {init.CONFIG_DEST if p == init.CONFIG_EXAMPLE else p for p in zip_top_level}
-        assert renamed - init.TOP_LEVEL == init.DELIBERATE_DIFFERENCES
-        assert init.TOP_LEVEL - renamed == set()
+        # init writes config.toml from the example, which the zip holds alone.
+        written = zip_top_level | {init.CONFIG_DEST}
+        assert written - init.TOP_LEVEL == init.DELIBERATE_DIFFERENCES
+        assert init.TOP_LEVEL - written == set()
 
 
 class TestScaffoldedDocLinksResolve:
@@ -710,3 +710,18 @@ class TestSkillReferencesReachEveryHarness:
             assert "python -P -m chitragupta" in text, rel
             assert not UNSAFE_RUN.search(text), rel
         assert not list(dest.rglob("reference.md"))
+
+
+class TestTheCommentedExample:
+    def test_init_writes_the_example_beside_config_toml(self, source, tmp_path):
+        dest = tmp_path / "project"
+        init.scaffold(dest)
+        example = (dest / "config.toml.example").read_text(encoding="utf-8")
+        assert example == (dest / "config.toml").read_text(encoding="utf-8")
+        assert example == (init.SOURCE_ROOT / "config.toml.example").read_text(encoding="utf-8")
+
+    def test_a_dry_run_lists_both_and_writes_neither(self, source, tmp_path):
+        dest = tmp_path / "project"
+        report = "\n".join(init.scaffold(dest, dry_run=True))
+        assert "config.toml.example" in report
+        assert not dest.exists()

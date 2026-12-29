@@ -18,6 +18,7 @@ TOP_LEVEL = {
     "install",
     "figure",
     "webapp",
+    "config",
 }
 
 PACKAGE_COMMANDS = {"init", "doctor", "install", "figure"}

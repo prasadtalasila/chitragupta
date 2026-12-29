@@ -10,7 +10,8 @@ from chitragupta.core import config
 from chitragupta.core import acronyms
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _files, person_step
-from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
+from chitragupta.core.draft.dossier import _drift, _retrieval
+from chitragupta.core.draft.dossier import archive as _archive
 from chitragupta.core.terminal_profile import quoted
 from tests.kits.draft import (
     ATTRIBUTED_DRAFT,

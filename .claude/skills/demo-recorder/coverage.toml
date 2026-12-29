@@ -39,3 +39,7 @@
 "profile card copy" = "no tour shows the Profiles screen yet; tests run it"
 "profile card knows" = "no tour shows the Profiles screen yet; tests run it"
 "profile card delete" = "no tour shows the Profiles screen yet; tests run it"
+"config list" = "it reads or rewrites config.toml, which no tour changes; tests run it"
+"config get" = "it reads or rewrites config.toml, which no tour changes; tests run it"
+"config set" = "it reads or rewrites config.toml, which no tour changes; tests run it"
+"config wizard" = "it reads or rewrites config.toml, which no tour changes; tests run it"

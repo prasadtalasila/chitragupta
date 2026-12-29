@@ -20,7 +20,7 @@ const mismatch = computed(() => mismatchOf(agent.models));
 </script>
 
 <template>
-  <PaneSection pane="agent" title="Agent">
+  <PaneSection pane="agent" title="Agent" scrolls="Agent messages">
     <template #start><PaneCollapse pane="agent" /></template>
     <template #end><AgentHeader /></template>
     <template #below><AgentGrant /></template>

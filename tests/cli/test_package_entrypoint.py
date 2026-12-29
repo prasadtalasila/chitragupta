@@ -9,7 +9,7 @@ from tests.conftest import run_python
 
 class TestDispatch:
     def test_every_layer_is_reachable(self):
-        assert sorted(entry.LAYERS) == ["corpus", "draft", "enrich", "profile", "review"]
+        assert sorted(entry.LAYERS) == ["config", "corpus", "draft", "enrich", "profile", "review"]
 
     def test_commands_are_reachable_beside_the_layers(self):
         assert "init" in entry.COMMANDS

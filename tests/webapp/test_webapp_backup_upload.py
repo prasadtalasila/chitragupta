@@ -303,7 +303,7 @@ def test_a_disk_full_at_the_last_step_is_said_and_leaves_nothing(
     def full(*args):
         raise OSError(errno.ENOSPC, "No space left on device")
 
-    monkeypatch.setattr("chitragupta.core.draft.dossier._archive_name.os.replace", full)
+    monkeypatch.setattr("chitragupta.core.draft.dossier.archive.name.os.replace", full)
     answer = _send(client, backup)
     assert (answer.status_code, _told(answer)) == (422, FULL)
     assert _root() == before

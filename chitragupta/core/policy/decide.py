@@ -134,7 +134,9 @@ def _tool(name: str) -> Decision:
 def _always_denied(line: str) -> bool:
     for words in lines.invocations(line):
         head = tuple(word.lower() for word in words if not word.startswith("-"))[:3]
-        if head and (head[0] in DENIED_VERBS or head[:2] in DENIED_PAIRS or head in DENIED_LEAVES):
+        # A refused leaf of two words, such as `config set`, is followed by its arguments.
+        leaf = head in DENIED_LEAVES or head[:2] in DENIED_LEAVES
+        if head and (head[0] in DENIED_VERBS or head[:2] in DENIED_PAIRS or leaf):
             return True
     return False
 

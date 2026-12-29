@@ -3,7 +3,8 @@ import tarfile
 from chitragupta.core import config
 from chitragupta.core.journal import journal_debris, journal_dir
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _archive, _rollback, _versions, dossier_dir
+from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
+from chitragupta.core.draft.dossier import archive as _archive
 from tests.kits.draft import versioned_draft as _draft
 
 TXID = "20261216T101500-abcdef12"

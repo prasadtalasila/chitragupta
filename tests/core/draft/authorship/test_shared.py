@@ -8,7 +8,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import Run, _files, labelled, person_step, start
 from chitragupta.core.draft.authorship._shared import join_lines
-from chitragupta.core.draft.dossier import _archive
+from chitragupta.core.draft.dossier import archive as _archive
 from tests.core.draft.authorship.helpers import (
     by_author,
     journal,

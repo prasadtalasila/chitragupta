@@ -28,10 +28,10 @@ def test_list_json(cards, capsys):
 
 
 def test_show_prints_the_text_and_its_json(cards, capsys):
-    (cards / "mine.md").write_text(CARD.rstrip("\n"), encoding="utf-8")
+    (cards / "mine.md").write_bytes(CARD.rstrip("\n").encode())
     assert cli.main(["show", "mine"]) == 0
     assert capsys.readouterr().out == CARD.rstrip("\n") + "\n"
-    (cards / "mine.md").write_text(CARD, encoding="utf-8")
+    (cards / "mine.md").write_bytes(CARD.encode())
     assert cli.main(["show", "mine"]) == 0
     assert capsys.readouterr().out == CARD
     assert cli.main(["show", "mine", "--json"]) == 0

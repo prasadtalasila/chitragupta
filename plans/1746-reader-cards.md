@@ -498,12 +498,12 @@ list, `_routes/read_views.py`, `review_reads.py`, `review_writes.py`,
 
 | Route | Serves |
 | --- | --- |
-| `GET /api/profile/card/list`, `/show?name=`, `/check?name=` | rows 166 to 168 |
-| `POST /api/profile/card/copy` `{name, new_name}`, `/knows` `{name, terms}`, `/delete` `{name}` | rows 169 to 171 |
+| `GET /api/profile/card/list`, `/show?name=`, `/check?name=` | rows 170 to 172 |
+| `POST /api/profile/card/copy` `{name, new_name}`, `/knows` `{name, terms}`, `/delete` `{name}` | rows 173 to 175 |
 | `POST /api/profile/card/save` `{name, text, expect}` | `WEBAPP_ONLY`, kind `EDITOR` |
 | `POST /api/profile/card/problems` `{text}` | `WEBAPP_ONLY`, kind `SUPPORT`: the parsed card and its problems, for text not saved yet |
-| `GET /api/review/reader?draft=`, `/brief?draft=&card=&alone=` | row 172 |
-| `POST /api/review/reader/move` `{draft, card, move_to}` | row 173 |
+| `GET /api/review/reader?draft=`, `/brief?draft=&card=&alone=` | row 176 |
+| `POST /api/review/reader/move` `{draft, card, move_to}` | row 177 |
 
 - [ ] **Step 1: Failing tests:** each route's answer equals the builder's
   payload; the 409 and 400 bodies of Task 2; `GET /api/review/reader` never

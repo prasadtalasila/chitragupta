@@ -21,6 +21,7 @@ from chitragupta.core import (
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation
+from chitragupta.core.settings.available import ENRICH_MODULES
 
 BINARIES = (
     "pandoc",
@@ -70,21 +71,6 @@ def _check_optional_ripgrep() -> str:
         "[optional] rg not found on PATH -- only `chitragupta webapp --agent opencode` "
         "needs it; install the `ripgrep` package"
     )
-
-
-# Import names, not distribution names: what a stage imports is what a partial install breaks.
-ENRICH_MODULES = (
-    "torch",
-    "torchvision",
-    "sentence_transformers",
-    "chromadb",
-    "bertopic",
-    "docling",
-    "adapters",
-    "scipy",
-    "networkx",
-    "pypdfium2",
-)
 
 
 def _check_enrich_extra() -> str:

@@ -16,6 +16,10 @@ your `.bib`. [CLI.md](CLI.md) has every command and flag, and
 | --- | --- |
 | Make a project directory | `chitragupta init my-project` |
 | Check the installation | `chitragupta doctor` |
+| See every setting | `chitragupta config list` |
+| See one setting | `chitragupta config get parser.backend` |
+| Change a setting | `chitragupta config set parser.backend docling` |
+| Answer the common settings | `chitragupta config wizard` |
 | Install the system packages | `chitragupta install os-deps` |
 | Open the webapp | `chitragupta webapp --agent claude` |
 | Print the version | `chitragupta --version` |

@@ -254,15 +254,20 @@ ROWS = (
     Row(163, "figure list", 1, **_RD),
     Row(164, "draft dossier upkeep", 1, **_RD),
     Row(165, "corpus pdf", 1, **_RD),
-    Row(166, "profile card list", 1, **_RD),
-    Row(167, "profile card show", 1, **_RD),
-    Row(168, "profile card check", 1, **_RD),
-    Row(169, "profile card copy", 4, **_HUMAN),
-    Row(170, "profile card knows", 4, **_HUMAN),
-    Row(171, "profile card delete", 4, **_HUMAN),
-    Row(172, "review reader", 2, **_UNFILED),
+    Row(166, "config list", 1, **_RD),
+    Row(167, "config get", 1, **_RD),
+    # An agent never changes the configuration its own guard is read from.
+    Row(168, "config set", "X", refused=True),
+    Row(169, "config wizard", "X", refused=True),
+    Row(170, "profile card list", 1, **_RD),
+    Row(171, "profile card show", 1, **_RD),
+    Row(172, "profile card check", 1, **_RD),
+    Row(173, "profile card copy", 4, **_HUMAN),
+    Row(174, "profile card knows", 4, **_HUMAN),
+    Row(175, "profile card delete", 4, **_HUMAN),
+    Row(176, "review reader", 2, **_UNFILED),
     # It renames what a person dismissed.
-    Row(173, "review reader", 4, _when(move_to=True), flags=("--move-to",), **_HUMAN),
+    Row(177, "review reader", 4, _when(move_to=True), flags=("--move-to",), **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

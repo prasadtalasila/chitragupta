@@ -11,6 +11,7 @@ SHIM_FILES = {
     "init.py",
     "install.py",
     "profile.py",
+    "config.py",
     "corpus.py",
     "sync.py",
     "draft.py",

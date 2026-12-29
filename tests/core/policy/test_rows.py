@@ -6,7 +6,21 @@ import pytest
 from chitragupta.core.policy import display, rows
 from tests.conftest import REPO_ROOT
 
-ALWAYS_DENIED = {1, 2, 3, 86, 87, 88, 90, 97, 98, 131, 137}
+ALWAYS_DENIED = {
+    1,
+    2,
+    3,
+    86,
+    87,
+    88,
+    90,
+    97,
+    98,
+    131,
+    137,
+    168,
+    169,
+}
 EVERY_TIME = {
     25,
     27,
@@ -44,30 +58,30 @@ EVERY_TIME = {
     152,
     158,
     160,
-    169,
-    170,
-    171,
     173,
+    174,
+    175,
+    177,
 }
 SIGN_OFF = {43, 49}
-UNFILED = {61, 81, 84, 172}
+UNFILED = {61, 81, 84, 176}
 
 
 def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_171_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 174) if n not in (8, 9)]
+def test_the_table_holds_175_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 178) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 74, 2: 28, 3: 4, 4: 61, "X": 4}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 76, 2: 28, 3: 4, 4: 61, "X": 6}
 
 
-def test_75_rows_are_on_the_read_list_and_113_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 75
-    assert len(_numbers(lambda row: row.draft)) == 113
+def test_77_rows_are_on_the_read_list_and_115_on_the_draft_list():
+    assert len(_numbers(lambda row: row.read)) == 77
+    assert len(_numbers(lambda row: row.draft)) == 115
 
 
 def test_every_read_row_is_also_a_draft_row():
@@ -82,7 +96,7 @@ def test_a_read_row_is_tier_1_or_one_of_the_four_always_filing_aids():
 def test_the_always_denied_rows_are_tier_3_the_excluded_ones_and_the_outline_generator():
     assert _numbers(lambda row: row.always_denied) == ALWAYS_DENIED
     assert all(rows.BY_NUMBER[n].entry is None for n in ALWAYS_DENIED)
-    assert _numbers(lambda row: row.refused) == {98, 131, 137}
+    assert _numbers(lambda row: row.refused) == {98, 131, 137, 168, 169}
     assert rows.BY_NUMBER[98].tier == 4
 
 

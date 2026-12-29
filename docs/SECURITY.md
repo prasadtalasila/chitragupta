@@ -167,7 +167,7 @@ bring back half a carry.
 `chitragupta.core.draft.dossier` exports and restores draft records as `tar.gz`
 bundles. Restore is a dry run unless the operator supplies `--force`.
 
-Before extraction, `chitragupta/core/draft/dossier/_archive_checks.py` refuses
+Before extraction, `chitragupta/core/draft/dossier/archive/_checks.py` refuses
 the entire archive if a member is not a regular file or directory, is absolute,
 contains `..`, or is outside the allowlisted top-level roots: `drafts/`,
 `dossiers/`, `rendered/`, and `review/`. Extraction also uses Python's
@@ -370,6 +370,13 @@ the model and package source before enabling that layer. See
 [CONFIG.md](CONFIG.md#-choosing-an-entailment-model).
 
 ### Local webapp
+
+`webapp --setup` is a second, smaller server: the same loopback binding,
+checks and token, three routes that read and write `config.toml`, and no
+agent. The normal webapp has no route that edits configuration, and an agent
+may not run `webapp`, `config set` or `config wizard`. A save is refused when
+the config loader would refuse the file, or when `content.dir` would widen the
+folder commands work inside.
 
 `chitragupta webapp`, in the base install, serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
@@ -1154,7 +1161,7 @@ record keeps words that were written and deleted before it, and its
 extraction. It refuses links, device nodes, traversal paths, and members
 outside `drafts/`, `dossiers/`, `rendered/`, and `review/`.
 
-`_archive_bounds.py` also limits what is read: the number of files, the
+`archive/_bounds.py` also limits what is read: the number of files, the
 length and depth of names, the memory all names take, and the bytes and
 lines of headers. There are two sets of limits. `restore` takes up to
 1,000,000 files, since a person's own backup must always come back, and has

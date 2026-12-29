@@ -9,6 +9,7 @@ ORDER = {
         "review",
         "profile",
         "enrich",
+        "config",
         "init",
         "doctor",
         "install",
@@ -63,6 +64,7 @@ ORDER = {
     ],
     "profile": ["card"],
     "figure": ["list", "sync", "new", "look", "check"],
+    "config": ["list", "get", "set", "wizard"],
 }
 
 

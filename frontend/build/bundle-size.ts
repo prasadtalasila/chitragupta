@@ -35,7 +35,8 @@ export function initialFiles(manifest: Manifest): string[] {
     seen.add(key);
     for (const next of chunkOf(manifest, key).imports ?? []) visit(next);
   };
-  for (const [key, chunk] of Object.entries(manifest)) if (chunk.isEntry) visit(key);
+  // The setup page is served only by `webapp --setup`: its own entry is not the webapp's load.
+  for (const [key, chunk] of Object.entries(manifest)) if (chunk.isEntry && key !== "setup.html") visit(key);
   return [...seen].map((key) => chunkOf(manifest, key).file).sort();
 }
 

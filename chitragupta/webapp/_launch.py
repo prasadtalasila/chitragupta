@@ -9,17 +9,26 @@ import json
 import os
 import secrets
 import stat
+import sys
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta.core import webapp_runtime
 from chitragupta.core._atomic_write import temp_sibling
+from chitragupta.core.progname import prog_for_command
 
 OPEN_FILE = webapp_runtime.OPEN_FILE
 SERVER_FILE = webapp_runtime.SERVER_FILE
 # Where an older version wrote every runtime file, the launch file included.
 LEGACY_DIR = ".webapp"
+EXIT_REFUSED = 2
+
+
+def refuse(message: str, code: int = EXIT_REFUSED) -> int:
+    """Says why neither server started."""
+    print(f"{prog_for_command('webapp')}: {message}", file=sys.stderr)
+    return code
 
 
 def new_token() -> str:

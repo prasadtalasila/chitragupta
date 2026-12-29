@@ -8,11 +8,13 @@ from typing import Annotated, Any, Literal
 from pydantic import AfterValidator, Field, StringConstraints
 
 from chitragupta.core import config, review
-from chitragupta.core.draft.dossier import _archive_authorship, _archive_saved, draft_relpath
-from chitragupta.core.draft.dossier._archive import (
+from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier.archive import (
+    a_draft,
     build_dossier_restore,
     restore,
     restore_targets,
+    will_save,
 )
 from chitragupta.core.draft.tldr import build_tldr_write, sidecar_path
 from chitragupta.core.figure._commands import build_figure_new, build_figure_sync
@@ -105,14 +107,14 @@ def _overwritten_drafts(arguments: dict[str, Any]) -> tuple[str, ...]:
         for target in restore_targets(Path(arguments["archive"]))
         if target.exists()
         and target.resolve().is_relative_to(drafts_dir)
-        and _archive_authorship.a_draft(PurePosixPath(target.relative_to(config.CONTENT_DIR)))
+        and a_draft(PurePosixPath(target.relative_to(config.CONTENT_DIR)))
     )
 
 
 def _restore_said(arguments: dict[str, Any]) -> Confirmation:
     plan = restore(Path(arguments["archive"]), snapshots=True)
     joined = " Authorship journals keep every line they have here." if plan.joined else ""
-    lines = [_archive_saved.will_save(plan.save)] if plan.save else []
+    lines = [will_save(plan.save)] if plan.save else []
     lines += [f"It overwrites {printable(draft_relpath(target))}." for target in plan.overwrite]
     return Confirmation(
         "Restore over the drafts?",

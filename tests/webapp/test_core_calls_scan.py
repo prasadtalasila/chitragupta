@@ -43,7 +43,22 @@ REFILED = "reads the filed uncited report's genre and renders in the refile's ow
 VERBS = "reads what a builder is registered under or hides, in memory, and no project file"
 ABSENT = "one look for the file a form names, so its field can say that it is not there"
 
+SETUP = "the setup server has no core executor and loads no configuration; saves hold a lock"
+STARTS = "before the setup server listens, or as it stops"
+
 REGISTER = {
+    ("setup/app.py", "chitragupta.core.settings.doctor_report.run"): SETUP,
+    ("setup/app.py", "chitragupta.core.settings.checks.review"): SETUP,
+    ("setup/app.py", "chitragupta.core.settings.commands.change_rows"): SETUP,
+    ("setup/app.py", "chitragupta.core.settings.commands.row"): SETUP,
+    ("setup/app.py", "chitragupta.core.settings.file.read"): SETUP,
+    ("setup/app.py", "chitragupta.core.settings.save.save"): SETUP,
+    ("setup/serve.py", "chitragupta.core.policy.guard.refuse_always"): STARTS,
+    ("setup/serve.py", "chitragupta.core.project_root.discover_setup_root"): STARTS,
+    ("setup/serve.py", "chitragupta.core.settings.file.read"): STARTS,
+    ("setup/serve.py", "chitragupta.core.webapp_build.missing_build_message"): STARTS,
+    ("setup/serve.py", "chitragupta.core.webapp_runtime.folder"): STARTS,
+    ("setup/serve.py", "chitragupta.core.webapp_runtime.serving"): STARTS,
     ("_executor.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_reads.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_writes.py", "chitragupta.core.results.slow"): VERBS,
@@ -52,6 +67,7 @@ REGISTER = {
     ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
     ("_app.py", "chitragupta.core.failures.explained"): PURE,
     ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
+    ("_launch.py", "chitragupta.core.progname.prog_for_command"): PURE,
     ("_launch.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
     ("_launch.py", "chitragupta.core.webapp_runtime.read_server"): RUNTIME,
     ("_paths.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
@@ -84,19 +100,19 @@ REGISTER = {
     ("_routes/draft_authored.py", "chitragupta.core.draft.dossier._rollback.plan_rollback"): (
         AUTHORED
     ),
-    ("_routes/project_authored.py", "chitragupta.core.draft.dossier._archive.restore"): AUTHORED,
+    ("_routes/project_authored.py", "chitragupta.core.draft.dossier.archive.restore"): AUTHORED,
     (
         "_routes/project_authored.py",
-        "chitragupta.core.draft.dossier._archive_authorship.a_draft",
+        "chitragupta.core.draft.dossier.archive.a_draft",
     ): PURE,
     ("_routes/project_authored.py", "chitragupta.core.printable.printable"): PURE,
     (
         "_routes/project_authored.py",
-        "chitragupta.core.draft.dossier._archive_saved.will_save",
+        "chitragupta.core.draft.dossier.archive.will_save",
     ): PURE,
     (
         "_routes/project_authored.py",
-        "chitragupta.core.draft.dossier._archive.restore_targets",
+        "chitragupta.core.draft.dossier.archive.restore_targets",
     ): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.config.DRAFTS_DIR.resolve"): AUTHORED,
     ("_routes/project_authored.py", "chitragupta.core.figure._layout.layout_names"): CHOICES,
@@ -258,19 +274,19 @@ REGISTER = {
     ("agent/_feedback.py", "chitragupta.core.draft.authorship.run_now"): FEEDBACK,
     ("_executor.py", "chitragupta.core.journal.recover"): STARTED,
     ("_executor.py", "chitragupta.core.journal.findings"): STARTED,
-    ("_executor.py", "chitragupta.core.draft.dossier._archive_name.sweep_uploads"): STARTED,
+    ("_executor.py", "chitragupta.core.draft.dossier.archive.name.sweep_uploads"): STARTED,
     (
         "_routes/backup_upload.py",
-        "chitragupta.core.draft.dossier._archive_name.upload_holder",
+        "chitragupta.core.draft.dossier.archive.name.upload_holder",
     ): PURE,
     ("_routes/output_files.py", "chitragupta.core.config.PROJECT_ROOT.resolve"): CONTAINMENT,
     (
         "_routes/output_files.py",
-        "chitragupta.core.draft.dossier._archive_name.names_a_backup",
+        "chitragupta.core.draft.dossier.archive.name.names_a_backup",
     ): CONTAINMENT,
     (
         "_routes/draft_writes.py",
-        "chitragupta.core.draft.dossier._archive_name.free_archive_name",
+        "chitragupta.core.draft.dossier.archive.name.free_archive_name",
     ): NAMED,
     (
         "_routes/draft_writes.py",
@@ -317,7 +333,6 @@ REGISTER = {
     ("serve.py", "chitragupta.core.policy.guard.refuse_always"): STARTUP,
     ("serve.py", "chitragupta.core.webapp_runtime.serving"): RUNTIME,
     ("serve.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
-    ("serve.py", "chitragupta.core.progname.prog_for_command"): PURE,
 }
 
 

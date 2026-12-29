@@ -7,9 +7,9 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
-from chitragupta.core.draft.dossier._backups import build_dossier_backups
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
-from chitragupta.core.draft.dossier._discover import build_dossier_discover
+from chitragupta.core.draft.dossier.discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._sections import build_dossier_sections

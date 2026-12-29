@@ -10,7 +10,7 @@ BOUND = "content/drafts/rag/survey.md"
 OTHER = "content/drafts/agents/chapter.md"
 SCOPES = [READ, Scope(BOUND)]
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
-UNFILED = {61, 81, 84, 172}
+UNFILED = {61, 81, 84, 176}
 EVERY_TIME = {30, 51, 52, 53, 80, 122, 132}
 DISCOVER = {7}
 FIGURES = {94, 95}
@@ -45,7 +45,7 @@ LINES = {
     95: f"{PY}.figure look {{f}}/flow.tex --draft {{d}}",
     122: f"{PY}.review authorship {{d}} --write",
     132: f"{PY}.draft book assemble content/drafts/book",
-    172: f"{PY}.review reader {{d}} --card ece-me",
+    176: f"{PY}.review reader {{d}} --card ece-me",
 }
 
 

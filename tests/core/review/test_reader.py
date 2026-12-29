@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core import _file_lock, config, review
 from chitragupta.core.draft.dossier import _versions, dossier_dir
-from chitragupta.core.draft.dossier._archive import bundle_members
+from chitragupta.core.draft.dossier.archive import bundle_members
 from chitragupta.core.policy import scope
 from chitragupta.core.profile.cards import build_card_copy, build_card_delete, build_card_knows
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused, WriterBusy

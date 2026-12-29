@@ -112,6 +112,8 @@ def _entry_problems(number: int, entry: NoRoute, found: Mapping[int, Row], route
         problems.append(f"row {number} has the unknown kind {entry.kind}")
     if entry.kind == "CLI_ONLY" and row.tier != "X":
         problems.append(f"row {number} is CLI_ONLY but is tier {row.tier}, not X")
+    if entry.kind == "SETUP_MODE" and not row.read:
+        problems.append(f"row {number} is SETUP_MODE but is not a read")
     if entry.kind == "AGENT" and (row.tier != 4 or entry.proof is None):
         problems.append(f"row {number} is AGENT but is tier {row.tier} or names no proof")
     if entry.kind == "POSTPONED" and not re.fullmatch(r"#\d+", entry.issue or ""):

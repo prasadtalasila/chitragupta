@@ -93,8 +93,8 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
   `core/corpus/pdf_text/_converter.py::_docling_converter`,
   `core/draft/carry/closure.py::_cited`,
-  `core/draft/dossier/_archive.py::restore`,
-  `core/draft/dossier/_archive_checks.py::safe_members`,
+  `core/draft/dossier/archive/__init__.py::restore`,
+  `core/draft/dossier/archive/_checks.py::safe_members`,
   `core/draft/dossier/_style_sources.py::choose`,
   `core/corpus/passages/__init__.py::source_passages`,
   `core/draft/render_output/__init__.py::render`,
@@ -159,16 +159,16 @@ the code, and left because its fix was not part of that change.
 
 - **F1.** **A restore in the webapp is slow and can stop part-way.**
   `/api/draft/dossier/restore/force`
-  (`webapp/_routes/project_authored.py:181`) reads its backup once before
+  (`webapp/_routes/project_authored.py:183`) reads its backup once before
   the confirmation and about four times for the write, and does the write on
   the lane every quick read waits for: 33 s for a backup of 96,000 files.
   A look at that backup held the lane for 5 to 10 s, and one at a crafted
-  file 27 s. `unpack` (`core/draft/dossier/_archive_authorship.py:181`)
+  file 27 s. `unpack` (`core/draft/dossier/archive/_authorship.py:181`)
   extracts in place, so a full disk leaves some files restored and some not.
   *Fix:* read the backup once, unpack beside `content/`, then move the
   files in through the journal that a rollback uses.
 - **F2.** **A restore can lose part of the record of who wrote what,** in two
-  ways, both in `core/draft/dossier/_archive_authorship.py`. Where a `.md`
+  ways, both in `core/draft/dossier/archive/_authorship.py`. Where a `.md`
   and a `.tex` draft share a dossier, `_in_turn` (`:128`) records the second
   only after its file is overwritten, so words no journal knew yet are never
   recorded. And `_join` (`:92`) unpacks a damaged journal beside a good one,
@@ -176,11 +176,11 @@ the code, and left because its fix was not part of that change.
   draft before the write, and read each new journal before unpacking it.
 - **F3.** **A restore of a dossier alone is not refused while the agent works
   on its draft.** `_overwritten_drafts`
-  (`webapp/_routes/project_authored.py:102`) names only draft files, so the
+  (`webapp/_routes/project_authored.py:104`) names only draft files, so the
   agent's notes change under it. *Fix:* name the draft of each dossier too.
 - **F4.** **An export can replace a backup made in the same moment.**
   `free_archive_name` looks for a free name, and `export`
-  (`core/draft/dossier/_archive.py:135`) moves the finished file there with
+  (`core/draft/dossier/archive/__init__.py:133`) moves the finished file there with
   `os.replace`, minutes later for a large project. *Fix:* take the name the
   way `keep_upload` does, with an exclusive create.
 - **F5.** **The webapp's Save turns a draft with Windows line ends into one
@@ -265,7 +265,7 @@ the page: 8 dispatched end-to-end runs with it passed in both browsers.
 | `tint-author.test.ts`, the author's name after a tap in "names it clear of Edit here" | once, in Firefox under heavy load | The marked paragraph, Edit here, the selection, open dialogs, the focus |
 | `uncited.test.ts`, the message and the card gone after Accept | 7 times on CI, never in some 570 local runs | The messages, every Uncited card with its buttons, the status dots, the last requests and their answers |
 | `tests/test_git_hooks.py`, "a deleted workflow does not trigger it", on Windows | once in 1,502 Windows slices | Nothing more: bash itself ended with 0x80000004, a debug exception, before the hook said anything |
-| `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | once | Nothing more than the failed check |
+| `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | in 3 of 60 local runs on `main` under heavy load | Its 5 s limit, or, in full local runs under load, that the first wait, for the draft's heading in Read, ran out |
 
 ## 🔍 Where the citation gate and pandoc differ
 
