@@ -8,7 +8,6 @@ from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.profile import Card, basis
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review._named import LeftOut
-from chitragupta.core.review.feedback import lines_of
 from chitragupta.core.review._reader_checks import (
     GlossaryLine,
     Place,
@@ -19,6 +18,7 @@ from chitragupta.core.review._reader_checks import (
 )
 from chitragupta.core.review._reader_report import Now, Part
 from chitragupta.core.review._taught import fingerprints, nothing_taught
+from chitragupta.core.review.feedback import lines_of
 from chitragupta.core.wording import counted
 
 MAX_WORDING = 20

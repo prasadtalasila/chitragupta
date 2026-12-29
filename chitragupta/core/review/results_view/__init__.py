@@ -8,25 +8,24 @@ from typing import NamedTuple, TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.book._compose import BOOK_MD, BOOK_TEX
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._retrieval import recorded_queries
 from chitragupta.core.draft.spec import SpecError, spec_path
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _book_paths
-from chitragupta.core.review import _units
-from chitragupta.core.review.results_view import _options, _reader, _shape, _words
+from chitragupta.core.review import _book_paths, _units
 from chitragupta.core.review._paths import report_dir, report_name
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
-from chitragupta.core.review.results_view._authors import CheckAuthor, authors
-from chitragupta.core.review.results_view._figure import figures_changed
-from chitragupta.core.review.results_view._findings import CheckFinding, findings
 from chitragupta.core.review.agenda._identity import section_anchor
 from chitragupta.core.review.agenda._sources import _read_aid_json
 from chitragupta.core.review.figure_layout import figures_in
+from chitragupta.core.review.results_view import _options, _reader, _shape, _words
+from chitragupta.core.review.results_view._authors import CheckAuthor, authors
+from chitragupta.core.review.results_view._figure import figures_changed
+from chitragupta.core.review.results_view._findings import CheckFinding, findings
 
 __all__ = [
     "CheckAuthor",

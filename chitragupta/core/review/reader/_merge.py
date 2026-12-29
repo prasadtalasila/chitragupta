@@ -4,8 +4,8 @@ from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.profile import term_key
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.core.review._reader_checks import ReaderFinding, carried, finding_id
-from chitragupta.core.review._reader_handover import Reading
 from chitragupta.core.review._reader_report import Held, Now, Part, section_key, standing
+from chitragupta.core.review.reader._handover import Reading
 
 
 def _heading(part: Part, at: Now) -> int | None:

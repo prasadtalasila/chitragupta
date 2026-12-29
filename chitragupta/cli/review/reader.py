@@ -7,14 +7,15 @@ from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core import review
-from chitragupta.core.review._reader_render import STALE, counts
 from chitragupta.core.review.reader import (
     MAX_CORRECTIONS,
     MAX_WORDING,
+    STALE,
     BriefPayload,
     ReaderPayload,
     build_reader,
     build_reader_brief,
+    counts,
 )
 from chitragupta.core.wording import counted, one_line
 

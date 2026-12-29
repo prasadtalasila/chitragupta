@@ -60,6 +60,7 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
         "profile",
         "review.citation_coverage",
         "review.feedback",
+        "review.reader",
         "review.results_view",
         "review.verbatim_digest",
     ],

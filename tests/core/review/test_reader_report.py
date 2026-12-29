@@ -7,7 +7,7 @@ import pytest
 from chitragupta.core.profile.cards import build_card_knows
 from chitragupta.core import config
 from chitragupta.core.review import _reader_report
-from chitragupta.core.review._reader_render import STALE, _nth, render_markdown
+from chitragupta.core.review.reader._render import STALE, _nth, render_markdown
 from chitragupta.core.review._reader_report import held, open_findings
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.draft.render_output import RenderRequest, render

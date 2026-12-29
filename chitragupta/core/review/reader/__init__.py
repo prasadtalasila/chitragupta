@@ -17,18 +17,9 @@ from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.policy import guard
 from chitragupta.core.profile.cards import usable
 from chitragupta.core.refusals import NotFound, UsageRefused, WriterBusy
-from chitragupta.core.review import (
-    _filed_reports,
-    _reader_handover,
-    _reader_merge,
-    _reader_render,
-    _reader_report,
-    _reader_run,
-)
+from chitragupta.core.review import _filed_reports, _reader_report, _reader_run
 from chitragupta.core.review._handoff import taken, waiting
 from chitragupta.core.review._paths import report_dir
-from chitragupta.core.review._reader_handover import MAX_CORRECTIONS, MAX_FILE, MAX_WORDING
-from chitragupta.core.review._reader_shown import Shown, Standing, shown_now
 from chitragupta.core.review._reader_report import (
     Held,
     Now,
@@ -37,8 +28,13 @@ from chitragupta.core.review._reader_report import (
 )
 from chitragupta.core.review._taught import Taught, nothing_taught, taught
 from chitragupta.core.review.agenda import _accept
+from chitragupta.core.review.reader import _handover, _merge, _render
+from chitragupta.core.review.reader._handover import MAX_CORRECTIONS, MAX_FILE, MAX_WORDING
+from chitragupta.core.review.reader._render import STALE, counts
+from chitragupta.core.review.reader._shown import Shown, Standing, shown_now
 
 __all__ = [
+    "STALE",
     "MAX_CORRECTIONS",
     "MAX_FILE",
     "MAX_WORDING",
@@ -46,7 +42,9 @@ __all__ = [
     "ReaderPayload",
     "build_reader",
     "build_reader_brief",
+    "counts",
     "open_findings",
+    "shown_now",
 ]
 
 # A run holds the lock while it renders its report, which LuaLaTeX can make many seconds.
@@ -128,7 +126,7 @@ class _Filing(NamedTuple):
             accepted = _accepted(source)
             held, ids, read = work(accepted)
             shown = shown_now(held, at, accepted | {ids[i] for i in accepted if i in ids}, read)
-            markdown = _reader_render.render_markdown(self.report(shown), shown)
+            markdown = _render.render_markdown(self.report(shown), shown)
             written = review.write(self.draft, "reader", markdown, list(self.formats))
             with _accept.locked(self.draft):
                 if _accept.load(self.draft) == source:
@@ -157,12 +155,12 @@ def _take_in(card: str, alone: bool, filing: _Filing) -> _Done | None:
         found = usable(card)[1]
         review.require_own_report(draft, "reader")
         held = _held(draft) or Held([], [], [])
-        asked = _reader_handover.asked_of(taken(draft, READER_JSON, MAX_FILE))
-        reading = _reader_handover.reading(asked, at, card, found, alone)
+        asked = _handover.asked_of(taken(draft, READER_JSON, MAX_FILE))
+        reading = _handover.reading(asked, at, card, found, alone)
         read = {**_reader_run.last(draft), _reader_report.section_key(reading.part): utc_now()}
 
         def work(accepted: set[str]) -> _Work:
-            return _Work(_reader_merge.merged(held, reading, at, accepted), {}, read)
+            return _Work(_merge.merged(held, reading, at, accepted), {}, read)
 
         return filing.file(at, work)._replace(dropped=reading.dropped)
 
@@ -173,7 +171,7 @@ def _move(card: str, to: str, filing: _Filing) -> _Done:
         raise UsageRefused(f"`{to}` is a sample; findings move to a copy of yours.")
     with _locked(draft):
         at = _reader_report.now(draft)
-        merged, ids = _reader_merge.moved(_there(draft), card, to)
+        merged, ids = _merge.moved(_there(draft), card, to)
         _accept.readable(draft)
         times = _reader_run.last(draft).items()
         read = {(to if name == card else name, *where): when for (name, *where), when in times}
@@ -264,6 +262,6 @@ def build_reader_brief(
     return BriefPayload(
         view="brief",
         card=card,
-        text=_reader_render.brief(text, earlier, alone),
+        text=_render.brief(text, earlier, alone),
         taught=earlier,
     )

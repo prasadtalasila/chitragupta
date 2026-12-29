@@ -9,11 +9,10 @@ from chitragupta.core import events
 from chitragupta.core.profile import Card
 from chitragupta.core.review import _reader_filed
 from chitragupta.core.review._handoff import read_draft
-from chitragupta.core.review._reader_render import counts
 from chitragupta.core.review._reader_report import Now, cards_of, held, unshown
-from chitragupta.core.review._reader_shown import shown_now
-from chitragupta.core.review.results_view._phrases import joined
 from chitragupta.core.review.agenda import _accept
+from chitragupta.core.review.reader import counts, shown_now
+from chitragupta.core.review.results_view._phrases import joined
 
 _NO_VERDICT = "That is not a verdict on the draft."
 
