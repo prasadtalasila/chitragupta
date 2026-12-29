@@ -1288,6 +1288,18 @@ writes `docs/stylesheets/mermaid.css`, which sets the docs site's own
 Mermaid colours to the same palette: mkdocs-material's colour variables
 otherwise override the theme, and an unclassed node turned amber.
 
+### 🖼 The one figure that is not Mermaid
+
+[ARCHITECTURE.md](ARCHITECTURE.md#-the-whole-system-in-one-figure) opens
+with a figure drawn in [draw.io](https://app.diagrams.net/), because
+Mermaid places boxes and arrows itself: its flowchart moved the layers out
+of order, and its block diagram drew arrows through boxes. Its source is
+`docs/diagrams/architecture-overview.drawio`, and the page shows
+`docs/diagrams/architecture-overview.png`. Edit the source in draw.io, then
+export it over the PNG at 125% on a white background and run
+`pngquant --nofs 8` on it. The webapp's Help carries the image too, and has
+a size limit. No check compares the two files, so commit them together.
+
 ### 🎨 The house theme
 
 Every block opens with the same `%%{init: ...}%%` directive, and every
