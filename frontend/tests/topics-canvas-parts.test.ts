@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 
-import { unmountAll } from "./helpers";
+import { holdGlides, unmountAll } from "./helpers";
 import { button, chosen, click, prepare, resize, settled, topicsAt } from "./topics-dom";
 import { ANOMALY, GRAPH, last, placesOf, STANDARDS, topicsServer, TWIN } from "./topics-fixture";
 
@@ -78,7 +78,7 @@ describe("what a change of the topic graph moves", () => {
     still(false);
     const { topics } = await graph();
     const before = placesOf();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    holdGlides();
     topics.togglePin(ANOMALY);
     await settled();
     expect(placesOf()[`t:${STANDARDS}`]).toEqual(before[`t:${STANDARDS}`]);
@@ -98,7 +98,7 @@ describe("what a change of the topic graph moves", () => {
     prepare();
     still(false);
     const { topics } = await graph();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    holdGlides();
     topics.togglePin(ANOMALY);
     await settled();
     const id = `t:${STANDARDS}`;

@@ -62,6 +62,10 @@ export function expectFolded(): void {
 
 const mounted: { unmount(): void }[] = [];
 
+export function holdGlides(): void {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+}
+
 export function unmountAll() {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = "";

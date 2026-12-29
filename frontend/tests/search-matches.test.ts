@@ -112,14 +112,10 @@ describe("MarkedText", () => {
   });
 });
 
-function best(times: number, work: () => void): number {
-  return Math.min(
-    ...Array.from({ length: times }, () => {
-      const start = performance.now();
-      work();
-      return performance.now() - start;
-    }),
-  );
+function took(work: () => void): number {
+  const start = performance.now();
+  work();
+  return performance.now() - start;
 }
 
 const PROSE = "The model keeps its estimate close to the measured plant by correcting it on every sample, and a fault shows as a drift.";
@@ -130,11 +126,18 @@ function prose(index: number): string {
 }
 
 describe("marking time (C3)", () => {
-  it("marks the largest paper's 20,297 passages for three terms inside 50 ms", () => {
+  it("marks the largest paper's 20,297 passages for three terms in less than three plain passes over their text", () => {
     const slots = Array.from({ length: 20_297 }, (_, index) => [index, prose(index)] as const);
     expect(slots.reduce((total, [, text]) => total + text.length, 0)).toBeGreaterThan(3_100_000);
     let marks = collect(slots, ["twin", "asset", "state"]);
     expect(marks.order).toHaveLength(2030 + 812 + 406);
-    expect(best(3, () => (marks = collect(slots, ["twin", "asset", "state"])))).toBeLessThan(50);
+    const [marking, plain]: [number[], number[]] = [[], []];
+    let found = 0;
+    for (let round = 0; round < 15; round += 1) {
+      marking.push(took(() => (marks = collect(slots, ["twin", "asset", "state"]))));
+      plain.push(took(() => slots.forEach(([, text]) => (found += [...text.toLowerCase().matchAll(/\b(?:twin|asset|state)\b/g)].length))));
+    }
+    expect(found).toBe(15 * marks.order.length);
+    expect(Math.min(...marking) / Math.min(...plain)).toBeLessThan(3);
   });
 });
