@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.policy.claude_calls import NETWORK, READS, WRITES, action
+from chitragupta.core.policy.claude_calls import as_text as _text
 from chitragupta.webapp.agent._approval import shown
 from chitragupta.webapp.agent.adapter import (
     ApprovalRequest,
@@ -39,10 +40,6 @@ class Reply:
 @dataclass(frozen=True)
 class Listed:
     options: list[ModelOption]
-
-
-def _text(value: object) -> str:
-    return value if isinstance(value, str) else "" if value is None else str(value)
 
 
 def subject(tool: str, tool_input: Mapping[str, object], root: Path | None = None) -> str:

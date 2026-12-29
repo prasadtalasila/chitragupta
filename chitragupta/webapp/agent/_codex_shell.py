@@ -10,14 +10,11 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.core.policy.actions import Action, Command, Network, Tool
+from chitragupta.webapp.agent.adapter import text_or_empty
 
 SHELLS = frozenset({"sh", "bash", "zsh"})
 # Codex's wrapper on Windows is not measured: there no line is unwrapped.
 WINDOWS = sys.platform == "win32"
-
-
-def _text(value: object) -> str:
-    return value if isinstance(value, str) else ""
 
 
 def shells() -> frozenset[str]:
@@ -82,8 +79,8 @@ def action(params: Mapping, root: Path) -> Action:
         return Network("shell")
     if params.get("kind") == "writeStdin":
         return Tool("write_stdin")
-    line = unwrap(_text(params.get("command")))
-    cwd = _text(params.get("cwd"))
+    line = unwrap(text_or_empty(params.get("command")))
+    cwd = text_or_empty(params.get("cwd"))
     if cwd and Path(cwd) != root:
         return Command(f"cd {shlex.quote(cwd)} && {line}")
     return Command(line)

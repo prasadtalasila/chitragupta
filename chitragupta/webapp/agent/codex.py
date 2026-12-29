@@ -4,7 +4,6 @@ config, checked through `config/read`, turns off what would run without one.
 """
 
 import asyncio
-import contextlib
 import json
 import os
 from asyncio.subprocess import PIPE, Process
@@ -26,8 +25,6 @@ STOP_GRACE = 3.0
 CALL_TIMEOUT = 60.0
 LINE_LIMIT = 1 << 26
 TRIPPED = "A tool ran without asking: `{kind}`. The turn was stopped."
-
-_END = object()
 
 
 class CodexAdapter:
@@ -148,9 +145,8 @@ class CodexAdapter:
             return
         self._reader.turn_id = as_text((started.get("turn") or {}).get("id")) or None
 
-    async def messages(self) -> AsyncIterator[Item]:
-        while (item := await self._queue.get()) is not _END:
-            yield item
+    def messages(self) -> AsyncIterator[Item]:
+        return _pipes.drain(self._queue)
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
         rpc = self._reader.take(request.request, allow, message)
@@ -178,19 +174,16 @@ class CodexAdapter:
         if self._process is not None:
             await self._end(self._process)
             await self._finished()
-        self._queue.put_nowait(_END)
+        self._queue.put_nowait(_pipes.END)
 
     def kill(self) -> None:
-        if self._process is not None:
-            with contextlib.suppress(ProcessLookupError):
-                self._process.kill()
+        _pipes.kill(self._process)
 
     def _alive(self) -> bool:
-        return self._process is not None and self._process.returncode is None
+        return _pipes.alive(self._process)
 
     async def _finished(self) -> None:
-        if self._pumping is not None:
-            await self._pumping
+        await _pipes.finished(self._pumping)
 
     async def _call(self, method: str, params: dict) -> dict:
         return await self._rpc.call(self._write, method, params, CALL_TIMEOUT)

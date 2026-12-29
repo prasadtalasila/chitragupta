@@ -18,19 +18,19 @@ WRITES = {
 NETWORK = {"WebFetch": "url", "WebSearch": "query"}
 
 
-def _text(value: object) -> str:
+def as_text(value: object) -> str:
     return value if isinstance(value, str) else "" if value is None else str(value)
 
 
 def action(tool: str, tool_input: Mapping[str, object]) -> Action:
     if tool == "Bash":
-        return Command(_text(tool_input.get("command")))
+        return Command(as_text(tool_input.get("command")))
     if tool in SEARCHES:
         return Tool(tool)
     if tool in READS:
-        return ReadFile(_text(tool_input.get(READS[tool])))
+        return ReadFile(as_text(tool_input.get(READS[tool])))
     if tool in WRITES:
-        return WriteFile(_text(tool_input.get(WRITES[tool])))
+        return WriteFile(as_text(tool_input.get(WRITES[tool])))
     if tool in NETWORK:
         return Network(tool)
     return Tool(tool)

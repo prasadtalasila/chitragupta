@@ -16,7 +16,7 @@ from chitragupta.webapp.agent import _opencode_checks as checks
 from chitragupta.webapp.agent import _opencode_items as it
 from chitragupta.webapp.agent import _opencode_plugin_files as plugin_files
 from chitragupta.webapp.agent import _opencode_server as server_
-from chitragupta.webapp.agent import _resume, opencode_home
+from chitragupta.webapp.agent import _pipes, _resume, opencode_home
 from chitragupta.webapp.agent._errors import error, exited
 from chitragupta.webapp.agent._local_http import Client, Events, HttpError
 from chitragupta.webapp.agent._opencode_messages import Reader
@@ -29,8 +29,6 @@ READY_TIMEOUT = 300.0
 # OC1's request came at most a millisecond before its call's input.
 HOLD_LIMIT = 5.0
 FAILURES = (checks.Refused, HttpError, OSError, ValueError, TimeoutError, KeyError, TypeError)
-
-_END = object()
 
 
 class OpenCodeAdapter:
@@ -166,9 +164,8 @@ class OpenCodeAdapter:
             self._queue.put_nowait(error(f"OpenCode did not take the prompt ({exc})."))
             self._queue.put_nowait(self._reader.turn_end("error"))
 
-    async def messages(self) -> AsyncIterator[Item]:
-        while (item := await self._queue.get()) is not _END:
-            yield item
+    def messages(self) -> AsyncIterator[Item]:
+        return _pipes.drain(self._queue)
 
     async def answer(self, request: ApprovalRequest, allow: bool, message: str = "") -> None:
         if self._reader.take(request.request, allow, message) is not None:
@@ -196,13 +193,13 @@ class OpenCodeAdapter:
             with contextlib.suppress(Exception):
                 await self._starting
         if self._pumping is not None:
-            self._inbox.put_nowait(_END)
+            self._inbox.put_nowait(_pipes.END)
             await self._pumping
             self._pumping = None
         for item in self._lost("interrupted"):
             self._queue.put_nowait(item)
         plugin_files.remove(self._scope_file)
-        self._queue.put_nowait(_END)
+        self._queue.put_nowait(_pipes.END)
 
     def kill(self) -> None:
         if self._server is not None:
@@ -249,7 +246,7 @@ class OpenCodeAdapter:
             self._queue.put_nowait(item)
 
     async def _pump(self) -> None:
-        while (event := await self._inbox.get()) is not _END:
+        while (event := await self._inbox.get()) is not _pipes.END:
             try:
                 items = (
                     self._reader.expire(event.request)
