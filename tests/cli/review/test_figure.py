@@ -5,6 +5,7 @@ from chitragupta.cli import review as review_main
 from chitragupta.cli.review import figure as figure_cli
 from chitragupta.core import config
 from chitragupta.core import review
+from chitragupta.core import tikz
 from chitragupta.core.review import figure_layout
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.conftest import figure_shown, filed_then
@@ -17,7 +18,7 @@ def text_of(draft, results):
 
 class TestMeasurabilityReport:
     def test_the_text_report_no_longer_calls_an_unmeasured_figure_clean(self, tmp_path):
-        results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex", boxes={})]
+        results = [tikz.FigureResult(path=tmp_path / "figures" / "quiet.tex", boxes={})]
 
         text = text_of(tmp_path / "s.md", results)
 
@@ -27,12 +28,12 @@ class TestMeasurabilityReport:
 
     def test_a_genuinely_clean_figure_still_says_it_is_not_a_verdict(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "flow.tex",
                 declared=["a"],
                 boxes={
                     "a": (0.0, 0.0, 10.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 11.0, 11.0),
+                    tikz.BBOX_NAME: (0.0, 0.0, 11.0, 11.0),
                 },
             )
         ]
@@ -44,12 +45,12 @@ class TestMeasurabilityReport:
 
     def test_an_unmeasured_name_is_printed_beside_the_findings_it_undermines(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "tree.tex",
                 declared=["source", "batch", "live"],
                 boxes={
                     "source": (0.0, 0.0, 10.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 10.0, 300.0),
+                    tikz.BBOX_NAME: (0.0, 0.0, 10.0, 300.0),
                 },
             )
         ]
@@ -61,7 +62,7 @@ class TestMeasurabilityReport:
 
     def test_a_stranded_arrowhead_reaches_the_text_and_the_findings(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "flow.tex",
                 stranded=["46,36"],
             )
@@ -83,7 +84,7 @@ class TestMeasurabilityReport:
 class TestLoadsLibraryByHand:
     def test_it_reaches_the_text_and_the_findings(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "flow.tex",
                 by_hand=["tikz@node@reset@hook"],
             )
@@ -114,10 +115,10 @@ class TestReport:
 
     def test_the_continuous_score_is_labelled_as_advisory(self, tmp_path):
         draft = tmp_path / "survey.md"
-        result = figure_layout.FigureResult(
+        result = tikz.FigureResult(
             path=tmp_path / "figures" / "flow.tex",
             declared=["a"],
-            boxes={"a": (0.0, 0.0, 10.0, 10.0), figure_layout.BBOX_NAME: (0.0, 0.0, 20.0, 10.0)},
+            boxes={"a": (0.0, 0.0, 10.0, 10.0), tikz.BBOX_NAME: (0.0, 0.0, 20.0, 10.0)},
         )
 
         text = text_of(draft, [result])
@@ -177,7 +178,7 @@ class TestCli:
 class TestMarkdownReport:
     def test_a_failed_compile_reaches_both_the_text_and_the_findings(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "broken.tex",
                 failed="! Missing $ inserted.",
             )
@@ -191,13 +192,13 @@ class TestMarkdownReport:
 
     def test_overlap_and_protrusion_are_named_in_the_printed_text(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "flow.tex",
                 declared=["a", "b"],
                 boxes={
                     "a": (0.0, 0.0, 40.0, 10.0),
                     "b": (20.0, 0.0, 60.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 60.0, 300.0),
+                    tikz.BBOX_NAME: (0.0, 0.0, 60.0, 300.0),
                 },
             )
         ]
@@ -208,7 +209,7 @@ class TestMarkdownReport:
         assert "protrudes" in text
 
     def test_a_figure_with_nothing_to_say_gets_no_empty_heading(self, tmp_path):
-        results = [figure_layout.FigureResult(path=tmp_path / "figures" / "quiet.tex")]
+        results = [tikz.FigureResult(path=tmp_path / "figures" / "quiet.tex")]
 
         text = text_of(tmp_path / "s.md", results)
 
@@ -217,12 +218,12 @@ class TestMarkdownReport:
 
     def test_a_clean_figure_says_it_is_not_a_verdict(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "flow.tex",
                 declared=["a"],
                 boxes={
                     "a": (0.0, 0.0, 10.0, 10.0),
-                    figure_layout.BBOX_NAME: (0.0, 0.0, 11.0, 11.0),
+                    tikz.BBOX_NAME: (0.0, 0.0, 11.0, 11.0),
                 },
             )
         ]
@@ -233,7 +234,7 @@ class TestMarkdownReport:
 
     def test_a_skipped_host_is_reported_rather_than_silently_dropped(self, tmp_path):
         results = [
-            figure_layout.FigureResult(
+            tikz.FigureResult(
                 path=tmp_path / "figures" / "flow.tex",
                 skipped="tikz.sty is not installed",
             )
@@ -286,7 +287,7 @@ class TestRenderText:
         assert capsys.readouterr().out == figure_cli.render_text(payload)
 
     def test_a_figure_named_twice_is_reported_twice(self, tmp_path):
-        result = figure_layout.FigureResult(path=tmp_path / "f.tex", stranded=["1,0"])
+        result = tikz.FigureResult(path=tmp_path / "f.tex", stranded=["1,0"])
         text = text_of(tmp_path / "s.md", [result, result])
         assert text.count("an arrowhead lands mid-line at `(1,0)`") == 2
 

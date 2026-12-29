@@ -24,7 +24,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.render_output import _target_dir
 from chitragupta.core.draft.render_output._paths import _output_dir
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
-from chitragupta.core.review.figure_layout._probe import _compile_error_detail
+from chitragupta.core.tikz._probe import _compile_error_detail
 
 DPI = 300
 BORDER_PT = 10.0

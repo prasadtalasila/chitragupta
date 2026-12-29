@@ -17,10 +17,10 @@ from chitragupta.core.figure._focal import cgkey_nodes, declaration, styled_node
 from chitragupta.core.figure._labels import drawing, nodes
 from chitragupta.core.figure._overlap import is_badge
 from chitragupta.core.figure._rules import FIGURE, Finding
-from chitragupta.core.review.figure_layout import Drawn, DrawnNode, FigureResult
-from chitragupta.core.review.figure_layout._check_one import _expand_loops as expand_loops
-from chitragupta.core.review.figure_layout._paint import Paint
-from chitragupta.core.review.figure_layout._scan import blank_groups, path_spans
+from chitragupta.core.tikz import Drawn, DrawnNode, FigureResult
+from chitragupta.core.tikz._check_one import _expand_loops as expand_loops
+from chitragupta.core.tikz._paint import Paint
+from chitragupta.core.tikz._scan import blank_groups, path_spans
 
 HOUSE = ("type-below-floor", "colour-off-palette", "tint-outside-band")
 NO_BLOCK = "the figure carries no house block to read its palette from"

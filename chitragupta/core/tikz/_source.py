@@ -5,14 +5,14 @@ installed.
 import re
 
 from chitragupta.core._tex_comments import strip_comments
-from chitragupta.core.review.figure_layout._scan import (
+from chitragupta.core.tikz._scan import (
     NESTING,
     blank_groups,
     declaration,
     path_bodies,
     path_spans,
 )
-from chitragupta.core.review.figure_layout._tips import house_styles, style_definitions, tips
+from chitragupta.core.tikz._tips import house_styles, style_definitions, tips
 
 # docs/TIKZ-STYLE.md's conciseness rule; the report quotes it back.
 MAX_NODE_WORDS = 15

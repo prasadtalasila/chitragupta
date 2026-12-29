@@ -2018,7 +2018,7 @@ def write_figure(path: Path, text: str) -> Path:
 
 
 def measured_figure(width=300.0, input_width=None, **fields):
-    from chitragupta.core.review.figure_layout import BBOX_NAME, Drawn, FigureResult
+    from chitragupta.core.tikz import BBOX_NAME, Drawn, FigureResult
 
     boxes = {"a": (0.0, 0.0, 10.0, 10.0), BBOX_NAME: (0.0, 0.0, width, 12.0)}
     fields.setdefault("declared", ["a"])

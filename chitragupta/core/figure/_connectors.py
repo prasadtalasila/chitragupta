@@ -5,7 +5,7 @@ so the report counts what went unchecked. Coordinates are pt.
 import math
 from dataclasses import dataclass
 
-from chitragupta.core.review.figure_layout import (
+from chitragupta.core.tikz import (
     Box,
     Drawn,
     DrawnLine,

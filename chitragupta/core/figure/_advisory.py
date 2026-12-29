@@ -8,7 +8,7 @@ import re
 
 from chitragupta.core.figure._layout import RangeRow, span
 from chitragupta.core.figure._rules import Finding
-from chitragupta.core.review.figure_layout import (
+from chitragupta.core.tikz import (
     BBOX_NAME,
     Box,
     FigureResult,

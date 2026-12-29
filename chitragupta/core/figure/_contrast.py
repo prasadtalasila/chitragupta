@@ -20,8 +20,8 @@ from chitragupta.core.figure._colour import (
 from chitragupta.core.figure._connector_check import panels, unconnectable
 from chitragupta.core.figure._connectors import LABEL_PREFIX, connectors, shown_as
 from chitragupta.core.figure._rules import Finding
-from chitragupta.core.review.figure_layout import Box, Drawn, DrawnNode, FigureResult, contains
-from chitragupta.core.review.figure_layout._paint import Paint
+from chitragupta.core.tikz import Box, Drawn, DrawnNode, FigureResult, contains
+from chitragupta.core.tikz._paint import Paint
 
 CONTRAST = ("k1-stroke", "k2-text")
 

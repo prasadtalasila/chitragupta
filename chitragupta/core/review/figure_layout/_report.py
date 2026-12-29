@@ -7,10 +7,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import review
-from chitragupta.core.review.figure_layout._result import FigureResult
-from chitragupta.core.review.figure_layout._source import MAX_NODE_WORDS
-
-EMPTINESS_LABEL = "advisory, human-read only -- nothing consumes this"
+from chitragupta.core.tikz import EMPTINESS_LABEL, MAX_NODE_WORDS, FigureResult
 
 # "Nothing here to check" must not print the same as "fine" (#405).
 UNMEASURABLE = (

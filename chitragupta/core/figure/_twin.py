@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.figure._labels import arguments, drawing, macro_calls, nodes
 from chitragupta.core.figure._rules import Finding
-from chitragupta.core.review.figure_layout._scan import blank_groups
+from chitragupta.core.tikz._scan import blank_groups
 
 NO_TWIN = "no twin"
 COMPARISONS = ("t1-labels", "t2-tags", "t3-panels")

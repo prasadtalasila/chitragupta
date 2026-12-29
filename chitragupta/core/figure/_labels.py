@@ -9,13 +9,13 @@ from dataclasses import dataclass
 
 from chitragupta.core._tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE
-from chitragupta.core.review.figure_layout._scan import (
+from chitragupta.core.tikz._scan import (
     blank_groups,
     braced,
     declaration,
     path_spans,
 )
-from chitragupta.core.review.figure_layout._source import node_keywords
+from chitragupta.core.tikz._source import node_keywords
 
 _LOOP_VAR_RE = re.compile(r"(?:\\foreach\s*|/\s*)(\\[a-zA-Z]+)(?=[\s/]|in\b)")
 

@@ -206,7 +206,7 @@ REGISTER = {
     "review/agenda/__init__.py::_drop_renders": (83, 123),
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
-    "review/figure_layout/_probe.py::measure": "temp",
+    "tikz/_probe.py::measure": "temp",
     "_file_lock.py::_open": "journal",
     "_file_lock.py::held": "journal",
     "_journal.py::_Transaction._record_made": "journal",

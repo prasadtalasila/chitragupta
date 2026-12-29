@@ -8,7 +8,7 @@ figure-defined style is not seen.
 import re
 
 from chitragupta.core._tex_comments import strip_comments
-from chitragupta.core.review.figure_layout._source import node_keywords
+from chitragupta.core.tikz._source import node_keywords
 
 # A whole style name, not `cgkeyish`.
 _CGKEY_RE = re.compile(r"(?<![\w-])(?:cgkey(?:state)?|cgfocus)(?![\w-])")

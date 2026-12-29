@@ -92,7 +92,7 @@ class TestStripComments:
     def test_an_escaped_percent_stays(self):
         assert tl.strip_comments(r"{50\% done}") == r"{50\% done}"
 
-    def test_the_review_layer_still_exports_it(self):
-        from chitragupta.core.review.figure_layout import _source
+    def test_the_source_reader_still_exports_it(self):
+        from chitragupta.core.tikz import _source
 
         assert _source.strip_comments is tl.strip_comments

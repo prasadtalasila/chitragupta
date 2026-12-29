@@ -5,7 +5,7 @@ from chitragupta.core.figure._clearance_rules import tag_clearance, tag_covered,
 from chitragupta.core.figure._connectors import connectors, solid
 from chitragupta.core.figure._route_rules import attach_points, coincident, dangling, orthogonal
 from chitragupta.core.figure._rules import RULES, Finding
-from chitragupta.core.review.figure_layout import Drawn, FigureResult
+from chitragupta.core.tikz import Drawn, FigureResult
 
 CONNECTOR = tuple(rule for rule in RULES if rule.startswith("c") and rule[1].isdigit())
 

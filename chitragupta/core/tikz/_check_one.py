@@ -3,11 +3,11 @@
 import re
 from pathlib import Path
 
-from chitragupta.core.review.figure_layout._drawn import Drawn
-from chitragupta.core.review.figure_layout._geometry import Box
-from chitragupta.core.review.figure_layout._probe import FigureCompileError, measure, node_names
-from chitragupta.core.review.figure_layout._result import FigureResult
-from chitragupta.core.review.figure_layout._source import (
+from chitragupta.core.tikz._drawn import Drawn
+from chitragupta.core.tikz._geometry import Box
+from chitragupta.core.tikz._probe import FigureCompileError, measure, node_names
+from chitragupta.core.tikz._result import FigureResult
+from chitragupta.core.tikz._source import (
     edge_list,
     loads_library_by_hand,
     overlong_nodes,
