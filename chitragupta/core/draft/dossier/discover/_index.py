@@ -4,7 +4,7 @@ before it reaches MATCH.
 
 import sqlite3
 
-from chitragupta.core.draft.dossier._discover_rows import Collected
+from chitragupta.core.draft.dossier.discover._rows import Collected
 
 
 def _fts5_available() -> bool:

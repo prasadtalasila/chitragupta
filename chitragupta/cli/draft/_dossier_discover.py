@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
 from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier import DossierError
-from chitragupta.core.draft.dossier._discover import DossierDiscoverPayload, build_dossier_discover
+from chitragupta.core.draft.dossier.discover import DossierDiscoverPayload, build_dossier_discover
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 

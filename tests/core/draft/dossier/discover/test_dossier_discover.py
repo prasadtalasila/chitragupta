@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._discover import build_dossier_discover
+from chitragupta.core.draft.dossier.discover import build_dossier_discover
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 INTEROP = "sample_std_interop_2021"

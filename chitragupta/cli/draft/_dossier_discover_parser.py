@@ -1,7 +1,7 @@
 """`dossier discover`'s parser."""
 
 from chitragupta.cli.draft._dossier_outline_parsers import JSON_HELP
-from chitragupta.core.draft.dossier._discover_filters import GROUPS, VERDICTS
+from chitragupta.core.draft.dossier.discover import GROUPS, VERDICTS
 
 
 def add_discover_parser(sub) -> None:

@@ -5,7 +5,7 @@ import sqlite3
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core.corpus.discover import _data, _resolve
-from chitragupta.core.draft.dossier._discover_shapes import TopicRow, TopicsRow
+from chitragupta.core.draft.dossier.discover._shapes import TopicRow, TopicsRow
 from chitragupta.core.refusals import NotFound
 
 
