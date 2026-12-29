@@ -552,6 +552,15 @@ The detectors that extend the enforced half, each at a binary bar.
    `chitragupta/` is `__init__.py`, `__main__.py`, the ten shims,
    `cli/`, `core/` and `webapp/`, and nothing else. A new module goes
    into `core/` or `cli/`, never beside the entry points.
+7. **Patches of private names in tests.** A test that replaces
+   `module._name` fails when the code moves, though nothing is wrong.
+   `tests/test_private_patch_scan.py` counts those patches in each test
+   file and compares the counts with `tests/private_patches.toml`: a
+   higher count fails, and so does a lower one that the file does not
+   record. Where a test has to replace something private, the one patch
+   goes in `tests/substitutes.py`, which may patch each name once, and
+   the test calls that. Calling a private function directly is not
+   counted. A patch whose name comes from a variable is not seen.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is
