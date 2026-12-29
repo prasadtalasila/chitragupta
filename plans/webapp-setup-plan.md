@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3 (`tomllib`, no new dependency), FastAPI, Vue 3 + shadcn-vue, pytest, vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-29-webapp-setup-design.md`
+**Spec:** `plans/webapp-setup-design.md`
 
 ## Global Constraints
 
