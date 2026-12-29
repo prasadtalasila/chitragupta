@@ -142,6 +142,7 @@ def test_lines_are_counted_past_a_form_feed():
         ("- a\n  - b\n\n   ## References\n", None),
         ("- a\n\nx\n\n  ## References\n", (4, 5)),
         ("1. a\n\n  ## References\n", (2, 3)),
+        ("\n  ## References\n", (1, 2)),
         ("-     a\n\n  ## References\n", None),
         ("", None),
     ],

@@ -41,7 +41,13 @@ class TestMarkdown:
 
     @pytest.mark.parametrize(
         "above",
-        ["```\n# code\n```\n", "<!-- a\n# note\n-->\n", "<pre>\n# raw\n</pre>\n", "`a\n# b\n`\n"],
+        [
+            "Run `x`.\n\n# \n",
+            "```\n# code\n```\n",
+            "<!-- a\n# note\n-->\n",
+            "<pre>\n# raw\n</pre>\n",
+            "`a\n# b\n`\n",
+        ],
     )
     def test_what_the_head_may_hide_is_read_whole(self, tmp_path, above):
         text = f"{above}\n# Shown\n"
