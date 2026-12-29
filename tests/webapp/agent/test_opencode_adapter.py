@@ -5,7 +5,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from tests.conftest import drafts_project, jsonl_lines
 from tests.webapp.agent.agent_app import eventually
 
 from chitragupta.core.policy.actions import Command, Layout, WriteFile
@@ -20,6 +19,7 @@ from chitragupta.webapp.agent import (
 )
 from chitragupta.webapp.agent import _opencode_server as server_
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Reported, Withdrawn
+from tests.webapp.agent.adapter_kit import drafts_project, jsonl_lines
 
 FAKE = Path(__file__).with_name("fake_opencode.py")
 WAIT = 20

@@ -6,7 +6,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._brief import build_dossier_brief
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.refusals import NotFound
-from tests.conftest import TWO_BLOCKS, fill_dossier
+from tests.kits.draft import fill_dossier, TWO_BLOCKS
 
 FERKO, TALASILA = "ferko_architecting_2022", "talasila_composable_2025"
 TWICE = (

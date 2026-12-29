@@ -5,7 +5,8 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core import acronyms
 
-from tests.conftest import add_citable, make_reference, parsed_file, retrieval_cost
+from tests.conftest import add_citable, make_reference, parsed_file
+from tests.kits.draft import retrieval_cost
 
 
 class TestOneQueryOneSetOfTerms:

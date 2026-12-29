@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import style_typeset
-from tests.conftest import draft_with
+from tests.kits.draft import draft_with
 
 WIDE = "x" * (style_typeset.MAX_CODE_COLUMNS + 1)
 FITS = "x" * style_typeset.MAX_CODE_COLUMNS

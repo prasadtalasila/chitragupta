@@ -14,7 +14,8 @@ from chitragupta.core.corpus.enrich import _docling_pool, run
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from chitragupta.core.corpus.enrich.embed_index import EmbedDone, EmbedReached
 from tests.cli._same_dict import assert_same_lines, assert_stream
-from tests.conftest import REPO_ROOT, stub_enrich_corpus, stub_enrich_stage
+from tests.conftest import REPO_ROOT
+from tests.kits.corpus import stub_enrich_corpus, stub_enrich_stage
 
 DOCS = [
     CorpusDoc(citekey="a2024", title="A", pdf_path="a.pdf"),

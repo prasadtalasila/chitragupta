@@ -13,6 +13,7 @@ from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions
 from tests.conftest import REPO_ROOT
+from tests.kits.corpus import citations_corpus, citations_unsynced
 from tests.webapp._papers import KEYS, write
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"

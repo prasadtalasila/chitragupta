@@ -5,6 +5,27 @@ import pytest
 from chitragupta.core import config
 from tests._ledger_items import add_item
 from tests.conftest import REPO_ROOT
+from tests.kits.corpus import (
+    acronym_corpus,
+    collection_corpus,
+    malformed_acronyms,
+    vocabulary_corpus,
+)
+from tests.kits.draft import (
+    dossier_draft,
+    doubled_evidence,
+    drafted,
+    drafts_survey,
+    figured_paper,
+    grounded,
+    outline_draft,
+    paper_draft,
+    plain_draft,
+    redlined,
+    renames_draft,
+    survey_draft,
+    twin_patterns,
+)
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 KEYS = {

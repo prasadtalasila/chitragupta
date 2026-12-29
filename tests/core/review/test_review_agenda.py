@@ -31,11 +31,10 @@ from chitragupta.core.review.agenda import (
     _stale,
 )
 
-from tests.conftest import agenda_item_dict as _item_dict
 from tests.conftest import content_draft
-from tests.conftest import patch_aid_builder
 from tests.conftest import REPO_ROOT
 from tests.conftest import pandoc_available
+from tests.kits.review import agenda_item_dict as _item_dict, patch_aid_builder
 
 AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
 

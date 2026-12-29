@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import style_rules
-from tests.conftest import vale_json
+from tests.kits.draft import vale_json
 
 HOUSE = "chitragupta"
 

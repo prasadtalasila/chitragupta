@@ -7,7 +7,8 @@ import pytest
 
 import chitragupta.core.doctor as doctor
 from chitragupta.core import project_check
-from tests.conftest import REPO_ROOT, codex_launcher, webapp_build_project
+from tests.conftest import REPO_ROOT
+from tests.kits.install import codex_launcher, webapp_build_project
 
 
 class FakeEntryPoint(SimpleNamespace):

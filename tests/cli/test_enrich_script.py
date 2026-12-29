@@ -12,7 +12,19 @@ from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from chitragupta.core.corpus.enrich.run import STAGE_ORDER
 from chitragupta.core.corpus.enrich.stages import STAGE_FUNCS
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import enrich_payload
+
+
+def enrich_payload(**overrides) -> dict:
+    payload = {
+        "target": "host",
+        "for_draft": None,
+        "bib_file": "/project/papers/bibliography.bib",
+        "corpus": 1,
+        "enriched": 1,
+        "stages": [{"name": "embed", "status": "ok", "detail": {"a": 3}}],
+        "errored": [],
+    }
+    return {**payload, **overrides}
 
 
 class TestParseArgs:

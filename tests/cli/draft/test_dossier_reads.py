@@ -16,12 +16,12 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.cli.draft.test_retrieve import merged
-from tests.conftest import (
-    REWORDED_BLOCK,
-    TWO_BLOCKS,
-    dossier_payload,
+from tests.conftest import dossier_payload
+from tests.kits.draft import (
     fill_dossier,
+    REWORDED_BLOCK,
     seed_ledger_citekeys,
+    TWO_BLOCKS,
     write_glossary,
 )
 

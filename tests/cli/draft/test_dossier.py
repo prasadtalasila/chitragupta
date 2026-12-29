@@ -12,15 +12,18 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _files, person_step
 from chitragupta.core.draft.dossier import _archive, _drift, _retrieval
 from chitragupta.core.terminal_profile import quoted
-from tests.conftest import ATTRIBUTED_DRAFT, drift_payload
-from tests.conftest import RESTATED_BLOCK as _RESTATED_BLOCK
-from tests.conftest import REWORDED_BLOCK as _REWORDED_BLOCK
-from tests.conftest import TWO_BLOCKS as _TWO_BLOCKS
-from tests.conftest import fill_dossier as _fill_dossier
-from tests.conftest import prune_fixture
-from tests.conftest import seed_corpus as _seed_corpus
-from tests.conftest import seed_ledger_citekeys as _seed_ledger
-from tests.conftest import write_glossary as _write_glossary
+from tests.conftest import drift_payload
+from tests.kits.draft import (
+    ATTRIBUTED_DRAFT,
+    fill_dossier as _fill_dossier,
+    prune_fixture,
+    RESTATED_BLOCK as _RESTATED_BLOCK,
+    REWORDED_BLOCK as _REWORDED_BLOCK,
+    seed_corpus as _seed_corpus,
+    seed_ledger_citekeys as _seed_ledger,
+    TWO_BLOCKS as _TWO_BLOCKS,
+    write_glossary as _write_glossary,
+)
 
 
 @pytest.fixture

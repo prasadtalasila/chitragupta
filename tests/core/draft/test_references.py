@@ -9,7 +9,8 @@ from chitragupta.core.draft import references_section
 from chitragupta.core.draft import references, references_renumber
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
-from tests.conftest import SAMPLE_SURVEY, content_draft, make_reference
+from tests.conftest import content_draft, make_reference
+from tests.kits.draft import SAMPLE_SURVEY
 from tests.ledger_faults import damage_past_the_header
 
 

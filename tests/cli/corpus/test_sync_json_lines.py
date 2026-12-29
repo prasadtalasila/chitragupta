@@ -13,7 +13,8 @@ from chitragupta.core import runlock
 from chitragupta.core.corpus import bib_reader, logging_setup, pdf_text
 from chitragupta.core.corpus import sync as core_sync
 from tests.cli._same_dict import assert_same_lines, assert_stream
-from tests.conftest import REPO_ROOT, fake_extract_text_factory
+from tests.conftest import REPO_ROOT
+from tests.kits.corpus import fake_extract_text_factory
 
 BIB = """
 @article{smith_example_2024,

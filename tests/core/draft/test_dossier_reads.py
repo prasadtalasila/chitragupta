@@ -20,7 +20,7 @@ from chitragupta.core.draft.dossier import (
     _versions_summary,
 )
 from chitragupta.core.refusals import NotFound, UsageRefused
-from tests.conftest import REWORDED_BLOCK, fill_dossier, versioned_draft, write_glossary
+from tests.kits.draft import fill_dossier, REWORDED_BLOCK, versioned_draft, write_glossary
 
 
 @pytest.fixture

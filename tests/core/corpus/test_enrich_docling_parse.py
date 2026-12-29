@@ -23,8 +23,16 @@ from chitragupta.core.corpus.enrich import (
     docling_parse,
 )
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
-from tests.conftest import progressed, reported
+from tests.conftest import reported
 from tests.substitutes import parse_pool
+
+
+def progressed(found) -> str:
+    return "".join(
+        f"  [{event['done']}/{event['total']}] {event['item']}\n"
+        for event in found
+        if event["kind"] == "progress"
+    )
 
 
 FAKE_IMAGE_NAME = "picture_{i:06d}.png"

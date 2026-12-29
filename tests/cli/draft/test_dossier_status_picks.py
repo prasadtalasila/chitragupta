@@ -1,8 +1,8 @@
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
-from tests.conftest import versioned_draft
 from tests.webapp._papers import OVERVIEW, write
+from tests.kits.draft import versioned_draft
 
 DRAFT = "# Survey\n\n## Kept\n\ntext\n"
 OUTLINE = (

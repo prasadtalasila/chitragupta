@@ -18,9 +18,8 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
 from chitragupta.core.refusals import Conflict, OutsideProject
-from tests.conftest import VERSIONED_DRAFT
-from tests.conftest import versioned_draft as _draft
 from tests.journal_named import unfinished
+from tests.kits.draft import VERSIONED_DRAFT, versioned_draft as _draft
 
 REAL_REPLACE = os.replace
 REAL_WRITE = _steps._write_file

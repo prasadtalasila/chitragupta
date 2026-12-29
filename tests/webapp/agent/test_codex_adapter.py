@@ -5,7 +5,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from tests.conftest import drafts_project, jsonl_lines
 
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
@@ -13,6 +12,7 @@ from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _resume, codex, codex_home
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Reported, Withdrawn
+from tests.webapp.agent.adapter_kit import drafts_project, jsonl_lines
 
 FAKE = Path(__file__).with_name("fake_codex.py")
 WAIT = 20

@@ -20,7 +20,8 @@ from chitragupta.core.corpus.enrich import (
 )
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from chitragupta.core.runlock import AlreadyRunning
-from tests.conftest import reported, stub_enrich_corpus, stub_enrich_stage
+from tests.conftest import reported
+from tests.kits.corpus import stub_enrich_corpus, stub_enrich_stage
 
 
 def make_args(**overrides):

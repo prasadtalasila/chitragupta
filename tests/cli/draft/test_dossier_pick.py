@@ -9,8 +9,8 @@ from chitragupta.core.draft.dossier import _picks, dossier_dir
 from chitragupta.core.draft.paper_passages import paper_passages, passage_digest
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import versioned_draft
 from tests.core.draft.test_dossier_picks import OUTLINE, SURVEY
+from tests.kits.draft import versioned_draft
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC, write
 from tests.webapp._tree import tree_state
 
