@@ -85,7 +85,7 @@ EMPTY_DIRS = (
     "content/rendered",
 )
 
-TOP_LEVEL = frozenset({CONFIG_DEST, *COPY_VERBATIM, *HARNESS_TREES} | {"papers", "content"})
+TOP_LEVEL = frozenset({CONFIG_DEST, CONFIG_EXAMPLE, *COPY_VERBATIM, *HARNESS_TREES} | {"papers", "content"})
 
 # What release.py's zip ships that `init` deliberately does not scaffold.
 DELIBERATE_DIFFERENCES = frozenset(
@@ -274,9 +274,11 @@ def scaffold(
     for name in (*COPY_VERBATIM, *HARNESS_TREES):
         report.extend(_write_tree(SOURCE_ROOT / name, dest / name, force=force, dry_run=dry_run))
     report.extend(_terminal_policy(dest, existed, force=force, dry_run=dry_run, confirm=confirm))
-    report.append(
-        _write_one(SOURCE_ROOT / CONFIG_EXAMPLE, dest / CONFIG_DEST, force=force, dry_run=dry_run)
-    )
+    # The example stays beside it: saving settings rewrites config.toml without its comments.
+    for name in (CONFIG_DEST, CONFIG_EXAMPLE):
+        report.append(
+            _write_one(SOURCE_ROOT / CONFIG_EXAMPLE, dest / name, force=force, dry_run=dry_run)
+        )
     report.append(
         _write_one(
             SOURCE_ROOT / ACRONYMS_EXAMPLE, dest / ACRONYMS_DEST, force=force, dry_run=dry_run
