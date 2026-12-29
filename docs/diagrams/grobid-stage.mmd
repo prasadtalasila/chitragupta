@@ -1,5 +1,9 @@
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -30,8 +34,8 @@ flowchart TB
   CORPUS --> DOC
   CORPUS --> GRO
 
-  MD[/"content/docling/&lt;citekey&gt;.md<br/>+ .passages.json"/]
-  TEI[/"content/grobid/&lt;citekey&gt;.tei.xml"/]
+  MD[/"content/docling/‹citekey›.md<br/>+ .passages.json"/]
+  TEI[/"content/grobid/‹citekey›.tei.xml"/]
   DOC --> MD
   GRO --> TEI
 

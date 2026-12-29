@@ -34,6 +34,10 @@ paper, and 96 queries logged in real drafting sessions.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",

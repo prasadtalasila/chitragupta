@@ -73,9 +73,15 @@ def house_theme(colours: dict[str, str]) -> tuple[str, str]:
         "tertiaryColor": f"#{tint(key, _FILL_TINT)}",
         "tertiaryBorderColor": f"#{key}",
     }
-    init = (
-        "%%{init: " + json.dumps({"theme": "base", "themeVariables": variables}, indent=2) + "}%%"
-    )
+    # Mermaid 12's defaults: a narrower width cuts a long path off, and its new look puts each
+    # box's shadow in the PDF as an image.
+    config = {
+        "theme": "base",
+        "look": "classic",
+        "flowchart": {"wrappingWidth": 200},
+        "themeVariables": variables,
+    }
+    init = "%%{init: " + json.dumps(config, indent=2) + "}%%"
 
     def role(name: str, fill: str, stroke: str, width: str, dash: str = "") -> str:
         return (

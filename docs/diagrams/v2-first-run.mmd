@@ -3,6 +3,10 @@ title: "Level 2 — your first run, in the order you actually type it"
 ---
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -37,7 +41,7 @@ flowchart TB
 
   G["<b>7 · Or by hand</b><br/><code>draft gate</code> → <code>references</code> → <code>render</code>"]
 
-  DONE(["<b>content/rendered/&lt;slug&gt;.pdf</b>"])
+  DONE(["<b>content/rendered/‹slug›.pdf</b>"])
 
   A --> A1
   A1 -- yes --> B --> C --> D --> D1

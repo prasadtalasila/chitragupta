@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from scripts import render_diagrams
+from tests.conftest import REPO_ROOT
 
 
 @pytest.fixture
@@ -48,8 +49,8 @@ class TestRender:
         assert render_diagrams.render(["a", "b"], run=run) == 0
         source = ["mmdc", "-i", str(tree / "a.mmd"), "-b", "white"]
         assert calls[:2] == [
-            [*source, "-o", str(tree / "svg" / "a.svg"), "-w", "1900"],
-            [*source, "-o", str(tree / "pdf" / "a.pdf"), "--pdfFit"],
+            [*source, "-o", str(tree / "svg" / "a.svg"), "--no-font-embed"],
+            [*source, "-o", str(tree / "pdf" / "a.pdf")],
         ]
         assert len(calls) == 4
         assert (tree / "pdf").is_dir()
@@ -92,7 +93,7 @@ class TestRender:
             raise FileNotFoundError(argv[0])
 
         assert render_diagrams.render(["a"], run=run) == 1
-        assert "npm install -g @mermaid-js/mermaid-cli@11" in capsys.readouterr().err
+        assert "npm install -g @mermaid-js/mermaid-cli@12.2.0" in capsys.readouterr().err
 
 
 class TestMain:
@@ -170,6 +171,30 @@ class TestHouseTheme:
         init, _ = THEME
         body = init.removeprefix("%%{init: ").removesuffix("}%%")
         assert json.loads(body)["theme"] == "base"
+
+    def test_the_directive_fixes_the_look_and_the_width_a_label_wraps_at(self):
+        init, _ = THEME
+        config = json.loads(init.removeprefix("%%{init: ").removesuffix("}%%"))
+        assert config["look"] == "classic"
+        assert config["flowchart"] == {"wrappingWidth": 200}
+
+
+def test_no_label_holds_a_placeholder_that_github_drops():
+    docs = REPO_ROOT / "docs"
+    found = {
+        path.relative_to(docs).as_posix(): names
+        for path in sorted(docs.rglob("*.md"))
+        if (
+            names := [
+                name
+                for block in re.findall(r"```mermaid\n(.*?)```", path.read_text("utf-8"), re.DOTALL)
+                for name in re.findall(r"&lt;[a-z][a-z -]*&gt;", block)
+            ]
+        )
+    }
+    assert not found, (
+        f"GitHub reads these as HTML tags and shows nothing; write \u2039name\u203a instead: {found}"
+    )
 
 
 class TestStamp:

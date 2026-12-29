@@ -1,5 +1,9 @@
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -44,7 +48,7 @@ flowchart TB
 
   subgraph AID["<b>LAYER 4 · REVIEW</b>: advisory, no lock"]
     direction TB
-    A["<code>chitragupta review &lt;aid&gt;</code><br/>bare python · runs during a sync"]
+    A["<code>chitragupta review ‹aid›</code><br/>bare python · runs during a sync"]
     OUT4[/"<b>content/review/</b>"/]
     A --> OUT4
   end

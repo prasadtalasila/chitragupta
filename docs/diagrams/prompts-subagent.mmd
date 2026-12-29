@@ -1,5 +1,9 @@
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -18,7 +22,7 @@ flowchart TB
   subgraph SUB["ONE DISPATCHED SUBAGENT — a fresh context, its own system prompt"]
     direction TB
     H["<b>1 · HARNESS LAYER</b><br/><small>same fixed overhead as any context</small>"]
-    DEF["<b>2 · AGENT DEFINITION</b><br/>.claude/agents/&lt;role&gt;.md<br/><small>stands in for AGENTS.md/SOUL.md/SKILL.md all at once,<br/>for this one role — the citekey invariant is restated<br/>here, inline, not read from AGENTS.md (CLAUDE.md itself<br/>arrives anyway, so that restatement is belt-and-braces)</small>"]
+    DEF["<b>2 · AGENT DEFINITION</b><br/>.claude/agents/‹role›.md<br/><small>stands in for AGENTS.md/SOUL.md/SKILL.md all at once,<br/>for this one role — the citekey invariant is restated<br/>here, inline, not read from AGENTS.md (CLAUDE.md itself<br/>arrives anyway, so that restatement is belt-and-braces)</small>"]
     PARAMS["<b>3 · ORCHESTRATOR-SUPPLIED PARAMETERS</b><br/><small>small and specific — e.g. TOPIC/PERSPECTIVE/ROUNDS/DRAFT PATH<br/>(interviewer), or a `dossier brief` pointer instead of pasted<br/>evidence (writer) — see the table below for all three roles</small>"]
     H --> DEF --> PARAMS
   end

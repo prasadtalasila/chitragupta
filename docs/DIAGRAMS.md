@@ -100,6 +100,10 @@ and does not block the pipeline.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -178,6 +182,10 @@ feedback you have.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -212,7 +220,7 @@ flowchart TB
 
   G["<b>7 · Or by hand</b><br/><code>draft gate</code> → <code>references</code> → <code>render</code>"]
 
-  DONE(["<b>content/rendered/&lt;slug&gt;.pdf</b>"])
+  DONE(["<b>content/rendered/‹slug›.pdf</b>"])
 
   A --> A1
   A1 -- yes --> B --> C --> D --> D1
@@ -269,6 +277,10 @@ the lightweight default when it doesn't.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -289,7 +301,7 @@ flowchart TB
 
     LED[("<b>2 · SYNC</b>, holds the lock<br/><b>content/ledger.sqlite</b><br/>one row per citekey, via <code>bib_reader.py</code>")]
     PT["<b>pdf_text/</b><br/>pdftotext or docling<br/><i>reports duplicates, stale keys</i>"]
-    TXT["<b>content/parsed/&lt;citekey&gt;.txt</b>"]
+    TXT["<b>content/parsed/‹citekey›.txt</b>"]
     LED --> PT --> TXT
 
     XOR{{"<b>3 · RETRIEVE</b><br/>one ranker, never both"}}
@@ -302,7 +314,7 @@ flowchart TB
     EMB --> PASS
 
     SKILLS["<b>4 · DRAFT</b>: genre skills<br/><code>.claude/skills/</code>"]
-    DRAFT["<b>content/drafts/&lt;slug&gt;</b>"]
+    DRAFT["<b>content/drafts/‹slug›</b>"]
     SKILLS --> DRAFT
 
   GATE{{"<b>5 · THE CITATION GATE</b><br/>every citekey parsed in the ledger?"}}
@@ -311,7 +323,7 @@ flowchart TB
 
     REFS["<b>6 · PUBLISH</b>: draft references<br/>IEEE list of cited keys"]
     REND["<b>draft render</b><br/>pandoc + citeproc"]
-    OUT["<b>content/rendered/&lt;slug&gt;</b>"]
+    OUT["<b>content/rendered/‹slug›</b>"]
     REFS --> REND --> OUT
 
   SH["<b>OPTIONAL · ENRICHMENT</b>, same lock<br/>docling · embed · bertopic · extract-keywords<br/>seed-topics · converge · topic-graph"]
@@ -372,6 +384,10 @@ see DEVELOPER.md's "Figures and copyright".
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -441,6 +457,10 @@ reaches nobody, because the skill loops on it itself.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -533,6 +553,10 @@ deterministically. The full component-by-component write-up is in
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -659,6 +683,10 @@ question in this genre.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -746,6 +774,10 @@ can catch it.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -822,6 +854,10 @@ rule is the same as in the other four skills.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -895,6 +931,10 @@ that wraps both of them.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -975,6 +1015,10 @@ citation gate fails on it until a corrected export is synced.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -1028,6 +1072,10 @@ in a backup. LADDERS.md holds the same mapping as a table.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -1087,6 +1135,10 @@ plausible guess must never look alike.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -1147,6 +1199,10 @@ discovery cue.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -1165,10 +1221,10 @@ flowchart TB
     direction TB
     DT1(("digital twin"))
     ML1(("machine learning"))
-    P1["p1"]
-    P2["p2"]
-    P3["p3"]
-    P4["p4"]
+    P1[["p1"]]
+    P2[["p2"]]
+    P3[["p3"]]
+    P4[["p4"]]
     DT1 --- P1
     DT1 --- P2
     ML1 --- P2
@@ -1210,7 +1266,7 @@ one into a slide deck or a paper without copying it out of this document:
 | Path | What it is |
 | --- | --- |
 | `docs/diagrams/<name>.mmd` | the Mermaid source, with a title line |
-| `docs/diagrams/svg/<name>.svg` | for the web: GitHub, the docs site, a browser. On white, at the diagram's own width, laid out on a 1900px page |
+| `docs/diagrams/svg/<name>.svg` | for the web: GitHub, the docs site, a browser. On white, at the diagram's own width |
 | `docs/diagrams/pdf/<name>.pdf` | for a paper or slides: vector, one page cropped to the diagram, text selectable |
 
 **Use the SVG only where a browser draws it.** Mermaid writes a
@@ -1277,7 +1333,7 @@ first, then sync and re-render, or the two drift apart:
 
 ```bash
 python scripts/render_diagrams.py --sync        # stamp the theme, copy blocks to .mmd
-npm install -g @mermaid-js/mermaid-cli@11       # 12 dropped the -w flag used here
+npm install -g @mermaid-js/mermaid-cli@12.2.0   # Mermaid 12.4.1, as on GitHub
 python scripts/render_diagrams.py v1-overview   # or no name, for all of them
 ```
 
@@ -1315,6 +1371,13 @@ re-render are the whole job.
 an older theme, on a `classDef` of a diagram's own, and on any hex the
 theme does not hold.
 
+**GitHub draws the blocks itself, with Mermaid 12.4.1,** so the exports
+are rendered with the same version. The directive sets the width a label
+wraps at, because version 12's default cuts a long path off, and asks for
+the classic look, because the new one stores every shadow in the PDF as
+an image. A placeholder in a label is written `‹verb›`, never as
+`&lt;verb&gt;`, which GitHub reads as an HTML tag and drops.
+
 A node takes one of four roles, the same four the TikZ palette gives:
 
 | Class | Drawn as | Use it for |
@@ -1330,7 +1393,7 @@ diagrams, the two types Mermaid lets a `classDef` style. A sequence
 diagram has no classes, and the directive alone gives it the palette.
 
 The script runs `mmdc -i <name>.mmd -b white` twice, to
-`svg/<name>.svg` with `-w 1900` and to `pdf/<name>.pdf` with `--pdfFit`,
+`svg/<name>.svg` with `--no-font-embed` and to `pdf/<name>.pdf`,
 and records the fingerprint of each `.mmd` whose two exports both
 rendered in
 `docs/diagrams/svg/sources.json`. `tests/core/review/test_diagrams_in_sync.py`

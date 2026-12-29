@@ -102,6 +102,10 @@ are in a box of their own:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -146,7 +150,7 @@ flowchart TB
 
   subgraph AID["<b>LAYER 4 · REVIEW</b>: advisory, no lock"]
     direction TB
-    A["<code>chitragupta review &lt;aid&gt;</code><br/>bare python · runs during a sync"]
+    A["<code>chitragupta review ‹aid›</code><br/>bare python · runs during a sync"]
     OUT4[/"<b>content/review/</b>"/]
     A --> OUT4
   end
@@ -207,6 +211,10 @@ a build-time read, and none points out of `core/`:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -222,7 +230,7 @@ a build-time read, and none points out of `core/`:
 flowchart TB
 
   HK["<b>hooks and skills</b><br/><code>.claude/</code> · <code>.agents/</code> · <code>.opencode/</code>"]
-  SH["<b>shims</b> · <code>chitragupta/*.py</code><br/><code>python -m chitragupta.&lt;layer&gt;</code><br/>and the console scripts"]
+  SH["<b>shims</b> · <code>chitragupta/*.py</code><br/><code>python -m chitragupta.‹layer›</code><br/>and the console scripts"]
   PG["<b>the page</b> · <code>frontend/</code><br/>built into <code>assets/webapp/app/</code>"]
 
   CLI["<b>cli/</b><br/>every parser and printer,<br/>one module per verb"]
@@ -234,7 +242,7 @@ flowchart TB
   HK -- "run" --> SH
   SH -- "delegate to" --> CLI
   PG -- "HTTP, loopback only" --> WEB
-  CLI == "<code>build_&lt;verb&gt;</code>" ==> CORE
+  CLI == "<code>build_‹verb›</code>" ==> CORE
   WEB == "the same builders" ==> CORE
   CLI -. "starts, inside a function only" .-> WEB
   PG -. "types and validators generated from" .-> SCH
@@ -308,6 +316,10 @@ kinds of work go elsewhere, so that no quick call waits behind them:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
