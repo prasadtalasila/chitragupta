@@ -20,52 +20,26 @@ from AY 2024-25", and not the model curriculum that AICTE itself publishes.
 
 ## 🕸 The graph at a glance
 
-```mermaid
-flowchart LR
-  MA["Mathematics"]
-  PB["Probability and random processes"]
-  PH["Physics and engineering science"]
-  CI["Circuits and electrical machines"]
-  AN["Devices and analogue circuits"]
-  DI["Digital design and VLSI"]
-  SG["Signals and signal processing"]
-  CO["Control systems"]
-  FI["Fields, antennas and microwaves"]
-  CM["Communication"]
-  PR["Programming"]
-  PC["Processors and microcontrollers"]
-  NW["Networks and the Internet of Things"]
-  MA -->|1| PB
-  SG -->|2| PB
-  MA -->|3| PH
-  MA -->|2| CI
-  PH -->|1| AN
-  CI -->|5| AN
-  DI -->|1| AN
-  AN -->|3| DI
-  PH -->|2| DI
-  MA -->|3| SG
-  CI -->|1| SG
-  DI -->|1| SG
-  PC -->|1| SG
-  CI -->|1| CO
-  MA -->|2| CO
-  PH -->|1| FI
-  CI -->|2| FI
-  PB -->|3| CM
-  SG -->|2| CM
-  MA -->|1| CM
-  FI -->|1| CM
-  DI -->|2| PC
-  PR -->|1| PC
-  AN -->|1| PC
-  DI -->|1| NW
-  PR -->|1| NW
-  PC -->|1| NW
-```
+Each region needs elements from others. The number says how many *requires*
+relations cross.
 
-Professional practice, the thirteenth region, has no relation to the others
-and is not drawn.
+| Region | Needs |
+| --- | --- |
+| Mathematics | – |
+| Probability and random processes | Signals and signal processing (2), Mathematics (1) |
+| Physics and engineering science | Mathematics (3) |
+| Circuits and electrical machines | Mathematics (2) |
+| Devices and analogue circuits | Circuits and electrical machines (5), Physics and engineering science (1), Digital design and VLSI (1) |
+| Digital design and VLSI | Devices and analogue circuits (3), Physics and engineering science (2) |
+| Signals and signal processing | Mathematics (3), Processors and microcontrollers (1), Digital design and VLSI (1), Circuits and electrical machines (1) |
+| Control systems | Mathematics (2), Circuits and electrical machines (1) |
+| Fields, antennas and microwaves | Circuits and electrical machines (2), Physics and engineering science (1) |
+| Communication | Probability and random processes (3), Signals and signal processing (2), Mathematics (1), Fields, antennas and microwaves (1) |
+| Programming | – |
+| Processors and microcontrollers | Digital design and VLSI (2), Programming (1), Devices and analogue circuits (1) |
+| Networks and the Internet of Things | Programming (1), Processors and microcontrollers (1), Digital design and VLSI (1) |
+
+Professional practice, the thirteenth region, has no relation to the others.
 
 ## 🧑 Background
 
@@ -89,11 +63,10 @@ and is not drawn.
 | Part | Meaning |
 | --- | --- |
 | **element** | one concept (**C**), technique (**T**) or technology (**G**), with an id such as `SG6` |
-| **works with** | can be used in a draft without a recap; drawn filled |
-| **knows of** | needs a recap before a draft builds on it; drawn with a dashed outline |
-| **requires** | the second element makes no sense without the first; the only relation that decides order. In a figure, the arrow runs from what is needed to what needs it |
-| **applies, implements, part of** | other relations, listed in the tables and not drawn |
-| **needs**, inside a box | a required element from another region |
+| **works with** | can be used in a draft without a recap |
+| **knows of** | needs a recap before a draft builds on it |
+| **requires** | the second element makes no sense without the first; the only relation that decides order |
+| **applies, implements, part of** | other relations |
 | **†** | the syllabus states this order between the two courses |
 
 **How a grade was assigned.** It follows the verb of the course outcome.
@@ -135,41 +108,6 @@ ones its own argument uses.
 Courses: MTC02, MTC05, MTC08; semesters I to III, pages 6 to 7, 23 to 24, 38
 to 39.
 
-```mermaid
-flowchart TB
-  MA1["MA1 matrices, linear systems"]:::w
-  MA2["MA2 eigenvalues"]:::w
-  MA3["MA3 partial derivatives"]:::w
-  MA4["MA4 integration"]:::w
-  MA5["MA5 series, convergence"]:::w
-  MA6["MA6 mean value theorems"]:::w
-  MA7["MA7 gradient, div, curl"]:::w
-  MA8["MA8 vector integrals"]:::w
-  MA9["MA9 linear ODEs"]:::w
-  MA10["MA10 numerical methods"]:::w
-  MA11["MA11 Laplace transform"]:::w
-  MA12["MA12 Z-transform"]:::w
-  MA13["MA13 complex functions"]:::w
-  MA14["MA14 partial DEs"]:::k
-  MA15["MA15 Bessel functions"]:::k
-  MA1 --> MA2
-  MA3 --> MA7
-  MA7 --> MA8
-  MA4 --> MA8
-  MA4 --> MA9
-  MA9 --> MA10
-  MA9 --> MA11
-  MA5 --> MA12
-  MA8 --> MA13
-  MA5 --> MA13
-  MA9 --> MA14
-  MA3 --> MA14
-  MA9 --> MA15
-  MA5 --> MA15
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | MA1 | systems of linear equations by matrices; rank; linear independence | T | works with | – | – | MTC02 u1, o1 |
@@ -192,23 +130,6 @@ flowchart TB
 
 Courses: ECC11; semester IV, pages 65 to 66.
 
-```mermaid
-flowchart TB
-  PB1["PB1 probability, Bayes"]:::w
-  PB2["PB2 distributions"]:::w
-  PB3["PB3 moments"]:::w
-  PB4["PB4 central limit theorem"]:::k
-  PB5["PB5 random processes"]:::w
-  PB6["PB6 power spectral density"]:::w
-  PB1 --> PB2
-  PB2 --> PB3
-  PB3 --> PB4
-  PB3 --> PB5
-  PB5 --> PB6
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | PB1 | conditional probability, Bayes' theorem, random variables | T | works with | MA4 integration | – | ECC11 u1, objective 1 |
@@ -222,28 +143,6 @@ flowchart TB
 
 Courses: PYC06, CYC01, CEC01, MEC01; semesters I and II, pages 8 to 9, 25 to
 27, 34.
-
-```mermaid
-flowchart TB
-  PH1["PH1 wave optics"]:::k
-  PH2["PH2 static fields"]:::k
-  PH3["PH3 lasers, optical fibre"]:::k
-  PH4["PH4 quantum mechanics"]:::k
-  PH5["PH5 energy bands, carriers"]:::k
-  PH6["PH6 forces, equilibrium"]:::w
-  PH7["PH7 moment of inertia"]:::w
-  PH8["PH8 engineering drawing"]:::w
-  PH9["PH9 cells, batteries"]:::k
-  PH10["PH10 chemical bonding"]:::k
-  PH11["PH11 polymers, photoresist"]:::k
-  PH1 --> PH3
-  PH1 --> PH4
-  PH4 --> PH5
-  PH6 --> PH7
-  PH10 --> PH11
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
 
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -262,37 +161,6 @@ flowchart TB
 ### Circuits and electrical machines
 
 Courses: EEC01, ECC03; semesters I and III, pages 10 to 11, 46 to 47.
-
-```mermaid
-flowchart TB
-  CI1["CI1 Kirchhoff, nodal, mesh"]:::w
-  CI2["CI2 network theorems"]:::k
-  CI3["CI3 phasors, impedance"]:::w
-  CI4["CI4 three-phase circuits"]:::w
-  CI5["CI5 transients"]:::w
-  CI6["CI6 resonance, Q-factor"]:::w
-  CI7["CI7 coupled circuits"]:::w
-  CI8["CI8 two-port networks"]:::w
-  CI9["CI9 passive filters"]:::w
-  CI10["CI10 network synthesis"]:::w
-  CI11["CI11 transformer"]:::k
-  CI12["CI12 electrical machines"]:::k
-  CI13["CI13 wiring, safety"]:::k
-  CI1 --> CI2
-  CI1 --> CI3
-  CI3 --> CI4
-  CI1 --> CI5
-  CI3 --> CI6
-  CI3 --> CI7
-  CI3 --> CI8
-  CI6 --> CI9
-  CI8 --> CI9
-  CI5 --> CI10
-  CI3 --> CI11
-  CI3 --> CI12
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
 
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -314,45 +182,6 @@ flowchart TB
 
 Courses: ECC01, ECC07, ECC18; semesters III to V, pages 42 to 43, 57 to 58,
 87.
-
-```mermaid
-flowchart TB
-  AN1["AN1 pn diode, Zener"]:::k
-  AN2["AN2 diode circuits"]:::w
-  AN3["AN3 BJT"]:::k
-  AN4["AN4 JFET, MOSFET"]:::w
-  AN5["AN5 choosing a device"]:::w
-  AN6["AN6 biasing"]:::w
-  AN7["AN7 small-signal analysis"]:::w
-  AN8["AN8 multistage amplifiers"]:::w
-  AN9["AN9 negative feedback"]:::w
-  AN10["AN10 oscillators"]:::k
-  AN11["AN11 power amplifiers"]:::k
-  AN12["AN12 tuned amplifiers"]:::k
-  AN13["AN13 op-amp"]:::k
-  AN14["AN14 op-amp circuits"]:::w
-  AN15["AN15 555 timer, regulators"]:::k
-  AN16["AN16 ADC, DAC"]:::k
-  AN1 --> AN2
-  AN1 --> AN3
-  AN1 --> AN4
-  AN3 --> AN5
-  AN4 --> AN5
-  AN3 --> AN6
-  AN4 --> AN6
-  AN6 --> AN7
-  AN7 --> AN8
-  AN8 --> AN9
-  AN9 --> AN10
-  AN7 --> AN11
-  AN7 --> AN12
-  AN9 --> AN13
-  AN13 --> AN14
-  AN14 --> AN15
-  AN14 --> AN16
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
 
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -378,45 +207,6 @@ flowchart TB
 Courses: ECC10, ECC18, ECC24; one row from ECC16; semesters IV to VI, pages
 63 to 64, 83, 88, 138 to 139.
 
-```mermaid
-flowchart TB
-  DI1["DI1 number systems"]:::w
-  DI2["DI2 Boolean minimisation"]:::w
-  DI3["DI3 combinational blocks"]:::w
-  DI4["DI4 flip-flops, counters"]:::w
-  DI5["DI5 set-up, hold time"]:::w
-  DI6["DI6 state machines"]:::w
-  DI7["DI7 Verilog"]:::w
-  DI8["DI8 stimulus block"]:::w
-  DI9["DI9 logic families"]:::k
-  DI10["DI10 MOSFET in circuits"]:::w
-  DI11["DI11 CMOS logic design"]:::w
-  DI12["DI12 layout, design rules"]:::k
-  DI13["DI13 IC fabrication"]:::k
-  DI14["DI14 memories, PLD, FPGA"]:::k
-  DI15["DI15 RTL-to-layout flow"]:::k
-  DI16["DI16 fault models, testing"]:::k
-  DI17["DI17 SoC, ASIC"]:::k
-  DI1 --> DI3
-  DI2 --> DI3
-  DI3 --> DI4
-  DI4 --> DI5
-  DI4 --> DI6
-  DI4 --> DI7
-  DI7 --> DI8
-  DI2 --> DI9
-  DI10 --> DI11
-  DI3 --> DI11
-  DI11 --> DI12
-  DI4 --> DI14
-  DI7 --> DI15
-  DI12 --> DI15
-  DI3 --> DI16
-  DI15 --> DI17
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | DI1 | number systems, complements, fixed- and floating-point arithmetic | T | works with | – | – | ECC10 u1; ECC16 u1, o2 |
@@ -441,40 +231,6 @@ flowchart TB
 
 Courses: ECC04, ECC17; semesters III and V, pages 48 to 49, 85 to 86.
 
-```mermaid
-flowchart TB
-  SG1["SG1 signals, LTI systems"]:::w
-  SG2["SG2 Fourier analysis"]:::w
-  SG3["SG3 system transforms"]:::w
-  SG4["SG4 poles, zeros, stability"]:::w
-  SG5["SG5 convolution, correlation"]:::w
-  SG6["SG6 sampling theorem"]:::k
-  SG7["SG7 discrete-time Fourier"]:::w
-  SG8["SG8 DFT, FFT"]:::w
-  SG9["SG9 IIR filters"]:::w
-  SG10["SG10 FIR filters"]:::w
-  SG11["SG11 multirate processing"]:::k
-  SG12["SG12 finite word length"]:::k
-  SG13["SG13 DSP architecture"]:::k
-  SG1 --> SG2
-  SG1 --> SG3
-  SG3 --> SG4
-  SG1 --> SG5
-  SG2 --> SG6
-  SG6 --> SG7
-  SG7 --> SG8
-  SG5 --> SG8
-  SG4 --> SG9
-  SG7 --> SG9
-  SG7 --> SG10
-  SG5 --> SG10
-  SG10 --> SG11
-  SG9 --> SG12
-  SG10 --> SG13
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | SG1 | classes of signals and systems; linear time-invariant system | C | works with | MA4 integration† | – | ECC04 u1, u3, o1 |
@@ -495,28 +251,6 @@ flowchart TB
 
 Courses: ECC09; semester IV, pages 61 to 62.
 
-```mermaid
-flowchart TB
-  CO1["CO1 open and closed loop"]:::k
-  CO2["CO2 transfer function"]:::w
-  CO3["CO3 time response"]:::w
-  CO4["CO4 Routh, root locus"]:::w
-  CO5["CO5 Bode, Nyquist"]:::w
-  CO6["CO6 PID, lead, lag"]:::w
-  CO7["CO7 state-space model"]:::w
-  CO8["CO8 state feedback"]:::w
-  CO1 --> CO2
-  CO2 --> CO3
-  CO2 --> CO4
-  CO2 --> CO5
-  CO3 --> CO6
-  CO5 --> CO6
-  CO2 --> CO7
-  CO7 --> CO8
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | CO1 | open- and closed-loop systems | C | knows of | – | – | ECC09 u1, o1 |
@@ -532,36 +266,6 @@ flowchart TB
 
 Courses: ECC02, ECC08, ECC23; semesters III, IV and VI, pages 44 to 45, 59
 to 60, 136.
-
-```mermaid
-flowchart TB
-  FI1["FI1 Maxwell's equations"]:::k
-  FI2["FI2 plane waves"]:::w
-  FI3["FI3 line constants"]:::k
-  FI4["FI4 matching, Smith chart"]:::w
-  FI5["FI5 waveguides"]:::w
-  FI6["FI6 antenna parameters"]:::k
-  FI7["FI7 dipoles, loops"]:::w
-  FI8["FI8 antenna arrays"]:::w
-  FI9["FI9 microstrip, reflectors"]:::k
-  FI10["FI10 wave propagation"]:::k
-  FI11["FI11 S-parameters, couplers"]:::k
-  FI12["FI12 microwave tubes"]:::k
-  FI1 --> FI2
-  FI3 --> FI4
-  FI2 --> FI5
-  FI2 --> FI6
-  FI6 --> FI7
-  FI7 --> FI8
-  FI8 --> FI9
-  FI3 --> FI9
-  FI6 --> FI10
-  FI5 --> FI11
-  FI3 --> FI11
-  FI11 --> FI12
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
 
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -581,39 +285,6 @@ flowchart TB
 ### Communication
 
 Courses: ECC11, ECC15, ECC23; semesters IV to VI, pages 66, 81 to 82, 137.
-
-```mermaid
-flowchart TB
-  CM1["CM1 noise"]:::w
-  CM2["CM2 amplitude modulation"]:::w
-  CM3["CM3 frequency modulation"]:::w
-  CM4["CM4 pulse modulation"]:::k
-  CM5["CM5 PCM, delta modulation"]:::k
-  CM6["CM6 entropy, source coding"]:::w
-  CM7["CM7 channel capacity"]:::k
-  CM8["CM8 error control coding"]:::k
-  CM9["CM9 ASK, FSK, PSK"]:::w
-  CM10["CM10 fading, link budget"]:::w
-  CM11["CM11 diversity, equalisation"]:::w
-  CM12["CM12 cellular concepts"]:::k
-  CM13["CM13 multiple access"]:::k
-  CM14["CM14 GSM to LTE"]:::k
-  CM2 --> CM3
-  CM4 --> CM5
-  CM6 --> CM7
-  CM1 --> CM7
-  CM7 --> CM8
-  CM2 --> CM9
-  CM1 --> CM9
-  CM10 --> CM11
-  CM9 --> CM11
-  CM10 --> CM12
-  CM12 --> CM13
-  CM9 --> CM13
-  CM13 --> CM14
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
 
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -636,38 +307,6 @@ flowchart TB
 
 Courses: CSC40, ITC24; semesters I and III, pages 12 to 13, 40 to 41.
 
-```mermaid
-flowchart TB
-  PR1["PR1 algorithm, flowchart"]:::w
-  PR2["PR2 Python data types"]:::w
-  PR3["PR3 control flow, functions"]:::w
-  PR4["PR4 searching, sorting"]:::w
-  PR5["PR5 files, modules"]:::w
-  PR6["PR6 NumPy arrays"]:::k
-  PR7["PR7 C language"]:::k
-  PR8["PR8 pointers, structures"]:::k
-  PR9["PR9 stacks, queues"]:::w
-  PR10["PR10 linked lists"]:::k
-  PR11["PR11 trees, graphs"]:::k
-  PR12["PR12 heaps, hashing"]:::k
-  PR13["PR13 algorithm performance"]:::k
-  PR1 --> PR2
-  PR2 --> PR3
-  PR3 --> PR4
-  PR3 --> PR5
-  PR3 --> PR6
-  PR3 --> PR7
-  PR7 --> PR8
-  PR8 --> PR9
-  PR8 --> PR10
-  PR10 --> PR11
-  PR9 --> PR11
-  PR11 --> PR12
-  PR4 --> PR13
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | PR1 | algorithm, flowchart, decision table | T | works with | – | – | CSC40 u1, o1 |
@@ -688,35 +327,6 @@ flowchart TB
 
 Courses: ECC16, ECC22; semesters V and VI, pages 83 to 84, 134 to 135.
 
-```mermaid
-flowchart TB
-  PC1["PC1 CPU, instruction cycle"]:::k
-  PC2["PC2 pipelining, RISC"]:::k
-  PC3["PC3 input-output modes"]:::k
-  PC4["PC4 memory hierarchy"]:::k
-  PC5["PC5 8086"]:::w
-  PC6["PC6 8051 programming"]:::w
-  PC7["PC7 timers, interrupts"]:::w
-  PC8["PC8 interfacing"]:::w
-  PC9["PC9 ARM architecture"]:::k
-  PC10["PC10 ARM7 peripherals"]:::w
-  PC11["PC11 I2C, SPI"]:::k
-  PC1 --> PC2
-  PC1 --> PC3
-  PC1 --> PC4
-  PC1 --> PC5
-  PC1 --> PC6
-  PC6 --> PC7
-  PC3 --> PC7
-  PC7 --> PC8
-  PC2 --> PC9
-  PC9 --> PC10
-  PC7 --> PC10
-  PC7 --> PC11
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | PC1 | registers, instruction cycle, control unit, addressing modes | C | knows of | DI6 state machines† | – | ECC16 u2, u3, o1 |
@@ -734,45 +344,6 @@ flowchart TB
 ### Networks and the Internet of Things
 
 Courses: ECC29, ECC30; semester VII, pages 187 to 190.
-
-```mermaid
-flowchart TB
-  NW1["NW1 OSI, TCP/IP layers"]:::k
-  NW2["NW2 CRC, Hamming code"]:::k
-  NW3["NW3 sliding window"]:::w
-  NW4["NW4 ALOHA, CSMA"]:::w
-  NW5["NW5 Ethernet, Wi-Fi"]:::k
-  NW6["NW6 routing"]:::w
-  NW7["NW7 IP, congestion control"]:::k
-  NW8["NW8 TCP, UDP"]:::w
-  NW9["NW9 DNS, email, web"]:::k
-  NW10["NW10 ciphers, security goals"]:::k
-  NW11["NW11 IoT building blocks"]:::k
-  NW12["NW12 M2M, SDN, NFV"]:::k
-  NW13["NW13 Raspberry Pi systems"]:::w
-  NW14["NW14 IoT design method"]:::w
-  NW15["NW15 Django application"]:::w
-  NW16["NW16 cloud for IoT"]:::k
-  NW1 --> NW2
-  NW2 --> NW3
-  NW1 --> NW4
-  NW4 --> NW5
-  NW1 --> NW6
-  NW6 --> NW7
-  NW7 --> NW8
-  NW3 --> NW8
-  NW8 --> NW9
-  NW1 --> NW10
-  NW5 --> NW11
-  NW9 --> NW11
-  NW11 --> NW12
-  NW11 --> NW13
-  NW11 --> NW14
-  NW9 --> NW15
-  NW11 --> NW16
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
 
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -799,29 +370,6 @@ Courses: ECC28, ECC33 to ECC35, ECI01, ECI02, EGC01, EGC03, MBC01, MBC02,
 CEM01, EEM01, EGM01; semesters I to VIII, pages 16, 29 to 30, 55, 67 to 71,
 76 to 77, 131, 182 to 183, 215 to 218, 223 to 224, 238 to 241.
 
-```mermaid
-flowchart TB
-  PP1["PP1 literature survey"]:::w
-  PP2["PP2 technical report"]:::w
-  PP3["PP3 technical talk"]:::w
-  PP4["PP4 engineering project"]:::w
-  PP5["PP5 professional letters"]:::w
-  PP6["PP6 engineer's duties"]:::k
-  PP7["PP7 demand and supply"]:::w
-  PP8["PP8 cost, break-even"]:::k
-  PP9["PP9 bookkeeping"]:::w
-  PP10["PP10 capital budgeting"]:::w
-  PP11["PP11 environment"]:::k
-  PP12["PP12 human values"]:::k
-  PP13["PP13 constitution, rural life"]:::k
-  PP1 --> PP4
-  PP2 --> PP4
-  PP3 --> PP4
-  PP7 --> PP8
-  classDef w fill:#0c6a50,color:#fff
-  classDef k fill:#fff,color:#8d5117,stroke:#8d5117,stroke-dasharray:4 3
-```
-
 | Id | Element | Kind | Grade | Requires | Other relations | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | PP1 | a survey of published literature on an assigned topic | T | works with | – | – | ECC28 o1; ECC34 o1 |
@@ -844,14 +392,15 @@ The targets are the author's choice and not part of a reader profile. A
 draft's path starts at elements in this graph, passes through new ones, and
 ends at the targets.
 
-```mermaid
-flowchart LR
-  CO6["CO6 PID, lead, lag"] --> X2["new: discretised PID controller"]
-  MA12["MA12 Z-transform"] --> X1["new: sampled-data control loop"]
-  SG6["SG6 sampling theorem (recap)"] --> X1 --> X2 --> T["target: PID control loop on an ARM7 board"]
-  PC10["PC10 ARM7 peripherals"] --> T
-  AN16["AN16 ADC, DAC (recap)"] --> T
-```
+An example target is a PID control loop on an ARM7 board. Its path is:
+
+1. Start from CO6 (PID, lead, lag), MA12 (Z-transform) and PC10 (ARM7
+   peripherals), which the reader works with.
+2. Recap SG6 (sampling theorem) and AN16 (converters), which the reader only
+   knows of.
+3. Teach the sampled-data control loop, which needs MA12 and SG6.
+4. Teach the discretised PID controller, which needs CO6 and step 3.
+5. Reach the target, which needs step 4, PC10 and AN16.
 
 ## 🚧 The edge of the graph
 
