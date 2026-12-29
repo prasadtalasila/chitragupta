@@ -154,7 +154,7 @@ def write(draft: Path, out_dir: Path, draft_text: str | None = None) -> Path | N
 def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) -> Path | None:
     """`render_output.render()` is safe here because a sidecar carries no citations."""
     # Deferred to avoid an import cycle with render_output.
-    from chitragupta.core.draft.render_output import _target_dir, render
+    from chitragupta.core.draft.render_output import RenderRequest, _target_dir, render
 
     draft = config.require_inside_content(draft)
     # _target_dir confines --output-dir to content/: the sidecar is copyrighted text.
@@ -162,7 +162,7 @@ def emit(draft: Path, output_format: str = "md", out_dir: Path | None = None) ->
     markdown = write(draft, target)
     if markdown is None or output_format == "md":
         return markdown
-    return render(str(markdown), output_format, output_dir=str(target))
+    return render(RenderRequest(str(markdown), output_format, output_dir=str(target)))
 
 
 class PandocFailed(Refusal):

@@ -19,8 +19,9 @@ class Renders:
         if trusting:
             monkeypatch.setattr(_fragments.units, "state", lambda book, unit: "accepted")
 
-    def __call__(self, path, output_format, **options):
-        self.calls.append((Path(path).stem, output_format, options))
+    def __call__(self, request):
+        path = request.input_path
+        self.calls.append((Path(path).stem, request))
         for note in self.notes:
             events.note(note)
         target = Path(path).with_suffix(".tex")
@@ -62,14 +63,12 @@ def test_only_chapters_and_appendices_carry_index_terms_and_lose_their_solutions
     ctx = book_kit.context(accepted_book)
     ctx.index_terms = True
     _fragments.convert_all(ctx)
-    by_unit = {unit: options for unit, _, options in renders.calls}
-    assert (
-        by_unit["preface"]["index_terms"] is None and by_unit["preface"]["omit_solutions"] is False
-    )
+    by_unit = dict(renders.calls)
+    assert by_unit["preface"].index_terms is None and by_unit["preface"].omit_solutions is False
     for unit in ("ch-cost", "app-install"):
-        assert by_unit[unit]["index_terms"].endswith("index-terms.json")
-        assert by_unit[unit]["omit_solutions"] is True
-    assert all(options["fragment"] is True for options in by_unit.values())
+        assert by_unit[unit].index_terms.endswith("index-terms.json")
+        assert by_unit[unit].omit_solutions is True
+    assert all(request.fragment is True for request in by_unit.values())
 
 
 def test_a_book_that_prints_solutions_at_the_end_of_each_chapter_keeps_them(
@@ -79,7 +78,7 @@ def test_a_book_that_prints_solutions_at_the_end_of_each_chapter_keeps_them(
     ctx = book_kit.context(accepted_book)
     ctx.plan = replace(ctx.plan, solutions="chapter-end")
     _fragments.convert_all(ctx)
-    assert not any(options["omit_solutions"] for _, _, options in renders.calls)
+    assert not any(request.omit_solutions for _, request in renders.calls)
 
 
 def test_what_a_fragment_says_the_book_must_load_is_collected_and_still_printed(
@@ -193,11 +192,12 @@ def test_an_id_two_units_use_stops_the_run_before_anything_is_converted(accepted
 
 
 class EditsWhileRendering(Renders):
-    def __call__(self, path, output_format, **options):
+    def __call__(self, request):
+        path = request.input_path
         if Path(path).stem == "ch-what":
             with Path(path).open("a", encoding="utf-8") as handle:
                 handle.write("\nAn edit nobody accepted.\n")
-        return super().__call__(path, output_format, **options)
+        return super().__call__(request)
 
 
 def test_a_unit_edited_during_assembly_stops_it_and_leaves_no_fragment(accepted_book, monkeypatch):

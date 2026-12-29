@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 import pytest
+from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
 from chitragupta.core.draft import render_output
 from chitragupta.core import tex_engine
 from chitragupta.cli.draft import render as _cli
@@ -167,18 +168,14 @@ class TestFigureRepairHint:
 class TestFragmentOutput:
     def test_fragment_drops_standalone_and_makes_the_top_heading_a_chapter(self):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            True,
+            RenderRequest(Path("in.md"), "tex", fragment=True),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         assert "--standalone" not in cmd
         assert "--top-level-division=chapter" in cmd
@@ -186,18 +183,14 @@ class TestFragmentOutput:
 
     def test_fragment_defers_citations_to_natbib_instead_of_resolving_them(self):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            True,
+            RenderRequest(Path("in.md"), "tex", fragment=True),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         assert "--natbib" in cmd
         assert "--citeproc" not in cmd
@@ -206,65 +199,53 @@ class TestFragmentOutput:
 
     def test_a_normal_render_still_resolves_with_citeproc_and_the_csl(self):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            False,
+            RenderRequest(Path("in.md"), "tex"),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         assert "--citeproc" in cmd and "--csl" in cmd
         assert "--natbib" not in cmd
 
     def test_a_normal_render_is_still_standalone(self):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
+            RenderRequest(Path("in.md"), "tex"),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         assert "--standalone" in cmd
         assert "--top-level-division=chapter" not in cmd
 
     def test_the_flag_reaches_render(self, monkeypatch, tmp_path):
-        seen = {}
+        seen = []
         monkeypatch.setattr(
-            render_output,
-            "render",
-            lambda *args, **kwargs: seen.update(kwargs) or tmp_path / "out.tex",
+            render_output, "render", lambda request: seen.append(request) or tmp_path / "out.tex"
         )
         (tmp_path / "x.md").write_text("# T\n", encoding="utf-8")
         assert _cli.main(["--fragment", "--format", "tex", str(tmp_path / "x.md")]) == 0
-        assert seen["fragment"] is True
+        assert [request.fragment for request in seen] == [True]
 
 
 class TestBreakableInlineCodeFilter:
     def test_the_filter_is_always_passed(self):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
+            RenderRequest(Path("in.md"), "tex"),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         paths = [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--lua-filter"]
         breakable = [p for p in paths if Path(p).name == "breakable_inline_code.lua"]
@@ -273,18 +254,14 @@ class TestBreakableInlineCodeFilter:
 
     def test_a_fragment_render_also_gets_it(self):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            True,
+            RenderRequest(Path("in.md"), "tex", fragment=True),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         assert "--lua-filter" in cmd
 
@@ -292,19 +269,16 @@ class TestBreakableInlineCodeFilter:
 class TestBreakableCodeBlocks:
     def _cmd(self, figure_refs, has_code_block):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            figure_refs,
-            False,
-            has_code_block,
+            RenderRequest(Path("in.md"), "tex"),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+                figure_refs=figure_refs,
+                has_code_block=has_code_block,
+            ),
         )
         return cmd
 
@@ -349,19 +323,15 @@ class TestTikzLibraryPreamble:
         for name, body in figures:
             (tmp_path / "figures" / name).write_text(body, encoding="utf-8")
         cmd, _ = render_output._pandoc_command(
-            tmp_path / "in.md",
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            tmp_path / "out.tex",
-            tmp_path / "in.md",
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [f"figures/{name}" for name, _ in figures],
-            fragment,
-            False,
+            RenderRequest(tmp_path / "in.md", "tex", fragment=fragment),
+            Prepared(
+                input_path=tmp_path / "in.md",
+                out_path=tmp_path / "out.tex",
+                safe_md=tmp_path / "in.md",
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+                figure_refs=[f"figures/{name}" for name, _ in figures],
+            ),
         )
         return cmd
 
@@ -409,19 +379,15 @@ class TestTikzLibraryPreamble:
         (tmp_path / "figures").mkdir()
         (tmp_path / "figures" / "a.tex").write_text(self._POSITIONING, encoding="utf-8")
         render_output._pandoc_command(
-            tmp_path / "in.md",
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            tmp_path / "out.docx",
-            tmp_path / "in.md",
-            "docx",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            ["figures/a.tex"],
-            True,
-            False,
+            RenderRequest(tmp_path / "in.md", "docx", fragment=True),
+            Prepared(
+                input_path=tmp_path / "in.md",
+                out_path=tmp_path / "out.docx",
+                safe_md=tmp_path / "in.md",
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+                figure_refs=["figures/a.tex"],
+            ),
         )
         assert "[tikz-libraries]" not in reported(emitted, "note")
 
@@ -429,19 +395,14 @@ class TestTikzLibraryPreamble:
 class TestPdfEngineHardening:
     def _cmd(self, output_format):
         return render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path(f"out.{output_format}"),
-            Path("in.md"),
-            output_format,
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            False,
-            False,
+            RenderRequest(Path("in.md"), output_format),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path(f"out.{output_format}"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
 
     def test_a_pdf_render_turns_shell_escape_off(self):
@@ -578,19 +539,14 @@ class TestTexReadableTmpdir:
 class TestLongtableCaptionWidth:
     def _includes(self, output_format):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path(f"out.{output_format}"),
-            Path("in.md"),
-            output_format,
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            False,
-            False,
+            RenderRequest(Path("in.md"), output_format),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path(f"out.{output_format}"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         return [
             cmd[i + 1]
@@ -631,11 +587,10 @@ class TestHasCodeBlock:
 
 class TestOutputDirFlag:
     def test_the_flag_reaches_render(self, monkeypatch, tmp_path):
-        seen = {}
+        seen = []
 
-        def fake_render(*args, **kwargs):
-            seen["positional"] = args
-            seen.update(kwargs)
+        def fake_render(request):
+            seen.append(request)
             return tmp_path / "out.tex"
 
         monkeypatch.setattr(render_output, "render", fake_render)
@@ -644,7 +599,7 @@ class TestOutputDirFlag:
             _cli.main(["--format", "tex", "--output-dir", str(tmp_path), str(tmp_path / "x.md")])
             == 0
         )
-        assert str(tmp_path) in seen["positional"]
+        assert [request.output_dir for request in seen] == [str(tmp_path)]
 
 
 class TestUnicodeRepairHint:

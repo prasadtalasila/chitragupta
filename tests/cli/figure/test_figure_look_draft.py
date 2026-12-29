@@ -139,7 +139,7 @@ class TestLookDraftCli:
         pdf = rendered("rag", "survey.pdf")
         page = _look_draft.Page(rendered("rag", "figures", "flow.page.png"), 4, (2481, 3508))
         refreshed = _look_draft.Refresh([_look_draft.DraftFigure(flow, fake_look(flow), page)])
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: pdf)
+        monkeypatch.setattr(figure_cli, "render_draft", lambda args: pdf)
         monkeypatch.setattr(figure_cli, "refresh", lambda d, p, _o: refreshed)
         assert self.run(figure_cli, flow, draft) == 0
         captured = capsys.readouterr()
@@ -154,9 +154,9 @@ class TestLookDraftCli:
         self, figure_cli, draft, monkeypatch
     ):
         seen = []
-        monkeypatch.setattr(figure_cli, "_rendered", _refused(seen))
+        monkeypatch.setattr(figure_cli, "render_draft", _refused(seen))
         self.run(figure_cli, draft.parent / "figures" / "flow.tex", draft)
-        assert (seen[0].input, seen[0].output_format) == (str(draft), "pdf")
+        assert (seen[0].input_path, seen[0].output_format) == (str(draft), "pdf")
 
     def test_output_dir_reaches_the_render_and_the_look(
         self, figure_cli, draft, monkeypatch, capsys
@@ -164,7 +164,7 @@ class TestLookDraftCli:
         flow = draft.parent / "figures" / "flow.tex"
         out = config.CONTENT_DIR / "scratch-out"
         seen = []
-        monkeypatch.setattr(figure_cli, "_rendered", _refused(seen))
+        monkeypatch.setattr(figure_cli, "render_draft", _refused(seen))
         argv = ["look", str(flow), "--draft", str(draft), "--output-dir", str(out)]
         assert figure_main(argv) == 0
         assert seen[0].output_dir == str(out)
@@ -174,7 +174,7 @@ class TestLookDraftCli:
     def test_output_dir_reaches_the_refresh(self, figure_cli, draft, monkeypatch):
         out = config.CONTENT_DIR / "scratch-out"
         asked = []
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: out / "survey.pdf")
+        monkeypatch.setattr(figure_cli, "render_draft", lambda args: out / "survey.pdf")
         monkeypatch.setattr(
             figure_cli, "refresh", lambda d, p, o: asked.append(o) or _look_draft.Refresh()
         )
@@ -186,7 +186,7 @@ class TestLookDraftCli:
         self, figure_cli, draft, monkeypatch, capsys
     ):
         flow = draft.parent / "figures" / "flow.tex"
-        monkeypatch.setattr(figure_cli, "_rendered", _refused([]))
+        monkeypatch.setattr(figure_cli, "render_draft", _refused([]))
         assert self.run(figure_cli, flow, draft) == 0
         assert capsys.readouterr().out.splitlines() == ["[error] no", *lines(fake_look(flow), flow)]
 
@@ -195,7 +195,7 @@ class TestLookDraftCli:
     ):
         loose = draft.parent / "figures" / "loose.tex"
         loose.write_text("\\begin{tikzpicture}\\end{tikzpicture}", encoding="utf-8")
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: Path("survey.pdf"))
+        monkeypatch.setattr(figure_cli, "render_draft", lambda args: Path("survey.pdf"))
         monkeypatch.setattr(figure_cli, "refresh", lambda d, p, _o: _look_draft.Refresh())
         assert self.run(figure_cli, loose, draft) == 0
         assert capsys.readouterr().out.splitlines()[-1] == (
@@ -217,7 +217,7 @@ class TestLookDraftCli:
         flow = draft.parent / "figures" / "flow.tex"
         fields = {"look": fake_look(flow), **item}
         refreshed = _look_draft.Refresh([_look_draft.DraftFigure(flow, **fields)], skipped)
-        monkeypatch.setattr(figure_cli, "_rendered", lambda args: Path("survey.pdf"))
+        monkeypatch.setattr(figure_cli, "render_draft", lambda args: Path("survey.pdf"))
         monkeypatch.setattr(figure_cli, "refresh", lambda d, p, _o: refreshed)
         self.run(figure_cli, flow, draft)
         out = capsys.readouterr().out.splitlines()

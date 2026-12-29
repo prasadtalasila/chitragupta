@@ -136,11 +136,13 @@ def _redline_pdf(
         shutil.copyfile(preamble, src.with_name(f"{src.stem}.preamble.tex"))
     old_tex, new_tex = (
         render_output.render(
-            str(src),
-            output_format="tex",
-            output_dir=work / side,
-            defer_citations=True,
-            math_mapping_path=mapping,
+            render_output.RenderRequest(
+                str(src),
+                output_format="tex",
+                output_dir=work / side,
+                defer_citations=True,
+                math_mapping_path=mapping,
+            )
         )
         for src, side in ((old_src, "old-tex"), (new_src, "new-tex"))
     )

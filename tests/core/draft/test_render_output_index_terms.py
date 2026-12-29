@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _index_terms
 from tests.conftest import pandoc_available
@@ -51,11 +52,11 @@ def test_the_argv_names_the_filter_the_table_the_unit_and_the_sidecar(tmp_path):
 
 def test_the_pandoc_command_carries_it_only_when_asked(tmp_path):
     def command(index_terms):
-        names = ("in.md", "bib.bib", "ieee.csl", "out.tex", "ch-one.md")
+        names = ("ch-one.md", "out.tex", "in.md", "bib.bib", "ieee.csl")
         cmd, _ = render_output._pandoc_command(
-            *(Path(name) for name in names),
-            "tex", "article", "12pt", "a4", "1in", [], True, False, [], index_terms,
-        )  # fmt: skip
+            RenderRequest("ch-one.md", "tex", fragment=True, index_terms=index_terms),
+            Prepared(*(Path(name) for name in names)),
+        )
         return cmd
 
     assert str(_index_terms.FILTER) not in command(None)

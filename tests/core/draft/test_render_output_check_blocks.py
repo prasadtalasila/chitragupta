@@ -133,7 +133,7 @@ def test_a_long_block_compiles_and_breaks_across_pages(isolated_config):
     draft.write_text(
         "## Twins\n\nText.\n\n" + long_block + "\nAFTERBOX follows.\n", encoding="utf-8"
     )
-    out = render_output.render(str(draft), output_format="pdf")
+    out = render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
     info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True, check=True)
     pages = int(
         next(line for line in info.stdout.splitlines() if line.startswith("Pages:")).split()[1]
@@ -168,7 +168,9 @@ def test_a_standalone_tex_render_boxes_the_block(isolated_config):
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text(DRAFT, encoding="utf-8")
-    tex = render_output.render(str(draft), output_format="tex").read_text(encoding="utf-8")
+    tex = render_output.render(
+        render_output.RenderRequest(str(draft), output_format="tex")
+    ).read_text(encoding="utf-8")
     assert "\\newtcolorbox{checkbox}" in tex
     assert tex.index("\\newtcolorbox{checkbox}") < tex.index("\\begin{document}")
     assert "\\begin{checkbox}" in tex
@@ -179,7 +181,9 @@ def test_a_fragment_render_boxes_the_block_and_copies_the_definition(isolated_co
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text(DRAFT, encoding="utf-8")
-    out = render_output.render(str(draft), output_format="tex", fragment=True)
+    out = render_output.render(
+        render_output.RenderRequest(str(draft), output_format="tex", fragment=True)
+    )
     assert "\\begin{checkbox}" in out.read_text(encoding="utf-8")
     assert (out.parent / "chitragupta-check.tex").exists()
     assert "[check]" in reported(emitted, "note")
@@ -190,7 +194,9 @@ def test_a_draft_without_a_block_gets_no_box(isolated_config):
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("## Twins\n\nText.\n", encoding="utf-8")
-    tex = render_output.render(str(draft), output_format="tex").read_text(encoding="utf-8")
+    tex = render_output.render(
+        render_output.RenderRequest(str(draft), output_format="tex")
+    ).read_text(encoding="utf-8")
     assert "tcolorbox" not in tex
 
 
@@ -203,7 +209,9 @@ def test_every_form_found_is_boxed_with_its_definition(isolated_config, opening)
     draft = content_draft(isolated_config, "draft.md")
     closing = ":" * len(opening.split()[0])
     draft.write_text(f"## Twins\n\nText.\n\n{opening}\nQ?\n{closing}\n", encoding="utf-8")
-    tex = render_output.render(str(draft), output_format="tex").read_text(encoding="utf-8")
+    tex = render_output.render(
+        render_output.RenderRequest(str(draft), output_format="tex")
+    ).read_text(encoding="utf-8")
     assert "\\begin{checkbox}" in tex
     assert "\\newtcolorbox{checkbox}" in tex
 
@@ -216,6 +224,8 @@ def test_a_form_not_found_is_left_unboxed_rather_than_undefined(isolated_config,
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text(f"## Twins\n\nText.\n\n{block}\n", encoding="utf-8")
-    tex = render_output.render(str(draft), output_format="tex").read_text(encoding="utf-8")
+    tex = render_output.render(
+        render_output.RenderRequest(str(draft), output_format="tex")
+    ).read_text(encoding="utf-8")
     assert "checkbox" not in tex
     assert "Q?" in tex

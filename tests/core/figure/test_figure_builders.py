@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft.render_output._request import RenderRequest
 from chitragupta.core import config, envelope, page
 from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.draft.render import RenderRefused
@@ -210,7 +211,7 @@ class TestBuildFigureLookInADraft:
         pdf = rendered("rag", "survey.pdf")
         shown = _look_draft.Page(rendered("rag", "figures", "flow.page.png"), 4, (10, 20))
         refreshed = _look_draft.Refresh([_look_draft.DraftFigure(flow, fake_look(flow), shown)])
-        monkeypatch.setattr(_look_command, "_rendered", lambda asked: pdf)
+        monkeypatch.setattr(_look_command, "render_draft", lambda request: pdf)
         monkeypatch.setattr(_look_command, "refresh", lambda d, p, o: refreshed)
         built = _look_command.build_figure_look(flow, draft=drawn)
         kinds = [event["kind"] for event in emitted]
@@ -230,7 +231,7 @@ class TestBuildFigureLookInADraft:
     def test_a_figure_the_draft_does_not_name_gets_a_note(self, drawn, monkeypatch, emitted):
         loose = drawn.parent / "figures" / "loose.tex"
         loose.write_text(ONE_PICTURE, encoding="utf-8")
-        monkeypatch.setattr(_look_command, "_rendered", lambda asked: Path("survey.pdf"))
+        monkeypatch.setattr(_look_command, "render_draft", lambda request: Path("survey.pdf"))
         monkeypatch.setattr(_look_command, "refresh", lambda d, p, o: _look_draft.Refresh())
         built = _look_command.build_figure_look(loose, draft=drawn)
         assert built["note"] == f"no figure marker in {drawn} names it, so no page PNG"
@@ -243,21 +244,21 @@ class TestBuildFigureLookInADraft:
             asked.append(request)
             raise RenderRefused("no")
 
-        monkeypatch.setattr(_look_command, "_rendered", refused)
+        monkeypatch.setattr(_look_command, "render_draft", refused)
         out = config.CONTENT_DIR / "elsewhere"
         _look_command.build_figure_look(
             drawn.parent / "figures" / "flow.tex", draft=drawn, output_dir=out
         )
-        assert asked == [_look_command.RenderAsked(str(drawn), "pdf", str(out))]
+        assert asked == [RenderRequest(str(drawn), "pdf", output_dir=str(out))]
 
     def test_a_rendered_draft_is_a_pdf_of_it(self, drawn, monkeypatch, emitted):
         pdf = rendered("rag", "survey.pdf")
         seen = []
         monkeypatch.setattr(
-            _look_command, "render_draft", lambda *a, **k: seen.append((a, k)) or pdf
+            _look_command, "render_draft", lambda request: seen.append(request) or pdf
         )
         monkeypatch.setattr(_look_command, "refresh", lambda d, p, o: _look_draft.Refresh())
         built = _look_command.build_figure_look(drawn.parent / "figures" / "flow.tex", draft=drawn)
-        assert seen == [((str(drawn), "pdf"), {"output_dir": None})]
+        assert seen == [RenderRequest(str(drawn), "pdf")]
         assert built["pdf"] == str(pdf)
         assert built["render_refused"] is None

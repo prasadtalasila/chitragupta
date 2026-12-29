@@ -205,14 +205,14 @@ def test_diff_pdf_renders_both_sides_and_redlines(isolated_config, ledger_con, m
     assert _diff(path, "--format", "pdf") == 0
 
     work = diff_review_dir() / "survey.diff"
-    assert [(c[2], c[1], c[3]) for c in calls] == [
+    assert [(c.output_dir, c.output_format, c.defer_citations) for c in calls] == [
         (work / "old-tex", "tex", True),
         (work / "new-tex", "tex", True),
     ]
-    assert calls[0][0] == str(work / "old" / "survey.md")
-    assert calls[1][0] == str(work / "new" / "survey.md")
+    assert calls[0].input_path == str(work / "old" / "survey.md")
+    assert calls[1].input_path == str(work / "new" / "survey.md")
     mapping = dossier.dossier_dir(path) / "math.md"
-    assert [c[4] for c in calls] == [mapping, mapping]
+    assert [c.math_mapping_path for c in calls] == [mapping, mapping]
     assert redlined == [
         (
             work / "old-tex" / "survey.tex",

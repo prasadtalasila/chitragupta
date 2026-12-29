@@ -57,7 +57,9 @@ def _draft(cfg, name, text):
 
 
 def _tex(cfg, name, text, **kwargs):
-    out = render_output.render(str(_draft(cfg, name, text)), output_format="tex", **kwargs)
+    out = render_output.render(
+        render_output.RenderRequest(str(_draft(cfg, name, text)), output_format="tex", **kwargs)
+    )
     return out.read_text(encoding="utf-8")
 
 
@@ -287,24 +289,28 @@ class TestThePdfRender:
         figure_pair(isolated_config.DRAFTS_DIR)
         draft = _draft(isolated_config, "fig.tex", FIGURE)
 
-        assert render_output.render(str(draft), output_format="pdf").exists()
+        assert render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        ).exists()
 
     def test_the_read_fence_still_refuses_an_input_outside_the_draft(self, isolated_config):
         draft = _draft(isolated_config, "esc.tex", "\\section{A}\n\\input{/etc/hostname}\n")
 
         with pytest.raises(subprocess.CalledProcessError):
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
     def test_a_thesis_macro_renders_once_the_preamble_defines_it(self, isolated_config):
         draft = _draft(isolated_config, "mac.tex", "\\section{A}\nText \\todo{fix this}.\n")
         with pytest.raises(subprocess.CalledProcessError):
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
         (isolated_config.DRAFTS_DIR / "mac.preamble.tex").write_text(
             "\\newcommand{\\todo}[1]{}\n", encoding="utf-8"
         )
 
-        assert render_output.render(str(draft), output_format="pdf").exists()
+        assert render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        ).exists()
 
 
 class TestUndefinedCommandHint:

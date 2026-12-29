@@ -254,9 +254,9 @@ def _stub_formats(monkeypatch):
     rendered = []
     real = _formats.render_draft
 
-    def record(path, output_format, output_dir):
-        rendered.append((Path(path).stem, output_format))
-        return real(path, output_format, output_dir=output_dir)
+    def record(request):
+        rendered.append((Path(request.input_path).stem, request.output_format))
+        return real(request)
 
     monkeypatch.setattr(_formats, "render_draft", record)
     return rendered
@@ -293,10 +293,10 @@ def test_a_chapter_whose_word_file_was_refused_is_rendered_again_though_its_inpu
     book_kit.stub_toolchain(monkeypatch)
     real = _formats.render_draft
 
-    def refuse_word(path, output_format, output_dir):
-        if output_format == "docx":
+    def refuse_word(request):
+        if request.output_format == "docx":
             raise Conflict("no word")
-        return real(path, output_format, output_dir=output_dir)
+        return real(request)
 
     monkeypatch.setattr(_formats, "render_draft", refuse_word)
     first = _run.build_book_assemble(str(accepted_book))

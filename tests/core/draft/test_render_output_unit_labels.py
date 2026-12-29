@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _unit_labels
 from tests.conftest import pandoc_available
@@ -66,11 +67,11 @@ class TestTheFilter:
 
 class TestTheCommand:
     def _cmd(self, fragment):
-        names = ("in.md", "bib.bib", "ieee.csl", "out.tex", "03-unit.md")
+        names = ("03-unit.md", "out.tex", "in.md", "bib.bib", "ieee.csl")
         cmd, _ = render_output._pandoc_command(
-            *(Path(name) for name in names),
-            "tex", "article", "12pt", "a4", "1in", [], fragment, False, [],
-        )  # fmt: skip
+            RenderRequest("03-unit.md", "tex", fragment=fragment),
+            Prepared(*(Path(name) for name in names)),
+        )
         return cmd
 
     def test_a_fragment_prefixes_with_the_drafts_own_stem(self):

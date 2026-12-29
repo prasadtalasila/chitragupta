@@ -303,7 +303,7 @@ class TestTheMarkdownPathLeavesTheAsciiAlone:
 
     def test_the_md_render_keeps_backticked_quantities(self, isolated_config):
         draft = _draft()
-        rendered = render_output.render(str(draft), output_format="md")
+        rendered = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
         text = rendered.read_text(encoding="utf-8")
         assert "`tau = 48`" in text and "```\ndW/dt = -W/tau\n```" in text
         assert "$" not in text
@@ -696,7 +696,11 @@ class TestAMappingNamedByTheCaller:
         draft = _draft()
         mapping = _math.mapping_path(draft)
         with pytest.raises(Stop):
-            render_output.render(str(draft), output_format="tex", math_mapping_path=mapping)
+            render_output.render(
+                render_output.RenderRequest(
+                    str(draft), output_format="tex", math_mapping_path=mapping
+                )
+            )
         assert seen == [mapping]
 
 

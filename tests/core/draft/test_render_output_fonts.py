@@ -95,4 +95,6 @@ def test_every_character_the_sty_prints_under_pdflatex_prints_under_lualatex(iso
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Every mapped character\n\n" + "\n\n".join(lines) + "\n", encoding="utf-8")
 
-    assert render_output.render(str(draft), output_format="pdf").exists()
+    assert render_output.render(
+        render_output.RenderRequest(str(draft), output_format="pdf")
+    ).exists()

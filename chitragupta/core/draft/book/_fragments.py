@@ -18,6 +18,7 @@ from chitragupta.core.draft.book._registries import INDEX_TERMS
 from chitragupta.core.draft.book._types import BuiltChapter
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.render import render_draft
+from chitragupta.core.draft.render_output._request import RenderRequest
 from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
 from chitragupta.core.draft.spec._align import authored_sections
 
@@ -62,11 +63,13 @@ def _convert(ctx: Context, entry: Entry, source: Path) -> Path:
     omit = entry.indexed and ctx.plan.solutions != "chapter-end"
     with events.sink(_noted(ctx)):
         return render_draft(
-            str(source),
-            "tex",
-            fragment=True,
-            index_terms=str(index) if index else None,
-            omit_solutions=omit,
+            RenderRequest(
+                str(source),
+                "tex",
+                fragment=True,
+                index_terms=str(index) if index else None,
+                omit_solutions=omit,
+            )
         )
 
 

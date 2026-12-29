@@ -100,7 +100,8 @@ def stub_toolchain(monkeypatch) -> list[str]:
 
     calls: list[str] = []
 
-    def fragment(path, output_format, **options):
+    def fragment(request):
+        path = request.input_path
         folder = book_tex(Path(path).parent).parent
         target = folder / f"{Path(path).stem}.tex"
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -112,10 +113,12 @@ def stub_toolchain(monkeypatch) -> list[str]:
         )
         return target
 
-    def format_(path, output_format, output_dir):
-        out = Path(output_dir)
+    def format_(request):
+        out = Path(request.output_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"{Path(path).stem}.{output_format}").write_text("x", encoding="utf-8")
+        (out / f"{Path(request.input_path).stem}.{request.output_format}").write_text(
+            "x", encoding="utf-8"
+        )
 
     def tex(argv, cwd, **options):
         calls.append(argv[0])

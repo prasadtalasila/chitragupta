@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 import pytest
+from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
 from chitragupta.core import tex_engine
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
@@ -167,13 +168,58 @@ def test_a_format_that_is_not_a_plain_extension_is_refused_before_any_path_is_bu
     draft.write_text("# Title\n\nText.\n", encoding="utf-8")
     monkeypatch.setattr(render_output, "_target_dir", lambda *a: pytest.fail("built a path"))
     with pytest.raises(render_output._pandoc.ConversionError, match="is not an output format"):
-        render_output.render(str(draft), output_format=output_format)
+        render_output.render(render_output.RenderRequest(str(draft), output_format=output_format))
     assert not isolated_config.RENDERED_DIR.exists()
 
 
 @pytest.mark.parametrize("output_format", ["md", "tex", "latex", "pdf", "docx", "html", "epub3"])
 def test_a_plain_extension_is_let_through(output_format):
-    render_output._refuse_miscalled(output_format, False, False)
+    render_output._refuse_miscalled(render_output.RenderRequest("d.md", output_format))
+
+
+def test_a_render_refuses_its_faults_in_one_order(
+    isolated_config, ledger_con, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(shutil, "which", lambda *_a, **_k: None)
+    outside = tmp_path / "outside.md"
+    draft = content_draft(isolated_config, "draft.md")
+    marked = "<!-- math -->\n```\nx = 1\n```\n"
+    (draft.parent / "a.png").symlink_to(outside)
+    image = "![a](a.png)\n"
+    asked = {"output_format": "../PDF", "omit_solutions": True, "output_dir": tmp_path / "out"}
+
+    def refused(path, text, **fixed):
+        asked.update(fixed)
+        path.write_text(text, encoding="utf-8")
+        with pytest.raises(Exception) as raised:
+            render_output.render(RenderRequest(str(path), **asked))
+        return type(raised.value).__name__, str(raised.value)
+
+    cited = f"[@smith_example_2024]\n\n{marked}\n{image}"
+    found = [
+        refused(outside, cited),
+        refused(outside, cited, output_format="tex"),
+        refused(outside, cited, omit_solutions=False),
+        refused(draft, cited),
+        refused(draft, cited, output_dir=None),
+        refused(draft, f"{marked}\n{image}"),
+        refused(draft, image),
+        refused(draft, "Text.\n"),
+    ]
+
+    assert [name for name, _ in found] == [
+        "ConversionError",
+        "ValueError",
+        "OutsideContentDir",
+        "OutsideContentDir",
+        "UngatedDraft",
+        "MathMappingError",
+        "OutsideContentDir",
+        "MissingBinary",
+    ]
+    assert "Naming an output directory" in found[3][1]
+    assert "references a.png" in found[6][1]
+    assert not isolated_config.RENDERED_DIR.exists()
 
 
 class TestRenderMarkdown:
@@ -193,7 +239,7 @@ class TestRenderMarkdown:
         draft.write_text("# T\n\nOne [@b_2024]. Two [@a_2023].\n")
 
         monkeypatch.setattr(shutil, "which", lambda _: None)
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
         text = out_path.read_text()
 
         assert out_path == isolated_config.RENDERED_DIR / "draft.md"
@@ -211,7 +257,7 @@ class TestRenderMarkdown:
         draft = content_draft(isolated_config, "draft.md")
         original = "Body [@a_2024].\n"
         draft.write_text(original)
-        render_output.render(str(draft), output_format="md")
+        render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         assert draft.read_text() == original
 
@@ -226,7 +272,9 @@ class TestRenderMarkdown:
 
         fragment = content_draft(isolated_config, "chapter.tex")
         fragment.write_text("\\section{Intro}\nA claim \\citep{a_2024}.\n")
-        out_path = render_output.render(str(fragment), output_format="md")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(fragment), output_format="md")
+        )
 
         assert out_path == isolated_config.RENDERED_DIR / "chapter.md"
         assert "Intro" in out_path.read_text()
@@ -247,7 +295,9 @@ class TestRenderMarkdown:
 
         renders = {
             render_output.render(
-                str(fragment), output_format="md", collapse_citations=collapse
+                render_output.RenderRequest(
+                    str(fragment), output_format="md", collapse_citations=collapse
+                )
             ).read_text()
             for _ in range(8)
         }
@@ -265,7 +315,7 @@ class TestRenderMarkdown:
         draft.write_text("# T\n\nNo citations.\n")
 
         monkeypatch.setattr(shutil, "which", lambda _: None)
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         assert out_path == isolated_config.RENDERED_DIR / "dt" / "survey.md"
 
@@ -277,7 +327,7 @@ class TestRenderMarkdown:
             draft.parent.mkdir(parents=True)
             draft.write_text(f"# T\n\n{body}")
             monkeypatch.setattr(shutil, "which", lambda _: None)
-            render_output.render(str(draft), output_format="md")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         assert "First topic." in (isolated_config.RENDERED_DIR / "dt" / "survey.md").read_text()
         assert "Second topic." in (isolated_config.RENDERED_DIR / "mde" / "survey.md").read_text()
@@ -291,7 +341,7 @@ class TestRenderMarkdown:
         draft.write_text("# T\n\n![A caption](figure.png)\n")
 
         monkeypatch.setattr(shutil, "which", lambda _: None)
-        render_output.render(str(draft), output_format="md")
+        render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         copied = isolated_config.RENDERED_DIR / "dt" / "figure.png"
         assert copied.read_bytes() == b"fake png bytes"
@@ -313,7 +363,9 @@ class TestRenderReal:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("# Title\n\nSome claim [@smith_2024].\n")
 
-        out_path = render_output.render(str(draft), output_format="pdf")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        )
         assert out_path.exists()
         assert out_path == isolated_config.RENDERED_DIR / "draft.pdf"
 
@@ -335,7 +387,7 @@ class TestRenderReal:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("# Title\n\nSome claim [@smith_2024].\n")
 
-        pdf = render_output.render(str(draft), output_format="pdf")
+        pdf = render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
         text = pdf_text(pdf)
         assert "NOT-FOR-THE-PDF" not in text
@@ -351,7 +403,7 @@ class TestRenderReal:
         draft.write_text(f"# Title\n\n```{{=latex}}\n\\input{{{secret}}}\n```\n")
 
         with pytest.raises(subprocess.CalledProcessError) as raised:
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
         assert f"I can't find file `{secret}" in raised.value.stderr
         assert not (isolated_config.RENDERED_DIR / "draft.pdf").exists()
@@ -366,7 +418,7 @@ class TestRenderReal:
         draft.write_text("# Title\n\nNo citations here.\n")
 
         with pytest.raises(render_output.MissingBinary, match="TMPDIR"):
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
     @pytest.mark.slow
     @pytest.mark.parametrize("output_format", ["tex", "pdf"])
@@ -376,7 +428,9 @@ class TestRenderReal:
         draft.parent.mkdir(parents=True)
         draft.write_text("# Title\n\nNo citations here.\n")
 
-        out_path = render_output.render(str(draft), output_format=output_format)
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format=output_format)
+        )
 
         assert out_path == isolated_config.RENDERED_DIR / "dt" / f"survey.{output_format}"
         assert out_path.exists()
@@ -397,7 +451,9 @@ class TestRenderReal:
             "# Title\n\nSome claim [@smith_2024].\n\n"
             '## References\n\n[1] J. Smith, "An Example Paper," *J. Examples*, 2024. `smith_2024`\n'
         )
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
         tex = out_path.read_text()
 
         assert "documentclass" in tex or "article" in tex
@@ -424,7 +480,9 @@ class TestRenderReal:
             "# Title\n\nSome claim [@smith_2024].\n\n"
             '## 6. References\n\n[1] J. Smith, "An Example Paper," 2024. `smith_2024`\n'
         )
-        out_path = render_output.render(str(draft), output_format="html")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="html")
+        )
         text = " ".join(out_path.read_text().split())
 
         assert "6. References" in text
@@ -449,7 +507,9 @@ class TestRenderReal:
             "# Title\n\nOne [@k1_2024]. Another [@k2_2024].\n\n"
             "A run of four [@k2_2024; @k3_2024; @k4_2024; @k5_2024].\n"
         )
-        out_path = render_output.render(str(draft), output_format="html")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="html")
+        )
         text = " ".join(out_path.read_text().split())
 
         assert 'data-cites="k1_2024">[1]</span>' in text
@@ -474,7 +534,9 @@ class TestRenderReal:
 
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("# Title\n\nA run [@k1_2024; @k2_2024; @k3_2024].\n")
-        out_path = render_output.render(str(draft), output_format="html", collapse_citations=False)
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="html", collapse_citations=False)
+        )
 
         assert "[1], [2], [3]" in out_path.read_text()
 
@@ -482,7 +544,11 @@ class TestRenderReal:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("# Title\n\nNo citations here.\n")
         with pytest.raises(render_output.MissingBinary, match="CSL style not found"):
-            render_output.render(str(draft), output_format="tex", csl=str(tmp_path / "nope.csl"))
+            render_output.render(
+                render_output.RenderRequest(
+                    str(draft), output_format="tex", csl=str(tmp_path / "nope.csl")
+                )
+            )
 
     def test_double_hyphen_citekey_survives_render(self, isolated_config, tmp_path):
         con = ledger.connect()
@@ -496,7 +562,9 @@ class TestRenderReal:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("# Title\n\nA claim [@zech_digital-twins-as--service_2024].\n")
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
         assert out_path.exists()
 
     @pytest.mark.slow
@@ -525,7 +593,9 @@ class TestRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="pdf")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        )
         pdf_bytes = out_path.read_bytes()
         assert b"/Subtype/Image" in pdf_bytes or b"/Subtype /Image" in pdf_bytes
 
@@ -554,7 +624,9 @@ class TestRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         copied_image = out_path.parent / "figure.png"
         assert copied_image.exists()
@@ -580,7 +652,7 @@ class TestRenderReal:
         draft.write_text("# Title\n\n![traversal](../../secret.png)\n\nNo citations.\n")
         isolated_config.BIB_FILE_PATH.write_text("")
 
-        render_output.render(str(draft), output_format="tex")
+        render_output.render(render_output.RenderRequest(str(draft), output_format="tex"))
 
         assert not (isolated_config.RENDERED_DIR / "secret.png").exists()
         assert not (isolated_config.RENDERED_DIR.parent / "secret.png").exists()
@@ -604,7 +676,9 @@ class TestRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="pdf")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        )
         assert out_path.exists()
         assert out_path.stat().st_size > 0
 
@@ -627,7 +701,9 @@ class TestRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         copied_fig = out_path.parent / "figures" / "fig1.tex"
         assert copied_fig.exists()
@@ -646,7 +722,7 @@ class TestRenderReal:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("No citations here.\n")
         with pytest.raises(render_output.MissingBinary):
-            render_output.render(str(draft))
+            render_output.render(render_output.RenderRequest(str(draft)))
 
 
 class TestInputsAreConfinedToContent:
@@ -654,12 +730,12 @@ class TestInputsAreConfinedToContent:
         loose = tmp_path / "loose.md"
         loose.write_text("# T\n\nNo citations.\n")
         with pytest.raises(render_output.config.OutsideContentDir, match="outside the content"):
-            render_output.render(str(loose), output_format="md")
+            render_output.render(render_output.RenderRequest(str(loose), output_format="md"))
 
     def test_a_parent_escaping_argument_is_refused(self, isolated_config):
         escaping = isolated_config.DRAFTS_DIR / ".." / ".." / "outside" / "draft.md"
         with pytest.raises(render_output.config.OutsideContentDir):
-            render_output.render(str(escaping), output_format="md")
+            render_output.render(render_output.RenderRequest(str(escaping), output_format="md"))
 
     def test_a_symlinked_draft_is_judged_by_where_it_really_lives(self, isolated_config, tmp_path):
         real = tmp_path / "outside" / "survey.md"
@@ -670,7 +746,9 @@ class TestInputsAreConfinedToContent:
         (link_dir / "survey.md").symlink_to(real)
 
         with pytest.raises(render_output.config.OutsideContentDir):
-            render_output.render(str(link_dir / "survey.md"), output_format="md")
+            render_output.render(
+                render_output.RenderRequest(str(link_dir / "survey.md"), output_format="md")
+            )
 
     def test_a_draft_under_content_but_not_under_drafts_renders_flat(
         self, isolated_config, monkeypatch
@@ -680,7 +758,9 @@ class TestInputsAreConfinedToContent:
         scratch.write_text("# T\n\nNo citations.\n")
 
         monkeypatch.setattr(shutil, "which", lambda _: None)
-        out_path = render_output.render(str(scratch), output_format="md")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(scratch), output_format="md")
+        )
 
         assert out_path == isolated_config.RENDERED_DIR / "notes.md"
 
@@ -692,7 +772,9 @@ class TestOutputDirOverride:
         report.write_text("# T\n\nNo citations.\n")
 
         monkeypatch.setattr(shutil, "which", lambda _: None)
-        out_path = render_output.render(str(report), output_format="md", output_dir=report.parent)
+        out_path = render_output.render(
+            render_output.RenderRequest(str(report), output_format="md", output_dir=report.parent)
+        )
 
         assert out_path == report.parent / "survey.provenance.md"
 
@@ -702,7 +784,7 @@ class TestOutputDirOverride:
         draft.write_text("# T\n\nNo citations.\n")
 
         monkeypatch.setattr(shutil, "which", lambda _: None)
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         assert out_path == isolated_config.RENDERED_DIR / "dt" / "survey.md"
 
@@ -712,7 +794,11 @@ class TestOutputDirOverride:
         draft.write_text("# T\n")
 
         with pytest.raises(render_output.OutsideContentDir):
-            render_output.render(str(draft), output_format="md", output_dir=tmp_path / "outside")
+            render_output.render(
+                render_output.RenderRequest(
+                    str(draft), output_format="md", output_dir=tmp_path / "outside"
+                )
+            )
 
     def test_a_parent_escaping_output_dir_is_refused(self, isolated_config):
         draft = isolated_config.DRAFTS_DIR / "survey.md"
@@ -721,9 +807,11 @@ class TestOutputDirOverride:
 
         with pytest.raises(render_output.OutsideContentDir):
             render_output.render(
-                str(draft),
-                output_format="md",
-                output_dir=isolated_config.REVIEW_DIR / ".." / ".." / "outside",
+                render_output.RenderRequest(
+                    str(draft),
+                    output_format="md",
+                    output_dir=isolated_config.REVIEW_DIR / ".." / ".." / "outside",
+                )
             )
 
 
@@ -744,7 +832,9 @@ class TestFigurePairRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="pdf")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        )
 
         assert out_path.exists()
         assert out_path.stat().st_size > 0
@@ -766,7 +856,9 @@ class TestFigurePairRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         source = out_path.read_text()
         assert "\\input{figures/fig1.tex}" in source
@@ -797,7 +889,7 @@ class TestFigurePairRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         rendered = out_path.read_text()
         assert "| model | ------> | solver |" in rendered
@@ -810,7 +902,7 @@ class TestFigurePairRenderReal:
         draft = draft_dir / "tutorial.md"
         draft.write_text("# Title\n\n" + MARKED_MD)
 
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         rendered = out_path.read_text()
         assert "| model | ------> | solver |" in rendered
@@ -823,7 +915,7 @@ class TestFigurePairRenderReal:
         draft = draft_dir / "tutorial.md"
         draft.write_text("# Title\n\n" + MARKED_MD)
 
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         assert out_path.exists()
         assert "[figure]" in reported(emitted, "note")
@@ -847,7 +939,9 @@ class TestBreakableInlineCode:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text(self._draft_text())
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         source = out_path.read_text()
         assert f"\\texttt{{{self._LONG_CODE}}}" not in source
@@ -872,7 +966,9 @@ class TestBreakableInlineCode:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         compiled = subprocess.run(
             ["pdflatex", "-interaction=nonstopmode", out_path.name],
@@ -902,7 +998,9 @@ class TestWideCodeBlockRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         assert "fvextra" in out_path.read_text()
         compiled = subprocess.run(
@@ -946,7 +1044,9 @@ class TestWideTableCaptionRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="pdf")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="pdf")
+        )
 
         text = subprocess.run(
             ["pdftotext", "-layout", str(out_path), "-"],
@@ -981,7 +1081,9 @@ class TestCaptionedFigureRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         source = out_path.read_text()
         assert "\\begin{figure}" in source
@@ -1016,7 +1118,9 @@ class TestCaptionedFigureRenderReal:
         elsewhere.mkdir()
         monkeypatch.chdir(elsewhere)
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         source = out_path.read_text()
         unwrapped = source.replace("\n", " ")
@@ -1047,7 +1151,9 @@ class TestCaptionedFigureRenderReal:
         draft = draft_dir / "tutorial.md"
         draft.write_text("# Title\n\n<!-- figure: figures/fig1 -->\nAs reported [@a_2024].\n")
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
 
         source = out_path.read_text()
         assert "[@a_2024]" not in source, "the citekey must resolve, not survive literally"
@@ -1064,7 +1170,7 @@ class TestCaptionedFigureRenderReal:
             "# Title\n\n" + CAPTIONED_MD + "\n<!-- figureref: fig1 --> shows the flow.\n"
         )
 
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         rendered = out_path.read_text()
         assert "**Figure 1:** One reading path." in rendered
@@ -1087,7 +1193,7 @@ class TestCaptionedFigureRenderReal:
             + "<!-- figureref: fig1 --> is the one to compare against.\n"
         )
 
-        out_path = render_output.render(str(draft), output_format="md")
+        out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         rendered = out_path.read_text()
         assert "**Figure 2:**" not in rendered
@@ -1098,19 +1204,14 @@ class TestDeferredCitations:
     @staticmethod
     def _argv(fragment=False, defer_citations=False):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"),
-            Path("bib.bib"),
-            Path("ieee.csl"),
-            Path("out.tex"),
-            Path("in.md"),
-            "tex",
-            "article",
-            "12pt",
-            "a4",
-            "1in",
-            [],
-            fragment,
-            defer_citations=defer_citations,
+            RenderRequest(Path("in.md"), "tex", fragment=fragment, defer_citations=defer_citations),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.tex"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
         )
         return cmd
 
@@ -1138,7 +1239,9 @@ class TestDeferredCitations:
 
         with pytest.raises(ValueError, match="fragment"):
             render_output.render(
-                str(draft), output_format="tex", fragment=True, defer_citations=True
+                render_output.RenderRequest(
+                    str(draft), output_format="tex", fragment=True, defer_citations=True
+                )
             )
 
     @pytest.mark.parametrize("fmt", ["pdf", "md", "docx"])
@@ -1147,7 +1250,9 @@ class TestDeferredCitations:
         draft.write_text("# T\n\nNo citations.\n")
 
         with pytest.raises(ValueError, match="tex"):
-            render_output.render(str(draft), output_format=fmt, defer_citations=True)
+            render_output.render(
+                render_output.RenderRequest(str(draft), output_format=fmt, defer_citations=True)
+            )
 
     @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
     def test_a_deferred_render_keeps_citekeys_and_one_references_list(
@@ -1165,7 +1270,9 @@ class TestDeferredCitations:
         out_dir = isolated_config.REVIEW_DIR / "dt" / "survey.diff" / "rendered"
 
         out = render_output.render(
-            str(draft), output_format="tex", output_dir=out_dir, defer_citations=True
+            render_output.RenderRequest(
+                str(draft), output_format="tex", output_dir=out_dir, defer_citations=True
+            )
         )
 
         tex = out.read_text()

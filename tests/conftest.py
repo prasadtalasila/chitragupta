@@ -1933,9 +1933,9 @@ def snapshotted_draft(con, *, label=""):
 
 
 def fake_tex_render(calls):
-    def render(input_path, output_format, output_dir, defer_citations, math_mapping_path):
-        calls.append((input_path, output_format, output_dir, defer_citations, math_mapping_path))
-        out = Path(output_dir)
+    def render(request):
+        calls.append(request)
+        out = Path(request.output_dir)
         out.mkdir(parents=True, exist_ok=True)
         tex = out / "survey.tex"
         tex.write_text("\\documentclass{article}\n", encoding="utf-8")

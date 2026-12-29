@@ -64,7 +64,9 @@ def build(book, capsys):
         if rendered is None:
             assert registry_cli.main(["build", str(book), "--index", str(terms)]) == 0
             rendered = target
-        render_output.render(draft, "tex", fragment=True, index_terms=terms)
+        render_output.render(
+            render_output.RenderRequest(draft, "tex", fragment=True, index_terms=terms)
+        )
     (rendered / "book.tex").write_text(BOOK, encoding="utf-8")
     lualatex_book(rendered)
     lualatex_book(rendered)

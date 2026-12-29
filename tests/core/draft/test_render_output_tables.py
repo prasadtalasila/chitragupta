@@ -186,7 +186,9 @@ class TestAMarkerShownInCode:
         draft.parent.mkdir(parents=True, exist_ok=True)
         draft.write_text(EXAMPLE + DRAFT, encoding="utf-8")
 
-        rendered = render_output.render(str(draft), output_format="md").read_text(encoding="utf-8")
+        rendered = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="md")
+        ).read_text(encoding="utf-8")
 
         assert rendered.startswith(EXAMPLE)
         assert "The platforms in Table 1 differ" in rendered
@@ -201,7 +203,9 @@ class TestRenderIntegration:
         return draft
 
     def test_the_markdown_path_numbers_the_caption(self, isolated_config):
-        out = render_output.render(str(self._draft(DRAFT)), output_format="md")
+        out = render_output.render(
+            render_output.RenderRequest(str(self._draft(DRAFT)), output_format="md")
+        )
 
         rendered = out.read_text(encoding="utf-8")
         assert "**Table 1:** Where to start when building a first twin." in rendered
@@ -210,6 +214,6 @@ class TestRenderIntegration:
     def test_a_marker_problem_is_reported_on_the_markdown_path(self, isolated_config, emitted):
         draft = self._draft("| A |\n|---|\n| 1 |\n\n<!-- table: bare -->\n")
 
-        render_output.render(str(draft), output_format="md")
+        render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
         assert "[table] `bare` has no caption line" in reported(emitted, "note")

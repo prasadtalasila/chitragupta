@@ -30,7 +30,11 @@ def textbook_chapter(chapter):
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_a_fragment_without_solutions_keeps_the_exercises(textbook_chapter):
-    out = render_output.render(str(textbook_chapter), "tex", fragment=True, omit_solutions=True)
+    out = render_output.render(
+        render_output.RenderRequest(
+            str(textbook_chapter), "tex", fragment=True, omit_solutions=True
+        )
+    )
     text = out.read_text(encoding="utf-8")
     assert "Name one twin." in text
     assert "All of it." in text
@@ -40,18 +44,20 @@ def test_a_fragment_without_solutions_keeps_the_exercises(textbook_chapter):
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_a_fragment_keeps_its_solutions_by_default(chapter):
-    out = render_output.render(str(chapter), "tex", fragment=True)
+    out = render_output.render(render_output.RenderRequest(str(chapter), "tex", fragment=True))
     assert "The pump twin." in out.read_text(encoding="utf-8")
 
 
 def test_omitting_solutions_needs_a_fragment(chapter):
     with pytest.raises(ValueError, match="fragment"):
-        render_output.render(str(chapter), "tex", omit_solutions=True)
+        render_output.render(render_output.RenderRequest(str(chapter), "tex", omit_solutions=True))
 
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_a_chapter_of_another_genre_keeps_its_solutions(chapter):
-    out = render_output.render(str(chapter), "tex", fragment=True, omit_solutions=True)
+    out = render_output.render(
+        render_output.RenderRequest(str(chapter), "tex", fragment=True, omit_solutions=True)
+    )
     assert "The pump twin." in out.read_text(encoding="utf-8")
 
 
@@ -93,7 +99,11 @@ def referencing_chapter(textbook_chapter):
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_the_solutions_go_to_their_own_file_with_references_resolved(referencing_chapter):
-    out = render_output.render(str(referencing_chapter), "tex", fragment=True, omit_solutions=True)
+    out = render_output.render(
+        render_output.RenderRequest(
+            str(referencing_chapter), "tex", fragment=True, omit_solutions=True
+        )
+    )
     side = out.with_name("ch-1.solutions.tex")
     solutions = side.read_text(encoding="utf-8")
     assert "Table~\\ref{tab:rates}" in solutions
@@ -105,19 +115,31 @@ def test_the_solutions_go_to_their_own_file_with_references_resolved(referencing
 
 @pytest.mark.skipif(not pandoc_available, reason="pandoc not installed")
 def test_a_chapter_that_lost_its_solutions_loses_its_solutions_file(textbook_chapter):
-    out = render_output.render(str(textbook_chapter), "tex", fragment=True, omit_solutions=True)
+    out = render_output.render(
+        render_output.RenderRequest(
+            str(textbook_chapter), "tex", fragment=True, omit_solutions=True
+        )
+    )
     side = out.with_name("ch-1.solutions.tex")
     assert side.is_file()
     textbook_chapter.write_text(
         CHAPTER.replace("### Solutions and hints\n\nThe pump twin.\n\n", "")
     )
-    render_output.render(str(textbook_chapter), "tex", fragment=True, omit_solutions=True)
+    render_output.render(
+        render_output.RenderRequest(
+            str(textbook_chapter), "tex", fragment=True, omit_solutions=True
+        )
+    )
     assert not side.exists()
 
 
 def _split(chapter, text, **options):
     chapter.write_text(text, encoding="utf-8")
-    out = render_output.render(str(chapter), "tex", fragment=True, omit_solutions=True, **options)
+    out = render_output.render(
+        render_output.RenderRequest(
+            str(chapter), "tex", fragment=True, omit_solutions=True, **options
+        )
+    )
     side = out.with_name("ch-1.solutions.tex")
     return out.read_text(encoding="utf-8"), side.read_text(encoding="utf-8")
 
@@ -172,7 +194,9 @@ def test_the_index_is_placed_once_over_the_whole_chapter(textbook_chapter, tmp_p
 
 def test_omitting_solutions_needs_tex(chapter):
     with pytest.raises(ValueError, match="tex"):
-        render_output.render(str(chapter), "md", fragment=True, omit_solutions=True)
+        render_output.render(
+            render_output.RenderRequest(str(chapter), "md", fragment=True, omit_solutions=True)
+        )
 
 
 def test_the_marks_fence_a_textbook_chapters_solutions(textbook_chapter, tmp_path):
