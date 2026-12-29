@@ -5,7 +5,10 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 GATE = "chitragupta.core.draft.citation_gate"
-PROSE_LINES = "chitragupta.core.markup._prose_lines"
+HEADING_READERS = {
+    "chitragupta.core.markup._prose_lines",
+    "chitragupta.core.markup.structure",
+}
 
 
 def _module_name(path):
@@ -95,10 +98,10 @@ def test_no_modules_import_each_other_in_a_cycle():
     )
 
 
-def test_the_citation_gate_does_not_read_through_the_prose_line_scan():
+def test_the_citation_gate_does_not_read_through_the_readers_of_headings():
     graph = _graph(_sources())
     assert "chitragupta.core.markup.citekeys" in _reached(graph, GATE)
-    assert PROSE_LINES not in _reached(graph, GATE)
+    assert not HEADING_READERS & set(_reached(graph, GATE))
 
 
 @pytest.mark.parametrize(
