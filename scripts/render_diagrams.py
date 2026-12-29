@@ -6,8 +6,8 @@
     python scripts/render_diagrams.py --sync          # stamp the theme, copy to .mmd
 
 Runs the commands docs/DIAGRAMS.md documents for each
-`docs/diagrams/<name>.mmd`: `mmdc` to `svg/<name>.svg` at `-w 1900` and
-to `pdf/<name>.pdf` with `--pdfFit`, both on white. Then
+`docs/diagrams/<name>.mmd`: `mmdc` to `svg/<name>.svg` with
+`--no-font-embed` and to `pdf/<name>.pdf`, both on white. Then
 it records the source's fingerprint in
 `docs/diagrams/svg/sources.json`. `tests/core/review/test_diagrams_in_sync.py` checks
 every export against that manifest, so an `.mmd` edited without a
@@ -19,8 +19,8 @@ The manifest records what was rendered, not what was intended: a render
 that fails records nothing, so the file can never claim a freshness no
 render produced.
 
-mermaid-cli 11 is the pinned major: 12 dropped the `-w` flag this command
-uses. A host that cannot sandbox Chromium (a container, CI) passes
+mermaid-cli 12.2.0 is pinned, which brings Mermaid 12.4.1, the version
+GitHub draws the fenced blocks with. A host that cannot sandbox Chromium (a container, CI) passes
 `--puppeteer-config` a JSON file holding `{"args": ["--no-sandbox"]}`.
 
 **The house theme (#1017).** Every diagram opens with one Mermaid init
@@ -178,7 +178,8 @@ def sync() -> list[str]:
 # as HTML in <foreignObject>, which only a browser draws: LaTeX, rsvg and
 # Inkscape show empty boxes. So the PDF (vector, cropped to the diagram, for
 # papers and slides) comes from the same browser render.
-FORMATS = {"svg": ["-w", "1900"], "pdf": ["--pdfFit"]}
+# An embedded font would make each SVG several times larger, against the webapp Help's size cap.
+FORMATS = {"svg": ["--no-font-embed"], "pdf": []}
 
 
 def _argvs(name: str, puppeteer_config: "str | None") -> "list[tuple[str, list[str]]]":
@@ -222,7 +223,7 @@ def render(
             ok = _rendered(name, run, puppeteer_config)
         except FileNotFoundError:
             print(
-                "mmdc is not on PATH: npm install -g @mermaid-js/mermaid-cli@11",
+                "mmdc is not on PATH: npm install -g @mermaid-js/mermaid-cli@12.2.0",
                 file=sys.stderr,
             )
             return 1

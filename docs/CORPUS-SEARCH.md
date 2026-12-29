@@ -65,6 +65,10 @@ optional and off by default.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -128,6 +132,10 @@ ranked. Callers pass it; it is not a `config.toml` key.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",

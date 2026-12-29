@@ -36,6 +36,10 @@ that only grows, in this order:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -59,7 +63,7 @@ flowchart TB
 
   L5["<b>5 · CROSS-GENRE STANDARDS</b><br/><i>pulled in on demand, as steps reach them</i><br/><br/>.claude/skills-common/references/*.md — shared steps<br/>.claude/skills/textbook-chapter-writer/references/textbook.md<br/>docs/WRITING-STANDARDS.md — shared prose rules<br/>docs/DRAFT-ITERATION.md — the dossier's design<br/>docs/PLAGIARISM.md — what the verbatim scan<br/>does and does not catch<br/>assets/style/acronyms.toml<br/><small>+ the user's own file, if config.toml points at one</small>"]
 
-  L6["<b>6 · RUN-SPECIFIC STATE</b><br/><i>created and re-read during this run</i><br/><br/>content/dossiers/&lt;slug&gt;/scope.md<br/><small>reader · glossary · covers / does-not-cover</small><br/>content/dossiers/&lt;slug&gt;/retrieval.md<br/><small>every search() call, logged via --log</small><br/>content/dossiers/&lt;slug&gt;/rejected.md<br/><small>worked examples &amp; exercises dropped</small><br/>content/dossiers/&lt;slug&gt;/steering.md<br/><small>the user's in-chat asks</small><br/>content/ledger.sqlite + chitragupta.core.corpus.retrieval.search() hits"]
+  L6["<b>6 · RUN-SPECIFIC STATE</b><br/><i>created and re-read during this run</i><br/><br/>content/dossiers/‹slug›/scope.md<br/><small>reader · glossary · covers / does-not-cover</small><br/>content/dossiers/‹slug›/retrieval.md<br/><small>every search() call, logged via --log</small><br/>content/dossiers/‹slug›/rejected.md<br/><small>worked examples &amp; exercises dropped</small><br/>content/dossiers/‹slug›/steering.md<br/><small>the user's in-chat asks</small><br/>content/ledger.sqlite + chitragupta.core.corpus.retrieval.search() hits"]
 
   L7["<b>7 · THIS TURN</b><br/><br/>The user's actual request<br/><small>topic · reader level · any steering</small><br/>Relevant entries from the user's own<br/>persistent memory, if any"]
 
@@ -102,6 +106,10 @@ orchestrator hands it.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -121,7 +129,7 @@ flowchart TB
 
   L5["<b>5 · CROSS-GENRE STANDARDS</b><br/><i>same as every other skill</i><br/><br/>docs/WRITING-STANDARDS.md<br/>assets/style/acronyms.toml"]
 
-  L6["<b>6 · RUN STATE</b><br/><i>grows phase by phase — most of what makes a<br/>deep-research prompt large by the time Phase 7 runs</i><br/><br/>content/dossiers/deep-research-&lt;slug&gt;/scope.md<br/>content/dossiers/deep-research-&lt;slug&gt;/evidence.md<br/><small>every interviewer's kept claims (Phase 2) and<br/>every writer's added sources (Phase 5),<br/>transcribed by the orchestrator itself —<br/>a subagent never writes here</small><br/>content/dossiers/deep-research-&lt;slug&gt;/rejected.md<br/><small>every discarded citekey, with the query and why</small><br/>content/dossiers/deep-research-&lt;slug&gt;/sections.md<br/><small>the outline → citekey plan (Phase 4), reconciled<br/>to what the report actually cites (Phase 7e)</small><br/>subagent packets returned from Phases 2, 5 and 7<br/><small>read once, transcribed above, then gone</small>"]
+  L6["<b>6 · RUN STATE</b><br/><i>grows phase by phase — most of what makes a<br/>deep-research prompt large by the time Phase 7 runs</i><br/><br/>content/dossiers/deep-research-‹slug›/scope.md<br/>content/dossiers/deep-research-‹slug›/evidence.md<br/><small>every interviewer's kept claims (Phase 2) and<br/>every writer's added sources (Phase 5),<br/>transcribed by the orchestrator itself —<br/>a subagent never writes here</small><br/>content/dossiers/deep-research-‹slug›/rejected.md<br/><small>every discarded citekey, with the query and why</small><br/>content/dossiers/deep-research-‹slug›/sections.md<br/><small>the outline → citekey plan (Phase 4), reconciled<br/>to what the report actually cites (Phase 7e)</small><br/>subagent packets returned from Phases 2, 5 and 7<br/><small>read once, transcribed above, then gone</small>"]
 
   L7["<b>7 · THIS TURN</b><br/><br/>topic · reader · scope · depth preset<br/>(quick / standard / deep) · any steering"]
 
@@ -164,6 +172,10 @@ are replaced by one file the harness loads as its system prompt:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -182,7 +194,7 @@ flowchart TB
   subgraph SUB["ONE DISPATCHED SUBAGENT — a fresh context, its own system prompt"]
     direction TB
     H["<b>1 · HARNESS LAYER</b><br/><small>same fixed overhead as any context</small>"]
-    DEF["<b>2 · AGENT DEFINITION</b><br/>.claude/agents/&lt;role&gt;.md<br/><small>stands in for AGENTS.md/SOUL.md/SKILL.md all at once,<br/>for this one role — the citekey invariant is restated<br/>here, inline, not read from AGENTS.md (CLAUDE.md itself<br/>arrives anyway, so that restatement is belt-and-braces)</small>"]
+    DEF["<b>2 · AGENT DEFINITION</b><br/>.claude/agents/‹role›.md<br/><small>stands in for AGENTS.md/SOUL.md/SKILL.md all at once,<br/>for this one role — the citekey invariant is restated<br/>here, inline, not read from AGENTS.md (CLAUDE.md itself<br/>arrives anyway, so that restatement is belt-and-braces)</small>"]
     PARAMS["<b>3 · ORCHESTRATOR-SUPPLIED PARAMETERS</b><br/><small>small and specific — e.g. TOPIC/PERSPECTIVE/ROUNDS/DRAFT PATH<br/>(interviewer), or a `dossier brief` pointer instead of pasted<br/>evidence (writer) — see the table below for all three roles</small>"]
     H --> DEF --> PARAMS
   end

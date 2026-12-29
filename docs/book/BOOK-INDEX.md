@@ -30,6 +30,10 @@ maths, citations, or the sections named "Exercises" and "Solutions".
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -45,14 +49,14 @@ maths, citations, or the sections named "Exercises" and "Solutions".
 flowchart TB
   GL[/"scope.md glossaries"/] --> BUILD
   SY[/"math.md ## Symbols"/] --> BUILD
-  TOML[/"specs/&lt;book&gt;/index.toml"/] --> BUILD
+  TOML[/"specs/‹book›/index.toml"/] --> BUILD
   BUILD["registry build --index<br/><small>validates; exit 1 on a bad index.toml</small>"] --> TERMS
-  TERMS[/"rendered/&lt;book&gt;/index-terms.json"/]
-  UNIT[/"&lt;unit&gt;.md"/] --> RENDER
+  TERMS[/"rendered/‹book›/index-terms.json"/]
+  UNIT[/"‹unit›.md"/] --> RENDER
   TERMS --> RENDER
   RENDER["render --fragment --index-terms<br/><small>the Lua filter: match, count, place</small>"]
-  RENDER --> TEX[/"&lt;unit&gt;.tex<br/><small>one index entry per term, by id</small>"/]
-  RENDER --> SIDE[/"&lt;unit&gt;.index.json<br/><small>counts and casing</small>"/]
+  RENDER --> TEX[/"‹unit›.tex<br/><small>one index entry per term, by id</small>"/]
+  RENDER --> SIDE[/"‹unit›.index.json<br/><small>counts and casing</small>"/]
   TEX --> PASSES["book.tex: lualatex, bibtexu,<br/>lualatex, lualatex"]
   PASSES --> IDX[/"book.idx"/]
   IDX --> FINISH
@@ -60,7 +64,7 @@ flowchart TB
   SIDE --> FINISH
   FINISH["registry index<br/><small>ids to printed entries, see, sub-entries; runs upmendex</small>"]
   FINISH --> IND[/"book.ind"/]
-  FINISH --> REPORT[/"specs/&lt;book&gt;/registries/index.md + index.json"/]
+  FINISH --> REPORT[/"specs/‹book›/registries/index.md + index.json"/]
   IND --> LAST["lualatex"] --> PDF[/"book.pdf"/]
   class GL,SY,TOML,TERMS,UNIT,TEX,SIDE,IDX,IND,REPORT,PDF alt
   class FINISH key

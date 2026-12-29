@@ -3,6 +3,10 @@ title: Topic discovery — the two graphs
 ---
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -21,10 +25,10 @@ flowchart TB
     direction TB
     DT1(("digital twin"))
     ML1(("machine learning"))
-    P1["p1"]
-    P2["p2"]
-    P3["p3"]
-    P4["p4"]
+    P1[["p1"]]
+    P2[["p2"]]
+    P3[["p3"]]
+    P4[["p4"]]
     DT1 --- P1
     DT1 --- P2
     ML1 --- P2

@@ -7,18 +7,105 @@ someone who has the pipeline working and wants to change something.
 Every flag is in [CLI.md](CLI.md), every setting in
 [CONFIG.md](CONFIG.md), and the reasons in [DESIGN.md](DESIGN.md).
 
+## 🗺 The whole system in one figure
+
+[![Chitragupta's architecture in three bands. Front ends: the webapp in a browser, the command line in a terminal, and an agent, with skills and hooks shared by all three. Core: five shared parts above the four layers, 1 corpus, 2 drafting with the draft gate, 3 enrichment (optional) and 4 review. Files: papers, the ledger and parsed text, the drafts, the enrichment files and the review reports, with arrows for what each layer reads and writes.](diagrams/architecture-overview.png)](diagrams/architecture-overview.png)
+
+Read it from the top: a front end takes your request, `core/` does the
+work, and the result is a file in your project. Click the figure for its
+full size, or open its
+[draw.io source](https://github.com/prasadtalasila/chitragupta/blob/main/docs/diagrams/architecture-overview.drawio).
+The sections after this one take one part each and draw it in more detail.
+
+### 🚪 The front ends
+
+There are three ways to work, and you can mix them on one draft:
+
+- **Browser: the webapp.** `frontend/` is the page and `webapp/` the server
+  behind it, which only this machine can reach. It starts an agent session
+  for each tab that asks for one, and runs its long jobs (`corpus sync`,
+  `enrich` and a book assembly) as the commands you could type yourself.
+- **Terminal: the command line.** `cli/` reads the arguments, calls the
+  core and prints the answer, with one module per command.
+- **Agent: Claude Code, Codex or OpenCode.** It writes and revises drafts,
+  and runs the same commands you type.
+
+**Skills and hooks are shared by all three.** A project holds one set of
+them. A skill is a written procedure, such as how to write a survey or
+revise a draft, and the commands it names are the ones on the command
+line. The agent follows the same skill whether you started it in a
+terminal or the webapp started it. A hook is a check the harness runs by
+itself: after an agent writes a draft, it runs the citation gate and the
+style check. [HARNESS.md](HARNESS.md) says how each harness loads both, and
+[HOOKS.md](HOOKS.md) what each hook does.
+
+**One arrow leads into the core.** `webapp/` and `cli/` call the same
+`build_<verb>` functions, so a command and its button give the same answer.
+
+### 🧱 The core
+
+The top row holds the parts that belong to no single layer:
+
+| Part | What it does |
+| --- | --- |
+| `figure/` | Holds the rules for a draft's figures |
+| `policy/` | Allows, denies or asks about each command and file an agent wants |
+| `tokens/` | Records the tokens each agent session used, per draft |
+| config, write lock | Reads the settings, and lets one `sync` or `enrich` write at a time |
+| results, events | Give every answer, note and refusal one form, which the terminal prints and the page shows |
+
+The bottom row is the four layers. Their numbers are the order you meet
+them, not a rank:
+
+1. **Corpus** reads your bibliography, records each paper in the ledger and
+   extracts the text of its PDF. No language model takes part.
+2. **Drafting** searches the corpus, keeps each draft's dossier, checks its
+   style, and builds its reference list and its PDF. It holds the **draft
+   gate**, the one check that can stop a draft: every citekey must be in the
+   ledger, from a PDF that was really parsed.
+3. **Enrichment** adds page layout, embeddings, topics and a topic graph.
+   It is optional, so its lines are dashed.
+4. **Review** gives advice on a finished draft: what supports a claim, what
+   overlaps with a source, what was found and not cited. It never blocks.
+
+### 📁 The files between the layers
+
+No layer runs another. Each one writes files, and another reads them,
+which is what the arrows at the bottom show:
+
+| Files | Written by | Read by |
+| --- | --- | --- |
+| `papers/`: your `.bib` export and PDFs | You | Corpus |
+| `ledger.sqlite` and `parsed/` | Corpus: only `corpus sync` writes the ledger | Every later layer |
+| `drafts/`, `dossiers/` and `rendered/` | You or the agent, and the drafting layer | Review |
+| `docling/`, `chroma/` and the topic files | Enrichment | Drafting and review, if they are there |
+| `review/`: the filed reports | Review | You |
+
+All but `papers/` are under `content/`. The figure leaves two arrows out
+to stay readable: `corpus topics` and `corpus discover` read the topic
+files too, and an agent writes a draft straight into `drafts/`, which is
+why a hook checks it there.
+
+Two rules follow from this shape. A citekey can enter only through
+`papers/` and `corpus sync`, and a rendered draft can leave only through
+the gate. [The next section](#-the-four-layers) shows both.
+
 ## 🧩 The four layers
 
-A deterministic **corpus layer**, a generative **drafting layer**, an
-optional **enrichment layer** that deepens the corpus, and an advisory
-**review layer** you run over a finished draft. The numbers are the order
-you meet them, not a dependency rank. Every edge is one layer reading a
-file another wrote; no layer runs another:
+The figure above shows what each layer reads and writes. This one adds how
+each runs: whether it needs a virtual environment, whether it takes the
+write lock, and which artifact another layer relies on, as evidence, as
+authority or only if it is present. The commands that belong to no layer
+are in a box of their own:
 
 <!-- diagram: architecture-layers -->
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -63,7 +150,7 @@ flowchart TB
 
   subgraph AID["<b>LAYER 4 · REVIEW</b>: advisory, no lock"]
     direction TB
-    A["<code>chitragupta review &lt;aid&gt;</code><br/>bare python · runs during a sync"]
+    A["<code>chitragupta review ‹aid›</code><br/>bare python · runs during a sync"]
     OUT4[/"<b>content/review/</b>"/]
     A --> OUT4
   end
@@ -124,6 +211,10 @@ a build-time read, and none points out of `core/`:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -139,7 +230,7 @@ a build-time read, and none points out of `core/`:
 flowchart TB
 
   HK["<b>hooks and skills</b><br/><code>.claude/</code> · <code>.agents/</code> · <code>.opencode/</code>"]
-  SH["<b>shims</b> · <code>chitragupta/*.py</code><br/><code>python -m chitragupta.&lt;layer&gt;</code><br/>and the console scripts"]
+  SH["<b>shims</b> · <code>chitragupta/*.py</code><br/><code>python -m chitragupta.‹layer›</code><br/>and the console scripts"]
   PG["<b>the page</b> · <code>frontend/</code><br/>built into <code>assets/webapp/app/</code>"]
 
   CLI["<b>cli/</b><br/>every parser and printer,<br/>one module per verb"]
@@ -151,7 +242,7 @@ flowchart TB
   HK -- "run" --> SH
   SH -- "delegate to" --> CLI
   PG -- "HTTP, loopback only" --> WEB
-  CLI == "<code>build_&lt;verb&gt;</code>" ==> CORE
+  CLI == "<code>build_‹verb›</code>" ==> CORE
   WEB == "the same builders" ==> CORE
   CLI -. "starts, inside a function only" .-> WEB
   PG -. "types and validators generated from" .-> SCH
@@ -225,6 +316,10 @@ kinds of work go elsewhere, so that no quick call waits behind them:
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",

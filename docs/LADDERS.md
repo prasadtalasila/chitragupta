@@ -53,6 +53,10 @@ work. It does not substitute a neighbour.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -123,6 +127,10 @@ you it was reached.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -142,7 +150,7 @@ flowchart TB
   subgraph CORPUS["corpus layer -- deterministic, holds the lock"]
     SYNC["chitragupta corpus sync"]
     LEDGER[("content/ledger.sqlite")]
-    PARSED[("content/parsed/&lt;citekey&gt;.txt<br/>+ .passages.json")]
+    PARSED[("content/parsed/‹citekey›.txt<br/>+ .passages.json")]
   end
 
   subgraph DRAFTING["drafting layer -- generative, reviewed by you"]
@@ -153,7 +161,7 @@ flowchart TB
     DRAFT[("content/drafts/ · content/rendered/")]
   end
 
-  AIDS["chitragupta review &lt;aid&gt;<br/><small>review layer: advisory, no lock</small>"]
+  AIDS["chitragupta review ‹aid›<br/><small>review layer: advisory, no lock</small>"]
 
   subgraph ENRICH["enrichment layer -- optional, same lock as sync"]
     ENR["chitragupta enrich --stages ..."]

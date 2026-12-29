@@ -125,6 +125,10 @@ separate artefact, so it does not compete for the same CPU-bound budget.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -155,8 +159,8 @@ flowchart TB
   CORPUS --> DOC
   CORPUS --> GRO
 
-  MD[/"content/docling/&lt;citekey&gt;.md<br/>+ .passages.json"/]
-  TEI[/"content/grobid/&lt;citekey&gt;.tei.xml"/]
+  MD[/"content/docling/‹citekey›.md<br/>+ .passages.json"/]
+  TEI[/"content/grobid/‹citekey›.tei.xml"/]
   DOC --> MD
   GRO --> TEI
 
@@ -219,6 +223,10 @@ title/DOI, and resolves it against the ledger's existing citekeys.
 ```mermaid
 %%{init: {
   "theme": "base",
+  "look": "classic",
+  "flowchart": {
+    "wrappingWidth": 200
+  },
   "themeVariables": {
     "fontSize": "14px",
     "primaryColor": "#E6F1F7",
@@ -232,7 +240,7 @@ title/DOI, and resolves it against the ledger's existing citekeys.
   }
 }}%%
 flowchart TB
-  TEI[/"&lt;citekey&gt;.tei.xml<br/><small>&lt;listBibl&gt;</small>"/] --> REF["one reference<br/><small>title · DOI · year</small>"]
+  TEI[/"‹citekey›.tei.xml<br/><small>&lt;listBibl&gt;</small>"/] --> REF["one reference<br/><small>title · DOI · year</small>"]
   REF --> Q{"resolves to a<br/><b>citekey already<br/>in the ledger?</b>"}
   Q -- yes --> IN["<b>internal edge</b><br/><code>A → B</code><br/><small>both citable</small>"]
   Q -- no --> OUT["<b>external node</b><br/><small>recorded by DOI/title<br/><b>never minted as a citekey</b></small>"]
