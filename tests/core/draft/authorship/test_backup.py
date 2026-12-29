@@ -24,13 +24,9 @@ from chitragupta.core.draft.authorship import (
     saved,
     start,
 )
-from chitragupta.core.draft.dossier import (
-    _archive,
-    _archive_authorship,
-    _versions,
-    dossier_dir,
-    draft_relpath,
-)
+from chitragupta.core.draft.dossier import _versions, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier import archive as _archive
+from chitragupta.core.draft.dossier.archive import _authorship
 from tests.core.draft.authorship.helpers import (
     TEN,
     add_lines,
@@ -660,7 +656,7 @@ def test_labels_that_cannot_be_written_never_hide_the_restore(draft, bundle, not
     def full(path, data):
         raise OSError("disk full")
 
-    monkeypatch.setattr(_archive_authorship, "write_atomically", full)
+    monkeypatch.setattr(_authorship, "write_atomically", full)
     assert _archive.restore(out, force=True).performed
 
     assert draft.read_text(encoding="utf-8") == f"{TEN}\n"

@@ -7,8 +7,9 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _archive_tokens
-from chitragupta.core.draft.dossier._archive import (
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier.archive import (
+    _tokens,
     build_dossier_export,
     build_dossier_restore,
     restore,
@@ -302,13 +303,13 @@ def test_a_number_is_never_written_out(monkeypatch):
 
     monkeypatch.setattr(json, "dumps", spied)
     line = b'{"x":[' + b",".join([b"1e308"] * 1000) + b"]}"
-    ((_, same),) = _archive_tokens._parsed(line)
+    ((_, same),) = _tokens._parsed(line)
     assert len(same) == 32
     assert max(written) < 2 * len(line)
 
 
 def test_a_row_is_checked_before_it_is_worked_on(monkeypatch):
-    monkeypatch.setattr(_archive_tokens, "_same", lambda row: pytest.fail("worked on"))
+    monkeypatch.setattr(_tokens, "_same", lambda row: pytest.fail("worked on"))
     for line in (b"[1]", b'{"draft":5}'):
         with pytest.raises(DossierError, match="not a token record"):
-            list(_archive_tokens._parsed(line))
+            list(_tokens._parsed(line))

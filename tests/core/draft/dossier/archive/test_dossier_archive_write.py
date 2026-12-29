@@ -5,8 +5,8 @@ import tarfile
 import pytest
 
 from chitragupta.core import config, failures
-from chitragupta.core.draft.dossier._archive import build_dossier_restore, export
-from chitragupta.core.draft.dossier._backups import build_dossier_backups
+from chitragupta.core.draft.dossier.archive import build_dossier_restore, export
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups
 
 
 @pytest.fixture

@@ -6,9 +6,9 @@ import tarfile
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError, _archive_checks, _archive_portable
-from chitragupta.core.draft.dossier._archive import restore
-from chitragupta.core.draft.dossier._backups import build_dossier_backups
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier.archive import _checks, _portable, restore
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups
 from tests.archive_kit import headers_only, huge, tar_of, tar_with
 
 ELSEWHERE = " In a terminal, `draft dossier restore` takes larger backups."
@@ -25,8 +25,8 @@ def archive(isolated_config, monkeypatch):
 
 
 def _limit(monkeypatch, name, **bounds):
-    found = getattr(_archive_checks, name)
-    monkeypatch.setattr(_archive_checks, name, dataclasses.replace(found, **bounds))
+    found = getattr(_checks, name)
+    monkeypatch.setattr(_checks, name, dataclasses.replace(found, **bounds))
 
 
 def _problem():
@@ -139,7 +139,7 @@ MANY_FOLDERS = "Its files are in too many folders to read safely."
 @pytest.mark.parametrize("windows", [True, False])
 @pytest.mark.parametrize("folder", ["x/", "./", "/"])
 def test_the_parts_of_all_names_have_a_total(archive, monkeypatch, folder, windows):
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", windows)
+    monkeypatch.setattr(_portable, "_WINDOWS", windows)
     tar_of(archive, *(f"drafts/{folder * 48}{number}.md" for number in range(10)))
     _limit(monkeypatch, "SENT", parts=500)
     assert _problem() is None
@@ -174,12 +174,12 @@ def _ordinary(number):
 
 @pytest.mark.parametrize("bounds, files", [("SENT", 200_000), ("OWN", 1_000_000)])
 def test_as_many_ordinary_files_as_a_bound_names_fit_in_the_others(archive, bounds, files):
-    found = getattr(_archive_checks, bounds)
+    found = getattr(_checks, bounds)
     count = 100
     tar_of(archive, *map(_ordinary, range(count)))
     kept = []
-    with _archive_checks._BoundedTar.open(archive, mode="r:gz", bounds=found) as tar:
-        for name, _ in _archive_checks.safe_members(tar, found):
+    with _checks._BoundedTar.open(archive, mode="r:gz", bounds=found) as tar:
+        for name, _ in _checks.safe_members(tar, found):
             kept.append(sys.getsizeof(name))
         read = tar.fileobj
         assert found.files == files
@@ -195,7 +195,7 @@ TOTALS = ("unpacked", "files", "names", "parts", "folders", "headers", "records"
 
 def test_960_files_are_listed_and_restored_under_a_hundredth_of_each_total(archive, monkeypatch):
     for name in ("SENT", "OWN"):
-        found = getattr(_archive_checks, name)
+        found = getattr(_checks, name)
         _limit(monkeypatch, name, **{each: getattr(found, each) // 100 for each in TOTALS})
     headers_only(archive, *map(_ordinary, range(959)), tarfile.TarInfo("drafts/a.md"))
     assert _problem() is None
@@ -213,7 +213,7 @@ def test_a_file_kept_for_a_restore_drops_what_only_its_header_needed(archive):
     info.uname = "u" * 40_000
     info.pax_headers = {"comment": "x" * 10_000}
     tar_of(archive, info)
-    with _archive_checks.checked_archive(archive) as (_, (kept,)):
+    with _checks.checked_archive(archive) as (_, (kept,)):
         assert (kept.pax_headers, kept.uname, kept.gname, kept.linkname) == ({}, "", "", "")
 
 
@@ -245,14 +245,14 @@ def _repeated(archive, count=3000):
 
 
 def _counting(monkeypatch):
-    seen, checks = [], _archive_checks.safe_members
+    seen, checks = [], _checks.safe_members
 
     def counted(archive, bounds):
         for found in checks(archive, bounds):
             seen.append(found)
             yield found
 
-    monkeypatch.setattr(_archive_checks, "safe_members", counted)
+    monkeypatch.setattr(_checks, "safe_members", counted)
     return seen
 
 
@@ -352,7 +352,7 @@ def test_folders_that_differ_only_in_case_are_taken(archive):
 def test_files_that_differ_only_in_case_are_taken_where_the_disk_tells_them_apart(
     archive, monkeypatch, one_case
 ):
-    monkeypatch.setattr(_archive_portable, "ignores_case", lambda: one_case)
+    monkeypatch.setattr(_portable, "ignores_case", lambda: one_case)
     tar_of(archive, "drafts/A.md", "drafts/a.md")
     assert (_problem() is None) is not one_case
 

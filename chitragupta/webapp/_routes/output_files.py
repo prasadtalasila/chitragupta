@@ -9,7 +9,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, Response
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive_name import names_a_backup
+from chitragupta.core.draft.dossier.archive.name import names_a_backup
 from chitragupta.core.refusals import NotFound, OutsideProject
 from chitragupta.webapp._paths import MAX_PATH, OUTPUTS, confined, refused
 

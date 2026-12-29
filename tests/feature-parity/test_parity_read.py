@@ -30,7 +30,7 @@ from _parity_run import (
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier.archive import build_dossier_export
 from chitragupta.core.policy import scope
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes.read_views import VIEWS

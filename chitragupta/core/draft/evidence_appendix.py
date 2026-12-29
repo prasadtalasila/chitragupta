@@ -31,7 +31,7 @@ from chitragupta.core.refusals import NotFound, Refusal
 # Named, never dropped or misfiled.
 UNASSIGNED = "Unassigned"
 
-# Also in core/draft/dossier/_archive.py and .gitignore, so a quoted span never reaches a commit.
+# Also in core/draft/dossier/archive/ and .gitignore, so a quoted span never reaches a commit.
 SUFFIX = "evidence"
 
 # docs/DOSSIER.md's table, by genre: their skills never run `draft evidence`.
@@ -102,7 +102,7 @@ def build(draft_text: str, dossier: Path, con, *, latex: bool = False) -> str | 
 
 
 def appendix_path(draft: Path, out_dir: Path, output_format: str = "md") -> Path:
-    """The writer, `_archive.py` and `.gitignore` must agree on this name."""
+    """The writer, `dossier/archive/` and `.gitignore` must agree on this name."""
     return out_dir / f"{draft.stem}.{SUFFIX}.{output_format}"
 
 

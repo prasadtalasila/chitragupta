@@ -3,7 +3,7 @@
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events
-from chitragupta.core.draft.dossier import _archive_authorship
+from chitragupta.core.draft.dossier.archive import _authorship
 from chitragupta.core.draft.dossier_files import dossier_dir
 from chitragupta.core.draft.dossier._rollback import held_files
 from chitragupta.core.draft.dossier._versions import (
@@ -31,7 +31,7 @@ def _draft_of(name: str) -> Path:
     for path in sorted(config.DRAFTS_DIR.rglob("*")):
         relative = PurePosixPath(path.relative_to(config.DRAFTS_DIR).as_posix())
         named = relative.with_suffix("").as_posix() == name
-        if named and _archive_authorship.a_draft(relative) and path.is_file():
+        if named and _authorship.a_draft(relative) and path.is_file():
             found[relative.as_posix()] = path
     if not found:
         raise UsageRefused(

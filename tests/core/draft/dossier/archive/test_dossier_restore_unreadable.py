@@ -7,8 +7,9 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _archive, _archive_checks
-from chitragupta.core.draft.dossier._archive import build_dossier_restore
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier import archive as _archive
+from chitragupta.core.draft.dossier.archive import _checks, build_dossier_restore
 from chitragupta.core.refusals import EnvironmentRefused, NotFound
 from tests.archive_kit import cut, nested, tar_of, tar_with, wrong_sum
 
@@ -94,7 +95,7 @@ def test_an_archive_that_may_not_be_read_names_the_fix(archive, monkeypatch):
     def denied(*args, **kwargs):
         raise PermissionError(13, "Permission denied", str(archive))
 
-    monkeypatch.setattr(_archive_checks._BoundedTar, "open", denied)
+    monkeypatch.setattr(_checks._BoundedTar, "open", denied)
     with pytest.raises(EnvironmentRefused, match="Check that you may read"):
         build_dossier_restore(str(archive))
 

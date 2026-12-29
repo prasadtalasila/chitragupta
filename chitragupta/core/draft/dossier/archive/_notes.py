@@ -1,8 +1,8 @@
 """What an export says of the names it packed."""
 
 from chitragupta.core import events
-from chitragupta.core.draft.dossier._archive_portable import has_control, unfit
-from chitragupta.core.draft.dossier._archive_saved import listed
+from chitragupta.core.draft.dossier.archive._portable import has_control, unfit
+from chitragupta.core.draft.dossier.archive._saved import listed
 
 
 def note_names(names: list[str]) -> None:
