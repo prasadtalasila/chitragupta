@@ -1,0 +1,1760 @@
+{
+ "headings": {
+  "md: ## Zeta": {
+   "text": "Before.\n\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: level 1": {
+   "text": "Before.\n\n# Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: level 3": {
+   "text": "Before.\n\n### Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: level 4": {
+   "text": "Before.\n\n#### Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: level 5": {
+   "text": "Before.\n\n##### Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: level 6": {
+   "text": "Before.\n\n###### Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: level 7": {
+   "text": "Before.\n\n####### Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "chapter_number",
+    "claimed as prose",
+    "draft_title"
+   ]
+  },
+  "md: underlined =": {
+   "text": "Before.\n\nZeta\n====\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: underlined -": {
+   "text": "Before.\n\nZeta\n----\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "diff",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: underlined, one dash": {
+   "text": "Before.\n\nZeta\n-\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "diff",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: underlined, right after a prose line": {
+   "text": "Before.\n\nProse one.\nZeta\n----\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose"
+   ]
+  },
+  "md: underlined, text indented 2": {
+   "text": "Before.\n\n  Zeta\n----\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "diff",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: underlined, underline indented 2": {
+   "text": "Before.\n\nZeta\n  ----\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose"
+   ]
+  },
+  "md: 1 leading space": {
+   "text": "Before.\n\n ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "heading_rows",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: 2 leading spaces": {
+   "text": "Before.\n\n  ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "heading_rows",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: 3 leading spaces": {
+   "text": "Before.\n\n   ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "heading_rows",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: 4 leading spaces": {
+   "text": "Before.\n\nPara.\n\n    ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: leading tab": {
+   "text": "Before.\n\nPara.\n\n\t## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: tab after ##": {
+   "text": "Before.\n\n##\tZeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: ##Zeta": {
+   "text": "Before.\n\n##Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose"
+   ]
+  },
+  "md: no-break space after ##": {
+   "text": "Before.\n\n##\u00a0Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "coverage",
+    "diff",
+    "heading_rows",
+    "sections",
+    "units"
+   ]
+  },
+  "md: ## Zeta ##": {
+   "text": "Before.\n\n## Zeta ##\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: ## Zeta #": {
+   "text": "Before.\n\n## Zeta #\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: {#zeta .x}": {
+   "text": "Before.\n\n## Zeta {#zeta .x}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: {-}": {
+   "text": "Before.\n\n## Zeta {-}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: right after a prose line": {
+   "text": "Before.\n\nProse line.\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: prose right below": {
+   "text": "Before.\n\n## Zeta\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: right after a heading": {
+   "text": "Before.\n\n## One\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: right after a list item": {
+   "text": "Before.\n\n- item\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: right after a comment line": {
+   "text": "Before.\n\n<!-- n -->\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: right after a fence": {
+   "text": "Before.\n\n```\nx\n```\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: right after a table row": {
+   "text": "Before.\n\n| a |\n|---|\n| b |\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: in backtick fence": {
+   "text": "Before.\n\n```\n## Zeta\n```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: in tilde fence": {
+   "text": "Before.\n\n~~~\n## Zeta\n~~~\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: in 4-tick fence holding a 3-tick one": {
+   "text": "Before.\n\n````\n```\n## Zeta\n```\n````\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "profile"
+   ]
+  },
+  "md: in indented fence": {
+   "text": "Before.\n\n  ```\n## Zeta\n  ```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: in fence with info python title": {
+   "text": "Before.\n\n```python title\n## Zeta\n```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: in fence with {.python}": {
+   "text": "Before.\n\n```{.python}\n## Zeta\n```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: ~~~ block with a  line, heading after it": {
+   "text": "Before.\n\n~~~\nx\n```\n\n## Zeta\n~~~\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: fence in a list item": {
+   "text": "Before.\n\n- item\n\n  ```\n  ## Zeta\n  ```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: fence in a list item, 4 spaces": {
+   "text": "Before.\n\n1.  item\n\n    ```\n    ## Zeta\n    ```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: fence in a block quote": {
+   "text": "Before.\n\n> ```\n> ## Zeta\n> ```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: after an unclosed backtick fence": {
+   "text": "Before.\n\n```\nx\n\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: after an unclosed tilde fence": {
+   "text": "Before.\n\n~~~\nx\n\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: in a comment": {
+   "text": "Before.\n\n<!--\n## Zeta\n-->\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: in a comment with blank lines": {
+   "text": "Before.\n\n<!-- note\n\n## Zeta\n\n-->\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: in a one-line comment": {
+   "text": "Before.\n\n<!-- ## Zeta -->\n\nThe body text is here.\n",
+   "read_by": []
+  },
+  "md: after an unclosed comment": {
+   "text": "Before.\n\n<!-- note\n\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: underlined, in a comment": {
+   "text": "Before.\n\n<!--\n\nZeta\n----\n\n-->\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "diff",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: comment after the words": {
+   "text": "Before.\n\n## Zeta <!-- n -->\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: > ## Zeta": {
+   "text": "Before.\n\n> ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "claimed as prose"
+   ]
+  },
+  "md: - ## Zeta": {
+   "text": "Before.\n\n- ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose"
+   ]
+  },
+  "md: indented in a list item": {
+   "text": "Before.\n\n- item\n\n  ## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "heading_rows",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: in a ::: div": {
+   "text": "Before.\n\n::: note\n## Zeta\n:::\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: # Zeta in YAML front matter": {
+   "text": "---\ntitle: x\n# Zeta\n---\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "elements",
+    "heading_rows",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: after YAML front matter": {
+   "text": "---\ntitle: x\n---\n\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: YAML last key over ---": {
+   "text": "---\n\na: b\n\nZeta: x\n---\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "diff",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: in <pre>": {
+   "text": "Before.\n\n<pre>\n## Zeta\n</pre>\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: in a raw LaTeX fence": {
+   "text": "Before.\n\n```{=latex}\n## Zeta\n```\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: CRLF": {
+   "text": "Before.\r\n\r\nPara.\r\n\r\n## Zeta\r\n\r\nThe body text is here.\r\n",
+   "read_by": [
+    "acronym_case",
+    "apparatus",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "diff",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: CRLF, underlined": {
+   "text": "Before.\r\n\r\nZeta\r\n----\r\n\r\nThe body text is here.\r\n",
+   "read_by": [
+    "claimed as prose",
+    "diff",
+    "heading_rows",
+    "sections"
+   ]
+  },
+  "md: CRLF, in a fence": {
+   "text": "Before.\r\n\r\n```\r\n## Zeta\r\n```\r\n\r\nThe body text is here.\r\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "md: \\section{Zeta} in Markdown": {
+   "text": "Before.\n\n\\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "sections",
+    "units"
+   ]
+  },
+  "md: in a verbatim environment in Markdown": {
+   "text": "Before.\n\n\\begin{verbatim}\n## Zeta\n\\end{verbatim}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "profile"
+   ]
+  },
+  "md: escaped \\## Zeta": {
+   "text": "Before.\n\n\\## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose"
+   ]
+  },
+  "md: words in backticks": {
+   "text": "Before.\n\n## `Zeta`\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "coverage",
+    "diff",
+    "draft_title",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: words partly in backticks": {
+   "text": "Before.\n\n## The `Zeta` one\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "coverage",
+    "diff",
+    "elements",
+    "heading_rows",
+    "profile",
+    "sections",
+    "units"
+   ]
+  },
+  "md: in a Verbatim environment in Markdown": {
+   "text": "Before.\n\n\\begin{Verbatim}\n## Zeta\n\\end{Verbatim}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "check_blocks",
+    "coverage",
+    "draft_title",
+    "elements",
+    "heading_rows",
+    "key_terms",
+    "profile",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "md: \\section[z]{Zeta} in Markdown": {
+   "text": "Before.\n\n\\section[z]{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "claimed as prose"
+   ]
+  },
+  "tex: \\section{Zeta}": {
+   "text": "Before.\n\n\\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: \\part": {
+   "text": "Before.\n\n\\part{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose"
+   ]
+  },
+  "tex: \\chapter": {
+   "text": "Before.\n\n\\chapter{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "diff",
+    "draft_title",
+    "sections",
+    "self_numbered",
+    "units"
+   ]
+  },
+  "tex: \\subsection": {
+   "text": "Before.\n\n\\subsection{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "diff",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units"
+   ]
+  },
+  "tex: \\subsubsection": {
+   "text": "Before.\n\n\\subsubsection{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units"
+   ]
+  },
+  "tex: \\paragraph": {
+   "text": "Before.\n\n\\paragraph{Zeta} The body text is here.\n\nThe body text is here.\n",
+   "read_by": [
+    "chapter_number",
+    "sections",
+    "self_numbered",
+    "units"
+   ]
+  },
+  "tex: \\subparagraph": {
+   "text": "Before.\n\n\\subparagraph{Zeta} The body text is here.\n\nThe body text is here.\n",
+   "read_by": [
+    "chapter_number",
+    "claimed as prose",
+    "self_numbered"
+   ]
+  },
+  "tex: starred": {
+   "text": "Before.\n\n\\section*{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: optional argument": {
+   "text": "Before.\n\n\\section[short]{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "claimed as prose",
+    "draft_title",
+    "profile",
+    "self_numbered"
+   ]
+  },
+  "tex: optional argument with inner []": {
+   "text": "Before.\n\n\\section[a {[b]} c]{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "claimed as prose"
+   ]
+  },
+  "tex: space before {": {
+   "text": "Before.\n\n\\section {Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "claimed as prose",
+    "draft_title",
+    "profile"
+   ]
+  },
+  "tex: line break before {": {
+   "text": "Before.\n\n\\section\n{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "draft_title"
+   ]
+  },
+  "tex: line break in the title": {
+   "text": "Before.\n\n\\section{A\nZeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "claimed as prose",
+    "draft_title",
+    "key_terms"
+   ]
+  },
+  "tex: nested braces": {
+   "text": "Before.\n\n\\section{The \\emph{Zeta}}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: label after it": {
+   "text": "Before.\n\n\\section{Zeta}\\label{sec:z}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: text before it on the line": {
+   "text": "Before.\n\nText. \\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "chapter_number",
+    "claimed as prose",
+    "draft_title",
+    "self_numbered"
+   ]
+  },
+  "tex: indented 4": {
+   "text": "Before.\n\n    \\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: commented out": {
+   "text": "Before.\n\n% \\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "tex: commented out mid-line": {
+   "text": "Before.\n\nx % \\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case"
+   ]
+  },
+  "tex: after 5\\%": {
+   "text": "Before.\n\n5\\% \\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "chapter_number",
+    "claimed as prose",
+    "draft_title",
+    "self_numbered"
+   ]
+  },
+  "tex: in verbatim": {
+   "text": "Before.\n\n\\begin{verbatim}\n\\section{Zeta}\n\\end{verbatim}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "profile"
+   ]
+  },
+  "tex: in lstlisting": {
+   "text": "Before.\n\n\\begin{lstlisting}\n\\section{Zeta}\n\\end{lstlisting}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title",
+    "profile"
+   ]
+  },
+  "tex: in Verbatim (fancyvrb)": {
+   "text": "Before.\n\n\\begin{Verbatim}\n\\section{Zeta}\n\\end{Verbatim}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: in the comment environment": {
+   "text": "Before.\n\n\\begin{comment}\n\\section{Zeta}\n\\end{comment}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: after an unclosed verbatim": {
+   "text": "Before.\n\n\\begin{verbatim}\nx\n\n\\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: after a commented \\begin{verbatim}": {
+   "text": "Before.\n\n% \\begin{verbatim}\n\\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: after \\end{verbatim} on its line": {
+   "text": "Before.\n\n\\begin{verbatim}\nx\n\\end{verbatim}\\section{Zeta}\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "draft_title",
+    "key_terms",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  },
+  "tex: ## Zeta in LaTeX": {
+   "text": "Before.\n\n## Zeta\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "sections",
+    "units"
+   ]
+  },
+  "tex: in \\verb|...|": {
+   "text": "Before.\n\n\\verb|\\section{Zeta}|\n\nThe body text is here.\n",
+   "read_by": [
+    "acronym_case",
+    "draft_title"
+   ]
+  },
+  "tex: CRLF": {
+   "text": "Before.\n\n\\section{Zeta}\r\n\r\nThe body text is here.\r\n",
+   "read_by": [
+    "acronym_case",
+    "chapter_number",
+    "coverage",
+    "diff",
+    "draft_title",
+    "key_terms",
+    "profile",
+    "sections",
+    "self_numbered",
+    "units",
+    "weak_ending"
+   ]
+  }
+ },
+ "references": {
+  "md: ## References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: # References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n# References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: #### References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n#### References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## Bibliography": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## Bibliography\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "fragment",
+    "outline",
+    "profile",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## Works cited": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## Works cited\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "fragment",
+    "outline",
+    "profile",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## REFERENCES": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## REFERENCES\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## References {-}": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## References {-}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## References {.unnumbered}": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## References {.unnumbered}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "fragment",
+    "outline",
+    "profile",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## References ##": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## References ##\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## 7. References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## 7. References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## 7.1 References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## 7.1 References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## A. References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## A. References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "fragment",
+    "outline",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ## IV. References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## IV. References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: underlined": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\nReferences\n----------\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: ##References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n##References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "bare_url",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "registry",
+    "section_start",
+    "verbatim"
+   ]
+  },
+  "md: 2 leading spaces": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n  ## References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "argument",
+    "bare_citekeys",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "section_start",
+    "verbatim"
+   ]
+  },
+  "md: ## References and notes": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## References and notes\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "profile"
+   ]
+  },
+  "md: ## Further reading": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## Further reading\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "bare_url",
+    "profile"
+   ]
+  },
+  "md: ## References:": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n## References:\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "coverage",
+    "profile"
+   ]
+  },
+  "md: **References**": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n**References**\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "coverage",
+    "outline"
+   ]
+  },
+  "md: in a comment": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n<!--\n## References\n-->\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "claims",
+    "coverage",
+    "fragment",
+    "outline",
+    "profile",
+    "registry",
+    "section_start",
+    "steps",
+    "verbatim"
+   ]
+  },
+  "md: in a fence": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n```\n## References\n```\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_suggest",
+    "coverage",
+    "outline",
+    "registry"
+   ]
+  },
+  "md: > ## References": {
+   "text": "# D\n\n## One\n\nA claim is made.\n\n> ## References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n## Appendix\n\nIt is kept.\n",
+   "read_by": [
+    "coverage",
+    "outline"
+   ]
+  },
+  "tex: \\section{References}": {
+   "text": "\\section{One}\n\nA claim is made.\n\n\\section{References}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": [
+    "claims",
+    "profile",
+    "steps"
+   ]
+  },
+  "tex: \\section*{Bibliography}": {
+   "text": "\\section{One}\n\nA claim is made.\n\n\\section*{Bibliography}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": [
+    "claims",
+    "profile",
+    "steps"
+   ]
+  },
+  "tex: \\section[R]{References}": {
+   "text": "\\section{One}\n\nA claim is made.\n\n\\section[R]{References}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": [
+    "profile"
+   ]
+  },
+  "tex: \\begin{thebibliography}": {
+   "text": "\\section{One}\n\nA claim is made.\n\n\\begin{thebibliography}{9}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": []
+  },
+  "tex: commented out": {
+   "text": "\\section{One}\n\nA claim is made.\n\n% \\section{References}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": []
+  },
+  "tex: in verbatim": {
+   "text": "\\section{One}\n\nA claim is made.\n\n\\begin{verbatim}\n\\section{References}\n\\end{verbatim}\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": [
+    "profile"
+   ]
+  },
+  "tex: ## References in LaTeX": {
+   "text": "\\section{One}\n\nA claim is made.\n\n## References\n\nThe Zigzag Zone Zoo (ZZZ), listed entry, https://example.org/zeta.\n\n\\section{Appendix}\n\nIt is kept.\n",
+   "read_by": [
+    "acronym_case",
+    "acronym_suggest",
+    "argument",
+    "bare_citekeys",
+    "claims",
+    "registry",
+    "steps",
+    "verbatim"
+   ]
+  }
+ },
+ "fences": {
+  "md: backticks": {
+   "text": "```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: tildes": {
+   "text": "~~~\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n~~~\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: two backticks": {
+   "text": "``\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n``\n\nBody.\n",
+   "read_by": []
+  },
+  "md: right after a prose line, backticks": {
+   "text": "Prose.\n```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: right after a prose line, tildes": {
+   "text": "Prose.\n~~~\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n~~~\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: longer closer": {
+   "text": "```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n`````\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: shorter closer only": {
+   "text": "`````\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: closer of the other kind": {
+   "text": "```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n~~~\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "profile"
+   ]
+  },
+  "md: unclosed": {
+   "text": "```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "profile"
+   ]
+  },
+  "md: closer with words after it": {
+   "text": "```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n``` end\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: info word": {
+   "text": "```bash\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: info {.bash #x}": {
+   "text": "```{.bash #x}\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: info of two words": {
+   "text": "```bash title\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: info with a backtick": {
+   "text": "```a`b\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: raw LaTeX": {
+   "text": "```{=latex}\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: indented 3": {
+   "text": "   ```\n   a\n\n   zcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n   ```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: indented 4": {
+   "text": "Para.\n\n    ```\n    a\n\n    zcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n    ```\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "points",
+    "wide_code"
+   ]
+  },
+  "md: opener flush, closer indented 4": {
+   "text": "```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n    ```\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: in a list item": {
+   "text": "- item\n\n  ```\n  a\n\n  zcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n  ```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: in a block quote": {
+   "text": "> ```\n> a\n>\n> zcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n> ```\n\nBody.\n",
+   "read_by": [
+    "authorship",
+    "profile"
+   ]
+  },
+  "md: in a comment": {
+   "text": "<!--\n```\na\n\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n```\n-->\n\nBody.\n",
+   "read_by": [
+    "carry",
+    "diff",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: CRLF": {
+   "text": "```\r\na\r\n\r\nzcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\n```\r\n\r\nBody.\r\n",
+   "read_by": [
+    "authorship",
+    "carry",
+    "diff",
+    "points",
+    "profile",
+    "wide_code"
+   ]
+  },
+  "md: indented code, no fence": {
+   "text": "Para.\n\n    a\n\n    zcodexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nBody.\n",
+   "read_by": [
+    "points"
+   ]
+  }
+ }
+}
