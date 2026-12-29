@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import overlap
-from chitragupta.core.draft import citation_gate, style_exceptions
+from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.style import exceptions as style_exceptions
 from chitragupta.core.review.verbatim_check._allowlist import (
     _load_allowlist_phrases,
     _mask_allowlisted,

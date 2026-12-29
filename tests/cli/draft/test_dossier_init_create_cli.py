@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _init_prepare, dossier_dir
 from chitragupta.core.draft.dossier._steps import steps_entry
-from chitragupta.core.draft.style_language import language_of
+from chitragupta.core.draft.style.language import language_of
 from chitragupta.core.refusals import UsageRefused
 
 

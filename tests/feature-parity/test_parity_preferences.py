@@ -4,7 +4,7 @@ from _parity_cases_read import PREFERENCES
 from _parity_run import cli, compare, request, run
 
 from chitragupta.core import config
-from chitragupta.core.draft.preferences import build_preferences_accept
+from chitragupta.core.draft.style.preferences import build_preferences_accept
 from chitragupta.core.policy import scope
 from tests.core.draft._chosen import dismissed_often
 

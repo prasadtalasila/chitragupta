@@ -13,7 +13,8 @@ from chitragupta.cli.draft import tldr as tldr_cli
 from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import authorship, dossier, style_profile
+from chitragupta.core.draft import authorship, dossier
+from chitragupta.core.draft.style import profile as style_profile
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.dossier import _rollback, _style, _versions
 from chitragupta.core.draft.spec._commands import build_spec_sign

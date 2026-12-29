@@ -33,7 +33,7 @@ _LATEX_BOUND = {"tex", "latex", "pdf"}
 
 
 class Table(NamedTuple):
-    """`line` is for `style_tables.py`'s reports; nothing in this module reads it."""
+    """`line` is for `style/_tables.py`'s reports; nothing in this module reads it."""
 
     id: str
     caption: str

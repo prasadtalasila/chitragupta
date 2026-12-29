@@ -13,7 +13,7 @@ from typing import Literal, TypedDict
 
 from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.draft.authorship._units import WORD, units
-from chitragupta.core.draft.style_edits import citation_spans
+from chitragupta.core.draft.style.edits import citation_spans
 from chitragupta.core.markup.structure import HASH_LINE
 from chitragupta.core.review import _blocks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at

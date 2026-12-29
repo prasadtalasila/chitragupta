@@ -6,7 +6,7 @@ from functools import partial
 
 from chitragupta.cli.draft._written import written_line
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.draft.style_notes import (
+from chitragupta.core.draft.style.notes import (
     StyleNotesError,
     StyleNotesShowPayload,
     StyleNotesWritePayload,

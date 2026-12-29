@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import TypeVar
 
 from chitragupta.core import config
-from chitragupta.core.draft import style_profile
+from chitragupta.core.draft.style import profile as style_profile
 from chitragupta.core.draft.dossier_files import DossierError
-from chitragupta.core.draft.style_profile import FEATURES, REPAIR, Measures
+from chitragupta.core.draft.style.profile import FEATURES, REPAIR, Measures
 
 _T = TypeVar("_T")
 

@@ -124,10 +124,10 @@ REGISTER = {
     ("_routes/review_writes.py", "chitragupta.core.review.uncited_cards.filed_genre"): REFILED,
     ("_routes/review_writes.py", "chitragupta.core.review.filed_formats"): REFILED,
     ("_routes/project_authored.py", "chitragupta.core.draft.tldr.sidecar_path"): AUTHORED,
-    ("_routes/style_authored.py", "chitragupta.core.draft.style_actions.plan_style_fix"): AUTHORED,
-    ("_routes/style_authored.py", "chitragupta.core.draft.style_edits.applied"): PURE,
-    ("_routes/style_authored.py", "chitragupta.core.draft.style_occurrences.sentence_at"): PURE,
-    ("_routes/style_authored.py", "chitragupta.core.draft.style_notes.note_places"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style.actions.plan_style_fix"): AUTHORED,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style.edits.applied"): PURE,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style.occurrences.sentence_at"): PURE,
+    ("_routes/style_authored.py", "chitragupta.core.draft.style.notes.note_places"): AUTHORED,
     (
         "_routes/style_authored.py",
         "chitragupta.core.draft.dossier._style_sources.spelled",
@@ -192,7 +192,7 @@ REGISTER = {
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
-    ("_routes/draft_text.py", "chitragupta.core.draft.style_fixed.record_saved"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.style.fixed.record_saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,
     (

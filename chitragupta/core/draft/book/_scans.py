@@ -7,8 +7,8 @@ from pathlib import Path
 from chitragupta.core.draft import unit as units
 from chitragupta.core.draft.book._context import Context, Outcome
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
-from chitragupta.core.draft.style_check import StyleReport, build_style
-from chitragupta.core.draft.style_report import not_shown
+from chitragupta.core.draft.style.check import StyleReport, build_style
+from chitragupta.core.draft.style.report import not_shown
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.review.verbatim_check import build_verbatim_scan
 

@@ -10,7 +10,7 @@ from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._sections import sections
-from chitragupta.core.draft.style_language import language_of
+from chitragupta.core.draft.style.language import language_of
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES, draft_problem
 from chitragupta.core.refusals import NotFound
 

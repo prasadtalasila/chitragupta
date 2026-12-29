@@ -37,7 +37,7 @@ from chitragupta.core.draft.dossier._steps_facts import (
 )
 from chitragupta.core.draft.dossier._steps_next import NextFacts, next_entry
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
-from chitragupta.core.draft.style_language import language_of
+from chitragupta.core.draft.style.language import language_of
 
 UNRECORDED = "Not recorded by any file."
 # What only the full draft can finish.

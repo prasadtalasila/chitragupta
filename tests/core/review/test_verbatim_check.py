@@ -15,7 +15,7 @@ from chitragupta.core import review
 from chitragupta.core.overlap import chroma
 from chitragupta.core import overlap
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import style_exceptions
+from chitragupta.core.draft.style import exceptions as style_exceptions
 from chitragupta.core.review import _verbatim_run, overlap_embed
 from chitragupta.core.review.verbatim_check import _citekeys, _lexical, _scan
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN

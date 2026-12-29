@@ -305,7 +305,7 @@ included), and a `[@key]` reaches the PDF unresolved.
 An uncaptioned marker renders with no float, number or `\label`. A
 `figureref` naming an uncaptioned or undeclared figure is left as
 written; `python -m chitragupta.draft style`
-(`chitragupta/core/draft/style_figures.py`) reports it, and the render
+(`chitragupta/core/draft/style/_figures.py`) reports it, and the render
 does not fail. A `.tex` fragment carries neither marker: it hand-authors
 a real `\begin{figure}`, which the thesis's own counter numbers.
 
@@ -347,7 +347,7 @@ code span) is left as written: a figure-caption, table or equation
 marker takes no number, a `figure:` marker names no file and is not
 looked up, and a `math` marker needs no `math.md` row. `_markers.py`
 keeps only the markers `citation_gate._blank_code` leaves unblanked,
-which is what `style_tables.py` and `style_figures.py` number too.
+which is what `style/_tables.py` and `style/_figures.py` number too.
 
 The order in `_substituted` is figures, tables, mathematics, equations: a
 figure can insert a fenced ASCII block, which the mathematics rules read,
@@ -370,7 +370,7 @@ its `<!-- math -->` marker ([WRITING-STANDARDS.md](WRITING-STANDARDS.md)
 
 So the `md` path writes an equation's number and never touches its
 content. `python -m chitragupta.draft style`
-(`chitragupta/core/draft/style_equations.py`) reports a numbered equation
+(`chitragupta/core/draft/style/_equations.py`) reports a numbered equation
 nobody refers to, or an id problem.
 
 ## ✂ Three rewrites only a fragment gets

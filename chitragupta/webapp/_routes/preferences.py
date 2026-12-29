@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 
-from chitragupta.core.draft.preferences import (
+from chitragupta.core.draft.style.preferences import (
     build_preferences_accept,
     build_preferences_decline,
     build_preferences_list,

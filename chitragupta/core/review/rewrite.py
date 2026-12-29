@@ -8,7 +8,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
-from chitragupta.core.draft import citation_gate, preferences, quotes
+from chitragupta.core.draft import citation_gate, quotes
+from chitragupta.core.draft.style import preferences
 from chitragupta.core.draft._fenced import fenced
 from chitragupta.core.draft.dossier import SCOPE_MD, STEERING_MD, dossier_dir, glossary_terms
 from chitragupta.core.draft.dossier._scope_read import section_text, uncommented

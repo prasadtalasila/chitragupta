@@ -1,7 +1,7 @@
 """The fonts chitragupta's own pdf renders use, in one place.
 
 Imports only `programs`, so `doctor.py` can check them without loading the render stage or its
-config. Code stays Latin Modern Mono so `style_typeset.py`'s 79-column width holds.
+config. Code stays Latin Modern Mono so `style/_typeset.py`'s 79-column width holds.
 """
 
 import subprocess

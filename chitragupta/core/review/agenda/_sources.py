@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft import style_check
+from chitragupta.core.draft.style import check as style_check
 from chitragupta.core import review
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.core.draft.dossier._drift import Drift

@@ -120,7 +120,7 @@ model's default. Six preferences have that shape:
   gives a user's own expansions a per-host home (`content/acronyms.toml`,
   gitignored like the allowlist below), every genre skill drafts from it,
   `python -m chitragupta.draft style` reports when a draft's glossary has
-  drifted from it (`chitragupta/core/draft/style_acronym_drift.py`), and
+  drifted from it (`chitragupta/core/draft/style/_acronym_drift.py`), and
   `draft-reviser`'s acronym-realignment mode fixes what that reports. A
   plain term with no acronym still has no reconciliation.
 - **The boilerplate allowlist (built).** `content/verbatim_allowlist.toml`

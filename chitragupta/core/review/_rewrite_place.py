@@ -10,7 +10,7 @@ from typing import NamedTuple
 from chitragupta.core import sentences
 from chitragupta.core.draft import quotes
 from chitragupta.core.draft.draft_diff._sections import cuts
-from chitragupta.core.draft.style_edits import citation_spans, line_start
+from chitragupta.core.draft.style.edits import citation_spans, line_start
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _blocks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
