@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from chitragupta.cli.draft import carry as carry_cli
-from chitragupta.core import _journal_steps
+from chitragupta.core import _journal_steps, config
 from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.carry.command import build_carry
 from chitragupta.core.draft.dossier._versions import list_versions
@@ -130,7 +130,8 @@ def test_a_bad_answer_is_bad_usage(sample):
         build_carry(str(sample.survey), str(sample.chapter), FOUR, on_ref="x")
 
 
-def test_the_dry_run_warns_of_an_acronym_the_target_never_expands(sample, capsys):
+def test_the_dry_run_warns_of_an_acronym_the_target_never_expands(sample, monkeypatch, capsys):
+    monkeypatch.setattr(config, "ACRONYMS_PATH", config.ACRONYMS_DEFAULT_PATH)
     text = sample.survey.read_text(encoding="utf-8")
     text = text.replace("## 2. Keeping", "A Digital Twin (DT) mirrors one asset.\n\n## 2. Keeping")
     text = text.replace("Trust is behavioural", "Every DT keeps step.\n\nTrust is behavioural")
