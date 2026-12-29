@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from chitragupta.core import references_section
+from chitragupta.core.draft import references_section
 from chitragupta.core.draft import style_typeset
 from chitragupta.core.review import _claims
 from tests.conftest import REPO_ROOT, draft_with

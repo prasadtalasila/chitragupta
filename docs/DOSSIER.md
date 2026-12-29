@@ -582,7 +582,7 @@ readers treat a `support:`-only block differently, each on the safe side:
 | | Reads it as... | Why |
 | --- | --- | --- |
 | A drafting or revising skill | `quote:` | unknown provenance is quotable-only, which *restricts* what the skill may do with it |
-| The evidence sidecar (`chitragupta/core/evidence_appendix.py`) | nothing at all | printing a raw retrieval window as an attributed quotation would publish it |
+| The evidence sidecar (`chitragupta/core/draft/evidence_appendix.py`) | nothing at all | printing a raw retrieval window as an attributed quotation would publish it |
 
 So the sidecar reads `quote:` and only `quote:`. It leaves `claim:` out
 because that is the drafter's wording, and quoting it back would

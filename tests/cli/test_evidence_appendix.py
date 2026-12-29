@@ -12,7 +12,7 @@ from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in
 from tests.cli._same_dict import assert_same_dict
 from tests.conftest import content_draft, pandoc_available
-from tests.core.test_evidence_appendix import seed, write_dossier
+from tests.core.draft.test_evidence_appendix import seed, write_dossier
 
 
 class TestMain:

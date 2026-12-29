@@ -8,7 +8,8 @@ from typing import Annotated, TypedDict
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
-from chitragupta.core import config, evidence_appendix
+from chitragupta.core import config
+from chitragupta.core.draft import evidence_appendix
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.rendered_markdown import with_math

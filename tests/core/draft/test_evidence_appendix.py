@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import citation_gate, references
-from chitragupta.core import envelope, evidence_appendix
+from chitragupta.core import envelope
+from chitragupta.core.draft import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import GENRES, dossier_dir
 from chitragupta.core.refusals import NotFound
@@ -564,7 +565,7 @@ class TestTheSidecarIsNeverCommitted:
         assert result.returncode == 0, (
             f"{candidate.relative_to(repo)} is NOT ignored by git. An evidence "
             "sidecar holds verbatim quoted spans from copyrighted sources; "
-            "publishing one is the failure chitragupta/core/evidence_appendix.py "
+            "publishing one is the failure chitragupta/core/draft/evidence_appendix.py "
             "exists to prevent. Fix .gitignore's content/rendered/**/*.evidence.* "
             "rule to match evidence_appendix.SUFFIX."
         )

@@ -8,7 +8,8 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import references_section, sentences
+from chitragupta.core.draft import references_section
+from chitragupta.core import sentences
 from chitragupta.core.review import _blocks, _claim_span
 
 # The number is optional: real drafts write `## 7. References`.

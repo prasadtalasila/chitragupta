@@ -16,7 +16,7 @@ FIXED = {
     "core/draft/registry/_pages.py": "written into a book's files",
     "core/draft/spec/_commands.py": "written into the sign-off",
     "core/draft/spec/_template.py": "written into the outline",
-    "core/evidence_appendix.py": "written into the evidence sidecar",
+    "core/draft/evidence_appendix.py": "written into the evidence sidecar",
     "core/policy/cards.py": "names the form the policy reads",
     "core/policy/rows.py": "the form the policy reads",
     "core/progname.py": "chooses the name",

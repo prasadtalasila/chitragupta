@@ -144,7 +144,7 @@ REGISTER = {
     ("_routes/draft_said.py", "chitragupta.core.draft.references.papers_cited"): PURE,
     (
         "_routes/draft_said.py",
-        "chitragupta.core.references_section.is_reference_title",
+        "chitragupta.core.draft.references_section.is_reference_title",
     ): PURE,
     ("_routes/draft_said.py", "chitragupta.core.draft.dossier._language.check_language"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,
@@ -201,10 +201,22 @@ REGISTER = {
     ("_routes/render_files.py", "chitragupta.core.draft.citation_gate.is_latex"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.dossier_dir"): RENDER_FILES,
     ("_routes/render_files.py", "chitragupta.core.draft.dossier.recorded_genre"): RENDER_FILES,
-    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.genre_emits"): RENDER_FILES,
-    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.newest_source"): RENDER_FILES,
-    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.quoted_spans"): RENDER_FILES,
-    ("_routes/render_files.py", "chitragupta.core.evidence_appendix.sidecar_path"): RENDER_FILES,
+    (
+        "_routes/render_files.py",
+        "chitragupta.core.draft.evidence_appendix.genre_emits",
+    ): RENDER_FILES,
+    (
+        "_routes/render_files.py",
+        "chitragupta.core.draft.evidence_appendix.newest_source",
+    ): RENDER_FILES,
+    (
+        "_routes/render_files.py",
+        "chitragupta.core.draft.evidence_appendix.quoted_spans",
+    ): RENDER_FILES,
+    (
+        "_routes/render_files.py",
+        "chitragupta.core.draft.evidence_appendix.sidecar_path",
+    ): RENDER_FILES,
     (
         "_routes/picks.py",
         "chitragupta.core.draft.dossier._pick_command.build_dossier_pick",

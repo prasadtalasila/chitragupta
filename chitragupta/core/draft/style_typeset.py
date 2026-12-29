@@ -5,7 +5,8 @@ wider than the page. A verbatim line is one unbreakable box, so nothing downstre
 import re
 from pathlib import Path
 
-from chitragupta.core import _code_regions, references_section
+from chitragupta.core import _code_regions
+from chitragupta.core.draft import references_section
 from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of

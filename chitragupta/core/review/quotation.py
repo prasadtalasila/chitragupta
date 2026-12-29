@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate, passages
-from chitragupta.core import evidence_appendix
+from chitragupta.core.draft import evidence_appendix
 from chitragupta.core.corpus import ledger
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope

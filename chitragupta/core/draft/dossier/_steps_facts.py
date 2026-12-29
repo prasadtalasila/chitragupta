@@ -20,7 +20,7 @@ from chitragupta.core.draft.dossier._stage import newest_edited
 from chitragupta.core.draft.dossier._steps_table import TABLES
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.ledger_citable import citability
-from chitragupta.core.references_section import REFERENCE_TITLE, own_heading
+from chitragupta.core.draft.references_section import REFERENCE_TITLE, own_heading
 
 _BIBLIOGRAPHY = re.compile(REFERENCE_TITLE, re.IGNORECASE)
 

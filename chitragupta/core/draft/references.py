@@ -22,7 +22,7 @@ from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.corpus import ledger
 from chitragupta.core.reference_entries import entries
 from chitragupta.core.draft.references_renumber import renumber
-from chitragupta.core.references_section import (
+from chitragupta.core.draft.references_section import (
     heading_rows,
     heading_text,
     is_reference_title,

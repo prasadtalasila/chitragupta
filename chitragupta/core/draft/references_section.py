@@ -113,7 +113,7 @@ def section_start(lines: list[str]) -> int | None:
 
 def section_end(lines: list[str], start: int) -> int:
     """Not "to end of file": that loses appendices after References. A small copy of
-    `core/draft/dossier/_sections.py`'s extent, as this layer may not import the dossier.
+    `core/draft/dossier/_sections.py`'s extent, as the dossier imports this module.
     """
     blanked = citation_gate._blank_code("".join(lines)).splitlines()
     for i in range(start + 1, len(blanked)):

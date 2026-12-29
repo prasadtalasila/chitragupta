@@ -117,7 +117,7 @@ deletes its entry, in the PR that pays it.
 - **R13.** **Four functions called `sidecar_path`.** Two are citekey-keyed
   paths, `core/draft/_passage_sidecar.py:11` and `core/draft/tldr.py:25`, the second
   re-implementing the first's naming "the same way". The other two,
-  `core/evidence_appendix.py:104` and
+  `core/draft/evidence_appendix.py:104` and
   `core/draft/render_output/_index_terms.py:10`, are different things
   under the same name.
   *Refactor:* one citekey-sidecar helper, and rename the other two.
@@ -267,7 +267,7 @@ the code, and left because its fix was not part of that change.
 - **F6.** **The start of a reference list is decided in several places, which
   disagree.**
   `_REFERENCES_HEADING` (`core/draft/acronyms.py:93`) knows only a bare
-  `References`; `core/references_section.py` also reads `Bibliography`,
+  `References`; `core/draft/references_section.py` also reads `Bibliography`,
   `References {-}` and `{.unnumbered}`. Under those, a venue's abbreviation is
   suggested as the draft's own acronym, and `style_acronym_case.py` and
   `registry/__init__.py` read the list as prose. In

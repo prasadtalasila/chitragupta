@@ -177,7 +177,7 @@ def test_a_failure_nobody_can_explain_is_not_hidden(project, client, monkeypatch
     def broken(*_args, **_kwargs):
         raise OSError("odd")
 
-    monkeypatch.setattr("chitragupta.core.evidence_appendix.quoted_spans", broken)
+    monkeypatch.setattr("chitragupta.core.draft.evidence_appendix.quoted_spans", broken)
     with pytest.raises(OSError, match="odd"):
         _get(client)
 
