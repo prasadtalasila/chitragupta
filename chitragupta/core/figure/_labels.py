@@ -46,12 +46,10 @@ def nodes(text: str) -> list[Node]:
     found = []
     for end in node_keywords(text):
         declared = declaration(text, end)
-        if declared is None:
-            continue
-        name, label, _ = declared
+        name, label = declared.name, declared.label
         # A macro parameter, or a loop variable whose every pass sets a different label: the source
         # text is none of them.
-        if "#" in label or loop.search(label):
+        if label is None or "#" in label or loop.search(label):
             continue
         span = next((s for s in paths if s[0] < end < s[1]), None)
         child = text[: end - 4].rstrip().endswith("{")

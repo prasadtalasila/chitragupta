@@ -11,6 +11,7 @@ from chitragupta.core.tikz import (
     DrawnLine,
     DrawnNode,
     Point,
+    area,
     contains,
 )
 
@@ -52,7 +53,7 @@ def attach(point: Point, nodes: dict[str, DrawnNode]) -> str | None:
     hits = [node for node in nodes.values() if _within(point, node.box, ATTACH_PT)]
     if not hits:
         return None
-    return min(hits, key=lambda node: _area(node.box)).name
+    return min(hits, key=lambda node: area(node.box)).name
 
 
 def connectors(drawn: Drawn) -> tuple[list[Connector], list[DrawnLine]]:
@@ -86,7 +87,7 @@ def zones(nodes: dict[str, DrawnNode]) -> set[str]:
         if any(
             other is not node
             and other.shape != "coordinate"
-            and _area(other.box) < _area(node.box)
+            and area(other.box) < area(node.box)
             and contains(node.box, other.box)
             for other in nodes.values()
         )
@@ -151,7 +152,3 @@ def point_box(point: Point, box: Box) -> float:
 
 def _within(point: Point, box: Box, tolerance: float) -> bool:
     return point_box(point, box) <= tolerance
-
-
-def _area(box: Box) -> float:
-    return (box[2] - box[0]) * (box[3] - box[1])

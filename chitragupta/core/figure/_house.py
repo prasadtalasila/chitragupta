@@ -13,14 +13,14 @@ from chitragupta.core.figure._colour import RGB, WHITE, hex_code, mix
 from chitragupta.core.figure._connector_check import NO_DRAWN, panels
 from chitragupta.core.figure._connectors import MM, connectors, shown_as
 from chitragupta.core.figure._contrast import colour_names
-from chitragupta.core.figure._focal import cgkey_nodes, declaration, styled_nodes
+from chitragupta.core.figure._focal import cgkey_nodes, styled_nodes
 from chitragupta.core.figure._labels import drawing, nodes
 from chitragupta.core.figure._overlap import is_badge
 from chitragupta.core.figure._rules import FIGURE, Finding
 from chitragupta.core.tikz import Drawn, DrawnNode, FigureResult
 from chitragupta.core.tikz._check_one import _expand_loops as expand_loops
 from chitragupta.core.tikz._paint import Paint
-from chitragupta.core.tikz._scan import blank_groups, path_spans
+from chitragupta.core.tikz._scan import blank_groups, declaration, path_spans
 
 HOUSE = ("type-below-floor", "colour-off-palette", "tint-outside-band")
 NO_BLOCK = "the figure carries no house block to read its palette from"
@@ -208,7 +208,7 @@ def unnamed_pics(source: str) -> list[Finding]:
     for start, where in _pics(text):
         if where.split(".")[0] in wells:
             continue
-        end = declaration(text, start)[2]
+        end = declaration(text, start).opens
         close = text.find("}", end)
         kind = text[end + 1 : close].strip() if text.startswith("{", end) else "pic"
         found.append(Finding("unnamed-pic", f"{kind} at ({where})", "not in a named cgwell"))
@@ -221,7 +221,7 @@ def _pics(text: str) -> list[tuple[int, str]]:
     """
     found = []
     for match in _PIC_RE.finditer(text):
-        end = declaration(text, match.end())[2]
+        end = declaration(text, match.end()).opens
         at = _AT_RE.search(text, match.end(), end)
         found.append((match.end(), at.group(1).strip() if at else "0,0"))
     for start, end in path_spans(text):

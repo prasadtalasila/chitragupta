@@ -10,6 +10,7 @@ from chitragupta.core.tikz._drawn import Drawn, DrawnLine, DrawnNode, Point
 from chitragupta.core.tikz._geometry import (
     BBOX_NAME,
     Box,
+    area,
     contains,
     edge_gap,
     emptiness,
@@ -53,6 +54,7 @@ __all__ = [
     "Measurement",
     "Point",
     "ambiguous_edges",
+    "area",
     "check_figure",
     "contains",
     "edge_gap",

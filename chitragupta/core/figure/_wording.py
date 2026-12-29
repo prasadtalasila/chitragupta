@@ -9,9 +9,8 @@ import re
 from dataclasses import dataclass
 
 from chitragupta.core._tex_comments import strip_comments
-from chitragupta.core.figure._focal import declaration
 from chitragupta.core.figure._rules import Finding
-from chitragupta.core.tikz._scan import path_spans
+from chitragupta.core.tikz._scan import declaration, path_spans
 
 TAG_WORDS = 3
 GLOSS_WORDS = 6
@@ -183,10 +182,10 @@ def _labels(text: str) -> list[tuple[str, str, tuple[int, int]]]:
     for match in _NODE_RE.finditer(text):
         if match.start() < close:
             continue
-        _, name, end = declaration(text, match.end())
-        if end < len(text) and text[end] == "{":
-            label, close = _group(text, end)
-            found.append((name, label.strip(), (end, close)))
+        declared = declaration(text, match.end())
+        if declared.label is not None:
+            _, name, label, start, close = declared
+            found.append((name, label.strip(), (start, close)))
     return found
 
 

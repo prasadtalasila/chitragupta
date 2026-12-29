@@ -13,6 +13,7 @@ from chitragupta.core.tikz import (
     Box,
     FigureResult,
     ambiguous_edges,
+    area,
     edge_gap,
     has_extent,
     leaves,
@@ -138,7 +139,7 @@ def slack(boxes: dict[str, Box]) -> float:
     define it.
     """
     x1, y1, x2, y2 = boxes[BBOX_NAME]
-    filled = sum(_area(boxes[name]) for name in leaves(boxes))
+    filled = sum(area(boxes[name]) for name in leaves(boxes))
     return 1 - filled / ((x2 - x1) * (y2 - y1))
 
 
@@ -199,8 +200,3 @@ def _verb(edges: list, one: str, many: str) -> str:
 
 def _shown(edges: list[tuple[str, str]]) -> str:
     return ", ".join(f"{one} -> {other}" for one, other in edges)
-
-
-def _area(box: Box) -> float:
-    x1, y1, x2, y2 = box
-    return (x2 - x1) * (y2 - y1)

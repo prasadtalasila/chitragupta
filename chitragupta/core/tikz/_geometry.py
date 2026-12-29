@@ -80,11 +80,16 @@ def leaves(boxes: dict[str, Box]) -> list[str]:
     ]
 
 
+def area(box: Box) -> float:
+    x1, y1, x2, y2 = box
+    return (x2 - x1) * (y2 - y1)
+
+
 def edge_gap(one: Box, other: Box) -> float | None:
     """`None` where there is no gap for an arrow to cross: a zero-area box, containment, or
     intersection (`overlaps()` reports that).
     """
-    if not (_area(one) and _area(other)):
+    if not (area(one) and area(other)):
         return None
     if _either_contains(one, other) or intersects(one, other):
         return None
@@ -93,11 +98,6 @@ def edge_gap(one: Box, other: Box) -> float | None:
     dx = max(bx1 - ax2, ax1 - bx2, 0.0)
     dy = max(by1 - ay2, ay1 - by2, 0.0)
     return math.hypot(dx, dy)
-
-
-def _area(box: Box) -> float:
-    x1, y1, x2, y2 = box
-    return (x2 - x1) * (y2 - y1)
 
 
 def has_extent(boxes: dict[str, Box]) -> bool:
@@ -153,11 +153,10 @@ def _filled(boxes: dict[str, Box]) -> tuple[float, float] | None:
     nodes = _without_bbox(boxes)
     if not nodes:
         return None
-    bx1, by1, bx2, by2 = boxes[BBOX_NAME]
-    bbox_area = (bx2 - bx1) * (by2 - by1)
+    bbox_area = area(boxes[BBOX_NAME])
     if bbox_area <= 0:
         return None
-    return sum((x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in nodes.values()), bbox_area
+    return sum(map(area, nodes.values())), bbox_area
 
 
 def subpaths(segments: list[tuple[str, Point]]) -> list[tuple[list[Point], bool]]:

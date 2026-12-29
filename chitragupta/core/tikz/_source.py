@@ -49,8 +49,8 @@ def node_keywords(text: str) -> list[int]:
         if end < covered:
             continue
         declared = declaration(text, end)
-        if declared is not None:
-            covered = declared[2]
+        if declared.label is not None:
+            covered = declared.end
         found.append(end)
     return found
 
@@ -61,8 +61,8 @@ def _declared(source: str) -> list[tuple[str, str]]:
     found = []
     for end in node_keywords(text):
         declared = declaration(text, end)
-        if declared is not None:
-            found.append((declared[0], declared[1]))
+        if declared.label is not None:
+            found.append((declared.name, declared.label))
     return found
 
 
