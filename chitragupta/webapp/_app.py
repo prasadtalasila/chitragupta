@@ -5,8 +5,8 @@ off because they would sit outside /api/ and so outside the token.
 
 import functools
 from collections.abc import Callable
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -34,7 +34,6 @@ from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import routes
 from chitragupta.webapp.agent.sessions import Sessions
-
 
 NONCE_SLOT = "__CSP_NONCE__"
 

@@ -118,7 +118,7 @@ def _problems(found: Held) -> tuple[Card, list[Problem]]:
     return card, problems
 
 
-def _exact(found: Held) -> Held:
+def exact(found: Held) -> Held:
     if found.lossy:
         raise UsageRefused(
             f"The card `{found.name}` {NOT_UTF8} Its text here has replacement characters, "
@@ -197,7 +197,7 @@ def build_card_check(name: str) -> CardCheckPayload:
     )
 
 
-def _own(name: str) -> Held:
+def own(name: str) -> Held:
     found = held(name)
     if found.sample:
         raise UsageRefused(
@@ -214,7 +214,7 @@ def _put(name: str, text: str) -> CardWritten:
     return CardWritten(name=name, path=str(path), expect=file_digest(path))
 
 
-def _free(name: str) -> str:
+def free(name: str) -> str:
     try:
         held(named(name))
     except NotFound:
@@ -224,13 +224,13 @@ def _free(name: str) -> str:
 
 @results.command(Invocation("profile card copy", Positional("name"), Positional("new_name")))
 def build_card_copy(name: str, new_name: str) -> CardWritten:
-    source = _exact(held(name))
-    return _put(_free(new_name), source.text)
+    source = exact(held(name))
+    return _put(free(new_name), source.text)
 
 
 @results.command(Invocation("profile card knows", Positional("name"), Positional("terms")))
 def build_card_knows(name: str, terms: Sequence[str]) -> CardWritten:
-    text = _exact(_own(name)).text
+    text = exact(own(name)).text
     for term in terms:
         text = with_known(text, term)
     return _put(name, text)
@@ -238,7 +238,7 @@ def build_card_knows(name: str, terms: Sequence[str]) -> CardWritten:
 
 @results.command(Invocation("profile card delete", Positional("name")))
 def build_card_delete(name: str) -> CardWritten:
-    path = _place(_own(name).name)
+    path = _place(own(name).name)
     expect = file_digest(path)
     path.unlink()
     return CardWritten(name=name, path=str(path), expect=expect)
@@ -250,7 +250,7 @@ def _current(name: str, expect: str | None) -> Held | None:
     except NotFound:
         found = None
     if found is not None and found.sample:
-        _own(name)
+        own(name)
     if found is None and expect is not None:
         raise Conflict(f"There is no card `{name}` to save over; it was moved or deleted.")
     if found is not None and expect is None:

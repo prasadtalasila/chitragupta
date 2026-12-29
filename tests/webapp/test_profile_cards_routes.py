@@ -1,16 +1,20 @@
-import time
 import json
+import time
 
 import pytest
 
 from chitragupta.core import config
+from chitragupta.core.profile import MAX_PROBLEMS, parse
 from chitragupta.core.profile.cards import (
     build_card_check,
+    build_card_copy,
+    build_card_delete,
+    build_card_knows,
     build_card_list,
     build_card_show,
     held,
 )
-from chitragupta.core.profile import MAX_PROBLEMS, parse
+from chitragupta.core.refusals import Refusal
 from chitragupta.webapp._routes import profile_cards
 from tests.core.review.reader_kit import made_card
 from tests.kits.cards import CARD
@@ -280,3 +284,75 @@ def test_a_write_that_must_fail_is_blocked_at_its_confirmation(mine, client, pat
 @pytest.mark.parametrize("path, body", OPEN)
 def test_a_write_that_can_go_ahead_is_not_blocked(mine, client, path, body):
     assert confirm(client, f"{BASE}/{path}", body).json()["blocked"] is False
+
+
+def _core_says(build, *arguments):
+    with pytest.raises(Refusal) as refused:
+        build(*arguments)
+    return str(refused.value)
+
+
+@pytest.fixture
+def damaged(project):
+    path = config.READER_CARDS_DIR / "damaged.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(CARD.encode("utf-8") + b"\xff")
+    return path
+
+
+@pytest.fixture
+def linked(project, tmp_path):
+    outside = tmp_path / "elsewhere.md"
+    outside.write_text(CARD, encoding="utf-8")
+    link = config.READER_CARDS_DIR / "linked.md"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(outside)
+    return link
+
+
+def test_a_card_that_is_not_utf8_can_be_deleted_end_to_end(damaged, client):
+    said = confirm(client, f"{BASE}/delete", {"name": "damaged"}).json()
+    assert said["blocked"] is False
+    assert confirmed(client, f"{BASE}/delete", {"name": "damaged"}).status_code == 200
+    assert not damaged.exists()
+
+
+@pytest.mark.parametrize(
+    "path, body, build, args",
+    [
+        ("copy", {"name": "damaged", "new_name": "yours"}, build_card_copy, ("damaged", "yours")),
+        ("knows", {"name": "damaged", "terms": ["x"]}, build_card_knows, ("damaged", ["x"])),
+    ],
+)
+def test_copy_and_knows_on_a_card_that_is_not_utf8_say_what_the_core_says(
+    damaged, client, path, body, build, args
+):
+    said = confirm(client, f"{BASE}/{path}", body).json()
+    assert said["blocked"] is True
+    assert said["text"] == _core_says(build, *args)
+
+
+def test_knows_on_a_sample_that_is_not_utf8_names_the_sample_first(project, client, monkeypatch):
+    sample = config.SAMPLE_CARDS_DIR / "ece.md"
+    real = sample.read_bytes()
+    monkeypatch.setattr(config, "SAMPLE_CARDS_DIR", project / "samples")
+    (project / "samples").mkdir()
+    (project / "samples" / "ece.md").write_bytes(real + b"\xff")
+    said = confirm(client, f"{BASE}/knows", {"name": "ece", "terms": ["x"]}).json()
+    assert said["text"] == _core_says(build_card_knows, "ece", ["x"])
+    assert "sample" in said["text"]
+
+
+@pytest.mark.parametrize(
+    "path, body, build, args",
+    [
+        ("copy", {"name": "linked", "new_name": "yours"}, build_card_copy, ("linked", "yours")),
+        ("knows", {"name": "linked", "terms": ["x"]}, build_card_knows, ("linked", ["x"])),
+        ("delete", {"name": "linked"}, build_card_delete, ("linked",)),
+        ("copy", {"name": "ece", "new_name": "linked"}, build_card_copy, ("ece", "linked")),
+    ],
+)
+def test_a_symlinked_card_is_said_as_the_core_says_it(linked, client, path, body, build, args):
+    said = confirm(client, f"{BASE}/{path}", body).json()
+    assert said["blocked"] is True
+    assert said["text"] == _core_says(build, *args)

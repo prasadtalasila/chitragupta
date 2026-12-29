@@ -13,19 +13,22 @@ from pydantic import AfterValidator, Field
 from chitragupta.core import config
 from chitragupta.core.profile import Card, Section, parse, sections
 from chitragupta.core.profile.cards import (
-    held,
     ProblemRow,
     build_card_copy,
     build_card_delete,
     build_card_knows,
+    exact,
+    free,
+    held,
+    own,
     save,
 )
-from chitragupta.core.refusals import NotFound, Refusal, UsageRefused
+from chitragupta.core.refusals import Refusal, UsageRefused
 from chitragupta.core.review import report_path
 from chitragupta.core.review.reader import build_reader
 from chitragupta.webapp import _executor
-from chitragupta.webapp._routes._reads import CardName
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, Expect, said
+from chitragupta.webapp._routes._reads import CardName
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import OnDraft, dossier_files, draft_of, the_draft
 
@@ -142,37 +145,30 @@ def _moving(arguments: dict[str, Any]) -> list[Path]:
     ]
 
 
-def _taken(name: str) -> str | None:
+def _refusal(check: Callable[[], object]) -> str | None:
+    """What the core would refuse with, so the confirmation says it before the write is tried."""
     try:
-        held(name)
-    except NotFound:
-        return None
+        check()
     except Refusal as refused:
         return str(refused)
-    return f"`{name}` is already the name of a card. Choose another name."
+    return None
 
 
-def _why_not(arguments: dict[str, Any], *, own: bool) -> str | None:
-    """What would make the write fail, so its confirmation says so first."""
-    try:
-        found = held(arguments["name"])
-    except Refusal as refused:
-        return str(refused)
-    if found.lossy:
-        return (
-            f"The card `{found.name}` is not UTF-8 text, so nothing is changed or copied from it."
-        )
-    if own and found.sample:
-        return f"`{found.name}` is a sample and is never changed; copy it first."
-    return _taken(arguments["new_name"]) if "new_name" in arguments else None
+def _why_not(arguments: dict[str, Any], kind: str) -> str | None:
+    name = arguments["name"]
+    if kind == "delete":
+        return _refusal(lambda: own(name))
+    if kind == "knows":
+        return _refusal(lambda: exact(own(name)))
+    return _refusal(lambda: (exact(held(name)), free(arguments["new_name"])))
 
 
 def _checked(
-    said_when_ready: Callable[[dict[str, Any]], Confirmation], *, own: bool
+    said_when_ready: Callable[[dict[str, Any]], Confirmation], kind: str
 ) -> Callable[[dict[str, Any]], Confirmation]:
     def confirm(arguments: dict[str, Any]) -> Confirmation:
         ready = said_when_ready(arguments)
-        why = _why_not(arguments, own=own)
+        why = _why_not(arguments, kind)
         return ready if why is None else Confirmation(ready.title, why, blocked=True)
 
     return confirm
@@ -208,7 +204,7 @@ ROUTES = (
         build_card_copy,
         _by_name("new_name"),
         _checked(
-            said("Copy the card?", "This makes a card named `{new_name}` from `{name}`."), own=False
+            said("Copy the card?", "This makes a card named `{new_name}` from `{name}`."), "copy"
         ),
         _files,
     ),
@@ -218,7 +214,7 @@ ROUTES = (
         Knows,
         build_card_knows,
         lambda body: {"name": body.name, "terms": list(body.terms)},
-        _checked(_knows_said, own=True),
+        _checked(_knows_said, "knows"),
         _files,
     ),
     AuthoredRoute(
@@ -228,7 +224,7 @@ ROUTES = (
         build_card_delete,
         _by_name(),
         _checked(
-            said("Delete the card?", "This deletes `{name}`, which cannot be undone."), own=True
+            said("Delete the card?", "This deletes `{name}`, which cannot be undone."), "delete"
         ),
         _files,
     ),
