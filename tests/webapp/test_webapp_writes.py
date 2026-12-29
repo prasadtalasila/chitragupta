@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier, render_output
-from chitragupta.core.draft.dossier import _archive_name
-from chitragupta.core.draft.dossier._archive_name import free_archive_name
+from chitragupta.core.draft.dossier.archive import name as _archive_name
+from chitragupta.core.draft.dossier.archive.name import free_archive_name
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor

@@ -6,13 +6,13 @@ from chitragupta.core.progname import prog_for
 from chitragupta.cli.draft._dossier_command import BARE, Command, ERROR
 from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier import DossierError, DossierListPayload, build_dossier_list
-from chitragupta.core.draft.dossier._archive import (
+from chitragupta.core.draft.dossier.archive import (
     DossierExportPayload,
     DossierRestorePayload,
     build_dossier_export,
     build_dossier_restore,
 )
-from chitragupta.core.draft.dossier._backups import (
+from chitragupta.core.draft.dossier.archive.backups import (
     BackupEntry,
     DossierBackupsPayload,
     build_dossier_backups,

@@ -17,8 +17,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
-from chitragupta.core.draft.dossier._archive_name import keep_upload, upload_holder
-from chitragupta.core.draft.dossier._backups import check_upload
+from chitragupta.core.draft.dossier.archive.name import keep_upload, upload_holder
+from chitragupta.core.draft.dossier.archive.backups import check_upload
 from chitragupta.core.refusals import Conflict, EnvironmentRefused, Refusal
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._guards import BODY_LIMITS, TOO_LARGE, UPLOAD

@@ -8,10 +8,15 @@ import pytest
 from chitragupta.core import config, events
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import person_step
-from chitragupta.core.draft.dossier import DossierError, _archive_authorship, _archive_saved
-from chitragupta.core.draft.dossier._archive import build_dossier_restore, export
-from chitragupta.core.draft.dossier._backups import build_dossier_backups, check_upload
-from chitragupta.core.draft.dossier._archive_saved import dossiers_in
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier.archive import (
+    _authorship,
+    _saved,
+    build_dossier_restore,
+    export,
+)
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups, check_upload
+from chitragupta.core.draft.dossier.archive._saved import dossiers_in
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from tests.archive_kit import tar_of, tar_with
@@ -25,7 +30,7 @@ DONE = "What was here of {} was saved first, in {}."
 
 @pytest.fixture(autouse=True)
 def _one_day(monkeypatch):
-    fix_day(monkeypatch, _archive_saved)
+    fix_day(monkeypatch, _saved)
 
 
 @pytest.fixture
@@ -373,7 +378,7 @@ def test_a_restore_that_stops_part_way_says_so_and_where_the_rest_is(
         draft.write_bytes(b"half")
         raise failure
 
-    monkeypatch.setattr(_archive_authorship, "unpack", stops)
+    monkeypatch.setattr(_authorship, "unpack", stops)
     notes = []
     monkeypatch.setattr(events, "note", notes.append)
     with pytest.raises(raised) as stopped:

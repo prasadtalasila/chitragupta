@@ -4,9 +4,9 @@ table.
 
 import sqlite3
 
-from chitragupta.core.draft.dossier._discover_index import search
-from chitragupta.core.draft.dossier._discover_rows import clip
-from chitragupta.core.draft.dossier._discover_shapes import (
+from chitragupta.core.draft.dossier.discover._index import search
+from chitragupta.core.draft.dossier.discover._rows import clip
+from chitragupta.core.draft.dossier.discover._shapes import (
     ContestedRow,
     DraftRow,
     FindRow,

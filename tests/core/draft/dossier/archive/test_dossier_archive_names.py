@@ -9,15 +9,16 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _archive_portable
-from chitragupta.core.draft.dossier._archive import (
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier.archive import (
+    _portable,
     build_dossier_export,
     build_dossier_restore,
     export,
 )
-from chitragupta.core.draft.dossier._archive_portable import ignores_case, unfit
-from chitragupta.core.draft.dossier._archive_saved import listed
-from chitragupta.core.draft.dossier._backups import build_dossier_backups, check_upload
+from chitragupta.core.draft.dossier.archive._portable import ignores_case, unfit
+from chitragupta.core.draft.dossier.archive._saved import listed
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups, check_upload
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.refusals import Refusal
 from tests.archive_kit import tar_of, tar_with
@@ -49,7 +50,7 @@ off_windows = pytest.mark.skipif(os.name == "nt", reason="Windows cannot have su
 @pytest.mark.parametrize("windows", [True, False])
 @pytest.mark.parametrize(("name", "shown"), zip(CONTROL, SHOWN))
 def test_a_control_character_is_refused_everywhere(here, monkeypatch, windows, name, shown):
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", windows)
+    monkeypatch.setattr(_portable, "_WINDOWS", windows)
     said = _refused(here, f"drafts/{name}")
     assert said == (
         f"'drafts/{shown}' has a control character in its name. Refusing the whole archive. "
@@ -61,7 +62,7 @@ def test_a_control_character_is_refused_everywhere(here, monkeypatch, windows, n
 
 
 def test_a_backslash_is_refused_on_windows(here, monkeypatch):
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
+    monkeypatch.setattr(_portable, "_WINDOWS", True)
     assert _refused(here, "drafts/a\\b.tex") == (
         "'drafts/a\\b.tex' is not a name a file can have on Windows. Refusing the whole archive. "
         f"{WAY_OUT}"
@@ -70,7 +71,7 @@ def test_a_backslash_is_refused_on_windows(here, monkeypatch):
 
 @pytest.mark.parametrize("name", ["drafts/a\\..\\..\\up.md", "drafts\\..\\up.md", "\\up.md"])
 def test_a_backslash_separates_folders_on_windows(here, monkeypatch, name):
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
+    monkeypatch.setattr(_portable, "_WINDOWS", True)
     assert _refused(here, name).startswith(f"'{name}' escapes the extraction directory.")
 
 
@@ -126,7 +127,7 @@ def test_a_figure_with_a_backslash_comes_through_whole(here, monkeypatch):
     build_dossier_restore(archive, force=True)
     after = _shared()
     assert after == before
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
+    monkeypatch.setattr(_portable, "_WINDOWS", True)
     with pytest.raises(DossierError) as refused:
         build_dossier_restore(archive, force=True)
     assert f"'{name}' is not a name" in str(refused.value) and WAY_OUT in str(refused.value)
@@ -140,7 +141,7 @@ def test_a_last_release_backup_with_such_a_name_comes_through_whole(here, monkey
     assert len(payload["new"]) == 2
     assert {name: (config.CONTENT_DIR / name).read_bytes() for name in held} == held
     shutil.rmtree(config.DRAFTS_DIR)
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
+    monkeypatch.setattr(_portable, "_WINDOWS", True)
     with pytest.raises(DossierError, match=re.escape(WAY_OUT)):
         build_dossier_restore("drafts-old.tar.gz", force=True)
     assert not config.DRAFTS_DIR.exists()
@@ -271,7 +272,7 @@ WINDOWS_ONLY = [
 @pytest.mark.parametrize("name", WINDOWS_ONLY)
 def test_what_windows_alone_cannot_write_is_refused_there(here, monkeypatch, name):
     assert unfit(f"drafts/{name}", windows=False) is None
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
+    monkeypatch.setattr(_portable, "_WINDOWS", True)
     assert _refused(here, f"drafts/{name}").endswith(
         f"is not a name a file can have on Windows. Refusing the whole archive. {WAY_OUT}"
     )
@@ -294,9 +295,9 @@ def test_two_files_apart_only_in_case_are_refused_where_the_disk_takes_them_for_
     here, monkeypatch, pair
 ):
     first, second = (f"drafts/{name}" for name in pair)
-    monkeypatch.setattr(_archive_portable, "ignores_case", lambda: False)
+    monkeypatch.setattr(_portable, "ignores_case", lambda: False)
     assert len(_pair(here, first, second)) == 2
-    monkeypatch.setattr(_archive_portable, "ignores_case", lambda: True)
+    monkeypatch.setattr(_portable, "ignores_case", lambda: True)
     assert _refused(here, first, second) == (
         f"{first!r} and {second!r} differ only in letter case, so this disk can hold only one of "
         "them. Refusing the whole archive."
@@ -304,7 +305,7 @@ def test_two_files_apart_only_in_case_are_refused_where_the_disk_takes_them_for_
 
 
 def test_names_no_disk_takes_for_one_are_both_kept(here, monkeypatch):
-    monkeypatch.setattr(_archive_portable, "ignores_case", lambda: True)
+    monkeypatch.setattr(_portable, "ignores_case", lambda: True)
     assert len(_pair(here, "drafts/strasse.md", "drafts/straße.md")) == 2
 
 
@@ -322,7 +323,7 @@ def test_the_disk_is_asked_whether_it_ignores_case(tmp_path, monkeypatch, same):
 
 
 def test_a_disk_with_no_name_to_ask_goes_by_the_system(tmp_path, monkeypatch):
-    monkeypatch.setattr(_archive_portable, "_WINDOWS", True)
+    monkeypatch.setattr(_portable, "_WINDOWS", True)
     root = type(tmp_path)(tmp_path.anchor)
     assert ignores_case(root) is True
 

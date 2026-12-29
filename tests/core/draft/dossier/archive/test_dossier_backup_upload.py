@@ -8,16 +8,16 @@ import time
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import (
-    DossierError,
-    _archive_checks,
-    _archive_name,
-    _archive_tokens,
-    _backups,
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier.archive import (
+    _checks,
+    _tokens,
+    backups,
+    name as _archive_name,
+    restore,
 )
-from chitragupta.core.draft.dossier._archive import restore
-from chitragupta.core.draft.dossier._archive_name import keep_upload, sweep_uploads, upload_holder
-from chitragupta.core.draft.dossier._backups import check_upload
+from chitragupta.core.draft.dossier.archive.name import keep_upload, sweep_uploads, upload_holder
+from chitragupta.core.draft.dossier.archive.backups import check_upload
 from tests.archive_kit import cut, huge, tar_of, tar_with
 
 SURVEY = "content/drafts/dt-overview/survey.md"
@@ -165,8 +165,8 @@ def test_a_backup_with_good_token_lines_is_taken(sent):
 def test_a_token_log_past_a_limit_is_not_parsed(sent, monkeypatch, name, most):
     _with_log(sent, b'{"draft":"a.md"}\n' * 3)
     check_upload(str(sent), None)
-    monkeypatch.setattr(_archive_tokens, name, most)
-    monkeypatch.setattr(_archive_tokens, "_parsed", lambda raw: pytest.fail("parsed"))
+    monkeypatch.setattr(_tokens, name, most)
+    monkeypatch.setattr(_tokens, "_parsed", lambda raw: pytest.fail("parsed"))
     assert _refused(sent) == (
         "tokens.jsonl in the archive is larger than a token log gets: 16 MB, 250,000 lines, or "
         "64 KB in one line. In a terminal, `draft dossier restore` takes a larger one."
@@ -210,22 +210,22 @@ def _many_token_lines(sent):
 )
 def test_a_check_that_takes_too_long_stops_where_it_is(sent, monkeypatch, shape):
     shape(sent)
-    unbound = dataclasses.replace(_archive_checks.SENT, members=1_000)
-    monkeypatch.setattr(_archive_checks, "SENT", unbound)
+    unbound = dataclasses.replace(_checks.SENT, members=1_000)
+    monkeypatch.setattr(_checks, "SENT", unbound)
     assert _late(sent, 0) != SLOW
     assert _late(sent, 2) == SLOW
 
 
 def test_a_backup_is_taken_only_if_its_whole_check_was_in_time(sent, monkeypatch):
     tar_of(sent, "drafts/a.md")
-    now, drafts = [0], _backups.drafts_in
+    now, drafts = [0], backups.drafts_in
 
     def slow(names):
         now[0] += 61
         return drafts(names)
 
     check_upload(str(sent), None, clock=lambda: now[0])
-    monkeypatch.setattr(_backups, "drafts_in", slow)
+    monkeypatch.setattr(backups, "drafts_in", slow)
     with pytest.raises(DossierError) as refused:
         check_upload(str(sent), None, clock=lambda: now[0])
     assert str(refused.value) == SLOW

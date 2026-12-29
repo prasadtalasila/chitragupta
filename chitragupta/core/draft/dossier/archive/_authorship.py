@@ -1,5 +1,5 @@
 """A bundle's `authorship/` folders: recorded before they leave this machine, and joined, never
-overwritten, where they arrive. `chitragupta.core.draft.authorship` imports this package, so it is
+overwritten, where they arrive. `chitragupta.core.draft.authorship` imports `dossier/`, so it is
 imported inside each function.
 """
 

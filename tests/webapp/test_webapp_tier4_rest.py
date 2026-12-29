@@ -4,8 +4,8 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import journal_files, person_step
-from chitragupta.core.draft.dossier import _archive_tokens, _versions, dossier_dir
-from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft.dossier.archive import _tokens, build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import signoff_path, spec_path
 from chitragupta.core.draft.tldr import sidecar_path
@@ -170,7 +170,7 @@ def test_a_restores_confirmation_names_each_file_and_the_journals_it_joins(proje
 def test_the_first_look_at_a_backup_leaves_its_token_log_to_the_child(project, client, monkeypatch):
     archive = build_dossier_export(["dt-overview/survey"])["archive"]
     planned = []
-    monkeypatch.setattr(_archive_tokens, "plan", lambda *read: planned.append(read))
+    monkeypatch.setattr(_tokens, "plan", lambda *read: planned.append(read))
     body = {"archive": archive.rsplit("/", 1)[-1]}
     assert confirm(client, "/api/draft/dossier/restore/force", body).status_code == 200
     assert planned == []

@@ -10,10 +10,10 @@ from collections.abc import Callable, Iterator, Mapping
 from io import BufferedReader
 from pathlib import Path, PurePosixPath
 
-from chitragupta.core.draft.dossier import _archive_gzip, _archive_portable, _archive_tokens
+from chitragupta.core.draft.dossier.archive import _gzip, _portable, _tokens
 from chitragupta.core.draft.dossier_files import DossierError
-from chitragupta.core.draft.dossier._archive_portable import quoted
-from chitragupta.core.draft.dossier._archive_bounds import OWN, SENT, Bounds
+from chitragupta.core.draft.dossier.archive._portable import quoted
+from chitragupta.core.draft.dossier.archive._bounds import OWN, SENT, Bounds
 from chitragupta.core.printable import printable
 from chitragupta.core.refusals import NotFound
 
@@ -82,9 +82,9 @@ def _checked_name(member: tarfile.TarInfo, bounds: Bounds) -> str:
             f"{quoted(member.name)} is not a regular file or directory "
             f"(a link, a device node or a sparse file). {_WHOLE}"
         )
-    if member.name == _archive_tokens.MEMBER and member.isfile():
+    if member.name == _tokens.MEMBER and member.isfile():
         return member.name
-    _archive_portable.refuse_unfit(member.name)
+    _portable.refuse_unfit(member.name)
     if not name.parts or name.parts[0] not in ARCHIVE_ROOTS:
         raise DossierError(
             f"{quoted(member.name)} is not under {'/, '.join(ARCHIVE_ROOTS)}/. {_WHOLE}"
@@ -133,7 +133,7 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
     """
     files: dict[str, str] = {}
     length = parts = 0
-    one_case = _archive_portable.ignores_case()
+    one_case = _portable.ignores_case()
     for count, member in enumerate(archive, start=1):
         _check_global(archive.pax_headers)
         length += sys.getsizeof(member.name)
@@ -144,7 +144,7 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
         if parts > bounds.parts:
             raise bounds.too_deep()
         name = _checked_name(member, bounds)
-        if name == _archive_tokens.MEMBER and name in files:
+        if name == _tokens.MEMBER and name in files:
             raise DossierError(f"The archive holds {name} 2 times. {_WHOLE}")
         member.name = name  # One text for all that keep it.
         # Case aside: macOS and Windows would take the two for one.
@@ -153,7 +153,7 @@ def safe_members(archive: tarfile.TarFile, bounds: Bounds) -> Iterator[tuple[str
         if bool(before) != bool(mine):
             raise _both(name)
         if one_case and before != mine:
-            _archive_portable.refuse_twins(name, before)
+            _portable.refuse_twins(name, before)
         _emptied(member)
         yield name, member
     _check_folders(files, bounds)
@@ -212,7 +212,7 @@ class _BoundedTar(tarfile.TarFile):
         cls, name, mode="r", fileobj=None, compresslevel=9, *, bounds=OWN, tick=_untimed, **kwargs
     ) -> "_BoundedTar":
         with contextlib.ExitStack() as stack:
-            unpacked = _archive_gzip.unpacked(name, bounds.members, bounds.too_cut, tick)
+            unpacked = _gzip.unpacked(name, bounds.members, bounds.too_cut, tick)
             stack.callback(unpacked.close)
             archive = cls(name, mode, _Bounded(unpacked, bounds), **kwargs)
             stack.pop_all()
@@ -236,11 +236,11 @@ def file_names(
             if member.isfile():
                 name.encode()  # A name that is no text could not be shown or sent.
                 names.append(name)
-            if name == _archive_tokens.MEMBER:
+            if name == _tokens.MEMBER:
                 log = member
         archive.fileobj = archive.fileobj.to_end()
         if check_log and log is not None:
-            _archive_tokens.check(archive, log, tick)
+            _tokens.check(archive, log, tick)
         return names, archive.pax_headers
 
 

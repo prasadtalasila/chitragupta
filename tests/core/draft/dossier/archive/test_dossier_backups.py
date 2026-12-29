@@ -7,9 +7,11 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import DossierError, _archive, _backups, _versions
-from chitragupta.core.draft.dossier._archive_name import free_archive_name
-from chitragupta.core.draft.dossier._backups import build_dossier_backups
+from chitragupta.core.draft.dossier import DossierError, _versions
+from chitragupta.core.draft.dossier import archive
+from chitragupta.core.draft.dossier.archive import backups
+from chitragupta.core.draft.dossier.archive.name import free_archive_name
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups
 from chitragupta.core.refusals import NotFound
 from tests.archive_kit import cut, nested, tar_of, wrong_sum
 
@@ -30,7 +32,7 @@ def _draft(name, suffix=".md"):
 
 def _export(*names, at=None):
     out = free_archive_name(list(names), at, config.PROJECT_ROOT)
-    return _archive.export(list(names), out, at=at)[0]
+    return archive.export(list(names), out, at=at)[0]
 
 
 def _tar(name, *members, header=None):
@@ -260,26 +262,26 @@ def _held(draft):
 
 def test_a_backup_gone_before_its_facts_are_read_is_left_out(draft, monkeypatch):
     good, gone = _export("topic/survey"), _export("topic/survey")
-    named = _backups.names_a_backup
+    named = backups.names_a_backup
 
     def removing(name):
         gone.unlink(missing_ok=True)
         return named(name)
 
-    monkeypatch.setattr(_backups, "names_a_backup", removing)
+    monkeypatch.setattr(backups, "names_a_backup", removing)
     assert _held(draft) == [good.name]
 
 
 def test_a_backup_gone_while_another_is_read_is_left_out(draft, monkeypatch):
     gone, good = _export("topic/survey"), _export("topic/survey")
     os.utime(gone, (1, 1))
-    names = _backups.file_names
+    names = backups.file_names
 
     def removing(path):
         gone.unlink()
         return names(path)
 
-    monkeypatch.setattr(_backups, "file_names", removing)
+    monkeypatch.setattr(backups, "file_names", removing)
     assert _held(draft) == [good.name]
 
 

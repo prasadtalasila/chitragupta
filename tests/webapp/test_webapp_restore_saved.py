@@ -7,9 +7,8 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import person_step
-from chitragupta.core.draft.dossier import _archive_times
-from chitragupta.core.draft.dossier._archive import build_dossier_restore, export
-from chitragupta.core.draft.dossier._backups import build_dossier_backups, check_upload
+from chitragupta.core.draft.dossier.archive import _times, build_dossier_restore, export
+from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups, check_upload
 from chitragupta.core.draft.dossier._versions import MANUAL, take
 from chitragupta.core.review.results_view import build_results
 from chitragupta.webapp._routes import _authored, project_authored
@@ -239,7 +238,7 @@ def _timed(*files, changed=(), stamp=None):
             path.write_bytes(b"x")
             os.utime(path, (NOW - live * 3600, NOW - live * 3600))
             here[name] = live
-    kept = _archive_times.renew(members, set(changed))
+    kept = _times.renew(members, set(changed))
     return [
         here[each.name] if each.name in kept else round((NOW - each.mtime) / 3600, 3)
         for each in members
@@ -251,7 +250,7 @@ TEXT, REPORT = "drafts/t/s.md", "review/t/s.support.json"
 
 @pytest.fixture
 def clock(isolated_config, monkeypatch):
-    monkeypatch.setattr(_archive_times.time, "time", lambda: NOW)
+    monkeypatch.setattr(_times.time, "time", lambda: NOW)
 
 
 @pytest.mark.parametrize(
@@ -314,4 +313,4 @@ def test_a_report_moves_with_what_it_was_made_from(clock, source, made, moves):
 def test_a_folder_is_left_out(isolated_config):
     folder = tarfile.TarInfo("drafts/t")
     folder.type = tarfile.DIRTYPE
-    assert _archive_times.renew([folder], set()) == set() and folder.mtime == 0
+    assert _times.renew([folder], set()) == set() and folder.mtime == 0

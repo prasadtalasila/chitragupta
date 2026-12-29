@@ -2,7 +2,7 @@ from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft._dossier_run import RENDERS
 from chitragupta.cli.draft.carry import render_text
 from chitragupta.core.draft.carry.command import build_carry
-from chitragupta.core.draft.dossier._archive import export
+from chitragupta.core.draft.dossier.archive import export
 from chitragupta.core.draft.dossier._status import build_dossier_status
 from tests.core.draft.carry.conftest import abandoned, sample  # noqa: F401
 from tests.core.draft.conftest import project  # noqa: F401

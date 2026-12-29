@@ -9,8 +9,8 @@ from typing import Annotated
 from pydantic import StringConstraints, model_validator
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._archive import build_dossier_export
-from chitragupta.core.draft.dossier._archive_name import free_archive_name
+from chitragupta.core.draft.dossier.archive import build_dossier_export
+from chitragupta.core.draft.dossier.archive.name import free_archive_name
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.draft_diff._command import build_diff
 from chitragupta.core.draft.registry._commands import build_registry_build

@@ -9,12 +9,8 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events, failures
-from chitragupta.core.draft.dossier import (
-    _archive_authorship,
-    _archive_write,
-    _rollback,
-    _versions,
-)
+from chitragupta.core.draft.dossier import _rollback, _versions
+from chitragupta.core.draft.dossier.archive import _authorship, _write
 from chitragupta.core.draft.dossier_files import (
     FIGURE_CONVENTIONS_MD,
     FILES,
@@ -26,8 +22,8 @@ from chitragupta.core.draft.dossier_files import (
     DossierError,
     dossier_dir,
 )
-from chitragupta.core.draft.dossier._archive_name import SUFFIX, keep_upload
-from chitragupta.core.draft.dossier._archive_checks import UNREADABLE
+from chitragupta.core.draft.dossier.archive.name import SUFFIX, keep_upload
+from chitragupta.core.draft.dossier.archive._checks import UNREADABLE
 from chitragupta.core.printable import printable
 from chitragupta.core.refusals import Refusal
 
@@ -61,9 +57,7 @@ def _under(root: str, names: Iterable[str]) -> list[str]:
 def drafts_in(names: Iterable[str]) -> list[str]:
     """By `names` inside an archive. Each once: a draft may be there as both `.md` and `.tex`."""
     paths = map(PurePosixPath, _under("drafts", names))
-    return sorted(
-        {str(path.with_suffix("")) for path in filter(_archive_authorship.a_draft, paths)}
-    )
+    return sorted({str(path.with_suffix("")) for path in filter(_authorship.a_draft, paths)})
 
 
 def dossiers_in(names: Iterable[str]) -> list[str]:
@@ -135,7 +129,7 @@ def _in_snapshots(overwrite: list[Path], taken: bool) -> set[Path]:
     for path in overwrite:
         if not path.is_relative_to(config.DRAFTS_DIR):
             continue
-        if _archive_authorship.a_draft(PurePosixPath(path.relative_to(config.DRAFTS_DIR))):
+        if _authorship.a_draft(PurePosixPath(path.relative_to(config.DRAFTS_DIR))):
             # One that cannot be asked holds nothing.
             with contextlib.suppress(Refusal, UnicodeDecodeError):
                 found |= _in_the_last_snapshot(path) if taken else _in_the_next_snapshot(path)
@@ -158,7 +152,7 @@ def to_save(
 
 def _named(files: list[str]) -> str:
     """The drafts, by their text or dossier, then every other file by its own name."""
-    drafts = _archive_authorship.a_draft
+    drafts = _authorship.a_draft
     rest = {
         name.removeprefix("drafts/")
         for name in files
@@ -185,8 +179,8 @@ def save(files: list[str]) -> str:
     name = f"drafts-before-restore-{date.today().isoformat()}{SUFFIX}"
     members = [(config.CONTENT_DIR / file, file) for file in files]
     try:
-        with _archive_write.held_for(config.PROJECT_ROOT / name) as held:
-            with _archive_write.packed(held, members, {}):
+        with _write.held_for(config.PROJECT_ROOT / name) as held:
+            with _write.packed(held, members, {}):
                 pass
             name = keep_upload(str(held), name)
     except OSError as error:

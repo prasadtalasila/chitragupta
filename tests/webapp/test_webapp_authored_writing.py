@@ -8,7 +8,7 @@ import pytest
 
 import chitragupta.webapp._routes as routes_package
 from chitragupta.core.journal import _steps
-from chitragupta.core.draft.dossier._archive import build_dossier_export
+from chitragupta.core.draft.dossier.archive import build_dossier_export
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.webapp._routes import _authored
 from chitragupta.webapp._routes._authored import AuthoredRoute
