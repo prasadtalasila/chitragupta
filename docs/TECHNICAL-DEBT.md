@@ -108,11 +108,6 @@ deletes its entry, in the PR that pays it.
   `postings_for_gram` (`core/overlap_index_query.py:22`/`core/overlap_skipgram.py:246`),
   is identical too.
   *Refactor:* one implementation, parameterised by the fingerprint type.
-- **R3.** **`_area(box)` is defined four times:** `core/figure/_advisory.py:204`,
-  `core/figure/_connectors.py:156`, `core/figure/_contrast.py:161` and
-  `core/review/figure_layout/_geometry.py:98`, in two identical pairs.
-  *Refactor:* one function in `_geometry`, where `contains` and
-  `intersects` already live.
 - **R4.** **The finding-id convention is implemented seven times:**
   `finding_id` in `citation_coverage.py`, `synthesis.py`,
   `_citation_provenance_render.py`,
@@ -136,13 +131,6 @@ deletes its entry, in the PR that pays it.
 - **R9.** **The same `drifted` property is defined twice,** on
   `core/draft/dossier/_drift.py:103` and `core/draft/dossier/_status.py:78`.
   *Refactor:* a shared mixin, or a function both call.
-- **R10.** **Two TikZ node-declaration scanners.**
-  `core/review/figure_layout/_scan.py::declaration` (12 branches) and
-  `core/figure/_focal.py::declaration` (12 branches) walk the same grammar:
-  nested options, the first parenthesised group not introduced by `at`, and
-  the label brace. They return different tuples. A spelling one learns, the
-  other misses, which has already caused one fault. *Refactor:* one scanner
-  returning `(options, name, label, end)`.
 - **R11.** **Three ways to read the version.** `core/version.py:9` and
   `core/install.py:95` ask the installed metadata, while
   `core/envelope.py`'s `version()` reads this checkout's `pyproject.toml`
@@ -477,5 +465,4 @@ Ordered by what breaks if it is left, not by size.
 4. **From Tier 2, the copies that already disagree or can collide:**
    R1 (`doc_vectors.py`'s fixed temp
    name), R11 (the version readers) and R4 (the finding ids the
-   agenda deduplicates on). Then R10, whose next TikZ spelling would
-   otherwise be taught to one scanner only.
+   agenda deduplicates on).

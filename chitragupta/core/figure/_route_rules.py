@@ -18,7 +18,7 @@ from chitragupta.core.figure._connectors import (
     zones,
 )
 from chitragupta.core.figure._rules import RULES, Finding
-from chitragupta.core.review.figure_layout import Box, Drawn, DrawnLine, DrawnNode, Point
+from chitragupta.core.tikz import Box, Drawn, DrawnLine, DrawnNode, Point
 
 # How far apart two parallel segments may be and still be one line, and how long they may run
 # together.

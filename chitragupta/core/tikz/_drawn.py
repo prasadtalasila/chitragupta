@@ -11,8 +11,8 @@ ode` statement's own empty `E` path consumes it, so it never tags the next line.
 import re
 from dataclasses import dataclass, field, replace
 
-from chitragupta.core.review.figure_layout._geometry import Box, Point, subpaths
-from chitragupta.core.review.figure_layout._paint import Colours, Paint, TextRun, frame_paint
+from chitragupta.core.tikz._geometry import Box, Point, subpaths
+from chitragupta.core.tikz._paint import Colours, Paint, TextRun, frame_paint
 
 
 _LINE_RE = re.compile(

@@ -198,3 +198,11 @@ class TestOddSource:
         found = wording_rules("\\node (a) {✓ never closed")[0]
 
         assert [(f.rule, f.target) for f in found] == [("w4-pictograph", "a")]
+
+
+def test_a_gloss_left_open_is_read_to_the_end():
+    source = "\\node {\\cglab{Name}{one two three four five six seven"
+
+    [report] = wording_rules(source)[1]
+
+    assert report.rule == "w3-gloss" and "7 words" in report.measurement

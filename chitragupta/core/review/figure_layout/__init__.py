@@ -1,8 +1,6 @@
 """TikZ layout check: what a figure's own geometry says about it. Never a gate, no write lock, exit
 0 whatever it finds. What was measurable is reported, never inferred (#405).
-
-This package measures; it never places. TikZ owns the layout, and nothing in `_geometry.py` returns
-a position: computing one would make this a second layout engine that silently disagrees with TikZ.
+`core/tikz` does the measuring.
 """
 
 from collections.abc import Sequence
@@ -18,89 +16,23 @@ from chitragupta.core.draft.render_output._figures import (
     _require_tikz,
     _resolve_sibling,
 )
-from chitragupta.core.review.figure_layout._geometry import (
-    BBOX_NAME,
-    Box,
-    edge_gap,
-    emptiness,
-    has_extent,
-    leaves,
-    contains,
-    intersects,
-    overlaps,
-    protrudes,
-)
-from chitragupta.core.review.figure_layout._check_one import check_figure
-from chitragupta.core.review.figure_layout._drawn import Drawn, DrawnLine, DrawnNode, Point
-from chitragupta.core.review.figure_layout._result import FigureResult
 from chitragupta.core.review.figure_layout._report import (
-    EMPTINESS_LABEL,
     FigureFinding,
     extras,
     figure_lines,
     payload,
     render_markdown,
 )
-from chitragupta.core.review.figure_layout._probe import (
-    FigureCompileError,
-    Measurement,
-    measure,
-    node_boxes,
-    node_names,
-    parse_boxes,
-    parse_input_width,
-    parse_panels,
-    scaffold,
-)
-from chitragupta.core.review.figure_layout._source import (
-    MAX_NODE_WORDS,
-    ambiguous_edges,
-    edge_list,
-    loads_library_by_hand,
-    overlong_nodes,
-    stranded_arrowheads,
-)
+from chitragupta.core.tikz import FigureResult, check_figure
 
 __all__ = [
-    "BBOX_NAME",
-    "Box",
-    "Drawn",
-    "DrawnLine",
-    "DrawnNode",
-    "EMPTINESS_LABEL",
-    "FigureCompileError",
-    "FigureResult",
-    "MAX_NODE_WORDS",
-    "ambiguous_edges",
-    "Measurement",
     "MissingBinary",
-    "Point",
     "check_draft",
-    "check_figure",
-    "edge_gap",
-    "contains",
-    "edge_list",
-    "emptiness",
     "extras",
     "figure_lines",
     "figures_in",
-    "has_extent",
-    "leaves",
-    "intersects",
-    "loads_library_by_hand",
-    "measure",
-    "node_boxes",
-    "node_names",
-    "overlaps",
-    "overlong_nodes",
-    "parse_boxes",
-    "parse_input_width",
-    "parse_panels",
     "payload",
-    "protrudes",
     "render_markdown",
-    "scaffold",
-    "stranded_arrowheads",
 ]
 
 

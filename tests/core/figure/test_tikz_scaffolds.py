@@ -13,6 +13,7 @@ from chitragupta.core.figure._check import check
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.figure._layout import LAYOUT_DIR, RangeRow, declared_layout, range_rows
 from chitragupta.core.figure._twin import agree
+from chitragupta.core import tikz
 from chitragupta.core.review import figure_layout
 from tests.conftest import needs_tikz
 from tests.conftest import REPO_ROOT
@@ -144,12 +145,12 @@ def _all_range_rows() -> list[RangeRow]:
 
 def _counted(source: Path) -> tuple[int, int]:
     text = source.read_text(encoding="utf-8")
-    return len(figure_layout.node_names(text)), len(figure_layout.edge_list(text))
+    return len(tikz.node_names(text)), len(tikz.edge_list(text))
 
 
 def _measured(source: Path) -> tuple[float, float, float]:
-    boxes = figure_layout.node_boxes(source)
-    bx1, by1, bx2, by2 = boxes[figure_layout.BBOX_NAME]
+    boxes = tikz.node_boxes(source)
+    bx1, by1, bx2, by2 = boxes[tikz.BBOX_NAME]
     return (bx2 - bx1) / _TEXT_WIDTH_PT, (by2 - by1) / _TEXT_HEIGHT_PT, slack(boxes)
 
 
@@ -298,13 +299,13 @@ class TestEverySourceProperty:
 
     @by_carrier
     def test_names_the_nodes_it_draws(self, scaffold):
-        assert figure_layout.node_names(scaffold.read_text(encoding="utf-8"))
+        assert tikz.node_names(scaffold.read_text(encoding="utf-8"))
 
     @by_carrier
     def test_no_node_text_past_the_conciseness_line(self, scaffold):
         source = scaffold.read_text(encoding="utf-8")
 
-        assert figure_layout.overlong_nodes(source) == []
+        assert tikz.overlong_nodes(source) == []
 
     @by_carrier
     def test_its_ascii_twin_agrees_with_it(self, scaffold):
@@ -321,18 +322,18 @@ class TestEveryGeometryProperty:
     @by_carrier
     def test_compiles_and_measures_every_name_it_declares(self, scaffold):
         source = scaffold.read_text(encoding="utf-8")
-        boxes = figure_layout.node_boxes(scaffold)
-        measured = set(boxes) - {figure_layout.BBOX_NAME}
+        boxes = tikz.node_boxes(scaffold)
+        measured = set(boxes) - {tikz.BBOX_NAME}
 
-        assert measured == set(figure_layout.node_names(source))
+        assert measured == set(tikz.node_names(source))
 
     @by_carrier
     def test_no_two_nodes_collide(self, scaffold):
-        assert figure_layout.overlaps(figure_layout.node_boxes(scaffold)) == []
+        assert tikz.overlaps(tikz.node_boxes(scaffold)) == []
 
     @by_carrier
     def test_nothing_protrudes(self, scaffold):
-        assert figure_layout.protrudes(figure_layout.node_boxes(scaffold)) is False
+        assert tikz.protrudes(tikz.node_boxes(scaffold)) is False
 
 
 @pytest.mark.slow

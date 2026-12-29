@@ -5,14 +5,16 @@ boxes that disagree with its findings.
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core.review.figure_layout._drawn import Drawn
-from chitragupta.core.review.figure_layout._geometry import (
+from chitragupta.core.tikz._drawn import Drawn
+from chitragupta.core.tikz._geometry import (
     Box,
     emptiness,
     overlaps,
     panels_emptiness,
     protrudes,
 )
+
+EMPTINESS_LABEL = "advisory, human-read only -- nothing consumes this"
 
 
 @dataclass

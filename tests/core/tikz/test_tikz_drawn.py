@@ -1,8 +1,8 @@
 import pytest
 
-from chitragupta.core.review import figure_layout
-from chitragupta.core.review.figure_layout._drawn import parse_drawn
-from chitragupta.core.review.figure_layout._paint import Paint, TextRun
+from chitragupta.core import tikz
+from chitragupta.core.tikz._drawn import parse_drawn
+from chitragupta.core.tikz._paint import Paint, TextRun
 from tests.conftest import needs_tikz
 
 
@@ -203,13 +203,13 @@ class TestParse:
 
 class TestScaffold:
     def test_the_boxed_probe_carries_the_hook(self):
-        scaffold = figure_layout.scaffold("\\node (a) {A};", ["a"], boxed=True)
+        scaffold = tikz.scaffold("\\node (a) {A};", ["a"], boxed=True)
 
         assert "\\cgdumpnodes" in scaffold
         assert "\\let\\cgoldusepath\\pgfusepath" in scaffold
 
     def test_the_unboxed_probe_carries_no_hook(self):
-        scaffold = figure_layout.scaffold("\\node (a) {A};", ["a"])
+        scaffold = tikz.scaffold("\\node (a) {A};", ["a"])
 
         assert "\\cgdumpnodes" not in scaffold
         assert "cgoldusepath" not in scaffold
@@ -333,7 +333,7 @@ class TestAgainstRealLualatex:
             encoding="utf-8",
         )
 
-        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+        drawn = tikz.check_figure(path, "", boxed=True).drawn
 
         (line,) = drawn.lines
         a, b = drawn.nodes["a"].box, drawn.nodes["b"].box
@@ -355,7 +355,7 @@ class TestAgainstRealLualatex:
             encoding="utf-8",
         )
 
-        (line,) = figure_layout.check_figure(path, "", boxed=True).drawn.lines
+        (line,) = tikz.check_figure(path, "", boxed=True).drawn.lines
 
         assert line.width == pytest.approx(0.85)
         (head,) = line.heads
@@ -375,7 +375,7 @@ class TestAgainstRealLualatex:
             encoding="utf-8",
         )
 
-        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+        drawn = tikz.check_figure(path, "", boxed=True).drawn
 
         assert len(drawn.lines) == 3
         assert {"s1", "s2", "s3", "t1", "t2", "t3"} <= set(drawn.nodes)
@@ -386,7 +386,7 @@ class TestAgainstRealLualatex:
             "\\begin{tikzpicture}\\node (a) {A};\\end{tikzpicture}%\n", encoding="utf-8"
         )
 
-        assert figure_layout.check_figure(path, "").drawn is None
+        assert tikz.check_figure(path, "").drawn is None
 
 
 class TestVisibilityAndRotation:
@@ -462,7 +462,7 @@ class TestVisibilityAndRotationAgainstRealLualatex:
             encoding="utf-8",
         )
 
-        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+        drawn = tikz.check_figure(path, "", boxed=True).drawn
 
         (tag,) = drawn.lines[0].labels
         assert drawn.nodes[tag].rotated and not drawn.nodes["a"].rotated
@@ -507,7 +507,7 @@ def test_spaced_shape_and_node_names_compile_and_measure(tmp_path):
         encoding="utf-8",
     )
 
-    drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+    drawn = tikz.check_figure(path, "", boxed=True).drawn
 
     assert drawn.nodes["a"].shape == "circle split"
     assert drawn.nodes["p"].shape == "regular polygon"
@@ -526,7 +526,7 @@ def test_spaced_shape_and_node_names_compile_and_measure(tmp_path):
             encoding="utf-8",
         )
 
-        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+        drawn = tikz.check_figure(path, "", boxed=True).drawn
 
         a, b = drawn.nodes["a"], drawn.nodes["b"]
         assert a.fill.written == "hot!10"
@@ -548,7 +548,7 @@ def _sizes(tmp_path, body):
         "\\usetikzlibrary{calc}%\n\\begin{tikzpicture}\n" + body + "\n\\end{tikzpicture}%\n",
         encoding="utf-8",
     )
-    drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+    drawn = tikz.check_figure(path, "", boxed=True).drawn
     return sorted({run.size_pt for run in drawn.nodes["a"].runs})
 
 
@@ -686,7 +686,7 @@ class TestPanelsAgainstRealLualatex:
             encoding="utf-8",
         )
 
-        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+        drawn = tikz.check_figure(path, "", boxed=True).drawn
 
         first, second = drawn.panels
         assert first.nodes["b"].box[0] < first.nodes["a"].box[2]
@@ -704,7 +704,7 @@ class TestPanelsAgainstRealLualatex:
             encoding="utf-8",
         )
 
-        drawn = figure_layout.check_figure(path, "", boxed=True).drawn
+        drawn = tikz.check_figure(path, "", boxed=True).drawn
 
         inner, outer = drawn.panels
         assert set(inner.nodes) == {"i"}

@@ -5,10 +5,10 @@ import pytest
 from chitragupta.core.figure import _advisory, _check, _check_report, _connector_check, _house
 from chitragupta.core import page
 from chitragupta.core.figure._focal import cgkey_nodes
-from chitragupta.core.review.figure_layout import BBOX_NAME, FigureResult, measure
+from chitragupta.core.tikz import BBOX_NAME, FigureResult, measure
 from tests.conftest import needs_tikz
 from chitragupta.core.figure._connectors import MM
-from chitragupta.core.review.figure_layout._paint import Paint, TextRun
+from chitragupta.core.tikz._paint import Paint, TextRun
 from tests.figure_drawn_fixtures import drawn, line, node
 from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
 from tests.conftest import ONE_PICTURE, ONE_TWIN, REPO_ROOT

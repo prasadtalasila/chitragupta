@@ -2,15 +2,15 @@ import pytest
 
 from chitragupta.core import page
 from chitragupta.core.figure import _check, _house
-from chitragupta.core.review.figure_layout import edge_list
-from chitragupta.core.review.figure_layout._probe import Measurement, node_names
-from chitragupta.core.review.figure_layout._source import (
+from chitragupta.core.tikz import edge_list
+from chitragupta.core.tikz._probe import Measurement, node_names
+from chitragupta.core.tikz._source import (
     ambiguous_edges,
     overlong_nodes,
     stranded_arrowheads,
 )
-from chitragupta.core.review.figure_layout import _check_one
-from chitragupta.core.review.figure_layout._check_one import _expand_loops
+from chitragupta.core.tikz import _check_one
+from chitragupta.core.tikz._check_one import expand_loops
 from tests.conftest import needs_tikz
 from tests.figure_drawn_fixtures import drawn, node
 
@@ -133,7 +133,7 @@ class TestExpandLoops:
     def test_a_loop_name_becomes_the_nodes_it_drew(self):
         boxes = {"a": (20.0, 0.0, 30.0, 10.0)}
 
-        declared = _expand_loops(["s\\i", "a"], boxes, self.LOGGED)
+        declared = expand_loops(["s\\i", "a"], boxes, self.LOGGED)
 
         assert declared == ["s1", "s2", "a"]
         assert boxes["s2"] == (0.0, 20.0, 10.0, 30.0)
@@ -141,11 +141,11 @@ class TestExpandLoops:
     def test_a_name_with_no_literal_part_is_left_as_declared(self):
         boxes = {}
 
-        assert _expand_loops(["\\i", "a"], boxes, self.LOGGED) == ["\\i", "a"]
+        assert expand_loops(["\\i", "a"], boxes, self.LOGGED) == ["\\i", "a"]
         assert boxes == {}
 
     def test_a_name_matching_nothing_drawn_is_left_as_declared(self):
-        assert _expand_loops(["t\\i"], {}, self.LOGGED) == ["t\\i"]
+        assert expand_loops(["t\\i"], {}, self.LOGGED) == ["t\\i"]
 
 
 @pytest.mark.slow
