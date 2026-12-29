@@ -17,16 +17,12 @@ The scan does not see a copy whose variables were renamed, nor a block repeated 
 functions. Give the shared body one home both can import, or list the group with its reason.
 """
 
-STRUCTURE = "the readers of a draft's structure get one home of their own, in core/markup/"
+GATE = "the citation gate reads through the first, and its modules change for the gate alone"
 EXCEPTIONS = {
-    (
-        "chitragupta/core/draft/style_argument.py::_blank",
-        "chitragupta/core/draft/style_bare_citekeys.py::_blank",
-    ): STRUCTURE,
     (
         "chitragupta/core/markup/citekeys.py::_blank_code._blank_match",
         "chitragupta/core/review/verbatim_check/_masking.py::_blank_span",
-    ): STRUCTURE + ", and the citation gate reads through the first",
+    ): GATE,
 }
 
 
