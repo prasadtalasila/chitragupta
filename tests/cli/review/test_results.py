@@ -104,3 +104,11 @@ def test_an_unknown_check_exits_two(isolated_config, capsys):
     assert review_main.main(["results", str(draft), "--aid", "nope"]) == 2
     assert "no nope check" in capsys.readouterr().err
     assert review_main.main(["results", str(config.DRAFTS_DIR / "none.md")]) == 1
+
+
+def test_a_readers_check_gives_the_age_of_its_oldest_read():
+    check = {**PAYLOAD["checks"][0], "aid": "reader", "slow": False, "said": "Mine: 1 wording."}
+    current, old = ({**check, "stale": stale} for stale in (False, True))
+    text = render_text({**PAYLOAD, "checks": [current, old], "others": []})
+    assert "  reader: Mine: 1 wording. (read 2026-12-01)\n" in text
+    assert "  reader: Mine: 1 wording. (read 2026-12-01, stale for at least one card)\n" in text

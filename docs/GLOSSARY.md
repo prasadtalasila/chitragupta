@@ -101,7 +101,7 @@ you first meet them.
   ([CITATION-PROVENANCE.md](CITATION-PROVENANCE.md)).
 - **Verbatim scan**: the aid answering "how much of this wording came
   from my sources?" ([PLAGIARISM.md](PLAGIARISM.md)).
-- **Agenda**: `chitragupta review agenda`, which merges eight other aids'
+- **Agenda**: `chitragupta review agenda`, which merges nine other aids'
   reports into one ranked, deduplicated worklist ([AGENDA.md](AGENDA.md)).
 - **Unattended** and **surfaced**: the two kinds of agenda item. An
   unattended item is one `agenda-reviser` may repair without asking; a

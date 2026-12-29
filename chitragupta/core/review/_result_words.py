@@ -10,6 +10,7 @@ from chitragupta.core.review._authorship_render import AGENTS, NO_RUNS, RUN_OPEN
 from chitragupta.core.review._result_digest import digest
 from chitragupta.core.review._result_figure import figure
 from chitragupta.core.review._result_phrases import joined, none_of, top, was
+from chitragupta.core.review._result_reader import reader
 from chitragupta.core.review._result_verbatim import verbatim
 from chitragupta.core.wording import counted
 
@@ -217,4 +218,5 @@ SENTENCES: dict[str, Callable[[dict, list[dict]], str]] = {
     "figure": figure,
     "digest": digest,
     "union": _union,
+    "reader": reader,
 }

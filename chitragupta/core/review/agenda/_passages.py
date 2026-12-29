@@ -11,6 +11,8 @@ def _passage_lines(agenda, item) -> list[str]:
     """Joined from the aid's filed JSON, not `item.detail`, which stays thin by decision. Indented
     four spaces: flush left under a bullet, a blockquote is lazy continuation and does not render.
     """
+    if item.cls in ("reader-correction", "reader-wording"):
+        return ["", f"    *read as {', '.join(item.detail['cards'])}*", ""]
     if item.cls != "verbatim-run":
         return []
     finding = _verbatim_finding(agenda, item.detail.get("verbatim_id"))

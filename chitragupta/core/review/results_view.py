@@ -16,7 +16,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _book_paths, _result_options, _result_shape, _result_words
-from chitragupta.core.review import _units
+from chitragupta.core.review import _result_reader, _units
 from chitragupta.core.review._paths import report_dir, report_name
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
 from chitragupta.core.review._result_authors import CheckAuthor, authors
@@ -44,9 +44,10 @@ CHECKS = (
     "uncited",
     "synthesis",
     "authorship",
+    "reader",
 )
 
-SLOW = frozenset({"support", "verbatim"})
+SLOW = frozenset({"support", "verbatim", "reader"})
 
 NO_SEARCH = "No search is recorded for this draft, so this check needs a query each time it runs."
 
@@ -157,10 +158,13 @@ def _read(draft: Path, aid: str, on_disk: bool, asked: bool, recorded: list[str]
     rows = _result_shape.rows(aid, source.data)
     if rows is None:
         return _Read(_result_words.OLDER, [])
+    data = source.data
+    if aid == "reader":
+        data, rows = _result_reader.as_it_stands(draft, data)
     return _Read(
-        _result_words.SENTENCES[aid](source.data, rows),
-        findings(aid, source.data, rows) if asked else [],
-        _result_options.chosen(aid, source.data, recorded),
+        _result_words.SENTENCES[aid](data, rows),
+        findings(aid, data, rows) if asked else [],
+        _result_options.chosen(aid, data, recorded),
         tuple(authors(rows)) if asked and aid == "authorship" else (),
     )
 
@@ -182,7 +186,8 @@ def _check(
         needs=NO_SEARCH if aid == "coverage" and not recorded else None,
         chosen=read.chosen,
         files=_files(draft, aid) if on_disk else {},
-        findings=_placed(draft, read.findings, stale),
+        # A reader's findings are placed in the draft as it is, however old the read.
+        findings=_placed(draft, read.findings, stale and aid != "reader"),
         authors=list(read.authors),
     )
 

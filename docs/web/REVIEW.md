@@ -173,7 +173,7 @@ Nothing on it re-runs a review. In a terminal it is `review activity`.
 
 ## 🗺 The agenda, as one worklist
 
-The agenda merges eight aids' filed reports into one ranked list. **It
+The agenda merges nine aids' filed reports into one ranked list. **It
 reads their filed JSON and does not run them**, so file the aids you
 want first. **Review › Report** shows it finding by finding:
 

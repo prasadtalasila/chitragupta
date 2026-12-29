@@ -50,9 +50,10 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         metavar="ID",
         help="Record this agenda item id as considered and accepted, so "
         "it stays off the worklist while the finding's identity is "
-        "unchanged. Repeatable. Only claim-support, uncited-claim, "
-        "unsupported-claim and verbatim-run may be accepted; an edit to the accepted span "
-        "brings the item back, the id being a hash of that span.",
+        "unchanged. Repeatable. Only claim-support, reader-correction, "
+        "reader-wording, uncited-claim, unsupported-claim and verbatim-run may be "
+        "accepted; an edit to the accepted span brings the item back, the id being a hash "
+        "of that span.",
     )
     parser.add_argument(
         "--unaccept",

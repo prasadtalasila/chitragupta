@@ -4,7 +4,7 @@ cannot disagree.
 
 from chitragupta.core import review
 from chitragupta.core.draft.style_report import not_shown
-from chitragupta.core.review._report_parts import summary
+from chitragupta.core.review._report_parts import inert, summary
 from chitragupta.core.review.agenda._items import CLASSES
 from chitragupta.core.review.agenda._payload import AcceptedRecord, AgendaItem, AgendaSources
 from chitragupta.core.review.agenda._sources import AID_NAMES
@@ -46,7 +46,8 @@ def _aid_note(aid: str, label: str, source) -> str:
         else:
             state += f", nothing checked -- {universe}"
     if source.stale:
-        state += ", **stale** (older than the draft)"
+        since = "for at least one card; `review reader` says why"
+        state += f", **stale** ({since if aid == 'reader' else 'older than the draft'})"
     if source.refreshed is False:
         raised = f"raised: {source.refresh_error}; " if source.refresh_error else ""
         state += f", **not refreshed** ({raised}an earlier run's findings; not counted)"
@@ -117,7 +118,7 @@ def _accepted_lines(agenda) -> list[str]:
     for record in records:
         state = "suppressed" if record["id"] in suppressed else "not raised by this run"
         lines.append(
-            f"- `{record['id']}` [{record.get('class')}, {state}]: {record.get('summary')}"
+            f"- {inert(record['id'])} [{record.get('class')}, {state}]: {record.get('summary')}"
         )
     lines.append("")
     return lines
@@ -137,7 +138,7 @@ def _findings_lines(agenda) -> list[str]:
             current = item.cls
         marker = "unattended" if item.unattended else "surfaced"
         section = f" ({item.section})" if item.section else ""
-        lines.append(f"- `{item.id}` [{marker}]{section}: {item.summary}")
+        lines.append(f"- {inert(item.id)} [{marker}]{section}: {item.summary}")
         lines += _passage_lines(agenda, item)
     lines.append("")
     return lines

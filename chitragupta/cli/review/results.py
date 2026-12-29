@@ -49,6 +49,8 @@ def _filed(check: CheckResult | OtherReport) -> str:
     if check["modified"] is None:
         return ""
     old = ", older than the draft" if check["stale"] else ""
+    if check.get("aid") == "reader":
+        return f" (read {check['modified'][:10]}{', stale for at least one card' if old else ''})"
     return f" (filed {check['modified'][:10]}{old})"
 
 

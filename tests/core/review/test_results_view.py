@@ -100,6 +100,7 @@ class TestTheChecks:
             "uncited",
             "synthesis",
             "authorship",
+            "reader",
         ]
 
     def test_a_check_never_run_has_no_sentence(self):
@@ -167,7 +168,8 @@ class TestTheFiledReport:
         assert set(check["files"]) == {"md", "json"} and check["modified"]
 
     @pytest.mark.parametrize(
-        ("aid", "field"), [(aid, field) for aid in CHECKS for field in _result_shape.needed(aid)]
+        ("aid", "field"),
+        [(aid, field) for aid in CHECKS[:-1] for field in _result_shape.needed(aid)],
     )
     def test_each_field_a_sentence_counts_is_needed(self, aid, field, monkeypatch, paper):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))
@@ -1120,6 +1122,7 @@ def test_the_sample_surveys_filed_reports_read_as_written(isolated_config):
             "Passages reworded from a paper were not looked for."
         ),
         "uncited": "8 of 23 sentences cite nothing.",
+        "reader": None,
         "synthesis": "4 of 7 citing paragraphs rest on one paper.",
         "authorship": None,
     }

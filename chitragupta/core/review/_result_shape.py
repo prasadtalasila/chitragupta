@@ -67,6 +67,12 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
         "findings",
         {"id": str, "citekey": str, "status": str, "units": list},
     ),
+    "reader": (
+        {"parts": list},
+        "findings",
+        dict.fromkeys(("id", "kind", "card", "place", "quote", "why", "fix"), str)
+        | {"line": int, "span": dict, "nth": _LINE, "section": _TEXT, "term": _TEXT, "rule": _TEXT},
+    ),
 }
 
 

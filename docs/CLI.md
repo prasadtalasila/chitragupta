@@ -2481,9 +2481,9 @@ Each report is evidence for you to weigh, never a verdict.
 | `--aid AID` | -- | Also list this check's findings, each with its line, section and citekey. A check this draft does not have exits 2, naming those it has |
 
 It lists `provenance`, `support`, `quotation`, `coverage`, `verbatim`,
-`uncited`, `synthesis` and `authorship`. It adds `figure` for a draft with
-figures, `digest` in a digest, and `union` for a book's assembled
-`book.tex` or `book.md`. A report that none of these made is listed under
+`uncited`, `synthesis`, `authorship` and `reader`. It adds `figure` for a
+draft with figures, `digest` in a digest, and `union` for a book's
+assembled `book.tex` or `book.md`. A report that none of these made is listed under
 "Also filed". The agenda is not in the list, since it merges the others.
 
 Each sentence counts what the report holds and says what it did not look
@@ -2493,6 +2493,11 @@ place of a count. Under `--json`, `slow` marks a check that takes long,
 search recorded, and `chosen` says that the report was filed with options a
 run with the defaults would not repeat. `files` leaves out a PDF or LaTeX
 render older than its report.
+
+`reader` counts each card's findings as they stand now: one whose words
+left the draft is not counted, and one that is dismissed, or whose term
+its reader knows, counts as settled and is not listed. Its date is when
+its oldest part was read, and it is stale when any part is.
 
 ### 🔖 `chitragupta review sources`
 
@@ -2549,7 +2554,7 @@ candidate.
 
 ### 🗺 `chitragupta review agenda`
 
-One ranked, deduplicated worklist merged across the other eight aids'
+One ranked, deduplicated worklist merged across the other nine aids'
 `.json`, `chitragupta.draft style --json`'s prose findings, and the
 dossier's drift report. In its bare form it **reads, never runs, an
 aid**: an aid's `.json` that does not exist yet is named as absent in the
@@ -2561,9 +2566,9 @@ has the item classes.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged: an edit to the span raises a new id. Repeatable. Only `claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class exits 2. Files only the `.md` and `.json`, and removes the agenda's earlier `.tex` and `.pdf`, with a note: the bare run renders them again |
+| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged: an edit to the span raises a new id. Repeatable. Only `claim-support`, `reader-correction`, `reader-wording`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class exits 2. Files only the `.md` and `.json`, and removes the agenda's earlier `.tex` and `.pdf`, with a note: the bare run renders them again |
 | `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds exits 2, and nothing is written, `--accept` included. Files as `--accept` does |
-| `--baseline PATH` | unset | Re-run the eight aids at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid**, so it costs seconds rather than milliseconds. With no ledger it exits 1 having changed nothing; a bad baseline exits 2 |
+| `--baseline PATH` | unset | Re-run eight of the nine aids, all but `reader`, at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid**, so it costs seconds rather than milliseconds. With no ledger it exits 1 having changed nothing; a bad baseline exits 2 |
 
 ```bash
 chitragupta review agenda content/drafts/survey.md --formats md

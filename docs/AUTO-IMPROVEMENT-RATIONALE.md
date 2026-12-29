@@ -224,7 +224,7 @@ but a level count is not read as evidence that nothing regressed.
 the least transferable. A discarded training run costs five GPU-minutes
 and the metric catches it; a wrong scholarly claim is silent and ships.
 Unattended looping is only safe under a metric that catches compounding
-damage, and this design's is coarse. Five of eight item classes need a
+damage, and this design's is coarse. Seven of ten item classes need a
 human whatever the loop does, so an indefinite loop either starves or
 creeps into judgement. And its per-iteration cost is fixed where this
 one's token cost is not. The bounded design is argued, not timid.

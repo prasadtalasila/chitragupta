@@ -41,10 +41,12 @@
             "recorded-but-uncited",
             "verbatim-run",
             "prose",
+            "reader-correction",
             "unsupported-claim",
             "claim-support",
             "uncited-claim",
-            "misquoted"
+            "misquoted",
+            "reader-wording"
           ],
           "type": "string"
         },
@@ -98,10 +100,12 @@
             "recorded-but-uncited",
             "verbatim-run",
             "prose",
+            "reader-correction",
             "unsupported-claim",
             "claim-support",
             "uncited-claim",
-            "misquoted"
+            "misquoted",
+            "reader-wording"
           ],
           "type": "string"
         },
@@ -206,6 +210,9 @@
             },
             {
               "$ref": "#/$defs/MisquotedDetail"
+            },
+            {
+              "$ref": "#/$defs/ReaderDetail"
             }
           ]
         }
@@ -521,10 +528,12 @@
             "recorded-but-uncited",
             "verbatim-run",
             "prose",
+            "reader-correction",
             "unsupported-claim",
             "claim-support",
             "uncited-claim",
-            "misquoted"
+            "misquoted",
+            "reader-wording"
           ],
           "type": "string"
         }
@@ -577,10 +586,12 @@
             "recorded-but-uncited",
             "verbatim-run",
             "prose",
+            "reader-correction",
             "unsupported-claim",
             "claim-support",
             "uncited-claim",
             "misquoted",
+            "reader-wording",
             "uncited-source",
             "candidate"
           ],
@@ -687,6 +698,9 @@
             },
             {
               "$ref": "#/$defs/BaselineMisquotedDetail"
+            },
+            {
+              "$ref": "#/$defs/BaselineReaderDetail"
             },
             {
               "$ref": "#/$defs/CandidateDetail"
@@ -798,6 +812,41 @@
           "items": {
             "$ref": "#/$defs/ProseOccurrence"
           }
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "BaselineReaderDetail": {
+      "title": "BaselineReaderDetail",
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "term": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
         },
         "also_flagged": {
           "type": "array",
@@ -1129,6 +1178,47 @@
       ],
       "additionalProperties": false
     },
+    "ReaderDetail": {
+      "title": "ReaderDetail",
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "term": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "also_flagged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AlsoFlagged"
+          }
+        }
+      },
+      "required": [
+        "cards",
+        "term",
+        "why",
+        "fix"
+      ],
+      "additionalProperties": false
+    },
     "RecordedDetail": {
       "title": "RecordedDetail",
       "type": "object",
@@ -1158,10 +1248,12 @@
             "recorded-but-uncited",
             "verbatim-run",
             "prose",
+            "reader-correction",
             "unsupported-claim",
             "claim-support",
             "uncited-claim",
-            "misquoted"
+            "misquoted",
+            "reader-wording"
           ],
           "type": "string"
         },

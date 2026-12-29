@@ -79,6 +79,7 @@ def recorded_but_uncited_items(source: RecordedSource) -> list[Item]:
 def all_items(sources, sections: list[Section]) -> list[Item]:
     """Unordered and undeduplicated."""
     from chitragupta.core.review.agenda import _items_findings as f
+    from chitragupta.core.review.agenda._items_reader import reader_items
 
     return [
         *missing_citekey_items(sources.drift.data),
@@ -89,4 +90,5 @@ def all_items(sources, sections: list[Section]) -> list[Item]:
         *f.claim_support_items(sources.aids["support"], sections),
         *f.uncited_claim_items(sources.aids["uncited"], sections),
         *f.misquoted_items(sources.aids["quotation"]),
+        *reader_items(sources.reader, sections),
     ]

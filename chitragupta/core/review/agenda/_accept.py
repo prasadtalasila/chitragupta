@@ -29,6 +29,8 @@ ACCEPTABLE = (
     "claim-support",
     "uncited-claim",
     "unsupported-claim",
+    "reader-correction",
+    "reader-wording",
 )
 
 # `<stem>.accepted.json`: `review.report_path` refuses names outside `review.AIDS`, and this is no

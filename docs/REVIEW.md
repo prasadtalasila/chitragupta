@@ -254,9 +254,11 @@ someone coming back after weeks away, one row per draft:
 - **agenda**: how many items the filed agenda holds, marked stale when
   the agenda is older than the draft;
 - **reviews**: each filed report, and which of them are **stale**: older
-  than the draft file, so they may describe text that is gone.
+  than the draft file, so they may describe text that is gone. A
+  `reader` report is stale when the draft, a card or an earlier chapter
+  changed since any part of it was read.
 
-Stale compares file modification times. A `git checkout` or a copied
+For every other report, stale compares file modification times. A `git checkout` or a copied
 project resets them, so read a stale mark as "run this again to be sure",
 never as a finding. [CLI.md](CLI.md#-chitragupta-review-activity) has the
 filters; `--json` prints what the webapp's Activity screen shows.

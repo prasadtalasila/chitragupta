@@ -16,7 +16,7 @@ below fetches a paper, writes `bibliography.bib`, or writes the ledger.
 
 ## 🏗 The shape
 
-- The **deterministic half** is a review aid: it reads eight other aids'
+- The **deterministic half** is a review aid: it reads nine other aids'
   findings plus the dossier's drift report and emits one ranked,
   deduplicated worklist.
 - The **generative half** is a skill: it consumes that worklist, repairs
@@ -49,7 +49,7 @@ whatever it finds.
 
 **Reads:**
 
-- the eight aids' `.json` for this draft, each optional, and skipped
+- the nine aids' `.json` for this draft, each optional, and skipped
   with a note when absent;
 - the prose check, `chitragupta.core.draft.style_check.check()`;
 - `chitragupta.core.draft.dossier.drift(dossier_dir)`, for missing citekeys;
@@ -95,6 +95,8 @@ unattended. The reasons behind the dispositions that are not obvious:
 - **`claim-support`** is `support`'s own class, ranked worst-first and
   never thresholded, because a cutoff would claim a precision the corpus
   does not support ([REVIEW.md](REVIEW.md)).
+- **`reader-correction` and `reader-wording`, surfaced.** Both are a
+  model's judgement of the draft, and no re-run of a check settles one.
 
 Two classes are deliberately absent: `uncited-source` (from `coverage`)
 and `candidate` (from drift). Declining to cite a surfaced paper is
@@ -153,9 +155,9 @@ accepted text raises a new id and the item returns. **The agenda still
 recomputes from the aids**; acceptance is a filter on a fresh list, and
 a durable queue with mutable item state was rejected.
 
-**Four classes may be accepted:** `claim-support`, `uncited-claim`,
-`unsupported-claim` and `verbatim-run`. Every other class is refused in
-code, with exit code 2. **`misquoted` is deliberately excluded**, for
+**Six classes may be accepted:** `claim-support`, `reader-correction`,
+`reader-wording`, `uncited-claim`, `unsupported-claim` and
+`verbatim-run`. Every other class is refused in code, with exit code 2. **`misquoted` is deliberately excluded**, for
 three reasons, any one sufficient:
 
 1. A dossier quote is surfaced for a write-set reason, not a judgement
@@ -211,9 +213,9 @@ says where each comes from.
 **The aid: anyone, at any time.** The bare
 `python -m chitragupta.review agenda <draft>` is free, deterministic,
 exits 0, and writes nothing but its own report. Its `--baseline` mode
-re-runs the eight aids first
-(`chitragupta/core/review/agenda/_refresh.py`), files their reports
-again, and costs what they cost.
+first re-runs eight of the nine aids, all but `reader`, which needs an
+agent (`chitragupta/core/review/agenda/_refresh.py`). It files their
+reports again, and costs what they cost.
 
 **The skill: only a person, on a draft they consider finished.** Its
 `SKILL.md` description names three occasions: before rendering or

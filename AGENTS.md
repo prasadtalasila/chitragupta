@@ -346,7 +346,7 @@ enrichment layer is optional and nothing above it needs it.
   on), `digest` (how much of a verbatim digest is not the sources' own
   words), `authorship` (who wrote the text, from the draft's authorship
   journal), `reader` (what an agent found reading the draft as the reader
-  on a card), and `agenda`, which runs nothing itself but merges eight
+  on a card), and `agenda`, which runs nothing itself but merges nine
   draft-reading aids' reports, the drafting layer's prose check
   and the dossier's drift report into one ranked, deduplicated worklist.
   Each produces **evidence for a human judgement, never a verdict**:
