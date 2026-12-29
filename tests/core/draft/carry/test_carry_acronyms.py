@@ -1,5 +1,6 @@
 import pytest
 
+from chitragupta.core import config
 from chitragupta.core.draft.carry import Answers
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.refusals import UsageRefused
@@ -20,7 +21,8 @@ def _put(path, anchor, block):
 
 
 @pytest.fixture
-def uses_dt(sample):
+def uses_dt(sample, monkeypatch):
+    monkeypatch.setattr(config, "ACRONYMS_PATH", config.ACRONYMS_DEFAULT_PATH)
     _put(sample.survey, "## 2. Keeping", DEFINES)
     _put(sample.survey, "Trust is behavioural", USES)
     return sample

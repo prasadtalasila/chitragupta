@@ -181,48 +181,15 @@ def _no_real_resolver_models(request, monkeypatch):
 def isolated_config(tmp_path, monkeypatch):
     content_dir = tmp_path / "content"
 
-    under_content = {
-        "CONTENT_DIR": "",
-        "PARSED_DIR": "parsed",
-        "LEDGER_PATH": "ledger.sqlite",
-        "REVIEW_DIR": "review",
-        "DRAFTS_DIR": "drafts",
-        "DOSSIERS_DIR": "dossiers",
-        "SPECS_DIR": "specs",
-        "TLDR_DIR": "tldr",
-        "QUERIES_DIR": "queries",
-        "ACTIONS_PATH": "style/actions.json",
-        "OLD_ACTIONS_PATH": "actions.json",
-        "STYLE_NOTES_DIR": "style/citekeys",
-        "OLD_STYLE_NOTES_DIR": "style-notes",
-        "STYLE_DIR": "style",
-        "PREFERENCES_PATH": "style/preferences.json",
-        "RETRIEVAL_INDEX_PATH": "retrieval_index.json",
-        "RETRIEVAL_PASSAGE_INDEX_PATH": "retrieval_passage_index.json",
-        "OVERLAP_DIR": "overlap",
-        "VERBATIM_ALLOWLIST_PATH": "verbatim_allowlist.toml",
-        "STYLE_EXCEPTIONS_PATH": "style/style_exceptions.toml",
-        "OLD_STYLE_EXCEPTIONS_PATH": "style_exceptions.toml",
-        "PIPELINE_LOCK_PATH": "pipeline.lock.db",
-        "DOCLING_DIR": "docling",
-        "DOCLING_CACHE_PATH": "docling_cache.json",
-        "CHROMA_DIR": "chroma",
-        "TOPICS_PATH": "topics.json",
-        "TOPIC_EMBED_CACHE_PATH": "topic_embed_cache.json",
-        "SEED_TOPICS_PATH": "seed_topics.toml",
-        "KEYWORDS_PATH": "keywords.toml",
-        "TOPIC_SEEDS_PATH": "topic_seeds.json",
-        "TOPIC_SET_PATH": "topic_set.json",
-        "TOPIC_GRAPH_PATH": "topic_graph.json",
-        "RENDERED_DIR": "rendered",
-    }
-    for name, relative in under_content.items():
-        monkeypatch.setattr(config, name, content_dir / relative if relative else content_dir)
+    for name, place in config.content_paths().items():
+        monkeypatch.setattr(config, name, content_dir / place)
 
     monkeypatch.setattr(config, "BIB_FILE_PATH", tmp_path / "bibliography.bib")
     monkeypatch.setattr(config, "CITATION_NETWORK_PATH", tmp_path / "citation-network.gexf")
     monkeypatch.setattr(config, "LOGS_DIR", tmp_path / "logs")
     for name, value in {
+        "KEYWORDS_PATH": content_dir / "keywords.toml",  # config.toml may put it anywhere
+        "ACRONYMS_PATH": content_dir / "acronyms.toml",  # config.toml may put it anywhere
         "AUTHOR_ID": "person",
         "PROJECT_ROOT": tmp_path,
         "DOCLING_IMAGES": False,

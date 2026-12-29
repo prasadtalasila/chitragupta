@@ -13,7 +13,7 @@ import sys
 from chitragupta.cli.command_help import HELP, verbs
 from chitragupta.cli.help_format import dispatcher_parser
 from chitragupta.core.progname import prog_for
-from chitragupta.core.version import installed_version
+from chitragupta.core.version import version
 
 # Imported lazily by name: `draft gate` must run on a bare interpreter and never pay for `enrich`'s
 # optional imports.
@@ -68,7 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version",
         action="version",
-        version=installed_version(),
+        version=version(),
         help="Show the version and exit.",
     )
     return parser

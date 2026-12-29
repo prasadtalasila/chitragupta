@@ -5,15 +5,14 @@ Tier 2 and `core/draft/dossier/_evidence_check.py` import private helpers from h
 import functools
 import hashlib
 import json
-import os
 import re
 import unicodedata
-import uuid
 from dataclasses import dataclass
 from itertools import accumulate
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.citekey_safety import citekey_path
 
 DEFAULT_N = 8
@@ -179,19 +178,12 @@ def _doc_cache_path(citekey: str) -> Path:
 
 def _atomic_write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Unique temp name, then os.replace.
-    tmp_path = path.with_name(f"{path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex}")
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(payload, f)
-    os.replace(tmp_path, path)
+    write_atomically(path, json.dumps(payload))
 
 
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_name(f"{path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex}")
-    with open(tmp_path, "wb") as f:
-        f.write(data)
-    os.replace(tmp_path, path)
+    write_atomically(path, data)
 
 
 def _parse_cached_postings(

@@ -1,3 +1,5 @@
+import importlib.metadata
+
 import pytest
 
 import chitragupta.core.install as install
@@ -45,7 +47,7 @@ class TestTheSteps:
     def test_an_extra_pins_the_running_version_then_matches_torch_to_the_driver(
         self, monkeypatch, every_program, extra
     ):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
         assert _planned(monkeypatch, extra) == [
             ["/venv/bin/python", "-m", "pip", "install", f"chitragupta-cli[{extra}]==6.75.1"],
@@ -54,7 +56,7 @@ class TestTheSteps:
 
     def test_without_bash_the_gpu_step_is_skipped_with_a_note(self, monkeypatch):
         monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
         recorded, seen = RecordedRun(), []
         monkeypatch.setattr(install.subprocess, "run", recorded)
@@ -67,7 +69,7 @@ class TestTheSteps:
         assert "https://pytorch.org/get-started/locally/" in notice["text"]
 
     def test_on_windows_the_gpu_step_is_skipped_even_with_a_bash(self, monkeypatch, every_program):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.sys, "platform", "win32")
         recorded, seen = RecordedRun(), []
         monkeypatch.setattr(install.subprocess, "run", recorded)
@@ -77,7 +79,7 @@ class TestTheSteps:
 
     def test_the_skip_note_waits_for_pip_to_succeed(self, monkeypatch):
         monkeypatch.setattr(install.programs, "resolve_program", lambda b: None)
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.subprocess, "run", RecordedRun(returncode=2))
         seen = []
         install.build_install("images", on_event=seen.append)
@@ -99,18 +101,18 @@ class TestTheSteps:
 
     def test_a_checkout_refuses_enrich(self, monkeypatch):
         def not_installed(_dist):
-            raise install.importlib.metadata.PackageNotFoundError
+            raise importlib.metadata.PackageNotFoundError
 
-        monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
+        monkeypatch.setattr(importlib.metadata, "version", not_installed)
         with pytest.raises(install.InstallRefused, match="python-deps") as raised:
             _planned(monkeypatch, "enrich")
-        assert raised.value.__suppress_context__
+        assert raised.value.__context__ is None
 
     def test_a_checkout_refuses_images_naming_uv_sync(self, monkeypatch):
         def not_installed(_dist):
-            raise install.importlib.metadata.PackageNotFoundError
+            raise importlib.metadata.PackageNotFoundError
 
-        monkeypatch.setattr(install.importlib.metadata, "version", not_installed)
+        monkeypatch.setattr(importlib.metadata, "version", not_installed)
         with pytest.raises(
             install.InstallRefused, match="uv sync --active --inexact --locked --extra images"
         ):
@@ -127,7 +129,7 @@ class TestTheChild:
         ]
 
     def test_only_the_gpu_step_names_the_running_interpreter(self, monkeypatch, every_program):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         recorded = RecordedRun()
         monkeypatch.setattr(install.subprocess, "run", recorded)
         monkeypatch.setattr(install.sys, "executable", "/venv/bin/python")
@@ -137,7 +139,7 @@ class TestTheChild:
         assert gpu_kwargs["env"]["CHITRAGUPTA_PYTHON"] == "/venv/bin/python"
 
     def test_a_failing_pip_stops_before_the_gpu_step(self, monkeypatch, every_program):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         recorded = RecordedRun(returncode=3)
         monkeypatch.setattr(install.subprocess, "run", recorded)
         payload = install.build_install("images")
@@ -171,7 +173,7 @@ class TestBuildInstall:
         assert (seen, recorded.calls) == ([], [])
 
     def test_each_step_leaves_as_an_event_before_it_starts(self, monkeypatch, every_program):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.subprocess, "run", RecordedRun())
         seen = []
         payload = install.build_install("enrich", on_event=seen.append)
@@ -179,7 +181,7 @@ class TestBuildInstall:
         assert [event["command"] for event in seen] == payload["commands"]
 
     def test_with_no_sink_the_event_is_dropped(self, monkeypatch, every_program, capsys):
-        monkeypatch.setattr(install.importlib.metadata, "version", lambda _dist: "6.75.1")
+        monkeypatch.setattr(importlib.metadata, "version", lambda _dist: "6.75.1")
         monkeypatch.setattr(install.subprocess, "run", RecordedRun())
         assert install.build_install("enrich")["returncode"] == 0
         assert capsys.readouterr() == ("", "")

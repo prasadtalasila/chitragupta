@@ -4,7 +4,6 @@ counts are reported, no threshold or target. Never a gate, no write lock. Its pa
 not agree with `verbatim_check`'s.
 """
 
-import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,7 +13,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.review import _synthesis_render, _units
+from chitragupta.core.review import _ids, _synthesis_render, _units
 
 # Which section runs get their own line; not tunable: `textbook-chapter-writer` step 4's "third
 # time within one section" rule.
@@ -107,8 +106,7 @@ def finding_id(kind: str, text: str) -> str:
     """Keyed on the marker-stripped text, so declaring a unit does not rename it, and on the kind,
     so one section's two findings stay distinct.
     """
-    digest = hashlib.sha256(f"{kind}\x00{text}".encode())
-    return digest.hexdigest()[:12]
+    return _ids.finding_id(kind, text)
 
 
 def _finding(unit: _units.Unit, kind: str) -> SynthesisFinding:

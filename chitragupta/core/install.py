@@ -4,7 +4,6 @@ It reaches `scripts/install_full_pipeline.sh` rather than being a second install
 stages are refused by name, never replaced by something else under that name.
 """
 
-import importlib.metadata
 import os
 import subprocess
 import sys
@@ -16,6 +15,7 @@ from chitragupta.core import events, programs
 from chitragupta.core.events import OnEvent, ignore
 from chitragupta.core.policy import guard
 from chitragupta.core.refusals import Refusal
+from chitragupta.core.version import distribution_version
 
 PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 # Not imported from config, which raises without a config.toml.
@@ -91,13 +91,12 @@ def _extra_command(extra: str) -> list[str]:
     """Pinned, because an unpinned install of the same package may upgrade it mid-command. Refused
     outside an installed distribution.
     """
-    try:
-        version = importlib.metadata.version("chitragupta-cli")
-    except importlib.metadata.PackageNotFoundError:
+    version = distribution_version()
+    if version is None:
         raise InstallRefused(
             f"{extra} needs chitragupta-cli installed as a package. In a git "
             f"checkout the equivalent is: {CHECKOUT_EXTRA[extra]}"
-        ) from None
+        )
     # argv stays unquoted: pip gets it directly. cli/install.py quotes the echo.
     return [sys.executable, "-m", "pip", "install", f"chitragupta-cli[{extra}]=={version}"]
 

@@ -4,10 +4,10 @@ topic assignment beside it.
 """
 
 import json
-import os
 import re
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
@@ -34,13 +34,8 @@ def _load_embed_cache() -> dict:
 
 
 def _save_embed_cache(cache: dict) -> None:
-    """Atomic write-then-replace, so a killed write leaves the previous cache rather than a torn
-    file.
-    """
     config.TOPIC_EMBED_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = config.TOPIC_EMBED_CACHE_PATH.with_suffix(".json.tmp")
-    tmp_path.write_text(json.dumps(cache), encoding="utf-8")
-    os.replace(tmp_path, config.TOPIC_EMBED_CACHE_PATH)
+    write_atomically(config.TOPIC_EMBED_CACHE_PATH, json.dumps(cache))
 
 
 def corpus_texts(docs: list[CorpusDoc]) -> dict:

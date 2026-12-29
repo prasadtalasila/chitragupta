@@ -290,7 +290,7 @@ class TestWording:
 
 class TestAcronyms:
     @pytest.fixture(autouse=True)
-    def vocabulary(self, monkeypatch):
+    def vocabulary(self, isolated_config, monkeypatch):
         monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {})
         monkeypatch.setattr(config, "ACRONYMS_PATH", config.ACRONYMS_DEFAULT_PATH)
 

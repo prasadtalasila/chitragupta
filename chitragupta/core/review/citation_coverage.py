@@ -3,7 +3,6 @@ Informational, never a gate, no write lock. Stdlib-only. A cited key no query su
 another query's, and is shown so the report is not misread as a gap-finder.
 """
 
-import hashlib
 import time
 from datetime import date
 from collections.abc import Sequence
@@ -23,6 +22,7 @@ from chitragupta.core.review import (
     _citation_coverage_render,
     _coverage_reject,
     _coverage_run,
+    _ids,
     candidates,
 )
 from chitragupta.core.review._coverage_place import fold
@@ -120,8 +120,7 @@ def compute_coverage(draft_path: Path, queries: list[str], k: int = DEFAULT_K) -
 
 def finding_id(citekey: str, status: str) -> str:
     """Stable across runs and position-free."""
-    digest = hashlib.sha256(f"{citekey}\x00{status}".encode())
-    return digest.hexdigest()[:12]
+    return _ids.finding_id(citekey, status)
 
 
 def _uncited(result: CoverageResult, key: str) -> CoverageFinding:

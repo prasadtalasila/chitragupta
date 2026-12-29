@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 from chitragupta.core.corpus.enrich import doc_vectors
 
 
@@ -24,12 +26,20 @@ class TestLoadEmbedCacheDegradesCleanly:
 
 
 class TestSaveEmbedCacheIsAtomic:
-    def test_no_tmp_file_survives_a_successful_save(self, isolated_config):
-        doc_vectors._save_embed_cache({"a2024": {"hash": "x"}})
-        leftovers = list(isolated_config.CONTENT_DIR.glob("*.tmp"))
-        assert leftovers == []
+    def test_two_writers_never_share_a_temp_file(self, isolated_config, monkeypatch):
+        temps = []
+        real = os.replace
 
-    def test_a_write_that_dies_mid_save_leaves_the_previous_cache_intact(
+        def spy(src, dst):
+            temps.append(src)
+            real(src, dst)
+
+        monkeypatch.setattr(os, "replace", spy)
+        doc_vectors._save_embed_cache({"a2024": {"hash": "x"}})
+        doc_vectors._save_embed_cache({"a2024": {"hash": "y"}})
+        assert len(set(temps)) == 2
+
+    def test_a_write_that_dies_mid_save_leaves_only_the_previous_cache(
         self, isolated_config, monkeypatch
     ):
         old = {"a2024": {"hash": "old", "embedding": [1.0]}}
@@ -39,9 +49,9 @@ class TestSaveEmbedCacheIsAtomic:
             raise OSError("disk full")
 
         monkeypatch.setattr(os, "replace", dying_replace)
-        try:
+        with pytest.raises(OSError, match="disk full"):
             doc_vectors._save_embed_cache({"a2024": {"hash": "new", "embedding": [2.0]}})
-        except OSError:
-            pass
 
         assert doc_vectors._load_embed_cache() == old
+        cache = isolated_config.TOPIC_EMBED_CACHE_PATH
+        assert list(isolated_config.CONTENT_DIR.iterdir()) == [cache]
