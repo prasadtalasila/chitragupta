@@ -1,6 +1,6 @@
 import shutil
 
-from chitragupta.core.draft import _markdown_inert
+from chitragupta.core.markup import _markdown_inert
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _raw_tex
 from tests.conftest import content_draft

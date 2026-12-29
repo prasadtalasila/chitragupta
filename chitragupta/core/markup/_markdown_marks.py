@@ -5,7 +5,7 @@ offsets.
 import bisect
 from dataclasses import dataclass, field
 
-from chitragupta.core.draft._markdown_lines import Line
+from chitragupta.core.markup._markdown_lines import Line
 
 
 @dataclass

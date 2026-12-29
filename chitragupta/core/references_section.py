@@ -3,7 +3,7 @@
 import re
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft._markdown_lines import _SETEXT_RE
+from chitragupta.core.markup._markdown_lines import _SETEXT_RE
 
 
 # The References heading, bare or numbered, at any heading level; multi-level, or a book's

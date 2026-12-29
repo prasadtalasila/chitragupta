@@ -9,7 +9,8 @@ import re
 import sqlite3
 from pathlib import Path
 
-from chitragupta.core.draft import _latex_cites, _markdown_inert, _pandoc_cites, citation_gate
+from chitragupta.core.markup import _latex_cites, _markdown_inert, _pandoc_cites
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
 from chitragupta.core import references_section
 from chitragupta.core.draft import style_elements, style_quotes

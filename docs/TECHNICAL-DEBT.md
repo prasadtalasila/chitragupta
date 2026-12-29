@@ -153,12 +153,12 @@ deletes its entry, in the PR that pays it.
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
-  `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
+  `webapp/agent/session.py`, and 88 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py` and
   `core/draft/render_output/_pandoc.py` (249 each),
   `scripts/generate_unicode_sty.py` (248),
-  `core/draft/dossier/_sections.py` (247), `core/corpus/ledger_view.py`
-  and `core/draft/citation_gate.py` (246 each). The cost is
+  `core/draft/dossier/_sections.py` (247) and
+  `core/corpus/ledger_view.py` (246). The cost is
   already visible in R14's scattered code.
 - **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
   path:** 230 code lines, `render` at 25 statements and 14 parameters, and 47
@@ -221,7 +221,7 @@ deletes its entry, in the PR that pays it.
   `core/corpus/discover/_render.py::render_topic` (11, and at 25 statements).
   *Refactor:* table-driven dispatch where the branches are cases, as
   `_aid_note`'s are.
-- **R32.** **`core/draft/_markdown_inert.py` holds two of them:**
+- **R32.** **`core/markup/_markdown_inert.py` holds two of them:**
   `Container._block` (20 statements, 12 branches) and `_list_item`
   (9 branches), in a 238-line module whose block-opener patterns already moved to
   `_markdown_openers.py`. It is the code every gate run uses to tell
@@ -352,7 +352,7 @@ run at a load average of 75.
 
 The gate reads a Markdown draft as pandoc 3.7, the bundled and CI
 version, reads it, through several readings of its blocks
-(`chitragupta/core/draft/_markdown_readings.py`). Every reading after the
+(`chitragupta/core/markup/_markdown_readings.py`). Every reading after the
 first only adds citations, so where the gate and pandoc might differ the
 gate reports the key. A key the gate reports and pandoc does not cite
 fails a sound draft; a key pandoc cites that the gate does not see could

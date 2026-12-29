@@ -6,10 +6,10 @@ import bisect
 import re
 
 from chitragupta.core import _code_regions
-from chitragupta.core.draft import _markdown_inert
-from chitragupta.core.draft import _markdown_openers as openers
-from chitragupta.core.draft._markdown_inert import MAX_DEPTH, Container
-from chitragupta.core.draft._markdown_lines import drop, indent, is_blank, is_setext
+from chitragupta.core.markup import _markdown_inert
+from chitragupta.core.markup import _markdown_openers as openers
+from chitragupta.core.markup._markdown_inert import MAX_DEPTH, Container
+from chitragupta.core.markup._markdown_lines import drop, indent, is_blank, is_setext
 
 # The list markers `ITEM_RE` reads, atomic so its overlapping forms never backtrack.
 _MARKER = rf"(?>{openers.MARKER})"

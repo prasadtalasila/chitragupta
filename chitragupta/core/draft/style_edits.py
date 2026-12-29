@@ -8,7 +8,7 @@ the next word on the line when the match began a sentence.
 import re
 from typing import TypedDict
 
-from chitragupta.core.draft import _latex_cites, _pandoc_cites
+from chitragupta.core.markup import _latex_cites, _pandoc_cites
 
 _BRACKETED = re.compile(r"\[[^\[\]]*@[^\[\]]*\]")
 _NOT_A_SENTENCE_START = re.compile(r"[\w,;]$")

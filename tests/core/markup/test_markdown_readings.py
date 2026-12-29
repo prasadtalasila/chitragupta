@@ -1,6 +1,7 @@
 import pytest
 
-from chitragupta.core.draft import _markdown_readings, citation_gate
+from chitragupta.core.markup import _markdown_readings
+from chitragupta.core.draft import citation_gate
 
 OVERVIEW = "sample_dt_overview_2024"
 SYNC = "sample_dt_sync_2023"

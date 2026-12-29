@@ -3,7 +3,7 @@ from `_markdown_inert.raw_tex_spans`, the citation gate's scan. Raw HTML is left
 viewers render it.
 """
 
-from chitragupta.core.draft._markdown_inert import raw_tex_spans
+from chitragupta.core.markup._markdown_inert import raw_tex_spans
 
 # A list marker may not precede a block's opener: cutting that line would cut the item.
 _LINE_PREFIX = " \t>"

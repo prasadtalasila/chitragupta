@@ -5,7 +5,7 @@ uses.
 import bisect
 import re
 
-from chitragupta.core.draft._braced_keys import braced_keys
+from chitragupta.core.markup._braced_keys import braced_keys
 
 # `:.#$%&-+?<>~/` only *between* key characters, so a sentence-final `.` is not eaten. A narrower
 # body makes the gate check only a prefix of the key. Letters and digits are Unicode's. `*` may

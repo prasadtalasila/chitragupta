@@ -1,4 +1,4 @@
-// The core's rules for a bare `@key`, in `core/draft/_pandoc_cites.py`.
+// The core's rules for a bare `@key`, in `core/markup/_pandoc_cites.py`.
 export const PANDOC_KEY = String.raw`[\p{L}\p{N}_](?:[\p{L}\p{N}_]|-+(?=[\p{L}\p{N}_])|[:.#$%&+?<>~/](?=[\p{L}\p{N}_])|[:/](?=\/))*`;
 // After a letter or digit it is an email address.
 export const NOT_EMAIL = String.raw`(?<![\p{L}\p{N}])`;

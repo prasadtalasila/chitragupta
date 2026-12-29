@@ -3,7 +3,8 @@
 import re
 from dataclasses import dataclass
 
-from chitragupta.core.draft import _latex_cites, citation_gate
+from chitragupta.core.markup import _latex_cites
+from chitragupta.core.draft import citation_gate
 from chitragupta.core import overlap_index_doc, quote_spans, references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 

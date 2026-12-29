@@ -10,9 +10,9 @@
 
 import re
 
-from chitragupta.core.draft import _markdown_openers as openers
-from chitragupta.core.draft._markdown_inline import InlineScanner
-from chitragupta.core.draft._markdown_lines import (
+from chitragupta.core.markup import _markdown_openers as openers
+from chitragupta.core.markup._markdown_inline import InlineScanner
+from chitragupta.core.markup._markdown_lines import (
     FenceClosers,
     Finder,
     Line,
@@ -29,7 +29,7 @@ from chitragupta.core.draft._markdown_lines import (
     unquote,
     yaml_end,
 )
-from chitragupta.core.draft._markdown_marks import ContainerText, Found
+from chitragupta.core.markup._markdown_marks import ContainerText, Found
 
 # A thousand `>` would otherwise recurse past Python's limit.
 MAX_DEPTH = 32

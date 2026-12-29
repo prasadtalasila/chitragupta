@@ -5,7 +5,7 @@ comment inside a code span stays code, and a backtick inside a comment stays com
 import bisect
 import re
 
-from chitragupta.core.draft._markdown_lines import Finder, matching_environments, matching_parens
+from chitragupta.core.markup._markdown_lines import Finder, matching_environments, matching_parens
 
 _AUTOLINK_RE = re.compile(r"<[A-Za-z][A-Za-z0-9+.\-]{1,31}:[^\s<>]*>")
 _BACKTICKS_RE = re.compile(r"`+")

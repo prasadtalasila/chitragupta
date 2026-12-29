@@ -4,7 +4,8 @@ import re
 from bisect import bisect_right
 from itertools import accumulate
 
-from chitragupta.core.draft import _markdown_inert, citation_gate
+from chitragupta.core.markup import _markdown_inert
+from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._points_markers import left_in
 
 _FRONT_MATTER = re.compile(r"\A---[ \t]*\n((?:.*\n)*?)(?:---|\.\.\.)[ \t]*(?:\n|\Z)")

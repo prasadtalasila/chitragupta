@@ -10,7 +10,8 @@ import subprocess
 from pathlib import Path
 
 from chitragupta.core.progname import prog_for
-from chitragupta.core.draft import _pandoc_cites, citation_gate
+from chitragupta.core.markup import _pandoc_cites
+from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core import install, programs
 from chitragupta.core.draft.render_output import _markers
