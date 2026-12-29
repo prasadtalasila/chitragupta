@@ -15,11 +15,13 @@ from chitragupta.core.results import INVOCATIONS
 from chitragupta.core.review import _aids, _result_shape, entailment, overlap_embed
 from chitragupta.core.review._result_phrases import REASONS
 from chitragupta.core.review.results_view import CHECKS, SLOW, build_results
-from tests.conftest import add_item, drafted_as, plant_sidecar, write_book_spec
+from tests.conftest import add_item, plant_sidecar
 from tests.core.draft.authorship.helpers import writing_as
 from tests.core.review.test_authorship import _second_example
 from tests.core.review.test_review_citekey_union import SPEC_MD, assemble, write_record
 from tests.core.review.test_sources import FakeEntailer
+from tests.kits.book import write_book_spec
+from tests.kits.draft import drafted_as
 
 OVERVIEW = "sample_dt_overview_2024"
 SYNC = "sample_dt_sync_2023"

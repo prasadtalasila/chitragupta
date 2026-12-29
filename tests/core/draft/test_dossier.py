@@ -21,24 +21,23 @@ from chitragupta.core.draft.dossier import (
     _sections,
     _status,
 )
-from tests.conftest import (
+from tests.conftest import REPO_ROOT
+from tests.kits.corpus import read_under_a_held_write_lock, WRITE_LOCK_HOLD
+from tests.kits.draft import (
     ATTRIBUTED_DRAFT,
+    fill_dossier as _fill_dossier,
     OVERLAP_QUOTE,
     OVERLAP_RESTATED,
     OVERLAP_REWORDED,
-    REPO_ROOT,
-    WRITE_LOCK_HOLD,
-    read_under_a_held_write_lock,
+    prune_fixture,
+    RESTATED_BLOCK as _RESTATED_BLOCK,
     retrieval_cost,
+    REWORDED_BLOCK as _REWORDED_BLOCK,
+    seed_corpus as _seed_corpus,
+    seed_ledger_citekeys as _seed_ledger,
+    TWO_BLOCKS as _TWO_BLOCKS,
+    write_glossary as _write_glossary,
 )
-from tests.conftest import RESTATED_BLOCK as _RESTATED_BLOCK
-from tests.conftest import REWORDED_BLOCK as _REWORDED_BLOCK
-from tests.conftest import TWO_BLOCKS as _TWO_BLOCKS
-from tests.conftest import fill_dossier as _fill_dossier
-from tests.conftest import prune_fixture
-from tests.conftest import seed_corpus as _seed_corpus
-from tests.conftest import seed_ledger_citekeys as _seed_ledger
-from tests.conftest import write_glossary as _write_glossary
 
 
 @pytest.fixture
@@ -163,17 +162,32 @@ class TestSections:
             ("Sub", 3),
         ]
 
-    def test_a_latex_title_containing_braces_keeps_its_whole_title(self):
-        (only,) = dossier.sections("\\section{The \\emph{twin} problem}\n")
-        assert only.title == "The \\emph{twin} problem"
-
-    def test_a_trailing_label_is_not_swallowed_into_the_title(self):
-        (only,) = dossier.sections("\\section{Architecture}\\label{sec:arch}\n")
-        assert only.title == "Architecture"
-
-    def test_an_unterminated_latex_title_still_yields_a_section(self):
-        (only,) = dossier.sections("\\section{A title that wraps\n")
-        assert only.title == "A title that wraps"
+    @pytest.mark.parametrize(
+        "text, title",
+        [
+            pytest.param(
+                "\\section{The \\emph{twin} problem}\n",
+                "The \\emph{twin} problem",
+                id="a latex title containing braces keeps its whole title",
+            ),
+            pytest.param(
+                "\\section{Architecture}\\label{sec:arch}\n",
+                "Architecture",
+                id="a trailing label is not swallowed into the title",
+            ),
+            pytest.param(
+                "\\section{A title that wraps\n",
+                "A title that wraps",
+                id="an unterminated latex title still yields a section",
+            ),
+            pytest.param(
+                "## Balanced ##\n", "Balanced", id="a closing hash run is stripped from the title"
+            ),
+        ],
+    )
+    def test_a_title_is_read_whole(self, text, title):
+        (only,) = dossier.sections(text)
+        assert only.title == title
 
     def test_a_section_command_inside_verbatim_is_not_a_heading(self):
         text = (
@@ -184,10 +198,6 @@ class TestSections:
             "\\section{Also real}\n"
         )
         assert [s.title for s in dossier.sections(text)] == ["Real", "Also real"]
-
-    def test_a_closing_hash_run_is_stripped_from_the_title(self):
-        (only,) = dossier.sections("## Balanced ##\n")
-        assert only.title == "Balanced"
 
     def test_a_setext_heading_is_a_section_at_the_level_pandoc_gives_it(self):
         text = "Title\n=====\n\nintro\n\nOne\n---\n\na\n\n## Two\n\nb\n"

@@ -9,7 +9,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _retrieval, _runs, _versions
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import versioned_draft as _draft
+from tests.kits.draft import versioned_draft as _draft
 
 
 def test_snapshot_command_prints_ref_and_exits_0(isolated_config, capsys):

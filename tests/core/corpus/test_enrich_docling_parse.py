@@ -23,8 +23,16 @@ from chitragupta.core.corpus.enrich import (
     docling_parse,
 )
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
-from tests.conftest import progressed, reported
+from tests.conftest import reported
 from tests.substitutes import parse_pool
+
+
+def progressed(found) -> str:
+    return "".join(
+        f"  [{event['done']}/{event['total']}] {event['item']}\n"
+        for event in found
+        if event["kind"] == "progress"
+    )
 
 
 FAKE_IMAGE_NAME = "picture_{i:06d}.png"
@@ -179,24 +187,26 @@ class TestParseDoc:
         assert FakeDocumentConverter.last_convert_path == str(pdf)
 
 
+@pytest.fixture
+def images_on(isolated_config, monkeypatch, fake_pdfium):
+    monkeypatch.setattr(isolated_config, "DOCLING_IMAGES", True)
+    return isolated_config
+
+
+def _paper_doc(tmp_path, citekey="richstein_characterizing_2024"):
+    pdf = tmp_path / "paper.pdf"
+    pdf.write_bytes(b"%PDF-1.4")
+    return CorpusDoc(citekey=citekey, title="t", pdf_path=str(pdf))
+
+
 class TestImageExtraction:
-    @pytest.fixture
-    def images_on(self, isolated_config, monkeypatch, fake_pdfium):
-        monkeypatch.setattr(isolated_config, "DOCLING_IMAGES", True)
-        return isolated_config
-
-    def _doc(self, tmp_path, citekey="richstein_characterizing_2024"):
-        pdf = tmp_path / "paper.pdf"
-        pdf.write_bytes(b"%PDF-1.4")
-        return CorpusDoc(citekey=citekey, title="t", pdf_path=str(pdf))
-
     def test_images_off_uses_export_and_writes_no_figure_index(
         self, isolated_config, fake_docling, tmp_path, monkeypatch
     ):
         monkeypatch.setattr(
             FakeDocumentConverter, "pictures", [FakePicture("Figure 1. A plot", page=3)]
         )
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         assert FakeDocument.last_image_mode is None  # save_as_markdown never called
         assert (
@@ -210,16 +220,16 @@ class TestImageExtraction:
         ).exists()
 
     def test_ocr_is_off_by_default(self, isolated_config, fake_docling, tmp_path):
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
         assert FakeDocumentConverter.last_format_options["pdf"].pipeline_options.do_ocr is False
 
     def test_ocr_can_be_turned_back_on(self, isolated_config, fake_docling, monkeypatch, tmp_path):
         monkeypatch.setattr(isolated_config, "PARSER_OCR", True)
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
         assert FakeDocumentConverter.last_format_options["pdf"].pipeline_options.do_ocr is True
 
     def test_formula_enrichment_is_off_by_default(self, isolated_config, fake_docling, tmp_path):
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
         opts = FakeDocumentConverter.last_format_options["pdf"].pipeline_options
         assert opts.do_formula_enrichment is False
 
@@ -227,7 +237,7 @@ class TestImageExtraction:
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
         monkeypatch.setattr(isolated_config, "DOCLING_FORMULAS", True)
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
         opts = FakeDocumentConverter.last_format_options["pdf"].pipeline_options
         assert opts.do_formula_enrichment is True
 
@@ -237,7 +247,7 @@ class TestImageExtraction:
         monkeypatch.setattr(
             FakeDocumentConverter, "pictures", [FakePicture("Figure 1. A plot", page=3)]
         )
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         opts = FakeDocumentConverter.last_format_options["pdf"].pipeline_options
         assert opts.generate_picture_images is False
@@ -254,7 +264,7 @@ class TestImageExtraction:
                 FakePicture("Figure 3. Sensor placement", page=7),
             ],
         )
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         records = json.loads(
             (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
@@ -280,7 +290,7 @@ class TestImageExtraction:
         self, images_on, fake_docling, tmp_path, caption, expected, monkeypatch
     ):
         monkeypatch.setattr(FakeDocumentConverter, "pictures", [FakePicture(caption, page=3)])
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         records = json.loads(
             (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
@@ -293,7 +303,7 @@ class TestImageExtraction:
         monkeypatch.setattr(
             FakeDocumentConverter, "pictures", [FakePicture("just a logo", page=None)]
         )
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         records = json.loads(
             (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
@@ -309,7 +319,7 @@ class TestImageExtraction:
             "pictures",
             [FakePicture(f"Fig. 1.{n}: caption {n}", page=n + 2) for n in (1, 2, 3, 4)],
         )
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         records = json.loads(
             (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
@@ -324,7 +334,7 @@ class TestImageExtraction:
         monkeypatch.setattr(
             FakeDocumentConverter, "pictures", [FakePicture("Figure 1. A plot", page=2)]
         )
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         raw = (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
         assert "base64" not in raw
@@ -342,7 +352,7 @@ class TestImageExtraction:
             "pictures",
             [FakePicture("Figure 1", page=1), FakePicture("Figure 2", page=2)],
         )
-        out_path = docling_parse.parse_doc(self._doc(tmp_path))
+        out_path = docling_parse.parse_doc(_paper_doc(tmp_path))
 
         refs = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", out_path.read_text())
         assert len(refs) == 2
@@ -400,7 +410,7 @@ class TestImageExtraction:
     ):
         names = ["only_one.png"]
         pics = [FakePicture("Figure 1", page=1), FakePicture("Figure 2", page=2)]
-        doc = self._doc(tmp_path)
+        doc = _paper_doc(tmp_path)
         records = _docling_figures._figure_records(doc, types.SimpleNamespace(pictures=pics), names)
         assert [r["image"] for r in records] == [None, None]
         assert records[0]["cite"].startswith("Figure 1 of")  # citation still works
@@ -409,7 +419,7 @@ class TestImageExtraction:
         self, images_on, fake_docling, tmp_path, monkeypatch
     ):
         monkeypatch.setattr(FakeDocumentConverter, "pictures", [FakePicture("", page=1)])
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
 
         records = json.loads(
             (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
@@ -419,18 +429,8 @@ class TestImageExtraction:
 
 
 class TestFigureJunkFilter:
-    @pytest.fixture
-    def images_on(self, isolated_config, monkeypatch, fake_pdfium):
-        monkeypatch.setattr(isolated_config, "DOCLING_IMAGES", True)
-        return isolated_config
-
-    def _doc(self, tmp_path, citekey="richstein_characterizing_2024"):
-        pdf = tmp_path / "paper.pdf"
-        pdf.write_bytes(b"%PDF-1.4")
-        return CorpusDoc(citekey=citekey, title="t", pdf_path=str(pdf))
-
     def _records(self, images_on, tmp_path):
-        docling_parse.parse_doc(self._doc(tmp_path))
+        docling_parse.parse_doc(_paper_doc(tmp_path))
         return json.loads(
             (images_on.DOCLING_DIR / "richstein_characterizing_2024.figures.json").read_text()
         )
@@ -1148,24 +1148,19 @@ class TestParseCorpus:
         assert "[2/2] d1" in out
 
 
+def _docs(tmp_path, n):
+    docs = []
+    for i in range(n):
+        pdf = tmp_path / f"p{i}.pdf"
+        pdf.write_bytes(b"%PDF" + b"x" * (50 * i))
+        docs.append(CorpusDoc(citekey=f"d{i}", title="t", pdf_path=str(pdf)))
+    return docs
+
+
+@pytest.mark.usefixtures("isolated_config", "four_docling_workers")
 class TestParseCorpusParallel:
-    @pytest.fixture(autouse=True)
-    def _four_workers(self, isolated_config, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
-    def _docs(self, tmp_path, n=5):
-        docs = []
-        for i in range(n):
-            pdf = tmp_path / f"p{i}.pdf"
-            pdf.write_bytes(b"%PDF" + b"x" * (50 * i))
-            docs.append(CorpusDoc(citekey=f"d{i}", title="t", pdf_path=str(pdf)))
-        return docs
-
     def test_every_document_is_parsed(self, isolated_config, fake_docling, tmp_path):
-        status = docling_parse.parse_corpus(self._docs(tmp_path))
+        status = docling_parse.parse_corpus(_docs(tmp_path, 5))
         assert len(status) == 5
         assert all(v.startswith("ok:") for v in status.values())
         assert FakeDocumentConverter.call_count == 5
@@ -1173,7 +1168,7 @@ class TestParseCorpusParallel:
     def test_the_parent_owns_every_cache_write(
         self, isolated_config, fake_docling, tmp_path, monkeypatch
     ):
-        docs = self._docs(tmp_path)
+        docs = _docs(tmp_path, 5)
         docling_parse.parse_corpus(docs)
 
         cache = json.loads(isolated_config.DOCLING_CACHE_PATH.read_text())
@@ -1186,7 +1181,7 @@ class TestParseCorpusParallel:
     def test_a_cached_document_is_never_sent_to_a_worker(
         self, isolated_config, fake_docling, tmp_path, monkeypatch
     ):
-        docs = self._docs(tmp_path)
+        docs = _docs(tmp_path, 5)
         docling_parse.parse_corpus(docs)
 
         submitted = []
@@ -1201,7 +1196,7 @@ class TestParseCorpusParallel:
         assert all(v.startswith("ok:") for v in status.values())
 
     def test_one_failure_does_not_abort_the_batch(self, isolated_config, fake_docling, tmp_path):
-        docs = self._docs(tmp_path)
+        docs = _docs(tmp_path, 5)
         bad = tmp_path / "explode.pdf"
         bad.write_bytes(b"%PDF")
         docs.append(CorpusDoc(citekey="bad", title="t", pdf_path=str(bad)))
@@ -1214,7 +1209,7 @@ class TestParseCorpusParallel:
         assert "bad" not in cache["items"]
 
     def test_workers_get_a_thread_budget(self, isolated_config, fake_docling, tmp_path):
-        docling_parse.parse_corpus(self._docs(tmp_path, n=2))
+        docling_parse.parse_corpus(_docs(tmp_path, n=2))
         opts = FakeDocumentConverter.last_format_options["pdf"].pipeline_options
         assert opts.accelerator_options.num_threads == pdf_text.docling_threads(4)
 
@@ -1229,7 +1224,7 @@ class TestParseCorpusParallel:
                 return super().submit(fn, job)
 
         parse_pool(monkeypatch, lambda workers: thread_executor.track(Recording(workers)))
-        docling_parse.parse_corpus(self._docs(tmp_path))
+        docling_parse.parse_corpus(_docs(tmp_path, 5))
         assert submitted == ["d4", "d3", "d2", "d1", "d0"]
 
     def test_progress_follows_completion_not_submission_order(
@@ -1252,28 +1247,14 @@ class TestParseCorpusParallel:
 
         monkeypatch.setattr(_docling_pool, "parse_one", gated)
         monkeypatch.setattr(_docling_pool, "_save_cache", counting_save)
-        docling_parse.parse_corpus(self._docs(tmp_path))
+        docling_parse.parse_corpus(_docs(tmp_path, 5))
         lines = progressed(emitted).splitlines()
         assert "d4" not in lines[0]
         assert "d4" in lines[-1]
 
 
+@pytest.mark.usefixtures("isolated_config", "four_docling_workers")
 class TestParseCorpusParallelBrokenPool:
-    @pytest.fixture(autouse=True)
-    def _pool(self, isolated_config, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
-    def _docs(self, tmp_path, n=4):
-        docs = []
-        for i in range(n):
-            pdf = tmp_path / f"p{i}.pdf"
-            pdf.write_bytes(b"%PDF" + b"x" * (50 * i))
-            docs.append(CorpusDoc(citekey=f"d{i}", title="t", pdf_path=str(pdf)))
-        return docs
-
     def test_work_finished_before_the_pool_died_is_not_thrown_away(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
@@ -1288,7 +1269,7 @@ class TestParseCorpusParallelBrokenPool:
             return real_parse_one(job)
 
         monkeypatch.setattr(_docling_pool, "parse_one", die_on_d0)
-        status = docling_parse.parse_corpus(self._docs(tmp_path))
+        status = docling_parse.parse_corpus(_docs(tmp_path, 4))
 
         assert status["d0"].startswith("error:")
         assert all(status[f"d{i}"].startswith("ok:") for i in range(1, 4))
@@ -1308,7 +1289,7 @@ class TestParseCorpusParallelBrokenPool:
                 pass
 
         parse_pool(monkeypatch, lambda workers: DeadExecutor())
-        status = docling_parse.parse_corpus(self._docs(tmp_path))
+        status = docling_parse.parse_corpus(_docs(tmp_path, 4))
 
         assert all(status[f"d{i}"].startswith("error:") for i in range(4))
         assert "worker" in reported(emitted).lower()
@@ -1333,7 +1314,7 @@ class TestParseCorpusParallelBrokenPool:
                 self.real_executor.shutdown(*args, **kwargs)
 
         parse_pool(monkeypatch, lambda workers: PartiallyDeadExecutor())
-        status = docling_parse.parse_corpus(self._docs(tmp_path))
+        status = docling_parse.parse_corpus(_docs(tmp_path, 4))
 
         assert status["d3"].startswith("ok:")
         assert status["d2"].startswith("ok:")
@@ -1370,6 +1351,12 @@ class TestAStalledPoolIsGivenUpOn:
         assert pools == [2]
 
 
+def _named_doc(tmp_path, name):
+    pdf = tmp_path / f"{name}.pdf"
+    pdf.write_bytes(b"%PDF")
+    return CorpusDoc(citekey=name, title="t", pdf_path=str(pdf))
+
+
 class TestAGpuWithNoMemoryLeft:
     @pytest.fixture(autouse=True)
     def _reset(self):
@@ -1380,12 +1367,6 @@ class TestAGpuWithNoMemoryLeft:
         _docling_pool._reset_worker_converter()
 
     @staticmethod
-    def _doc(tmp_path, name="cudaoom"):
-        pdf = tmp_path / f"{name}.pdf"
-        pdf.write_bytes(b"%PDF")
-        return CorpusDoc(citekey=name, title="t", pdf_path=str(pdf))
-
-    @staticmethod
     def _device():
         options = FakeDocumentConverter.last_format_options["pdf"].pipeline_options
         return options.accelerator_options.device
@@ -1394,13 +1375,15 @@ class TestAGpuWithNoMemoryLeft:
         self, isolated_config, fake_docling, tmp_path, monkeypatch
     ):
         monkeypatch.setattr(pdf_text._worker, "_WORKER_DEVICE", "cuda:0")
-        _citekey, status, cache = _docling_pool.parse_one((self._doc(tmp_path), 2))
+        _citekey, status, cache = _docling_pool.parse_one((_named_doc(tmp_path, "cudaoom"), 2))
         assert status.startswith("ok:")
         assert "cudaoom" in cache
         assert self._device() == "cpu"
 
     def test_a_serial_run_does_too_and_stays_there(self, isolated_config, fake_docling, tmp_path):
-        status = docling_parse.parse_corpus([self._doc(tmp_path), self._doc(tmp_path, "next")])
+        status = docling_parse.parse_corpus(
+            [_named_doc(tmp_path, "cudaoom"), _named_doc(tmp_path, "next")]
+        )
         assert all(found.startswith("ok:") for found in status.values())
         assert pdf_text.worker_device() == "cpu"
         assert self._device() == "cpu"
@@ -1415,7 +1398,7 @@ class TestAGpuWithNoMemoryLeft:
 
         monkeypatch.setattr(FakeDocumentConverter, "convert", full)
         with pytest.raises(RuntimeError, match="out of memory"):
-            docling_parse.parse_doc(self._doc(tmp_path))
+            docling_parse.parse_doc(_named_doc(tmp_path, "cudaoom"))
 
 
 class TestABrokenPoolIsRebuiltRatherThanAbandoned:
@@ -1770,66 +1753,47 @@ class TestWorkerConverterReuse:
         yield
         _docling_pool._reset_worker_converter()
 
-    def _doc(self, tmp_path, name):
-        pdf = tmp_path / f"{name}.pdf"
-        pdf.write_bytes(b"%PDF")
-        return CorpusDoc(citekey=name, title="t", pdf_path=str(pdf))
-
     def test_one_converter_serves_every_document_a_worker_handles(
         self, isolated_config, fake_docling, tmp_path
     ):
         for i in range(5):
-            _docling_pool.parse_one((self._doc(tmp_path, f"d{i}"), 4))
+            _docling_pool.parse_one((_named_doc(tmp_path, f"d{i}"), 4))
         assert FakeDocumentConverter.build_count == 1
         assert FakeDocumentConverter.call_count == 5
 
     def test_a_changed_thread_budget_rebuilds_it(self, isolated_config, fake_docling, tmp_path):
-        _docling_pool.parse_one((self._doc(tmp_path, "a"), 4))
-        _docling_pool.parse_one((self._doc(tmp_path, "b"), 2))
+        _docling_pool.parse_one((_named_doc(tmp_path, "a"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "b"), 2))
         assert FakeDocumentConverter.build_count == 2
 
     def test_a_changed_device_rebuilds_it(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
         monkeypatch.setattr(pdf_text._worker, "_WORKER_DEVICE", "cuda:0")
-        _docling_pool.parse_one((self._doc(tmp_path, "a"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "a"), 4))
         monkeypatch.setattr(pdf_text._worker, "_WORKER_DEVICE", "cuda:1")
-        _docling_pool.parse_one((self._doc(tmp_path, "b"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "b"), 4))
         assert FakeDocumentConverter.build_count == 2
 
     def test_a_changed_image_setting_no_longer_rebuilds_it(
         self, isolated_config, fake_docling, monkeypatch, tmp_path, fake_pdfium
     ):
-        _docling_pool.parse_one((self._doc(tmp_path, "a"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "a"), 4))
         monkeypatch.setattr(isolated_config, "DOCLING_IMAGES", True)
-        _docling_pool.parse_one((self._doc(tmp_path, "b"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "b"), 4))
         assert FakeDocumentConverter.build_count == 1
 
     def test_a_changed_ocr_setting_still_rebuilds_it(
         self, isolated_config, fake_docling, monkeypatch, tmp_path
     ):
-        _docling_pool.parse_one((self._doc(tmp_path, "a"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "a"), 4))
         monkeypatch.setattr(isolated_config, "PARSER_OCR", True)
-        _docling_pool.parse_one((self._doc(tmp_path, "b"), 4))
+        _docling_pool.parse_one((_named_doc(tmp_path, "b"), 4))
         assert FakeDocumentConverter.build_count == 2
 
 
+@pytest.mark.usefixtures("isolated_config", "four_docling_workers")
 class TestParseCorpusInterrupt:
-    @pytest.fixture(autouse=True)
-    def _pool(self, isolated_config, monkeypatch, thread_executor):
-        monkeypatch.setattr(config, "PARSER", "docling")
-        monkeypatch.setattr(config, "PARSER_WORKERS", 4)
-        monkeypatch.setattr(pdf_text._sizing, "allowed_cpus", lambda: 48)
-        parse_pool(monkeypatch, thread_executor)
-
-    def _docs(self, tmp_path, n=6):
-        docs = []
-        for i in range(n):
-            pdf = tmp_path / f"p{i}.pdf"
-            pdf.write_bytes(b"%PDF" + b"x" * (50 * i))
-            docs.append(CorpusDoc(citekey=f"d{i}", title="t", pdf_path=str(pdf)))
-        return docs
-
     def test_interrupt_keeps_finished_work_and_says_so(
         self, isolated_config, fake_docling, monkeypatch, tmp_path, emitted
     ):
@@ -1851,7 +1815,7 @@ class TestParseCorpusInterrupt:
 
         monkeypatch.setattr(_docling_pool, "parse_one", interrupt_after_two)
         monkeypatch.setattr(_docling_pool, "_save_cache", counting_save)
-        docs = self._docs(tmp_path)
+        docs = _docs(tmp_path, 6)
         with pytest.raises(KeyboardInterrupt):
             docling_parse.parse_corpus(docs)
 
@@ -1863,7 +1827,7 @@ class TestParseCorpusInterrupt:
     def test_progress_is_reported_as_documents_land(
         self, isolated_config, fake_docling, tmp_path, emitted
     ):
-        docling_parse.parse_corpus(self._docs(tmp_path))
+        docling_parse.parse_corpus(_docs(tmp_path, 6))
         out = progressed(emitted)
         assert "[1/6]" in out
         assert "[6/6]" in out

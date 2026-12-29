@@ -19,14 +19,62 @@ class TestEditFor:
         text = "The set is comprised of parts.\n"
         assert fixed(text, "is comprised of", "comprises") == "The set comprises parts.\n"
 
-    def test_a_replacement_keeps_the_matchs_initial_capital(self):
-        assert fixed("Utilize X here.", "Utilize", "use") == "Use X here."
-
-    def test_a_removal_eats_one_adjacent_space(self):
-        assert fixed("This is obviously true.", "obviously", None) == "This is true."
-
-    def test_a_removal_that_began_a_sentence_capitalises_the_next_word(self):
-        assert fixed("Obviously the sky.", "Obviously", None) == "The sky."
+    @pytest.mark.parametrize(
+        "text, match, replacement, expected",
+        [
+            pytest.param(
+                "Utilize X here.",
+                "Utilize",
+                "use",
+                "Use X here.",
+                id="a replacement keeps the matchs initial capital",
+            ),
+            pytest.param(
+                "This is obviously true.",
+                "obviously",
+                None,
+                "This is true.",
+                id="a removal eats one adjacent space",
+            ),
+            pytest.param(
+                "Obviously the sky.",
+                "Obviously",
+                None,
+                "The sky.",
+                id="a removal that began a sentence capitalises the next word",
+            ),
+            pytest.param(
+                "Then, Obviously the sky.",
+                "Obviously",
+                None,
+                "Then, the sky.",
+                id="a removal after a comma does not capitalise",
+            ),
+            pytest.param(
+                "Obviously \tthe sky.",
+                "Obviously",
+                None,
+                "\tThe sky.",
+                id="a removal skips spaces and tabs to the next word",
+            ),
+            pytest.param(
+                "It is true obviously\nnext",
+                "obviously",
+                None,
+                "It is true\nnext",
+                id="a removal at the end of a line eats the space before it",
+            ),
+            pytest.param(
+                "Obviously\nthe sky.",
+                "Obviously",
+                None,
+                "\nthe sky.",
+                id="the next word on another line is left alone",
+            ),
+        ],
+    )
+    def test_a_word_is_removed_or_replaced_in_place(self, text, match, replacement, expected):
+        assert fixed(text, match, replacement) == expected
 
     def test_a_removal_after_a_full_stop_capitalises_the_next_word(self):
         text = "It rains. Obviously the sky is grey."
@@ -44,18 +92,6 @@ class TestEditFor:
     def test_a_removal_after_a_word_on_the_line_before_does_not(self):
         text = "It is plain\nObviously the twin.\n"
         assert fixed(text, "Obviously", None, line=2) == "It is plain\nthe twin.\n"
-
-    def test_a_removal_after_a_comma_does_not_capitalise(self):
-        assert fixed("Then, Obviously the sky.", "Obviously", None) == "Then, the sky."
-
-    def test_a_removal_skips_spaces_and_tabs_to_the_next_word(self):
-        assert fixed("Obviously \tthe sky.", "Obviously", None) == "\tThe sky."
-
-    def test_a_removal_at_the_end_of_a_line_eats_the_space_before_it(self):
-        assert fixed("It is true obviously\nnext", "obviously", None) == "It is true\nnext"
-
-    def test_the_next_word_on_another_line_is_left_alone(self):
-        assert fixed("Obviously\nthe sky.", "Obviously", None) == "\nthe sky."
 
     def test_it_works_on_a_later_line_with_columns_in_code_points(self):
         text = "First.\n\n😀 This is obviously true.\n"

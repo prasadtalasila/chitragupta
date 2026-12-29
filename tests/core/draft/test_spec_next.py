@@ -7,8 +7,8 @@ from chitragupta.core.draft import spec
 from chitragupta.core.draft.book._types import LOCK, BuiltChapter
 from chitragupta.core.draft.spec import _commands as spec_commands
 from chitragupta.core.draft.spec._next import BookFacts, out_of_date, stop_nexts
-from tests.conftest import MODEL_UNIT, REGISTRY_SPEC, accept_unit
 from tests.core.draft import book_kit
+from tests.kits.book import accept_unit, MODEL_UNIT, REGISTRY_SPEC
 
 BOOK_SPEC = REGISTRY_SPEC
 NEWER = "A chapter or its acceptance changed after the book was built."

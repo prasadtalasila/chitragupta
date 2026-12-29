@@ -2,7 +2,8 @@ from pathlib import Path
 
 from chitragupta.core import figure
 from chitragupta.core.draft.render_output import _figure_style
-from tests.conftest import MARKED_INPUT, MARKED_MD, REPO_ROOT, TIKZ_FIGURE, figure_pair
+from tests.conftest import REPO_ROOT
+from tests.kits.figure import figure_pair, MARKED_INPUT, MARKED_MD, TIKZ_FIGURE
 
 
 def draft(tmp_path, name, body):

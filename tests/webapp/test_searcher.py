@@ -13,6 +13,7 @@ from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.webapp import _executor, _jobs, _searcher, _spare
 from chitragupta.webapp._searcher import DIED, SLOW, Searcher
 from tests.conftest import REPO_ROOT
+from tests.webapp.agent.agent_app import eventually
 
 FAKE = """
 import os, sys, time
@@ -21,7 +22,12 @@ from chitragupta.core.refusals import NotFound
 while (kwargs := read_frame(sys.stdin.buffer)) is not None:
     if kwargs["query"] == "die":
         os._exit(3)
+    if kwargs["query"] == "hang up":
+        os.close(1)
+        time.sleep(60)
     time.sleep(kwargs.get("wait", 0))
+    while "gate" in kwargs and not os.path.exists(kwargs["gate"]):
+        time.sleep(0.01)
     if kwargs["query"] == "refuse":
         answer = raised(NotFound("no index", exit_code=4))
     else:
@@ -91,8 +97,16 @@ def ended(child):
     return True
 
 
+def waiting(searcher):
+    return searcher._busy and searcher._lane._work_queue.qsize() == 1
+
+
 def children(searcher):
     return searcher._spawn.children
+
+
+def let_go(searcher, child):
+    return ended(child) and child.stdin.closed and child.stdout.closed and searcher._resting is None
 
 
 def test_two_runs_use_one_child(searcher, core):
@@ -118,17 +132,18 @@ def test_one_runs_at_a_time_and_the_rest_wait_in_order(searcher, core):
     assert len({each["pid"] for each in found}) == 1
 
 
-def test_a_waiting_run_whose_client_left_is_dropped(searcher, core):
-    made = searcher()
+def test_a_waiting_run_whose_client_left_is_dropped(searcher, core, tmp_path):
+    made, gate = searcher(), tmp_path / "go"
 
     async def one_leaves():
-        first = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "wait": 0.5}))
+        first = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "gate": str(gate)}))
         gone = Asked(core)
         second = asyncio.ensure_future(made.run(gone, {"query": "die"}))
-        await asyncio.sleep(0.1)
+        await eventually(lambda: waiting(made))
         gone.left.set()
         with pytest.raises(Conflict, match="left before"):
             await second
+        gate.touch()
         found = await first
         return found, await made.run(Asked(core), {"query": "c"})
 
@@ -153,13 +168,14 @@ def test_a_run_in_progress_is_not_idle(searcher, core):
     assert asyncio.run(slow())["query"] == "a"
 
 
-def test_a_late_idle_timer_leaves_a_busy_child_alone(searcher, core):
-    made = searcher()
+def test_a_late_idle_timer_leaves_a_busy_child_alone(searcher, core, tmp_path):
+    made, gate = searcher(), tmp_path / "go"
 
     async def late():
-        running = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "wait": 0.3}))
-        await asyncio.sleep(0.15)
+        running = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "gate": str(gate)}))
+        await eventually(lambda: made._busy)
         made._idled()
+        gate.touch()
         return await running
 
     assert asyncio.run(late())["query"] == "a"
@@ -197,10 +213,10 @@ def test_close_ends_a_run_and_starts_no_waiting_one(searcher, core):
 
     async def closed():
         running = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "wait": 30}))
-        waiting = asyncio.ensure_future(made.run(Asked(core), {"query": "b"}))
-        await asyncio.sleep(0.3)
+        queued = asyncio.ensure_future(made.run(Asked(core), {"query": "b"}))
+        await eventually(lambda: waiting(made))
         made.close()
-        return await asyncio.gather(running, waiting, return_exceptions=True)
+        return await asyncio.gather(running, queued, return_exceptions=True)
 
     found = asyncio.run(asyncio.wait_for(closed(), WAIT))
     assert str(found[0]) == DIED
@@ -215,6 +231,37 @@ def test_a_child_that_dies_is_said_so_and_replaced(searcher, core):
     assert str(died.value) == DIED
     assert ask(made, core, "b")[0]["query"] == "b"
     assert len(children(made)) == 2
+
+
+def test_a_child_that_hung_up_but_still_runs_is_ended_and_replaced(searcher, core):
+    made = searcher()
+    with pytest.raises(Conflict) as died:
+        ask(made, core, "hang up")
+    assert str(died.value) == DIED
+    assert let_go(made, children(made)[0])
+    assert ask(made, core, "b")[0]["query"] == "b"
+    assert len(children(made)) == 2
+
+
+@pytest.mark.parametrize("stop", ["release", "close"])
+def test_a_child_ended_during_its_run_is_ended_once(searcher, core, stop):
+    made = searcher()
+    kills = []
+
+    async def stopped():
+        running = asyncio.ensure_future(made.run(Asked(core), {"query": "a", "wait": 30}))
+        await eventually(lambda: children(made))
+        (child,) = children(made)
+        kill = child.kill
+        child.kill = lambda: (kills.append(child), kill())
+        getattr(made, stop)()
+        with pytest.raises(Conflict, match="stopped before it answered"):
+            await running
+        return child
+
+    child = asyncio.run(asyncio.wait_for(stopped(), WAIT))
+    assert kills == [child]
+    assert let_go(made, child)
 
 
 def test_a_child_that_died_while_idle_is_replaced_unseen(searcher, core):
@@ -234,7 +281,9 @@ def test_a_child_that_takes_too_long_is_stopped_and_replaced(searcher, core):
     with pytest.raises(Conflict) as slow:
         asyncio.run(asyncio.wait_for(hangs(), WAIT))
     assert str(slow.value) == SLOW
-    assert ended(children(made)[0])
+    assert let_go(made, children(made)[0])
+    made._timeout = WAIT
+    assert ask(made, core, "b")[0]["query"] == "b"
 
 
 def test_a_refusal_in_the_child_reaches_the_route_as_itself(searcher, core):

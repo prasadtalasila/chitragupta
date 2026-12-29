@@ -1,5 +1,4 @@
 import importlib.util
-import json
 import random
 import sqlite3
 import sys
@@ -10,9 +9,9 @@ import pytest
 from chitragupta.core import chroma_paging, install
 from chitragupta.core.overlap import chroma
 from chitragupta.core import config
-from chitragupta.core.corpus import ledger
 from chitragupta.core.review import overlap_embed, overlap_segments
-from tests.conftest import add_citable, run_python
+from tests.conftest import run_python
+from tests.kits.corpus import track_connections
 
 CHROMADB = importlib.util.find_spec("chromadb") is not None
 GROW = (
@@ -539,15 +538,7 @@ class TestOpenScope:
         draft = write_draft(config, "# T\n\nprose\n", dossier_rows=[("T", "`smith_2024`")])
         monkeypatch.setattr(chroma, "optional_stack", lambda: ("chromadb", None))
         monkeypatch.setattr(chroma, "built_collection", lambda module: FakeCollection())
-        opened = []
-        real = ledger.read_connection
-
-        def tracked():
-            con = real()
-            opened.append(con)
-            return con
-
-        monkeypatch.setattr(ledger, "read_connection", tracked)
+        opened = track_connections(monkeypatch)
         assert overlap_embed.unavailable_reason(draft) is None
         assert len(opened) == 1
         with pytest.raises(sqlite3.ProgrammingError):
@@ -572,16 +563,6 @@ class TestOpenScope:
 
 
 class TestAlignDraft:
-    @pytest.fixture
-    def source(self, ledger_con):
-        def write(citekey, records):
-            add_citable(ledger_con, citekey)
-            path = config.DOCLING_DIR / f"{citekey}.passages.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(records), encoding="utf-8")
-
-        return write
-
     def section(self, title="T", citekeys=("smith_2024",), texts=("a claim",)):
         return overlap_segments.DraftSection(
             title,
@@ -593,9 +574,9 @@ class TestAlignDraft:
         )
 
     def test_an_aligned_pair_carries_the_sources_page_and_the_drafts_words(
-        self, isolated_config, ledger_con, source
+        self, isolated_config, ledger_con, sidecar
     ):
-        source("smith_2024", [{"text": "the source claim.", "label": "text", "page": 7}])
+        sidecar("smith_2024", [{"text": "the source claim.", "label": "text", "page": 7}])
         embedder = FakeEmbedder({("a claim", "the source claim."): 0.9})
         scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, embedder)
         [found] = overlap_embed.align_draft(scope, [self.section()])
@@ -605,11 +586,11 @@ class TestAlignDraft:
         assert found.source_text == "the source claim."
 
     def test_each_cited_source_is_fetched_once_however_many_sections_cite_it(
-        self, isolated_config, ledger_con, source
+        self, isolated_config, ledger_con, sidecar
     ):
         keys = ("a_2024", "b_2024", "c_2024")
         for key in keys:
-            source(key, [{"text": "x.", "label": "text", "page": 1}])
+            sidecar(key, [{"text": "x.", "label": "text", "page": 1}])
         chunks = {key: [float(i)] for i, key in enumerate(keys)}
 
         def fetches(sections):
@@ -623,15 +604,15 @@ class TestAlignDraft:
         assert one > 0
         assert both == one
 
-    def test_an_unrelated_pair_produces_nothing(self, isolated_config, ledger_con, source):
-        source("smith_2024", [{"text": "something else.", "label": "text", "page": 1}])
+    def test_an_unrelated_pair_produces_nothing(self, isolated_config, ledger_con, sidecar):
+        sidecar("smith_2024", [{"text": "something else.", "label": "text", "page": 1}])
         scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, FakeEmbedder())
         assert overlap_embed.align_draft(scope, [self.section()]) == []
 
     def test_a_near_verbatim_pair_is_aligned_here_and_deduplicated_upstream(
-        self, isolated_config, ledger_con, source
+        self, isolated_config, ledger_con, sidecar
     ):
-        source("smith_2024", [{"text": "a claim", "label": "text", "page": 1}])
+        sidecar("smith_2024", [{"text": "a claim", "label": "text", "page": 1}])
         embedder = FakeEmbedder({("a claim", "a claim"): 0.99})
         scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, embedder)
         assert len(overlap_embed.align_draft(scope, [self.section()])) == 1
@@ -641,9 +622,9 @@ class TestAlignDraft:
         assert overlap_embed.align_draft(scope, [self.section()]) == []
 
     def test_each_source_is_encoded_once_for_the_whole_draft(
-        self, isolated_config, ledger_con, source
+        self, isolated_config, ledger_con, sidecar
     ):
-        source("smith_2024", [{"text": "the source claim.", "label": "text", "page": 1}])
+        sidecar("smith_2024", [{"text": "the source claim.", "label": "text", "page": 1}])
         embedder = FakeEmbedder()
         scope = overlap_embed.Scope({}, FakeCollection(), ledger_con, embedder)
         overlap_embed.align_draft(

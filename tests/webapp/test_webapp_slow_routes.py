@@ -150,13 +150,23 @@ def test_a_second_drift_read_waits_for_the_first_and_is_not_dropped(slow_app, ga
     monkeypatch.setattr(drafts, "DROPPED_WAIT", 0.02)
     gate = gates / "drift"
     monkeypatch.setenv("DRIFT_GATE", str(gate))
+    call, dropped = _spare.call, asyncio.Event()
+
+    async def watched(*args, **kwargs):
+        try:
+            return await call(*args, **kwargs)
+        except _spare.Dropped:
+            dropped.set()
+            raise
+
+    monkeypatch.setattr(_spare, "call", watched)
 
     async def body():
         async with posting_client(slow_app) as client:
             first = asyncio.create_task(client.get(STATUS, params={"all": "true"}))
             await _started(slow_app.app.state.spares, 1)
             again = asyncio.create_task(client.get(STATUS, params={"all": "true"}))
-            await asyncio.sleep(0.1)
+            await asyncio.wait_for(dropped.wait(), WAIT)
             gate.write_text("go", encoding="utf-8")
             return await first, await again
 

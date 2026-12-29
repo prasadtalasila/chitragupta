@@ -3,7 +3,8 @@ import pytest
 from chitragupta.core import ledger_tables
 from chitragupta.core.corpus import ledger, sync_renames
 from chitragupta.core.corpus.sync_renames import Rename
-from tests.conftest import renames_bib, synced
+from tests.conftest import synced
+from tests.kits.corpus import renames_bib
 
 
 def _row(con, citekey, pdf_hash):

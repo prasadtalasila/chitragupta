@@ -17,6 +17,7 @@ from chitragupta.webapp._routes.jobs import (
     sync_options,
 )
 from tests.document_schemas import mismatch
+from tests.webapp.agent.agent_app import eventually
 from tests.webapp.agent.streaming import StreamingTransport
 from tests.webapp.conftest import AUTH, PORT, idle_sessions, make_app_dir
 from tests.webapp.jobs import kit
@@ -218,16 +219,16 @@ def test_a_stream_that_closes_leaves_the_job_running(app, commands, tmp_path):
         job_id = (await client.post("/api/corpus/sync", json={})).json()["job"]["id"]
         async with client.stream("GET", f"/api/jobs/{job_id}/events") as got:
             first = await anext(got.aiter_lines())
-        runner = app.app.state.jobs
-        await asyncio.sleep(0.2)
-        state = (runner.current.state, len(runner.current.readers))
+        job = app.app.state.jobs.current
+        await eventually(lambda: not job.readers)
+        state = job.state
         gate.touch()
-        await runner.current.ended.wait()
-        return first, state
+        await job.ended.wait()
+        return first, state, job.outcome
 
-    first, state = _run(app, work)
+    first, state, outcome = _run(app, work)
     assert first == "event: job"
-    assert state == ("running", 0)
+    assert (state, outcome) == ("running", "result")
 
 
 def test_a_quiet_stream_sends_keepalives(tmp_path, project, commands, monkeypatch):

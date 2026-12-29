@@ -18,8 +18,8 @@ from chitragupta.core.review.agenda import _accept, _recheck, _refresh, _render,
 from scripts import gen_schemas
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import agenda_item_dict as _item_dict
-from tests.conftest import content_draft, filed_then
+from tests.conftest import content_draft
+from tests.kits.review import agenda_draft, agenda_item_dict as _item_dict, filed_then
 
 
 @pytest.fixture
@@ -28,18 +28,8 @@ def refreshable(ledger_con):
 
 
 class TestBuildAgendaAndCli:
-    def _draft_with_no_dossier(self, isolated_config, monkeypatch):
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def test_run_writes_md_tex_pdf_and_json(self, isolated_config, monkeypatch):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         args = agenda_cli.build_parser().parse_args([str(draft)])
         exit_code = agenda_cli.run(args)
         assert exit_code == 0
@@ -59,7 +49,7 @@ class TestBuildAgendaAndCli:
     def test_json_flag_prints_payload_to_stdout(
         self, isolated_config, monkeypatch, capsys, aid_stubs
     ):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         exit_code = agenda_cli.main([str(draft), "--json"])
         assert exit_code == 0
         out = capsys.readouterr()
@@ -71,7 +61,7 @@ class TestBuildAgendaAndCli:
     def test_json_is_the_filed_worklist_then_written_and_accepted_now(
         self, isolated_config, monkeypatch, capsys
     ):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         assert agenda_cli.main([str(draft), "--json"]) == 0
         out = capsys.readouterr().out
         filed = review.report_path(draft, "agenda", "json")
@@ -87,7 +77,7 @@ class TestBuildAgendaAndCli:
         assert exit_code == 1
 
     def test_two_runs_over_unchanged_input_are_byte_identical(self, isolated_config, monkeypatch):
-        draft = self._draft_with_no_dossier(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         args = agenda_cli.build_parser().parse_args([str(draft)])
         agenda_cli.run(args)
         json_path = review.report_path(draft, "agenda", "json")
@@ -154,16 +144,6 @@ class TestRecheckPayloadAndText:
 
 @pytest.mark.usefixtures("refreshable")
 class TestBaselineCli:
-    def _draft(self, isolated_config, monkeypatch) -> Path:
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def _baseline_file(self, tmp_path, items) -> Path:
         path = tmp_path / "baseline.agenda.json"
         path.write_text(json.dumps({"aid": "agenda", "items": items}))
@@ -179,7 +159,7 @@ class TestBaselineCli:
     def test_a_bad_baseline_returns_two_without_refreshing(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         missing = tmp_path / "nope.json"
         exit_code = agenda_cli.main([str(draft), "--baseline", str(missing)])
         assert exit_code == 2
@@ -193,7 +173,7 @@ class TestBaselineCli:
     def test_json_prints_the_recheck_payload_not_the_agenda(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = self._baseline_file(tmp_path, [_item_dict("gone")])
         exit_code = agenda_cli.main([str(draft), "--baseline", str(baseline), "--json"])
         assert exit_code == 0
@@ -216,7 +196,7 @@ class TestBaselineCli:
     def test_a_baseline_filed_before_759_validates_and_an_item_without_id_does_not(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         old = [
             {
                 "id": "prose-old",
@@ -258,7 +238,7 @@ class TestBaselineCli:
     def test_json_reports_a_swap_as_one_new_objective_item(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         finding = {"rule": "chitragupta.DefectMarkers", "match": "prose", "line": 3, "count": 1}
         monkeypatch.setattr(
             agenda._sources.style_check,
@@ -275,7 +255,7 @@ class TestBaselineCli:
     def test_json_stdout_is_only_the_payload(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         for stub in aid_stubs.values():
             stub.chatter = "WROTE A FILE"
         baseline = self._baseline_file(tmp_path, [])
@@ -287,7 +267,7 @@ class TestBaselineCli:
     def test_without_json_the_text_and_the_summary_share_stdout(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = self._baseline_file(tmp_path, [_item_dict("gone")])
         assert agenda_cli.main([str(draft), "--baseline", str(baseline)]) == 0
         out = capsys.readouterr()
@@ -299,7 +279,7 @@ class TestBaselineCli:
     def test_the_agenda_report_is_still_filed_under_baseline(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = self._baseline_file(tmp_path, [])
         agenda_cli.main([str(draft), "--baseline", str(baseline)])
         assert review.report_path(draft, "agenda", "md").is_file()
@@ -309,7 +289,7 @@ class TestBaselineCli:
     def test_the_filed_json_records_the_bare_command_so_it_can_serve_as_a_baseline(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = self._baseline_file(tmp_path, [])
         agenda_cli.main([str(draft), "--baseline", str(baseline)])
         filed = json.loads(review.report_path(draft, "agenda", "json").read_text())
@@ -321,7 +301,7 @@ class TestBaselineCli:
     def test_a_baseline_at_the_path_this_run_overwrites_is_still_compared_against(
         self, isolated_config, monkeypatch, capsys, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         own = review.write_json(draft, "agenda", {"aid": "agenda", "items": [_item_dict("gone")]})
         agenda_cli.main([str(draft), "--baseline", str(own), "--json"])
         payload = json.loads(capsys.readouterr().out)
@@ -331,7 +311,7 @@ class TestBaselineCli:
     def test_a_report_filed_with_the_old_command_still_serves_as_a_baseline(
         self, isolated_config, monkeypatch, capsys, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         agenda_cli.main([str(draft)])
         filed = review.report_path(draft, "agenda", "json")
         old = json.loads(filed.read_text(encoding="utf-8"))
@@ -347,7 +327,7 @@ class TestBaselineCli:
     def test_objective_after_equals_the_agendas_own_objective_class_count(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         monkeypatch.setattr(
             agenda._sources.style_check,
             "check",
@@ -504,16 +484,6 @@ class TestBaselineCliNotRefreshed:
 
 
 class TestBaselineNeedsALedger:
-    def _draft(self, isolated_config, monkeypatch) -> Path:
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def _baseline(self, tmp_path) -> Path:
         path = tmp_path / "baseline.agenda.json"
         path.write_text(json.dumps({"aid": "agenda", "items": []}))
@@ -527,7 +497,7 @@ class TestBaselineNeedsALedger:
     def test_refuses_once_with_the_sync_instruction_and_touches_nothing(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs, stale
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         if stale:
             self._stale_ledger()
         argv = [str(draft), "--baseline", str(self._baseline(tmp_path))]
@@ -542,14 +512,14 @@ class TestBaselineNeedsALedger:
     def test_a_bad_baseline_is_still_reported_first(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         assert agenda_cli.main([str(draft), "--baseline", str(tmp_path / "nope.json")]) == 2
         assert "sync" not in capsys.readouterr().err
 
     def test_the_bare_mode_still_runs_without_a_ledger(
         self, isolated_config, monkeypatch, capsys, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         assert agenda_cli.main([str(draft)]) == 0
         assert review.report_path(draft, "agenda", "json").is_file()
 
@@ -838,16 +808,6 @@ class TestAcceptedAgendaEndToEnd:
 
 @pytest.mark.usefixtures("refreshable")
 class TestRendersFromItsPayload:
-    def _draft(self, isolated_config, monkeypatch) -> Path:
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def _baseline(self, tmp_path) -> Path:
         path = tmp_path / "baseline.agenda.json"
         path.write_text(
@@ -856,7 +816,7 @@ class TestRendersFromItsPayload:
         return path
 
     def test_the_worklist_renders_from_its_payload(self, isolated_config, monkeypatch, tmp_path):
-        payload = agenda.build_agenda(self._draft(isolated_config, monkeypatch), formats=["md"])
+        payload = agenda.build_agenda(agenda_draft(isolated_config, monkeypatch), formats=["md"])
         assert_renders_from_its_payload(agenda_cli.render_text, payload, tmp_path, monkeypatch)
         written = payload["written"]
         assert (
@@ -866,14 +826,14 @@ class TestRendersFromItsPayload:
     def test_the_recheck_renders_from_its_payload(
         self, isolated_config, monkeypatch, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         payload = agenda.build_agenda_recheck(draft, self._baseline(tmp_path), formats=["md"])
         assert_renders_from_its_payload(agenda_cli.render_recheck, payload, tmp_path, monkeypatch)
 
     def test_the_recheck_is_what_a_baseline_run_prints(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
     ):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = self._baseline(tmp_path)
         payload = agenda.build_agenda_recheck(draft, baseline, formats=["md"])
         assert agenda_cli.main([str(draft), "--baseline", str(baseline), "--formats", "md"]) == 0
@@ -910,18 +870,8 @@ class TestARefusedRefresh:
 
 
 class TestTextAndJsonAreOneDict:
-    def _draft(self, isolated_config, monkeypatch) -> Path:
-        draft = content_draft(isolated_config, "drafts/t/survey.md")
-        draft.write_text("# Survey\n\nSome prose here.\n", encoding="utf-8")
-        monkeypatch.setattr(
-            agenda._sources.style_check,
-            "check",
-            lambda d, override=None, propose=True: {"findings": [], "vale_error": None},
-        )
-        return draft
-
     def test_the_worklist(self, isolated_config, monkeypatch, capsys):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         document = assert_same_dict("review agenda", [str(draft), "--formats", "md"], capsys)
         assert document["verb"] == "review agenda"
         assert list(document)[5:8] == ["version", "view", "sources"]
@@ -931,7 +881,7 @@ class TestTextAndJsonAreOneDict:
 
     @pytest.mark.usefixtures("refreshable")
     def test_the_comparison(self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs):
-        draft = self._draft(isolated_config, monkeypatch)
+        draft = agenda_draft(isolated_config, monkeypatch)
         baseline = tmp_path / "baseline.agenda.json"
         baseline.write_text(
             json.dumps({"aid": "agenda", "items": [_item_dict("gone")]}), encoding="utf-8"

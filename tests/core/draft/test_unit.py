@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft import spec, unit
-from tests.conftest import UNIT_SPEC, write_unit_draft
+from tests.kits.book import UNIT_SPEC, write_unit_draft
 
 
 BOOK_SPEC = GOOD_SPEC = UNIT_SPEC

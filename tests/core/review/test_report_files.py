@@ -2,7 +2,7 @@ import os
 
 from chitragupta.core.review._paths import report_dir
 from chitragupta.core.review._report_files import KINDS, filed, report_files
-from tests.conftest import drafted_as
+from tests.kits.draft import drafted_as
 
 _SECOND = 1_000_000_000
 

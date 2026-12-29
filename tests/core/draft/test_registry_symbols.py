@@ -1,9 +1,8 @@
 import pytest
 
 from chitragupta.core.draft import registry
-from tests.conftest import MODEL_UNIT
-from tests.conftest import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
-from tests.conftest import accept_unit as accept
+from tests.kits.book import accept_unit as accept, MODEL_UNIT
+from tests.kits.book import REGISTRY_SPEC as BOOK_SPEC  # noqa: F401
 
 
 @pytest.fixture

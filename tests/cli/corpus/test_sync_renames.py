@@ -1,7 +1,7 @@
 from chitragupta.cli.corpus import sync
 from chitragupta.core import ledger_tables
 from chitragupta.core.corpus import ledger
-from tests.conftest import renames_bib
+from tests.kits.corpus import renames_bib
 
 
 class TestSyncRun:

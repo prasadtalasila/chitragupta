@@ -310,7 +310,8 @@ class Handler(BaseHTTPRequestHandler):
         if parts[1:] == ["providers"]:
             self.reply(200, {"providers": SETUP.get("providers", [])})
             return
-        time.sleep(SETUP.get("slow", 0))
+        while "held" in SETUP and not Path(SETUP["held"]).exists():
+            time.sleep(0.02)
         self.reply(200, config())
 
     def get_experimental(self, _parts, _body):

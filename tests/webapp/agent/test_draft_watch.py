@@ -7,7 +7,7 @@ import pytest
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent import draft_watch
 from chitragupta.webapp.agent.draft_watch import DraftWatch
-from tests.webapp.agent.agent_app import eventually
+from tests.webapp.agent.agent_app import eventually, loop_idle
 from tests.webapp.agent.streaming import Clock
 
 PASS = {"verdict": 0, "ok": True, "files": [], "problem": None, "notes": []}
@@ -56,7 +56,7 @@ def test_a_burst_of_edits_while_a_gate_runs_costs_one_more_gate_named_by_the_fir
         gate.release.set()
         await eventually(lambda: len(reported) == 2)
         watch.check("poll")
-        await asyncio.sleep(0.05)
+        await loop_idle()
         await watch.stop()
 
     asyncio.run(body())
@@ -76,7 +76,7 @@ def test_an_unchanged_stat_reads_nothing_and_identical_bytes_are_not_gated_again
         watch.check("poll")
         os.utime(draft, ns=(1, 1))
         watch.check("poll")
-        await asyncio.sleep(0.05)
+        await loop_idle()
         await watch.stop()
 
     asyncio.run(body())
@@ -92,9 +92,9 @@ def test_a_missing_draft_is_not_gated_until_it_appears_on_the_poll(tmp_path):
         watch.start("bind")
         await eventually(lambda: clock._waiting)
         clock.advance(2)
-        await asyncio.sleep(0.05)
+        await loop_idle()
+        assert clock._waiting
         draft.write_text("x", encoding="utf-8")
-        await eventually(lambda: clock._waiting)
         clock.advance(2)
         await eventually(lambda: reported)
         await watch.stop()

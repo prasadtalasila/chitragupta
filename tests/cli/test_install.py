@@ -8,7 +8,8 @@ import chitragupta.core.install as core_install
 from chitragupta.cli import install
 from chitragupta.core.refusals import Refusal
 from tests.cli._purity import assert_renders_from_its_payload
-from tests.conftest import RecordedRun, run_python
+from tests.conftest import run_python
+from tests.kits.install import RecordedRun
 
 
 class TestRefusals:

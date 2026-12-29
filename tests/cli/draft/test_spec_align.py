@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.core.draft import spec
-from tests.conftest import ALIGN_SPEC
+from tests.kits.book import ALIGN_SPEC
 
 
 ALIGNED = """# What a twin is

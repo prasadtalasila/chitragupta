@@ -293,8 +293,8 @@ decision; `bench/README.md` has the reasoning.
 `disable=` list, and no other tool re-implements it for `chitragupta/`
 or `scripts/`. A new duplicated block there is caught by nothing. Run on
 its own (`--disable=all --enable=duplicate-code`), it reports 123 today.
-`tests/test_duplicate_helper_scan.py` covers module-level helpers in
-`tests/` only.
+`tests/test_duplicate_helper_scan.py` covers the helpers in `tests/`
+only, those in classes and functions included.
 
 ### 🎲 Tests that failed once and were not reproduced
 
@@ -314,10 +314,6 @@ the page: 8 dispatched end-to-end runs with it passed in both browsers.
 | `uncited.test.ts`, the message and the card gone after Accept | 7 times on CI, never in some 570 local runs | The messages, every Uncited card with its buttons, the status dots, the last requests and their answers |
 | `tests/test_git_hooks.py`, "a deleted workflow does not trigger it", on Windows | once in 1,502 Windows slices | Nothing more: bash itself ended with 0x80000004, a debug exception, before the hook said anything |
 | `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | once | Nothing more than the failed check |
-
-`tests/test_content_guard.py`'s end-to-end tests run a nested pytest,
-3.9 s alone. They passed their 60 s limit everywhere except one local
-run at a load average of 75.
 
 ## 🔍 Where the citation gate and pandoc differ
 

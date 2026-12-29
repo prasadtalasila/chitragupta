@@ -9,7 +9,8 @@ from chitragupta.core.review import citation_coverage
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
 from chitragupta.core import review
-from tests.conftest import add_citable, filed_then
+from tests.conftest import add_citable
+from tests.kits.review import filed_then
 
 
 def payload(draft, queries, result):

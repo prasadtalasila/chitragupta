@@ -11,11 +11,8 @@ from chitragupta.core.overlap import doc_index, skipgram
 from chitragupta.core.corpus import ledger
 from tests.conftest import add_parsed_item, parsed_text, run_python
 
-from tests.conftest import (
-    WRITE_LOCK_HOLD,
-    make_reference,
-    read_under_a_held_write_lock,
-)
+from tests.conftest import make_reference
+from tests.kits.corpus import read_under_a_held_write_lock, WRITE_LOCK_HOLD
 from tests.substitutes import before_fingerprinting, tokenizer_version
 
 

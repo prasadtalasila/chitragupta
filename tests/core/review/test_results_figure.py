@@ -7,7 +7,7 @@ from chitragupta.core import config, review
 from chitragupta.core.review import figure_layout
 from chitragupta.core.tikz import FigureResult
 from chitragupta.core.review.results_view import build_results
-from tests.conftest import FIGURE_PICTURE as PICTURE
+from tests.kits.figure import FIGURE_PICTURE as PICTURE
 
 
 @pytest.fixture

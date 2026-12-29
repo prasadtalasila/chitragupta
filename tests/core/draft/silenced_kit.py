@@ -4,7 +4,8 @@ import subprocess
 import pytest
 
 from chitragupta.core.draft import style_check
-from tests.conftest import with_dossier, write_preferences
+from tests.conftest import write_preferences
+from tests.kits.draft import with_dossier
 from tests.substitutes import vale_run
 
 VERY = "proselint.Very"

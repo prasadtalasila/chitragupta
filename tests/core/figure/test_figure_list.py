@@ -10,7 +10,7 @@ from chitragupta.core.figure._block import load_house
 from chitragupta.core.figure._list import build_figure_list
 from chitragupta.core.figure._look import look
 from chitragupta.core.refusals import NotFound
-from tests.conftest import FIGURE_PICTURE as PICTURE
+from tests.kits.figure import FIGURE_PICTURE as PICTURE
 
 TEXT = "# A\n\n<!-- figure: figures/flow -->\n\n<!-- figure: figures/gone -->\n"
 

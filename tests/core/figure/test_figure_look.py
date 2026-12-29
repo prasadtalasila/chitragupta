@@ -10,8 +10,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core import page, pdf_fonts, tex_engine
 from chitragupta.core.figure import _look
-from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
-from tests.conftest import FakeTeX, needs_poppler, needs_tikz, lualatex_available
+from tests.conftest import needs_poppler, needs_tikz, lualatex_available
+from tests.kits.figure import FakeTeX, FIGURE_CHECK_FIXTURES as FIXTURES
 
 NARROW = (FIXTURES / "narrow.tex").read_text(encoding="utf-8")
 WIDE = (FIXTURES / "wide.tex").read_text(encoding="utf-8")

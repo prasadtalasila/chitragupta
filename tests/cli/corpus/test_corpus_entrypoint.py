@@ -6,8 +6,9 @@ import pytest
 
 from chitragupta.cli import corpus as entrypoint
 from chitragupta.core import runlock
-from tests.conftest import make_reference, run_python, sync_payload
+from tests.conftest import make_reference, run_python
 from tests.conftest import REPO_ROOT
+from tests.kits.corpus import sync_payload
 
 
 BACKING_MODULES = {

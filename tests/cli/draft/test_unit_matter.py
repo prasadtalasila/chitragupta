@@ -5,7 +5,7 @@ import pytest
 from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.cli.draft import unit as unit_cli
 from chitragupta.core.draft import spec, unit
-from tests.conftest import MATTER_OUTLINE as OUTLINE
+from tests.kits.book import MATTER_OUTLINE as OUTLINE
 
 
 @pytest.fixture

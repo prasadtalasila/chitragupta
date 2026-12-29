@@ -1,8 +1,7 @@
 from chitragupta.cli import figure as cli
 from chitragupta.core.figure import _commands
-from tests.conftest import FIGURE_PICTURE as PICTURE
 from tests.conftest import run_python
-from tests.conftest import write_figure as write
+from tests.kits.figure import FIGURE_PICTURE as PICTURE, write_figure as write
 
 
 class TestCli:

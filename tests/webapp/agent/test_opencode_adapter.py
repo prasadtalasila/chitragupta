@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from tests.conftest import drafts_project, jsonl_lines
+from tests.webapp.agent.agent_app import eventually
 
 from chitragupta.core.policy.actions import Command, Layout, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
@@ -19,9 +19,9 @@ from chitragupta.webapp.agent import (
 )
 from chitragupta.webapp.agent import _opencode_server as server_
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Reported, Withdrawn
+from tests.webapp.agent.adapter_kit import drafts_project, jsonl_lines, models_of, until, WAIT
 
 FAKE = Path(__file__).with_name("fake_opencode.py")
-WAIT = 20
 
 
 @pytest.fixture
@@ -85,15 +85,6 @@ def _steps(*steps):
     return json.dumps(list(steps))
 
 
-async def _until(stream, done):
-    found = []
-    while True:
-        item = await asyncio.wait_for(anext(stream), WAIT)
-        found.append(item)
-        if done(item):
-            return found
-
-
 def _kind(name):
     return lambda item: isinstance(item, dict) and item["kind"] == name
 
@@ -117,7 +108,13 @@ def _run(body):
 async def _started(adapter, stream, resume=None):
     await adapter.start(resume)
     assert adapter.note == opencode.NOTE
-    return await _until(stream, _ready)
+    return await until(stream, _ready)
+
+
+async def _opening(adapter):
+    items = await _started(adapter, adapter.messages())
+    await adapter.stop()
+    return items
 
 
 def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
@@ -129,9 +126,9 @@ def test_two_prompts_share_one_server_and_one_session(tmp_path, root, state):
         opening = await _started(adapter, stream)
         assert adapter.note is None
         await adapter.send(_steps({"text": "one two three", "chunks": 3}))
-        first = await _until(stream, _turn_end)
+        first = await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        second = await _until(stream, _turn_end)
+        second = await until(stream, _turn_end)
         await adapter.stop()
         assert await anext(stream, "ended") == "ended"
         return adapter, opening, first, second
@@ -191,13 +188,13 @@ def test_an_allowed_call_runs_and_a_refused_one_does_not_and_no_reply_is_ever_al
             {"tool": "bash", "input": {"command": "rm -rf content"}},
         )
         await adapter.send(steps)
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         first = items[-1]
         await adapter.answer(first, True)
         await adapter.answer(first, False)
-        items += await _until(stream, _asked)
+        items += await until(stream, _asked)
         await adapter.answer(items[-1], False, "Refused by the test.")
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return first, items
 
@@ -223,9 +220,9 @@ def test_a_request_before_its_input_is_held_then_judged_and_one_whose_input_neve
             {"tool": "bash", "input": {"command": "ls"}, "order": "never"},
         )
         await adapter.send(steps)
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.answer(items[-1], True)
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -244,9 +241,9 @@ def test_an_external_directory_request_is_answered_once_before_the_tools_own(tmp
         await _started(adapter, stream)
         step = {"tool": "read", "input": {"filePath": "/elsewhere/x"}, "external": True}
         await adapter.send(_steps(step))
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.answer(items[-1], False)
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -261,11 +258,11 @@ def test_an_interrupt_refuses_what_waits_aborts_and_the_next_prompt_works(tmp_pa
         stream = adapter.messages()
         await _started(adapter, stream)
         await adapter.send(_steps({"tool": "bash", "input": {"command": "touch content/x"}}))
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.interrupt()
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.send(_steps({"text": "after"}))
-        after = await _until(stream, _turn_end)
+        after = await until(stream, _turn_end)
         await adapter.stop()
         return items, after
 
@@ -290,13 +287,13 @@ def test_a_crashed_server_ends_the_turn_and_the_next_prompt_resumes_the_session(
         session = adapter.session_id
         crashed = adapter._server.process
         await adapter.send(_steps({"text": "remember this"}))
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         crash = {"tool": "bash", "input": {"command": "ls"}, "exit_while_asking": 9}
         await adapter.send(_steps(crash))
-        items = await _until(stream, _asked)
-        items += await _until(stream, _turn_end)
+        items = await until(stream, _asked)
+        items += await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        after = await _until(stream, _turn_end)
+        after = await until(stream, _turn_end)
         await adapter.stop()
         return session, adapter.session_id, items, after, crashed.returncode
 
@@ -353,11 +350,7 @@ def test_a_new_session_whose_rules_are_not_echoed_is_refused(tmp_path, root, sta
     _setup(monkeypatch, post_echo_extra=[{"permission": "x"}])
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        stream = adapter.messages()
-        items = await _started(adapter, stream)
-        await adapter.stop()
-        return items
+        return await _opening(_adapter(tmp_path, root))
 
     items = _run(body)
     assert server_.NOT_KEPT in items[0]["message"]
@@ -411,17 +404,20 @@ def test_a_saved_permission_is_deleted(tmp_path, root, state, monkeypatch, capsy
 def test_a_slow_project_is_starting_until_ready_and_one_past_the_limit_is_refused(
     tmp_path, root, state, monkeypatch
 ):
-    _setup(monkeypatch, slow=1.0)
+    gate = tmp_path / "go"
+    _setup(monkeypatch, held=str(gate))
 
     async def body():
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        await asyncio.sleep(0.5)
+        await eventually(lambda: _sent(state, "get", "/config"))
         noted = adapter.note
-        await _until(stream, _ready)
+        gate.touch()
+        await until(stream, _ready)
         ready = adapter.note
         await adapter.stop()
+        gate.unlink()
         late = _adapter(tmp_path, root)
         late.ready_timeout = 0.2
         stream = late.messages()
@@ -455,11 +451,7 @@ def test_a_server_that_never_names_its_port_is_refused(tmp_path, root, state, mo
     monkeypatch.setattr(server_, "PORT_TIMEOUT", 0.5)
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        stream = adapter.messages()
-        items = await _started(adapter, stream)
-        await adapter.stop()
-        return items
+        return await _opening(_adapter(tmp_path, root))
 
     items = _run(body)
     assert "within 0.5 s" in items[0]["message"]
@@ -504,9 +496,9 @@ def test_a_question_a_call_with_no_tool_and_a_patch_over_two_files(tmp_path, roo
             {"tool": "apply_patch", "input": {"patchText": patch}, "as": "edit"},
         )
         await adapter.send(steps)
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.answer(items[-1], False)
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -527,7 +519,7 @@ def test_a_tool_that_ran_without_asking_stops_the_turn(tmp_path, root, state, st
         stream = adapter.messages()
         await _started(adapter, stream)
         await adapter.send(_steps(step))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -545,7 +537,7 @@ def test_a_session_error_and_an_unreadable_event_are_errors(tmp_path, root, stat
         stream = adapter.messages()
         await _started(adapter, stream)
         await adapter.send(_steps({"raw": "not json"}, {"error": "the model is down"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -572,7 +564,7 @@ def test_an_event_the_reader_cannot_read_is_an_error_and_the_pump_goes_on(
 
         monkeypatch.setattr(adapter._reader, "read", broken)
         await adapter.send(_steps({"text": "hi"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -587,7 +579,7 @@ def test_the_event_stream_ending_ends_the_server_and_the_turn(tmp_path, root, st
         stream = adapter.messages()
         await _started(adapter, stream)
         await adapter.send(_steps({"end_stream": True}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -605,7 +597,7 @@ def test_stopping_mid_turn_withdraws_and_ends_the_turn_with_no_error(tmp_path, r
         await _started(adapter, stream)
         assert _opencode_plugin_files.ready(scope_file)
         await adapter.send(_steps({"tool": "bash", "input": {"command": "ls"}}))
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.stop()
         rest = [item async for item in stream]
         return items, rest
@@ -624,7 +616,7 @@ def test_kill_ends_the_server_at_once_and_a_failed_prompt_ends_the_turn(tmp_path
         await _started(adapter, stream)
         adapter._reader.session_id = "ses/../gone"
         await adapter.send("hello")
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         adapter.kill()
         await adapter.stop()
         return items
@@ -641,7 +633,7 @@ def test_answering_after_the_server_is_gone_is_harmless(tmp_path, root, state):
         stream = adapter.messages()
         await _started(adapter, stream)
         await adapter.send(_steps({"tool": "bash", "input": {"command": "ls"}}))
-        request = (await _until(stream, _asked))[-1]
+        request = (await until(stream, _asked))[-1]
         adapter._client = None
         await adapter.answer(request, True)
         await adapter.interrupt()
@@ -658,7 +650,7 @@ def test_a_prompt_before_start_starts_the_server_and_an_idle_interrupt_sends_not
         stream = adapter.messages()
         await adapter.interrupt()
         await adapter.send(_steps({"text": "hi"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.interrupt()
         await adapter.stop()
         return items
@@ -669,13 +661,13 @@ def test_a_prompt_before_start_starts_the_server_and_an_idle_interrupt_sends_not
 
 
 def test_stopping_while_it_starts_reports_nothing(tmp_path, root, state, monkeypatch):
-    _setup(monkeypatch, slow=5)
+    _setup(monkeypatch, held=str(tmp_path / "never"))
 
     async def body():
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        await asyncio.sleep(0.5)
+        await eventually(lambda: _sent(state, "get", "/config"))
         await adapter.stop()
         return [item async for item in stream]
 
@@ -747,12 +739,12 @@ def test_stopping_during_any_stage_of_the_start_leaves_no_server(
 
 
 def test_killing_while_it_launches_leaves_no_process(tmp_path, root, state, monkeypatch):
-    launched = []
+    launched, release = [], asyncio.Event()
     real_launch = server_.launch
 
     async def launch(*args):
         launched.append(await real_launch(*args))
-        await asyncio.sleep(1.5)
+        await release.wait()
         return launched[-1]
 
     monkeypatch.setattr(server_, "launch", launch)
@@ -761,11 +753,11 @@ def test_killing_while_it_launches_leaves_no_process(tmp_path, root, state, monk
         adapter = _adapter(tmp_path, root)
         stream = adapter.messages()
         await adapter.start()
-        while not launched:
-            await asyncio.sleep(0.02)
+        await eventually(lambda: launched)
         adapter.kill()
         process = launched[0].process
-        code = await asyncio.wait_for(process.wait(), 3)
+        code = await asyncio.wait_for(process.wait(), WAIT)
+        release.set()
         await adapter.stop()
         return code, [item async for item in stream]
 
@@ -857,11 +849,7 @@ def test_the_models_wait_for_the_start_and_carry_their_variants(tmp_path, root, 
     _setup(monkeypatch, providers=PROVIDERS)
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        await adapter.start()
-        found = await adapter.models()
-        await adapter.stop()
-        return found
+        return await models_of(_adapter(tmp_path, root))
 
     assert _run(body) == [
         {
@@ -878,11 +866,7 @@ def test_an_opencode_that_did_not_start_offers_no_models(tmp_path, root, state, 
     _setup(monkeypatch, config={"share": "auto"})
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        await adapter.start()
-        found = await adapter.models()
-        await adapter.stop()
-        return found
+        return await models_of(_adapter(tmp_path, root))
 
     assert _run(body) == []
 
@@ -910,7 +894,7 @@ def test_every_prompt_carries_the_choice_and_nothing_else(tmp_path, root, state,
             await adapter.choose(choice)
         for text in ("one", "two"):
             await adapter.send(text)
-            await _until(stream, _turn_end)
+            await until(stream, _turn_end)
         await adapter.stop()
 
     _run(body)
@@ -928,7 +912,7 @@ def test_the_sessions_model_is_reported_once(tmp_path, root, state, monkeypatch)
         found = []
         for text in ("one", "two"):
             await adapter.send(text)
-            found += await _until(stream, _turn_end)
+            found += await until(stream, _turn_end)
         await adapter.stop()
         return [item for item in found if isinstance(item, Reported)]
 

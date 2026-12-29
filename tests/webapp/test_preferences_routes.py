@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.preferences import build_preferences_list
-from tests.core.draft._chosen import chose
+from tests.core.draft._chosen import dismissed_often
 from tests.document_schemas import mismatch
 from tests.webapp.authored import HEADERS
 from tests.webapp.conftest import AUTH
@@ -29,11 +29,6 @@ def answered(client, verb):
 
 def ids(payload):
     return tuple([row["id"] for row in payload[name]] for name in ("proposals", "preferences"))
-
-
-def dismissed_often():
-    for draft in ("one", "two"):
-        chose(draft, "proselint.Very", "very", 3)
 
 
 def test_the_list_is_the_builders_answer_and_needs_the_token(client):

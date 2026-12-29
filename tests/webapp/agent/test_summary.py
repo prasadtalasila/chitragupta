@@ -15,6 +15,7 @@ from chitragupta.webapp.agent.adapter import Background, Echoed
 from chitragupta.webapp.agent.draft_binding import inline
 from tests.core.draft.query_kit import FACTORY, OVERVIEW, para, paper, refs_of
 from tests.document_schemas import mismatch
+from tests.webapp.agent import rewrite_kit
 from tests.webapp.agent.agent_app import eventually, served, steps
 from tests.webapp.agent.test_session import _drained, _patch, made  # noqa: F401
 from tests.webapp.agent.test_session_tokens import _made
@@ -49,17 +50,7 @@ def end(stop="done"):
     return {"kind": "turn_end", "agent": None, "stop": stop, "session_id": "s", "resume": None}
 
 
-class Kit:
-    def __init__(self, session, adapter):
-        self.session, self.adapter = session, adapter
-        self.sent = []
-
-        async def send(said):
-            self.sent.append(said)
-
-        adapter.send = send
-        self.live = None
-
+class Kit(rewrite_kit.Kit):
     async def begin(self, **more):
         await self.session.start()
         self.live = self.session.attach()
@@ -67,19 +58,6 @@ class Kit:
 
     async def ask(self, **more):
         return await self.session.summarise(QUERY, "keyword", SHOWN, None, **more)
-
-    async def say(self, *items):
-        for item in items:
-            self.adapter.queue.put_nowait(item)
-        await _drained(self.adapter)
-
-    def seen(self, subscriber=None):
-        found, queue = [], (subscriber or self.live)._queue
-        while not queue.empty():
-            event = queue.get_nowait()
-            if event is not None:
-                found.append(event)
-        return found
 
     def summaries(self, subscriber=None):
         return [event for event in self.seen(subscriber) if event["kind"] == "summary"]

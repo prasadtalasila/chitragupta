@@ -6,7 +6,8 @@ import pytest
 from chitragupta.core import review
 from chitragupta.core import tikz
 from chitragupta.core.review import figure_layout
-from tests.conftest import figure_shown, needs_tikz
+from tests.conftest import needs_tikz
+from tests.kits.review import figure_shown
 
 
 class TestFiguresIn:

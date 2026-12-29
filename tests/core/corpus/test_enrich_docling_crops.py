@@ -1,6 +1,6 @@
 import types
 
-from tests import conftest
+from tests.kits import corpus as corpus_kit
 import pytest
 
 from chitragupta.core.corpus.enrich import _docling_crops
@@ -138,14 +138,14 @@ class TestWritePictureCrops:
         self, fake_pdfium, tmp_path, caplog, monkeypatch
     ):
         dl_doc = types.SimpleNamespace(pictures=[FakePicture(page=1), FakePicture(page=2)])
-        real_getitem = conftest.FakePdfiumDocument.__getitem__
+        real_getitem = corpus_kit.FakePdfiumDocument.__getitem__
 
         def explode(self, index):
             if index == 0:
                 raise ValueError("Decoded image exceeds size limit of 20971520 bytes.")
             return real_getitem(self, index)
 
-        monkeypatch.setattr(conftest.FakePdfiumDocument, "__getitem__", explode)
+        monkeypatch.setattr(corpus_kit.FakePdfiumDocument, "__getitem__", explode)
         names = _docling_crops.write_picture_crops("p.pdf", dl_doc, tmp_path / "art", 2.0)
 
         assert names == [None, "art/picture_000001.png"]

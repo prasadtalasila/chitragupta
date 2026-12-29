@@ -5,15 +5,8 @@ import pytest
 
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _figure_anchor, _figures
-from tests.conftest import (
-    MARKED_INPUT,
-    MARKED_MD,
-    content_draft,
-    figure_pair,
-    lualatex_available,
-    pandoc_available,
-    tikz_available,
-)
+from tests.conftest import content_draft, lualatex_available, pandoc_available, tikz_available
+from tests.kits.figure import figure_pair, MARKED_INPUT, MARKED_MD
 
 needs_pdf_render = pytest.mark.skipif(
     not (pandoc_available and lualatex_available and tikz_available)

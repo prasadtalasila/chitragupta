@@ -1,12 +1,10 @@
-import json
 import re
 
-import pytest
 
 from chitragupta.core import config
 from chitragupta.core.review import overlap_segments
 from chitragupta.core.review import verbatim_check as vc
-from tests.conftest import add_citable, make_reference
+from tests.conftest import make_reference
 
 
 def segments(text, mapping):
@@ -149,16 +147,6 @@ class TestMatchedWords:
 
 
 class TestSourceSentences:
-    @pytest.fixture
-    def sidecar(self, ledger_con, tmp_path):
-        def write(citekey, records):
-            add_citable(ledger_con, citekey)
-            path = config.DOCLING_DIR / f"{citekey}.passages.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(records), encoding="utf-8")
-
-        return write
-
     def test_each_segment_carries_the_page_its_passage_sits_on(self, ledger_con, sidecar):
         sidecar(
             "smith_2024",

@@ -3,8 +3,8 @@ import pytest
 from chitragupta.core.draft.book import _tex
 from chitragupta.core.draft.book._plan import read_plan
 from chitragupta.core.page import BOOK
-from tests.conftest import make_spec_book
 from tests.core.draft import book_kit
+from tests.kits.book import make_spec_book
 
 BUILT = "Built 2026-12-17 \\textperiodcentered{} outline abc \\textperiodcentered{} chitragupta 9"
 

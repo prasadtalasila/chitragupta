@@ -8,7 +8,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _drift, _renames
 from chitragupta.core.refusals import Conflict
-from tests.conftest import seed_renames as _seed
+from tests.kits.draft import seed_renames as _seed
 
 
 @pytest.fixture

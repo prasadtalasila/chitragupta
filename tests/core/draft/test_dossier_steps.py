@@ -16,7 +16,8 @@ from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.review import report_path
 from chitragupta.core.review.agenda._payload import AgendaItem
 from chitragupta.core.draft.dossier._status_entries import AgendaItemEntry
-from tests.conftest import REPO_ROOT, REWORDED_BLOCK, make_reference, parsed_text
+from tests.conftest import REPO_ROOT, make_reference, parsed_text
+from tests.kits.draft import REWORDED_BLOCK
 
 PARSED_KEY = "talasila_realising_2024"
 MISSING_KEY = "ferko_architecting_2022"

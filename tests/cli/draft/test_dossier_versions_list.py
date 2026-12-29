@@ -5,8 +5,8 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
-from tests.conftest import versioned_draft
 from tests.old_snapshots import old_agent_run
+from tests.kits.draft import versioned_draft
 
 TAKEN = "2026-12-14T10:05:00"
 

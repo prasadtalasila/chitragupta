@@ -11,7 +11,6 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.review import quotation
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import filed_then
 from tests.core.review.test_review_quotation import (
     KEY,
     SPAN,
@@ -21,6 +20,7 @@ from tests.core.review.test_review_quotation import (
     a_source,
     block,
 )
+from tests.kits.review import filed_then
 
 
 @pytest.fixture(autouse=True)

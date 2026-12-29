@@ -27,7 +27,6 @@ HEAVY = frozenset(
         ("test_code_standards", "test_a_clean_tree_exits_zero_and_says_so"),
         ("test_code_standards", "test_json_from_the_command_line_emits_a_findings_list"),
         ("test_code_standards", "test_no_argument_scans_the_registered_roots"),
-        ("test_dossier_backup_limits", "test_a_backup_of_96_000_files_is_listed_and_restored"),
         ("test_figure", "test_it_exits_zero_even_with_findings"),
         ("test_figure", "test_it_is_the_filed_document_then_what_was_written"),
         ("test_figure", "test_two_runs_over_an_unchanged_draft_are_byte_identical"),

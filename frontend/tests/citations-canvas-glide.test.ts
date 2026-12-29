@@ -4,7 +4,7 @@ import { defaults } from "@/citations/query";
 
 import { graphAt, last, paper, places, prepareGraph, resizePane } from "./citations-canvas-fixture";
 import { HOLM, OVERVIEW, REVIEWS, settled } from "./citations-fixture";
-import { unmountAll } from "./helpers";
+import { holdGlides, unmountAll } from "./helpers";
 
 vi.mock("cytoscape", async (original) => (await import("./citations-canvas-fixture")).headless(original));
 
@@ -21,7 +21,7 @@ describe("what a change of the citation graph moves", () => {
     prepareGraph(motion);
     const mounted = await graphAt();
     const before = places();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    holdGlides();
     mounted.citations.setFilter("work_type", ["review"]);
     await settled();
     return { ...mounted, before };

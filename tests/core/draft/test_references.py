@@ -9,7 +9,8 @@ from chitragupta.core.draft import references_section
 from chitragupta.core.draft import references, references_renumber
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 
-from tests.conftest import SAMPLE_SURVEY, content_draft, make_reference
+from tests.conftest import content_draft, make_reference
+from tests.kits.draft import SAMPLE_SURVEY
 from tests.ledger_faults import damage_past_the_header
 
 
@@ -350,11 +351,40 @@ class TestRenumber:
             "[@3dprinting_2020] [@smith:2020]", {"3dprinting_2020": 2, "smith": 1}
         ) == ("[2] [@smith:2020]")
 
-    def test_a_key_with_no_number_is_left_alone(self):
-        assert references.renumber("Unknown [@zzz].", self.NUMBERS) == "Unknown [@zzz]."
-
-    def test_a_bare_key_with_no_number_is_left_alone(self):
-        assert references.renumber("Bare @zzz here.", self.NUMBERS) == "Bare @zzz here."
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            pytest.param(
+                "Unknown [@zzz].", "Unknown [@zzz].", id="a key with no number is left alone"
+            ),
+            pytest.param(
+                "Bare @zzz here.", "Bare @zzz here.", id="a bare key with no number is left alone"
+            ),
+            pytest.param(
+                "[@a; @zzz]", "[@a; @zzz]", id="a group is left alone if any key is unnumbered"
+            ),
+            pytest.param(
+                "[@zzz, p. 33]",
+                "[@zzz, p. 33]",
+                id="a locator group is left alone if the key is unnumbered",
+            ),
+            pytest.param(
+                "Use `[@a]` for this. Real [@b].",
+                "Use `[@a]` for this. Real [2].",
+                id="a citation inside an inline code span is untouched",
+            ),
+            pytest.param(
+                "[@a <!-- n --> ]", "[[1] <!-- n --> ]", id="a comment inside a group is kept"
+            ),
+            pytest.param(
+                "See [@a, see `x`] for the flag.",
+                "See [1, see `x`] for the flag.",
+                id="a locator carrying a code span keeps it verbatim",
+            ),
+        ],
+    )
+    def test_what_renumbering_leaves_and_changes(self, text, expected):
+        assert references.renumber(text, self.NUMBERS) == expected
 
     def test_an_email_address_is_not_a_citation(self):
         numbers = dict(self.NUMBERS, gmail=9, example=8)
@@ -370,23 +400,11 @@ class TestRenumber:
         out = references.renumber(text, numbers)
         assert out.count("[") - out.count("`[") == len(references.used_citekeys(text))
 
-    def test_a_group_is_left_alone_if_any_key_is_unnumbered(self):
-        assert references.renumber("[@a; @zzz]", self.NUMBERS) == "[@a; @zzz]"
-
-    def test_a_locator_group_is_left_alone_if_the_key_is_unnumbered(self):
-        assert references.renumber("[@zzz, p. 33]", self.NUMBERS) == "[@zzz, p. 33]"
-
     def test_a_citation_inside_a_code_fence_is_untouched(self):
         text = "Write:\n\n```markdown\n[@a]\n```\n\nReal [@b].\n"
         assert (
             references.renumber(text, self.NUMBERS)
             == "Write:\n\n```markdown\n[@a]\n```\n\nReal [2].\n"
-        )
-
-    def test_a_citation_inside_an_inline_code_span_is_untouched(self):
-        assert (
-            references.renumber("Use `[@a]` for this. Real [@b].", self.NUMBERS)
-            == "Use `[@a]` for this. Real [2]."
         )
 
     @pytest.mark.parametrize(
@@ -402,15 +420,6 @@ class TestRenumber:
     def test_the_gates_own_citations_renumber(self, text, expected):
         numbers = {"brace.one": 1, "brace_two": 2, "plain": 3, "müller_2020": 4, "ex": 5}
         assert references.renumber(text, numbers) == expected
-
-    def test_a_comment_inside_a_group_is_kept(self):
-        assert references.renumber("[@a <!-- n --> ]", self.NUMBERS) == "[[1] <!-- n --> ]"
-
-    def test_a_locator_carrying_a_code_span_keeps_it_verbatim(self):
-        assert (
-            references.renumber("See [@a, see `x`] for the flag.", self.NUMBERS)
-            == "See [1, see `x`] for the flag."
-        )
 
 
 class TestNumberedMarkdown:

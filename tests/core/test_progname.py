@@ -6,31 +6,50 @@ import chitragupta.core.progname as progname
 
 
 class TestProgFor:
-    def test_module_form_when_not_a_console_script(self, monkeypatch):
-        monkeypatch.setattr(progname.sys, "argv", ["/usr/bin/python3", "-m"])
-        assert progname.prog_for("draft") == "python -m chitragupta.draft"
-
-    def test_console_script_name_is_used_when_it_is_one(self, monkeypatch):
-        monkeypatch.setattr(progname.sys, "argv", ["/venv/bin/chitragupta"])
-        assert progname.prog_for("draft") == "chitragupta draft"
-
-    def test_the_short_alias_reports_itself_not_the_long_name(self, monkeypatch):
-        monkeypatch.setattr(progname.sys, "argv", ["/venv/bin/cg"])
-        assert progname.prog_for("review") == "cg review"
-
-    def test_windows_exe_suffix_is_stripped(self, monkeypatch):
-        monkeypatch.setattr(progname.sys, "argv", ["/venv/Scripts/chitragupta.EXE"])
-        assert progname.prog_for("draft") == "chitragupta draft"
+    @pytest.mark.parametrize(
+        "argv, layer, expected",
+        [
+            pytest.param(
+                ["/usr/bin/python3", "-m"],
+                "draft",
+                "python -m chitragupta.draft",
+                id="module form when not a console script",
+            ),
+            pytest.param(
+                ["/venv/bin/chitragupta"],
+                "draft",
+                "chitragupta draft",
+                id="console script name is used when it is one",
+            ),
+            pytest.param(
+                ["/venv/bin/cg"],
+                "review",
+                "cg review",
+                id="the short alias reports itself not the long name",
+            ),
+            pytest.param(
+                ["/venv/Scripts/chitragupta.EXE"],
+                "draft",
+                "chitragupta draft",
+                id="windows exe suffix is stripped",
+            ),
+            pytest.param(
+                ["/usr/local/bin/chitragupta-old"],
+                "draft",
+                "python -m chitragupta.draft",
+                id="a lookalike name is not a console script",
+            ),
+        ],
+    )
+    def test_the_command_is_named_as_it_was_started(self, monkeypatch, argv, layer, expected):
+        monkeypatch.setattr(progname.sys, "argv", argv)
+        assert progname.prog_for(layer) == expected
 
     def test_no_layer_gives_the_bare_command(self, monkeypatch):
         monkeypatch.setattr(progname.sys, "argv", ["/venv/bin/chitragupta"])
         assert progname.prog_for("") == "chitragupta"
         monkeypatch.setattr(progname.sys, "argv", ["/usr/bin/python3"])
         assert progname.prog_for("") == "python -m chitragupta"
-
-    def test_a_lookalike_name_is_not_a_console_script(self, monkeypatch):
-        monkeypatch.setattr(progname.sys, "argv", ["/usr/local/bin/chitragupta-old"])
-        assert progname.prog_for("draft") == "python -m chitragupta.draft"
 
 
 class TestProgForCommand:

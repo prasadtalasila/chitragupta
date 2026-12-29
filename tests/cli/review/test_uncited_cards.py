@@ -6,9 +6,9 @@ from chitragupta.core import config, review
 from chitragupta.core.review import _uncited_render, uncited_cards
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import accept_agenda_ids
 from tests.core.review.test_review_units import a_draft
 from tests.core.review.test_uncited_cards import placed
+from tests.kits.review import accept_agenda_ids
 
 
 def test_uncited_cards_is_a_verb_not_an_aid():

@@ -20,8 +20,7 @@ from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import digest
 from chitragupta.core.refusals import EnvironmentRefused
-from tests.conftest import VERSIONED_DRAFT as _MD_DRAFT
-from tests.conftest import versioned_draft as _draft
+from tests.kits.draft import versioned_draft as _draft, VERSIONED_DRAFT as _MD_DRAFT
 
 
 def _figure(draft, base, forms=(".tex", ".txt")):

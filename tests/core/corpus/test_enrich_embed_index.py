@@ -280,16 +280,17 @@ class TestBuildIndex:
         assert counts["a2024"] == 0
 
 
-class TestBuildIndexIncremental:
-    def make_doc(self, tmp_path, text, citekey="a2024"):
-        parsed = tmp_path / f"{citekey}.txt"
-        parsed.write_text(text)
-        return CorpusDoc(citekey=citekey, title="A", pdf_path=None, text_path=str(parsed))
+def make_doc(tmp_path, text, citekey="a2024"):
+    parsed = tmp_path / f"{citekey}.txt"
+    parsed.write_text(text)
+    return CorpusDoc(citekey=citekey, title="A", pdf_path=None, text_path=str(parsed))
 
+
+class TestBuildIndexIncremental:
     def test_a_pre_57_collection_is_not_re_embedded(
         self, isolated_config, fake_enrich_deps, tmp_path
     ):
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         text = embed_index.get_text(doc)
 
         client, _ = embed_index.get_client_and_model()
@@ -318,7 +319,7 @@ class TestBuildIndexIncremental:
     def test_second_call_with_unchanged_text_skips_encode(
         self, isolated_config, fake_enrich_deps, tmp_path
     ):
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
 
         client = FakeChromaClient.instances[-1]
@@ -333,10 +334,10 @@ class TestBuildIndexIncremental:
     def test_changed_text_re_embeds_and_replaces_chunks(
         self, isolated_config, fake_enrich_deps, tmp_path
     ):
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
 
-        doc2 = self.make_doc(tmp_path, "different word " * 300, citekey="a2024")
+        doc2 = make_doc(tmp_path, "different word " * 300, citekey="a2024")
         counts = embed_index.build_index([doc2])
 
         client = FakeChromaClient.instances[-1]
@@ -352,14 +353,14 @@ class TestBuildIndexIncremental:
     def test_shrinking_chunk_count_leaves_no_orphaned_chunks(
         self, isolated_config, fake_enrich_deps, tmp_path
     ):
-        doc_long = self.make_doc(tmp_path, "word " * 300)
+        doc_long = make_doc(tmp_path, "word " * 300)
         embed_index.build_index([doc_long])
         client = FakeChromaClient.instances[-1]
         collection = client.collections[embed_index.collection_name()]
         long_chunk_count = len(collection.get(where={"citekey": "a2024"})["ids"])
         assert long_chunk_count > 1
 
-        doc_short = self.make_doc(tmp_path, "word " * 10, citekey="a2024")
+        doc_short = make_doc(tmp_path, "word " * 10, citekey="a2024")
         counts = embed_index.build_index([doc_short])
 
         remaining = collection.get(where={"citekey": "a2024"})
@@ -369,12 +370,12 @@ class TestBuildIndexIncremental:
     def test_a_document_that_lost_its_text_loses_its_vectors(
         self, isolated_config, fake_enrich_deps, tmp_path, now
     ):
-        doc = self.make_doc(tmp_path, "word " * 300)
+        doc = make_doc(tmp_path, "word " * 300)
         embed_index.build_index([doc])
         if now is None:
             doc = CorpusDoc(citekey="a2024", title="A", pdf_path=None)
         else:
-            doc = self.make_doc(tmp_path, now)
+            doc = make_doc(tmp_path, now)
 
         assert embed_index.build_index([doc]) == {"a2024": 0}
 
@@ -383,16 +384,11 @@ class TestBuildIndexIncremental:
 
 
 class TestBuildIndexPrunesDepartedCitekeys:
-    def make_doc(self, tmp_path, text, citekey="a2024"):
-        parsed = tmp_path / f"{citekey}.txt"
-        parsed.write_text(text)
-        return CorpusDoc(citekey=citekey, title="A", pdf_path=None, text_path=str(parsed))
-
     def test_a_citekey_absent_from_the_next_corpus_is_deleted(
         self, isolated_config, fake_enrich_deps, tmp_path
     ):
-        departed = self.make_doc(tmp_path, "word " * 10, citekey="departed_2024")
-        staying = self.make_doc(tmp_path, "other word " * 10, citekey="staying_2024")
+        departed = make_doc(tmp_path, "word " * 10, citekey="departed_2024")
+        staying = make_doc(tmp_path, "other word " * 10, citekey="staying_2024")
         embed_index.build_index([departed, staying])
 
         embed_index.build_index([staying])  # departed_2024 no longer in the corpus
@@ -405,8 +401,8 @@ class TestBuildIndexPrunesDepartedCitekeys:
     def test_an_interrupted_run_prunes_nothing(
         self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch
     ):
-        departed = self.make_doc(tmp_path, "word " * 10, citekey="departed_2024")
-        staying = self.make_doc(tmp_path, "other word " * 10, citekey="staying_2024")
+        departed = make_doc(tmp_path, "word " * 10, citekey="departed_2024")
+        staying = make_doc(tmp_path, "other word " * 10, citekey="staying_2024")
         embed_index.build_index([departed, staying])
 
         def raise_interrupt(*a, **kw):
@@ -423,7 +419,7 @@ class TestBuildIndexPrunesDepartedCitekeys:
     def test_nothing_departed_leaves_the_collection_untouched(
         self, isolated_config, fake_enrich_deps, tmp_path
     ):
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
         client = FakeChromaClient.instances[-1]
         collection = client.collections[embed_index.collection_name()]
@@ -433,7 +429,7 @@ class TestBuildIndexPrunesDepartedCitekeys:
         assert len(collection.get(where={"citekey": "a2024"})["ids"]) == 1
 
     def test_an_empty_corpus_prunes_nothing(self, isolated_config, fake_enrich_deps, tmp_path):
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
         client = FakeChromaClient.instances[-1]
         collection = client.collections[embed_index.collection_name()]
@@ -527,17 +523,12 @@ def progress(found):
 
 
 class TestBuildIndexReporting:
-    def make_doc(self, tmp_path, text, citekey="a2024"):
-        parsed = tmp_path / f"{citekey}.txt"
-        parsed.write_text(text)
-        return CorpusDoc(citekey=citekey, title="A", pdf_path=None, text_path=str(parsed))
-
     def test_names_each_document_with_its_position_and_outcome(
         self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
         docs = [
-            self.make_doc(tmp_path, "word " * 10, citekey="a2024"),
-            self.make_doc(tmp_path, "word " * 10, citekey="b2024"),
+            make_doc(tmp_path, "word " * 10, citekey="a2024"),
+            make_doc(tmp_path, "word " * 10, citekey="b2024"),
         ]
 
         embed_index.build_index(docs)
@@ -560,7 +551,7 @@ class TestBuildIndexReporting:
 
         monkeypatch.setattr(FakeSentenceTransformer, "encode", encode)
 
-        embed_index.build_index([self.make_doc(tmp_path, "word " * 10)])
+        embed_index.build_index([make_doc(tmp_path, "word " * 10)])
 
         assert emitted_when_encode_ran[0] == [
             {"kind": "embed_reached", "position": 1, "total": 1, "citekey": "a2024"}
@@ -569,7 +560,7 @@ class TestBuildIndexReporting:
     def test_reports_an_unchanged_document_as_such(
         self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
         emitted.clear()
 
@@ -587,21 +578,21 @@ class TestBuildIndexReporting:
     def test_reports_whitespace_only_text_as_no_text(
         self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
-        embed_index.build_index([self.make_doc(tmp_path, "   ")])
+        embed_index.build_index([make_doc(tmp_path, "   ")])
 
         assert progress(emitted)[1] == {"kind": "embed_done", "outcome": "no_text", "chunks": 0}
 
     def test_closing_line_tallies_every_disposition(
         self, isolated_config, fake_enrich_deps, tmp_path, emitted
     ):
-        unchanged = self.make_doc(tmp_path, "word " * 10, citekey="a2024")
+        unchanged = make_doc(tmp_path, "word " * 10, citekey="a2024")
         embed_index.build_index([unchanged])
         emitted.clear()
 
         embed_index.build_index(
             [
                 unchanged,
-                self.make_doc(tmp_path, "word " * 300, citekey="b2024"),
+                make_doc(tmp_path, "word " * 300, citekey="b2024"),
                 CorpusDoc(citekey="c2024", title="C", pdf_path=None),
             ]
         )
@@ -615,8 +606,8 @@ class TestBuildIndexReporting:
         self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch, emitted
     ):
         docs = [
-            self.make_doc(tmp_path, "word " * 10, citekey="a2024"),
-            self.make_doc(tmp_path, "word " * 10, citekey="b2024"),
+            make_doc(tmp_path, "word " * 10, citekey="a2024"),
+            make_doc(tmp_path, "word " * 10, citekey="b2024"),
         ]
 
         calls = []
@@ -657,16 +648,11 @@ class TestCollectionName:
 
 
 class TestBuildIndexModelChange:
-    def make_doc(self, tmp_path, text, citekey="a2024"):
-        parsed = tmp_path / f"{citekey}.txt"
-        parsed.write_text(text)
-        return CorpusDoc(citekey=citekey, title="A", pdf_path=None, text_path=str(parsed))
-
     def test_model_swap_re_embeds_into_a_separate_collection_despite_unchanged_text(
         self, isolated_config, fake_enrich_deps, tmp_path, monkeypatch
     ):
         monkeypatch.setattr(config, "EMBEDDING_MODEL", "model-a")
-        doc = self.make_doc(tmp_path, "word " * 10)
+        doc = make_doc(tmp_path, "word " * 10)
         embed_index.build_index([doc])
 
         client = FakeChromaClient.instances[-1]

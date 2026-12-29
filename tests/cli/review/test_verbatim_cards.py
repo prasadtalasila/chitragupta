@@ -12,7 +12,6 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.review import _units, _verbatim_cards, verbatim_cards, verbatim_check
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.conftest import accept_agenda_ids
 from tests.core.review.test_verbatim_cards import (
     FACTORY,
     OVERVIEW,
@@ -23,6 +22,7 @@ from tests.core.review.test_verbatim_cards import (
     restated,
     written,
 )
+from tests.kits.review import accept_agenda_ids
 
 
 TEXT = f"# Twins\n\nSome say {RUN}. [@{OVERVIEW}]\n\nThen {RESTATED} again.\n"

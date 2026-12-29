@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.figure import _look_draft
-from tests.conftest import Poppler, fake_look, png_bytes, rendered
+from tests.kits.figure import fake_look, png_bytes, Poppler, rendered
 
 
 @pytest.fixture

@@ -8,6 +8,7 @@ from chitragupta.webapp.agent import session as session_module
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
 from tests.webapp.agent.test_session import Scripted, _drained, _layout
+from tests.webapp.agent.agent_app import loop_idle
 
 DRAFT = "content/drafts/a.md"
 ENVIRON = {"CODEX_HOME": "/webapp/codex"}
@@ -176,7 +177,7 @@ def test_close_waits_for_a_mark_in_flight(tmp_path):
         adapter.queue.put_nowait(END)
         await _drained(adapter)
         closing = asyncio.create_task(found.close())
-        await asyncio.sleep(0.05)
+        await loop_idle()
         waited = not closing.done()
         run.gate.set()
         await closing

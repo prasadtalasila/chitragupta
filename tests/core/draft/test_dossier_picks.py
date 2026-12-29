@@ -9,7 +9,8 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _outline, _picks, _skeleton, _status, dossier_dir
 from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
-from tests.conftest import REPO_ROOT, run_python, versioned_draft
+from tests.conftest import REPO_ROOT, run_python
+from tests.kits.draft import versioned_draft
 from tests.webapp._papers import FACTORY, OVERVIEW
 
 SAMPLE_SURVEY = REPO_ROOT / "docs" / "examples" / "sample-project" / "content" / "drafts"

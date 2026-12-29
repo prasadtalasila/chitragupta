@@ -42,9 +42,28 @@ class TestLoad:
         write_seed_file(isolated_config, "# nothing here yet\n")
         assert seed_topics.load() == ()
 
-    def test_malformed_toml_raises(self, isolated_config):
-        write_seed_file(isolated_config, "topics = [unclosed")
-        with pytest.raises(seed_topics.SeedTopicsError, match="could not be parsed as TOML"):
+    @pytest.mark.parametrize(
+        "text, problem",
+        [
+            pytest.param(
+                "topics = [unclosed", "could not be parsed as TOML", id="malformed toml raises"
+            ),
+            pytest.param(
+                'topics = "digital twin"', "must be an array", id="topics must be an array"
+            ),
+            pytest.param(
+                "topics = [42]", r"topics\[0\]. must be a string", id="entries must be strings"
+            ),
+            pytest.param(
+                'topics = ["digital twin", "   "]',
+                "is empty",
+                id="empty entry raises rather than matching everything",
+            ),
+        ],
+    )
+    def test_a_bad_file_raises(self, isolated_config, text, problem):
+        write_seed_file(isolated_config, text)
+        with pytest.raises(seed_topics.SeedTopicsError, match=problem):
             seed_topics.load()
 
     def test_unreadable_file_raises(self, isolated_config, monkeypatch):
@@ -55,21 +74,6 @@ class TestLoad:
 
         monkeypatch.setattr("builtins.open", boom)
         with pytest.raises(seed_topics.SeedTopicsError, match="could not be parsed"):
-            seed_topics.load()
-
-    def test_topics_must_be_an_array(self, isolated_config):
-        write_seed_file(isolated_config, 'topics = "digital twin"')
-        with pytest.raises(seed_topics.SeedTopicsError, match="must be an array"):
-            seed_topics.load()
-
-    def test_entries_must_be_strings(self, isolated_config):
-        write_seed_file(isolated_config, "topics = [42]")
-        with pytest.raises(seed_topics.SeedTopicsError, match=r"topics\[0\]. must be a string"):
-            seed_topics.load()
-
-    def test_empty_entry_raises_rather_than_matching_everything(self, isolated_config):
-        write_seed_file(isolated_config, 'topics = ["digital twin", "   "]')
-        with pytest.raises(seed_topics.SeedTopicsError, match="is empty"):
             seed_topics.load()
 
 

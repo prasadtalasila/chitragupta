@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.corpus import seed_topics
 from chitragupta.core.corpus.enrich import keyword_extract
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
-from tests.conftest import make_docs
+from tests.kits.corpus import make_docs
 
 
 class TestDeclaredPhrases:

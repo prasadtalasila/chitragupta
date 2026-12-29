@@ -4,8 +4,8 @@ from chitragupta.core.draft import dossier, registry
 from chitragupta.core.draft.registry import RegistryProblems, _pages
 from chitragupta.core.draft.registry._commands import build_registry_build
 from chitragupta.core.draft.spec._commands import build_spec_sign
-from tests.conftest import accept_unit as accept
-from tests.conftest import pandoc_available, write_book_spec
+from tests.conftest import pandoc_available
+from tests.kits.book import accept_unit as accept, write_book_spec
 
 OUTLINE = """# Composable Twins
 

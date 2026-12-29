@@ -28,3 +28,8 @@ def chose(
             sentence = f"sentence {number}."
             middle = (sentence, reason) if replacement is None else (replacement, sentence)
             out.write(f"| i{number} | {rule} | {match} | {' | '.join(middle)} | {date} | {by} |\n")
+
+
+def dismissed_often():
+    for draft in ("one", "two"):
+        chose(draft, "proselint.Very", "very", 3)

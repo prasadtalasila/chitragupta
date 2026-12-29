@@ -1,7 +1,8 @@
 import pytest
 
 from chitragupta.core.review import sources
-from tests.conftest import REPO_ROOT, drafted_as
+from tests.conftest import REPO_ROOT
+from tests.kits.draft import drafted_as
 
 A, B = "sample_dt_overview_2024", "sample_dt_sync_2023"
 DRAFTS = REPO_ROOT / "docs/examples/sample-project/content/drafts"

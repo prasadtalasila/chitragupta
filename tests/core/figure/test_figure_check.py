@@ -10,9 +10,13 @@ from tests.conftest import needs_tikz
 from chitragupta.core.figure._connectors import MM
 from chitragupta.core.tikz._paint import Paint, TextRun
 from tests.figure_drawn_fixtures import drawn, line, node
-from tests.conftest import FIGURE_CHECK_FIXTURES as FIXTURES
-from tests.conftest import ONE_PICTURE, ONE_TWIN, REPO_ROOT
-from tests.conftest import measured_figure as _measured
+from tests.conftest import REPO_ROOT
+from tests.kits.figure import (
+    FIGURE_CHECK_FIXTURES as FIXTURES,
+    measured_figure as _measured,
+    ONE_PICTURE,
+    ONE_TWIN,
+)
 
 
 def _evaluate(source=ONE_PICTURE, figure=None, width_pt=453.0):

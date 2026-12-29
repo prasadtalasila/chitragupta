@@ -13,7 +13,15 @@ from chitragupta.core.corpus.sync import (
     build_sync,
     sync_verdict,
 )
-from tests.conftest import fake_extract_text_factory, pdf_ref, renames_bib, sync_payload
+from tests.conftest import make_reference
+from tests.kits.corpus import fake_extract_text_factory, renames_bib, sync_payload
+
+
+def pdf_ref(citekey, tmp_path):
+    pdf = tmp_path / f"{citekey}.pdf"
+    pdf.write_bytes(b"%PDF")
+    return make_reference(citekey=citekey, pdf_path=str(pdf))
+
 
 NO_PDF_ENTRY = "@misc{noauthor_page_nodate,\n  title = {A Page With No Author},\n}\n"
 

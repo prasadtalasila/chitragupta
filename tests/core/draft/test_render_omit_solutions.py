@@ -1,7 +1,8 @@
 import pytest
 
 from chitragupta.core.draft import render_output
-from tests.conftest import figure_pair, pandoc_available
+from tests.conftest import pandoc_available
+from tests.kits.figure import figure_pair
 
 CHAPTER = (
     "# Twins\n\nA twin.\n\n## Exercises\n\n**Exercise 1.** Name one twin.\n\n"

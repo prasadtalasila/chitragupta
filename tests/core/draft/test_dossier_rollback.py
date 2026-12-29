@@ -10,8 +10,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
 from chitragupta.core.draft.dossier._versions import VersionError
 from chitragupta.core.refusals import NotFound, OutsideProject
-from tests.conftest import VERSIONED_DRAFT
-from tests.conftest import versioned_draft as _draft
+from tests.kits.draft import VERSIONED_DRAFT, versioned_draft as _draft
 
 NEW_FIGURE = "\n<!-- figure: figures/fresh-loop -->\n"
 

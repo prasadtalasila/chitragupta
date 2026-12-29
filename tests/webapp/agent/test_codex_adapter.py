@@ -5,7 +5,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from tests.conftest import drafts_project, jsonl_lines
 
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.scope import VARIABLE
@@ -13,9 +12,9 @@ from chitragupta.webapp.agent import _codex_checks as checks
 from chitragupta.webapp.agent import _codex_probe as probe
 from chitragupta.webapp.agent import _resume, codex, codex_home
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Reported, Withdrawn
+from tests.webapp.agent.adapter_kit import drafts_project, jsonl_lines, models_of, until, WAIT
 
 FAKE = Path(__file__).with_name("fake_codex.py")
-WAIT = 20
 
 
 @pytest.fixture
@@ -59,15 +58,6 @@ def _steps(*steps):
     return json.dumps(list(steps))
 
 
-async def _until(stream, done):
-    found = []
-    while True:
-        item = await asyncio.wait_for(anext(stream), WAIT)
-        found.append(item)
-        if done(item):
-            return found
-
-
 def _turn_end(item):
     return isinstance(item, dict) and item["kind"] == "turn_end"
 
@@ -91,9 +81,9 @@ def test_two_prompts_share_one_process_and_one_thread(tmp_path, root, state):
         assert adapter.resume is None
         await adapter.start()
         await adapter.send(_steps({"text": "one two three", "chunks": 3}))
-        first = await _until(stream, _turn_end)
+        first = await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        second = await _until(stream, _turn_end)
+        second = await until(stream, _turn_end)
         await adapter.stop()
         assert await anext(stream, "ended") == "ended"
         return adapter, first, second
@@ -123,13 +113,13 @@ def test_an_allowed_command_runs_and_a_declined_one_does_not(tmp_path, root, sta
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"command": "ls content"}, {"command": "rm -rf content"}))
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         first = items[-1]
         await adapter.answer(first, True)
         await adapter.answer(first, False)
-        items += await _until(stream, _asked)
+        items += await until(stream, _asked)
         await adapter.answer(items[-1], False)
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return first, items
 
@@ -151,11 +141,11 @@ def test_an_interrupt_mid_stream_ends_the_turn_and_the_next_prompt_works(tmp_pat
         await adapter.start()
         await adapter.interrupt()
         await adapter.send(_steps({"text": "x" * 40, "chunks": 40, "delay": 0.2}))
-        await _until(stream, lambda item: item["kind"] == "text")
+        await until(stream, lambda item: item["kind"] == "text")
         await adapter.interrupt()
-        first = await _until(stream, _turn_end)
+        first = await until(stream, _turn_end)
         await adapter.send("again")
-        second = await _until(stream, _turn_end)
+        second = await until(stream, _turn_end)
         await adapter.stop()
         return first, second
 
@@ -172,9 +162,9 @@ def test_an_interrupt_declines_a_pending_request_first(tmp_path, root, state):
         await adapter.start()
         slow = {"text": "x" * 40, "chunks": 40, "delay": 0.2}
         await adapter.send(_steps({"command": "touch content/late.txt"}, slow))
-        (*_, request) = await _until(stream, _asked)
+        (*_, request) = await until(stream, _asked)
         await adapter.interrupt()
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.answer(request, True)
         await adapter.stop()
         return request, items
@@ -196,14 +186,14 @@ def test_a_crashed_process_resumes_the_thread_with_its_context(tmp_path, root, s
         stream = adapter.messages()
         await adapter.start()
         await adapter.send("first prompt")
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         thread = adapter.session_id
         await adapter.send(_steps({"command": "ls"}, {"exit": 3, "stderr": "boom"}))
-        (*_, request) = await _until(stream, _asked)
+        (*_, request) = await until(stream, _asked)
         await adapter.answer(request, True)
-        crashed = await _until(stream, _turn_end)
+        crashed = await until(stream, _turn_end)
         await adapter.send(_steps({"recall": True}))
-        resumed = await _until(stream, _turn_end)
+        resumed = await until(stream, _turn_end)
         await adapter.stop()
         return adapter, thread, crashed, resumed
 
@@ -225,9 +215,9 @@ def test_a_crash_with_a_pending_request_withdraws_it(tmp_path, root, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"command": "ls"}))
-        (*_, request) = await _until(stream, _asked)
+        (*_, request) = await until(stream, _asked)
         adapter.kill()
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return request, items
 
@@ -242,9 +232,9 @@ def test_a_patch_over_two_files_is_one_request_with_two_writes(tmp_path, root, s
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"patch": ["content/drafts/a.md", "content/b.md"]}))
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.answer(items[-1], True)
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -267,7 +257,7 @@ def test_a_patch_updated_while_pending_is_declined(tmp_path, root, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"patch": ["content/a.md"], "updated": True}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -284,7 +274,7 @@ def test_an_unknown_request_is_refused_and_named(tmp_path, root, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"request": "item/tool/call", "params": {"itemId": "x"}}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -301,7 +291,7 @@ def test_a_tool_that_never_asks_trips_the_turn(tmp_path, root, state):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"item": "webSearch"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -318,9 +308,9 @@ def test_a_subagents_tool_that_never_asks_stops_its_turn_too(tmp_path, root, sta
         await adapter.start()
         child = [{"command": "ls"}, {"item": "imageView", "wait": 0}]
         await adapter.send(_steps({"spawn": "look\nmore", "child": child}))
-        items = await _until(stream, _asked)
+        items = await until(stream, _asked)
         await adapter.answer(items[-1], True)
-        items += await _until(stream, _turn_end)
+        items += await until(stream, _turn_end)
         await adapter.stop()
         return adapter, items
 
@@ -389,7 +379,7 @@ def test_the_probe_runs_ls_on_its_own_thread_before_the_session_starts(tmp_path,
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"text": "hi"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return adapter, items
 
@@ -401,6 +391,16 @@ def test_the_probe_runs_ls_on_its_own_thread_before_the_session_starts(tmp_path,
     assert [m.get("method") for m in sent] == ["thread/start", "turn/start", None]
     assert sent[-1]["result"] == {"decision": "decline"}
     assert adapter._probe.thread != adapter.session_id
+
+
+async def _first_item(adapter, *then_sent):
+    stream = adapter.messages()
+    await adapter.start()
+    first = await asyncio.wait_for(anext(stream), WAIT)
+    for text in then_sent:
+        await adapter.send(text)
+    await adapter.stop()
+    return first
 
 
 @pytest.mark.parametrize(
@@ -421,13 +421,7 @@ def test_a_probe_codex_did_not_ask_in_is_fatal_and_no_prompt_is_sent(
         monkeypatch.setattr(probe, "TIMEOUT", 0.5)
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        stream = adapter.messages()
-        await adapter.start()
-        first = await asyncio.wait_for(anext(stream), WAIT)
-        await adapter.send("hello")
-        await adapter.stop()
-        return first
+        return await _first_item(_adapter(tmp_path, root), "hello")
 
     first = _run(body)
     assert first["fatal"] is True and said in first["message"]
@@ -442,13 +436,7 @@ def test_command_rules_in_the_project_are_fatal_and_no_prompt_is_sent(tmp_path, 
     (rules / "allow.rules").write_text('prefix_rule(pattern=["touch"], decision="allow")\n')
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        stream = adapter.messages()
-        await adapter.start()
-        first = await asyncio.wait_for(anext(stream), WAIT)
-        await adapter.send("hello")
-        await adapter.stop()
-        return first
+        return await _first_item(_adapter(tmp_path, root), "hello")
 
     first = _run(body)
     assert first["fatal"] is True and str(rules.resolve()) in first["message"]
@@ -465,7 +453,7 @@ def test_a_feature_codex_does_not_report_warns_and_the_session_starts(
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"text": "still here"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -486,12 +474,7 @@ def test_an_untrusted_gate_hook_is_reported(tmp_path, root, state, monkeypatch):
     _setup(monkeypatch, hooks="untrusted")
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        stream = adapter.messages()
-        await adapter.start()
-        found = await asyncio.wait_for(anext(stream), WAIT)
-        await adapter.stop()
-        return found
+        return await _first_item(_adapter(tmp_path, root))
 
     found = _run(body)
     assert (found["message"], found["fatal"]) == (checks.GATE_UNTRUSTED, False)
@@ -511,12 +494,7 @@ def test_a_start_codex_refuses_or_ignores_is_fatal(tmp_path, root, state, monkey
         monkeypatch.setattr(codex, "CALL_TIMEOUT", 0.5)
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        stream = adapter.messages()
-        await adapter.start()
-        found = await asyncio.wait_for(anext(stream), WAIT)
-        await adapter.stop()
-        return found
+        return await _first_item(_adapter(tmp_path, root))
 
     found = _run(body)
     assert found["fatal"] is True and said in found["message"]
@@ -530,7 +508,7 @@ def test_a_refused_turn_ends_with_an_error(tmp_path, root, state, monkeypatch):
         stream = adapter.messages()
         await adapter.start()
         await adapter.send("hello")
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -584,7 +562,7 @@ def test_lines_it_cannot_read_are_reported_and_skipped(tmp_path, root, state, mo
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps(*odd))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -638,11 +616,11 @@ def test_a_prompt_whose_process_is_gone_restarts_it_first(tmp_path, root, state)
         await adapter.start()
         adapter._process.kill()
         await adapter._pumping
-        await _until(stream, lambda item: item["kind"] == "error")
+        await until(stream, lambda item: item["kind"] == "error")
         adapter._process.stdin = BrokenStdin()
         assert await adapter._write({}) is False
         await adapter.send("again")
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -672,7 +650,7 @@ def test_a_call_codex_ran_without_asking_is_refused_and_stops_the_turn(tmp_path,
         stream = adapter.messages()
         await adapter.start()
         await adapter.send(_steps({"unasked": "cat ~/.codex/auth.json"}))
-        items = await _until(stream, _turn_end)
+        items = await until(stream, _turn_end)
         await adapter.stop()
         return items
 
@@ -700,11 +678,7 @@ def test_the_models_come_from_every_page_of_the_list(tmp_path, root, state, monk
     _setup(monkeypatch, models=pages)
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        await adapter.start()
-        found = await adapter.models()
-        await adapter.stop()
-        return found
+        return await models_of(_adapter(tmp_path, root))
 
     assert _run(body) == [
         {"id": "model-a", "name": "MODEL-A", "resolved": None, "efforts": ["low", "high"]},
@@ -716,11 +690,7 @@ def test_a_codex_that_did_not_start_offers_no_models(tmp_path, root, state, monk
     _setup(monkeypatch, refuse={"thread/start": "no threads today"})
 
     async def body():
-        adapter = _adapter(tmp_path, root)
-        await adapter.start()
-        found = await adapter.models()
-        await adapter.stop()
-        return found
+        return await models_of(_adapter(tmp_path, root))
 
     assert _run(body) == []
 
@@ -733,7 +703,7 @@ def test_every_turn_carries_the_choice_even_after_a_crash(tmp_path, root, state)
         await adapter.choose({"model": "model-a", "effort": "high"})
         for text in ("one", _steps({"exit": 3}), "three"):
             await adapter.send(text)
-            await _until(stream, _turn_end)
+            await until(stream, _turn_end)
         await adapter.stop()
 
     _run(body)
@@ -752,7 +722,7 @@ def test_a_turn_names_only_what_was_chosen(tmp_path, root, state, choice, keys):
         if choice:
             await adapter.choose(choice)
         await adapter.send("one")
-        await _until(stream, _turn_end)
+        await until(stream, _turn_end)
         await adapter.stop()
 
     _run(body)
@@ -772,7 +742,7 @@ def test_the_threads_own_model_and_a_reroute_are_reported(tmp_path, root, state,
         await adapter.send(
             _steps(*({"notify": "model/rerouted", "params": p} for p in (child, ours)))
         )
-        found = await _until(stream, _turn_end)
+        found = await until(stream, _turn_end)
         await adapter.stop()
         return [item.model for item in found if isinstance(item, Reported)]
 

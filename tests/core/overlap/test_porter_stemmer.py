@@ -1,25 +1,25 @@
+import pytest
+
 from chitragupta.core.overlap.porter_stemmer import stem
 
 
 class TestStem:
-    def test_plural_s_is_stripped(self):
-        assert stem("cats") == "cat"
-
-    def test_ies_becomes_i(self):
-        assert stem("ponies") == "poni"
+    @pytest.mark.parametrize(
+        "word, root",
+        [
+            pytest.param("cats", "cat", id="plural s is stripped"),
+            pytest.param("ponies", "poni", id="ies becomes i"),
+            pytest.param("sizing", "size", id="ing restores a silent e after at bl iz"),
+            pytest.param("hopping", "hop", id="ing undoubles a final consonant"),
+            pytest.param("sing", "sing", id="ing alone is kept when the stem has no vowel"),
+        ],
+    )
+    def test_a_word_is_cut_to_its_root(self, word, root):
+        assert stem(word) == root
 
     def test_eed_only_strips_with_positive_measure(self):
         assert stem("agreed") == "agre"
         assert stem("feed") == "feed"
-
-    def test_ing_restores_a_silent_e_after_at_bl_iz(self):
-        assert stem("sizing") == "size"
-
-    def test_ing_undoubles_a_final_consonant(self):
-        assert stem("hopping") == "hop"
-
-    def test_ing_alone_is_kept_when_the_stem_has_no_vowel(self):
-        assert stem("sing") == "sing"
 
     def test_derivational_suffix_reduces_to_a_root(self):
         assert stem("relational") == "relat"

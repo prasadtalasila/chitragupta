@@ -31,9 +31,10 @@ from chitragupta.core.draft.query import _send
 from chitragupta.core.draft.spec import _edit, _seed, spec_path
 from chitragupta.core.figure import _new, _sync
 from chitragupta.core.refusals import Conflict
-from tests.conftest import SPEC_TWO_CHAPTERS, prune_fixture, versioned_draft, write_spec
 from tests.core.draft.test_revision_log import drafted, one
 from tests.journal_named import refused, unfinished
+from tests.kits.book import SPEC_TWO_CHAPTERS, write_spec
+from tests.kits.draft import prune_fixture, versioned_draft
 
 KEY = "sample_dt_overview_2024"
 SPAN = "a span to pick"
