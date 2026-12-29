@@ -10,11 +10,7 @@ from pathlib import Path, PurePosixPath
 from typing import TypedDict
 
 from chitragupta.core import config, results
-from chitragupta.core.draft.dossier import (
-    DossierError,
-    dossier_dir,
-    draft_name,
-)
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir, draft_name
 from chitragupta.core.draft.dossier._archive_checks import (
     UNREADABLE,
     file_names,

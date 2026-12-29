@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._language import header_end, read_scope, write_scope
 from chitragupta.core.draft.dossier._style_doc import StyleDoc
 

@@ -7,7 +7,7 @@ import sqlite3
 from contextlib import closing
 
 from chitragupta.core import events, results
-from chitragupta.core.draft.dossier import known_citekeys
+from chitragupta.core.draft.dossier_files import known_citekeys
 from chitragupta.core.draft.dossier._discover_filters import (
     ALL,
     Ask,

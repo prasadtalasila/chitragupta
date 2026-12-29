@@ -16,10 +16,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Required, TypedDict, Unpack
 
-from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.dossier_files import dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
 from chitragupta.core.draft.dossier._versions_same import DOSSIER_COPY, dossier_files, holds
 from chitragupta.core.refusals import Refusal
+from chitragupta.core.text_digest import digest
 
 VERSIONS_DIR = "versions"
 
@@ -257,11 +258,9 @@ def take_or_held(
     The draft's authorship is recorded first; a caller that records it itself passes
     `records=False`. `in_session` is false for the webapp, whatever session it was started from.
     """
-    # Deferred for `_draft_fingerprint.stamp`'s reason: `chitragupta.core.draft.spec`
-    # imports from this package, which re-exports this module.
+    # Deferred: both import this module.
     from chitragupta.core.draft import authorship
     from chitragupta.core.draft.dossier import _runs
-    from chitragupta.core.draft.spec import digest
 
     _checked(trigger, label)
     if records:

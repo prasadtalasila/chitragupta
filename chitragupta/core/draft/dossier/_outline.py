@@ -10,7 +10,7 @@ from typing import TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core.draft.dossier import OUTLINE_MD, _resolve_dossier, draft_relpath
+from chitragupta.core.draft.dossier_files import OUTLINE_MD, _resolve_dossier, draft_relpath
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound

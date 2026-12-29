@@ -16,7 +16,7 @@ from chitragupta.core.draft.dossier._citekeys import (
     rejected_reasons,
     section_citekeys,
 )
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     EVIDENCE_MD,
     SCOPE_MD,
     SECTIONS_MD,

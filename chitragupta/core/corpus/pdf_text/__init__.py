@@ -9,65 +9,64 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core import install, programs
+from chitragupta.core import programs
 from chitragupta.core.corpus import passages
 from chitragupta.core.citekey_safety import citekey_path
-
-
-class BackendUnavailable(RuntimeError):
-    pass
-
-
-class MissingBinary(BackendUnavailable):
-    pass
-
-
-class MissingDependency(BackendUnavailable):
-    pass
-
-
-class ExtractionError(RuntimeError):
-    """The backend ran but failed on this particular PDF."""
-
-
-def write_failed(path: Path, exc: OSError) -> ExtractionError:
-    """Disk full or permission denied is the machine, not the PDF (#842): marked transient, so it is
-    retried.
-    """
-    error = ExtractionError(f"could not write {path}: {exc}")
-    error.transient = True
-    return error
-
-
-def document_failure(exc: Exception) -> ExtractionError:
-    """An exception no backend promised, as this one document's failure (#962). Deterministic,
-    except an `OSError` or `MemoryError`, which is the machine (#842). A string, not the exception,
-    so it pickles back from a pool worker whatever the original was.
-    """
-    error = ExtractionError(f"unexpected {type(exc).__name__}: {exc}")
-    if isinstance(exc, (OSError, MemoryError)):
-        error.transient = True
-    return error
-
-
-_INSTALL_HINT = {
-    "pdftotext": (
-        "'pdftotext' not found on PATH. Install poppler-utils "
-        f"({install.remedy('os-deps')}) to extract PDF text with it."
-    ),
-    "docling": (
-        "the 'docling' package isn't usable (not installed, or a "
-        "transitive dependency is broken). To extract PDF text with it, run, "
-        f"{install.enrich_remedy()}."
-    ),
-}
-
-
-def unavailable_reason() -> str:
-    """Also MissingDependency's message when a backend's import fails despite is_available() passing
-    (a broken transitive dependency).
-    """
-    return _INSTALL_HINT[config.PARSER]
+from chitragupta.core.corpus.pdf_text._annotate import annotated_output
+from chitragupta.core.corpus.pdf_text._backends import _extract_docling, _extract_pdftotext
+from chitragupta.core.corpus.pdf_text._converter import (
+    _docling_converter,
+    _reset_docling_converter,
+    check_docling_status,
+)
+from chitragupta.core.corpus.pdf_text._errors import (
+    _INSTALL_HINT,
+    BackendUnavailable,
+    ExtractionError,
+    MissingBinary,
+    MissingDependency,
+    document_failure,
+    unavailable_reason,
+    write_failed,
+)
+from chitragupta.core.corpus.pdf_text._gpu import (
+    _GPU_MIN_FREE_MIB,
+    _parse_visible_devices,
+    _visible_devices,
+    cuda_is_initialised,
+    gpu_count,
+    usable_devices,
+)
+from chitragupta.core.corpus.pdf_text._interrupt import (
+    _TERMINATE_GRACE_SECONDS,
+    interrupt_guard,
+    terminate_workers,
+)
+from chitragupta.core.corpus.pdf_text._pool import (
+    docling_process_pool,
+    drop_stdlib_shadowing_path_entries,
+    process_pool_context,
+)
+from chitragupta.core.corpus.pdf_text._sizing import (
+    allowed_cpus,
+    docling_threads,
+    resolve_workers,
+    worker_ceiling,
+)
+from chitragupta.core.corpus.pdf_text._stall import as_they_land, stall_reason
+from chitragupta.core.corpus.pdf_text._startup import (
+    _PRELOAD_MODULES,
+    preload_modules,
+    prestart_pool,
+    start_method,
+)
+from chitragupta.core.corpus.pdf_text._worker import (
+    _demote_to_cpu,
+    _reset_worker_device,
+    init_worker,
+    is_cuda_oom,
+    worker_device,
+)
 
 
 def is_available() -> bool:
@@ -113,55 +112,6 @@ def page_count(text: str) -> int:
     """
     return text.rstrip().count("\f") + 1
 
-
-# Position is load-bearing: `_backends` imports the exceptions defined above, so this block must
-# come after them, and before `_EXTRACTORS` and extract_text, which need these names.
-# pylint: disable=wrong-import-position
-from chitragupta.core.corpus.pdf_text._annotate import annotated_output
-from chitragupta.core.corpus.pdf_text._backends import _extract_docling, _extract_pdftotext
-from chitragupta.core.corpus.pdf_text._converter import (
-    _docling_converter,
-    _reset_docling_converter,
-    check_docling_status,
-)
-from chitragupta.core.corpus.pdf_text._gpu import (
-    _GPU_MIN_FREE_MIB,
-    _parse_visible_devices,
-    _visible_devices,
-    cuda_is_initialised,
-    gpu_count,
-    usable_devices,
-)
-from chitragupta.core.corpus.pdf_text._interrupt import (
-    _TERMINATE_GRACE_SECONDS,
-    interrupt_guard,
-    terminate_workers,
-)
-from chitragupta.core.corpus.pdf_text._pool import (
-    docling_process_pool,
-    drop_stdlib_shadowing_path_entries,
-    process_pool_context,
-)
-from chitragupta.core.corpus.pdf_text._sizing import (
-    allowed_cpus,
-    docling_threads,
-    resolve_workers,
-    worker_ceiling,
-)
-from chitragupta.core.corpus.pdf_text._stall import as_they_land, stall_reason
-from chitragupta.core.corpus.pdf_text._startup import (
-    _PRELOAD_MODULES,
-    preload_modules,
-    prestart_pool,
-    start_method,
-)
-from chitragupta.core.corpus.pdf_text._worker import (
-    _demote_to_cpu,
-    _reset_worker_device,
-    init_worker,
-    is_cuda_oom,
-    worker_device,
-)
 
 _EXTRACTORS = {
     "pdftotext": _extract_pdftotext,

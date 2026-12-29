@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config, results
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     all_dossiers,
     draft_relpath,
     find_draft,

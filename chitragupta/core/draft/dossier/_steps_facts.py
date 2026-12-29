@@ -9,7 +9,7 @@ from pathlib import Path
 from chitragupta.core import config, events, review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,

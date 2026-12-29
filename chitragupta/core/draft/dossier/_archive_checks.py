@@ -10,12 +10,8 @@ from collections.abc import Callable, Iterator, Mapping
 from io import BufferedReader
 from pathlib import Path, PurePosixPath
 
-from chitragupta.core.draft.dossier import (
-    DossierError,
-    _archive_gzip,
-    _archive_portable,
-    _archive_tokens,
-)
+from chitragupta.core.draft.dossier import _archive_gzip, _archive_portable, _archive_tokens
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._archive_portable import quoted
 from chitragupta.core.draft.dossier._archive_bounds import OWN, SENT, Bounds
 from chitragupta.core.printable import printable

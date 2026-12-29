@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import OUTLINE_MD, dossier_dir
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._outline import Outline, parse as parse_outline
 from chitragupta.core.draft.dossier._points import parse as parse_points

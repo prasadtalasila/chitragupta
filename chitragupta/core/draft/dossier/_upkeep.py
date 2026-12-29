@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     DossierError,
     digest,
     dossier_dir,

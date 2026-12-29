@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core._journal_steps import read_held, unchanged, write_draft_file
-from chitragupta.core.draft.dossier import STEERING_MD
+from chitragupta.core.draft.dossier_files import STEERING_MD
 from chitragupta.core.draft.dossier._create import _STEERING_TEMPLATE
 from chitragupta.core.draft.dossier._points_command import PointEntry, PointsReport
 from chitragupta.core.draft.dossier._points_compare import normal

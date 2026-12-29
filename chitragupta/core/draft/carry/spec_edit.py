@@ -5,7 +5,7 @@ approval no longer holds: a person signs it again, never the carry.
 import re
 
 from chitragupta.core.draft import spec
-from chitragupta.core.draft.dossier._sections import _prose_lines
+from chitragupta.core.markup._prose_lines import _prose_lines
 from chitragupta.core.draft.spec._align import _NUMBERING
 
 _NOT_ID = re.compile(r"[^a-z0-9]+")

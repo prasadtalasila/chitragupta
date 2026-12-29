@@ -15,7 +15,7 @@ from typing import TypedDict
 from chitragupta.core import config, events, results
 from chitragupta.core._journal import Outcome, Write, recover, run, told
 from chitragupta.core._journal_steps import _not_written, journal_debris, refuse_in_flight
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,
     MANUAL,

@@ -11,7 +11,7 @@ from typing import TypedDict
 
 from chitragupta.core import config
 from chitragupta.core._journal_steps import read_held, write_unchanged
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Outline, Pick, parse
 from chitragupta.core.draft.dossier._outline_add import (
     add_lines,

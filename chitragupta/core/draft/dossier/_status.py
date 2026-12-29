@@ -12,7 +12,7 @@ from chitragupta.core import config, results
 from chitragupta.core._journal import paths_in_flight
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
 from chitragupta.core.draft.dossier._versions_summary import versions_summary
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     FILES,
     OUTLINE_MD,
     _resolve_dossier,

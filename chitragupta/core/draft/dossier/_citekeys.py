@@ -3,12 +3,7 @@
 import re
 from pathlib import Path
 
-from chitragupta.core.draft.dossier import (
-    EVIDENCE_MD,
-    REJECTED_MD,
-    SECTIONS_MD,
-    _ROW_SPLIT,
-)
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, REJECTED_MD, SECTIONS_MD, _ROW_SPLIT
 from chitragupta.core.draft.dossier._sections import _LOOSE_KEY, _citekeys
 
 

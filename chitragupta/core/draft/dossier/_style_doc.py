@@ -9,7 +9,7 @@ from typing import TypeVar
 
 from chitragupta.core import config
 from chitragupta.core.draft import style_profile
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.style_profile import FEATURES, REPAIR, Measures
 
 _T = TypeVar("_T")

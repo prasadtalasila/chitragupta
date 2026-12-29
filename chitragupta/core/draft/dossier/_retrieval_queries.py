@@ -4,7 +4,7 @@ collection or origin each was scoped to.
 
 from pathlib import Path
 
-from chitragupta.core.draft.dossier import RETRIEVAL_MD, _REVISION_MARKER_MODE, _ROW_SPLIT
+from chitragupta.core.draft.dossier_files import RETRIEVAL_MD, _REVISION_MARKER_MODE, _ROW_SPLIT
 
 
 def _retrieval_rows(dossier: Path) -> list[list[str]]:

@@ -9,7 +9,7 @@ from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._journal_steps import write_unchanged
-from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound, Refusal

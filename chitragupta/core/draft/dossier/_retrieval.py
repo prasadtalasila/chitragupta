@@ -7,7 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core import config, events, results
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     OUTLINE_MD,
     RETRIEVAL_MD,
     _REVISION_MARKER_MODE,

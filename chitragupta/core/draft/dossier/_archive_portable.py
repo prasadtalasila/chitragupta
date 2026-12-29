@@ -6,7 +6,7 @@ import unicodedata
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.printable import printable
 
 _WINDOWS = sys.platform == "win32"

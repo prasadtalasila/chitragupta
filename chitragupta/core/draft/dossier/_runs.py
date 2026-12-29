@@ -10,17 +10,16 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.core import config, events
-from chitragupta.core.draft.dossier import DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_skill_snapshot
 from chitragupta.core.draft.dossier._versions import AGENT_RUN, list_versions
+from chitragupta.core.tokens import _session
+from chitragupta.core.tokens._run_mark import start_line
 
 Where = tuple[str, str]
 
 
 def run_session(environ: Mapping[str, str] | None = None) -> Where | None:
-    # Deferred: `core.tokens` imports this package.
-    from chitragupta.core.tokens import _session
-
     found = _session.current(os.environ if environ is None else environ, config.PROJECT_ROOT)
     return None if found is None else (found.harness, found.id)
 
@@ -67,9 +66,7 @@ def mark_run(
     if where is None:
         return
     if phase == "start" and turn is None:
-        # Deferred: `core.tokens` imports this package. A webapp turn passes `turn`.
-        from chitragupta.core.tokens._run_mark import start_line
-
+        # A webapp turn passes `turn`.
         start_line(draft, os.environ, config.PROJECT_ROOT)
     if not _has_dossier(draft):
         return

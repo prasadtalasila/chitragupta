@@ -776,9 +776,8 @@ The configuration decisions that still bind:
   here for; `E`/`F` are the core correctness checks plus line length;
   `RUF100` turns a `# noqa: BLE001` into a checked claim instead
   of a comment nothing reads.
-- **`per-file-ignores` covers `__init__.py`'s `F401`/`E402`** wholesale
-  rather than per-line `noqa`s: each re-exports a submodule's public
-  name, some via a deliberately late import to dodge a circular import.
+- **`per-file-ignores` covers `__init__.py`'s `F401`** wholesale rather
+  than per-line `noqa`s: each re-exports a submodule's public name.
 - **ruff's own version is pinned exactly**, because `RUF100`'s verdict on
   a given `except` block depends on undocumented carve-outs, so an
   unpinned bump could redden the job on a rule this project never

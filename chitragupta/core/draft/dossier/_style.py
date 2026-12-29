@@ -16,7 +16,7 @@ from chitragupta.core import programs, results
 from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_check, style_notes, style_profile
-from chitragupta.core.draft.dossier import SCOPE_MD, STYLE_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import SCOPE_MD, STYLE_MD, dossier_dir
 from chitragupta.core.draft.dossier._style_doc import (
     Row,
     StyleDoc,

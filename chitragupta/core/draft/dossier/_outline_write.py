@@ -2,7 +2,7 @@
 
 from typing import TypedDict
 
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._create import _OUTLINE_TEMPLATE
 from chitragupta.core.draft.dossier._outline import parse
 

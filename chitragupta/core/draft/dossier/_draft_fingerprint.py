@@ -15,7 +15,7 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core import results
 from chitragupta.core._journal_steps import write_unchanged
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._stage import (
@@ -30,6 +30,7 @@ from chitragupta.core.draft.render_output import _math, _math_findings, _math_sy
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
+from chitragupta.core.text_digest import digest as text_digest
 
 # Any other shape, or absence, means "no baseline", never an error.
 _DRAFT_DIGEST_LINE = re.compile(r"^-\s*draft digest:[^\r\n]*", re.MULTILINE)
@@ -53,9 +54,6 @@ def stamp(draft: Path) -> Path:
     """Rewrites the line in place, or appends it for an older dossier, and moves the stage; nothing
     else changes. Raises with no dossier rather than writing a fingerprint nothing else describes.
     """
-    # Deferred: `chitragupta.core.draft.spec` imports `chitragupta.core.draft.dossier._sections`.
-    from chitragupta.core.draft.spec import digest as text_digest
-
     if not draft.is_file():
         raise FileNotFoundError(f"No draft at {draft}.")
     scope = dossier_dir(draft) / SCOPE_MD
@@ -108,8 +106,6 @@ def _math_desync(draft: Path, text: str) -> "list[str]":
 
 
 def staleness(draft: Path) -> Staleness:
-    from chitragupta.core.draft.spec import digest as text_digest  # see stamp()'s comment
-
     target = dossier_dir(draft)
     text = draft.read_text(encoding="utf-8")
     report = Staleness(recorded_draft_digest(target), text_digest(text))

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Pick, parse
 from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import Conflict, NotFound

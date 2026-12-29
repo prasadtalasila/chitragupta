@@ -3,7 +3,7 @@
 import sys
 from dataclasses import dataclass
 
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 
 
 @dataclass(frozen=True)

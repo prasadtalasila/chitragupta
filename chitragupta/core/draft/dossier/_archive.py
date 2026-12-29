@@ -10,8 +10,6 @@ from pathlib import Path, PurePosixPath
 from chitragupta.core import config, events, results
 from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
 from chitragupta.core.draft.dossier import (
-    FEEDBACK_JSON,
-    DossierError,
     _archive_authorship,
     _archive_notes,
     _archive_saved,
@@ -19,8 +17,8 @@ from chitragupta.core.draft.dossier import (
     _archive_tokens,
     _archive_version,
     _archive_write,
-    draft_relpath,
 )
+from chitragupta.core.draft.dossier_files import FEEDBACK_JSON, DossierError, draft_relpath
 from chitragupta.core.draft.dossier._archive_checks import checked_archive
 from chitragupta.core.draft.dossier._archive_match import match_target, matches
 from chitragupta.core.draft.dossier._archive_name import free_archive_name

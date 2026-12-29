@@ -5,7 +5,8 @@ from datetime import date
 from pathlib import Path
 
 from chitragupta.core._journal_steps import refuse_in_flight
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier import _paper
+from chitragupta.core.draft.dossier_files import (
     _SECTIONS_TEMPLATE,
     EVIDENCE_MD,
     OUTLINE_MD,
@@ -16,7 +17,6 @@ from chitragupta.core.draft.dossier import (
     SCOPE_MD,
     SECTIONS_MD,
     STEERING_MD,
-    _paper,
     digest,
     dossier_dir,
     draft_name,

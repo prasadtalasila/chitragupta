@@ -21,7 +21,7 @@ from chitragupta.core._atomic_write import temp_sibling
 from chitragupta.core._journal_steps import refuse_in_flight, unchanged
 from chitragupta.core.ledger_citable import citable_citekeys
 from chitragupta.core.citekey_safety import citekey_pattern
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     EVIDENCE_MD,
     REJECTED_MD,
     REVISIONS_MD,

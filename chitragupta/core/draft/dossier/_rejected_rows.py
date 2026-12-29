@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import EVIDENCE_MD, _ROW_SPLIT, dossier_dir
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, _ROW_SPLIT, dossier_dir
 from chitragupta.core.draft.dossier._citekeys import _KEY_HEADING, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._sections import _citekeys
 

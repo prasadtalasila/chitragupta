@@ -7,7 +7,7 @@ from typing import Literal
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     _corpus_rows,
     all_dossiers,
     find_draft,

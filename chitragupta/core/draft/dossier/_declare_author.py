@@ -5,7 +5,8 @@ Never an agent's command: it says who gets the credit.
 from pathlib import Path
 
 from chitragupta.core import results
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.authorship import Claim, declare
+from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 
@@ -37,9 +38,6 @@ DECLARE_AUTHOR = Invocation(
 def build_dossier_declare_author(
     draft: str, author: str, *, at: str | None = None, unrecorded: bool = False
 ) -> DossierDeclareAuthorPayload:
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft.authorship import Claim, declare
-
     told = declare(Path(draft), Claim(author, at, unrecorded))
     return DossierDeclareAuthorPayload(
         draft=draft_relpath(Path(draft)),

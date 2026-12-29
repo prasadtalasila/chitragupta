@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.core import config, events
-from chitragupta.core.draft.dossier import draft_relpath
+from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.policy.terminal import in_webapp
 from chitragupta.core.tokens import _log, _session
 from chitragupta.core.tokens._usage import Reading

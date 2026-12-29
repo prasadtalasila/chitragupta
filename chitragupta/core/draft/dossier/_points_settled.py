@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import get_args
 
 from chitragupta.core._journal_steps import write_draft_file
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._points_compare import Settled
 from chitragupta.core.refusals import NotFound, UsageRefused
 

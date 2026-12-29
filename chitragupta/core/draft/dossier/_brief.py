@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier._citekeys import (
     evidence_blocks,
     section_rows,
 )
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     EVIDENCE_MD,
     SECTIONS_MD,
     _resolve_dossier,

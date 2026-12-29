@@ -7,7 +7,7 @@ from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core._journal_steps import refuse_in_flight
 from chitragupta.core.draft import authorship, citation_gate
-from chitragupta.core.draft.dossier import (
+from chitragupta.core.draft.dossier_files import (
     SCOPE_MD,
     STEERING_MD,
     DossierError,

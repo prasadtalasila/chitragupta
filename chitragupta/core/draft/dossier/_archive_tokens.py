@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.tokens import _log
 from chitragupta.core.tokens._attribute import text_fields_ok

@@ -22,7 +22,7 @@ from chitragupta.core.draft.authorship._diff import (
 )
 from chitragupta.core.draft.authorship._history import Broken, ordered
 from chitragupta.core.draft.authorship._labels import EDIT, MERGE, RESTORE, names_in
-from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
+from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.refusals import Refusal
 
