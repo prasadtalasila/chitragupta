@@ -16,12 +16,12 @@ as that reader and report problems before anything is edited.
 
 | Reader | Profile | Card |
 | --- | --- | --- |
-| Electronics and communication engineering (ECE) | [ece.md](profiles/ece.md) | [ece.md](cards/ece.md) |
-| Mechanical engineering (ME) | [me.md](profiles/me.md) | [me.md](cards/me.md) |
-| Software engineering fundamentals (CS) | not published here | [cs.md](cards/cs.md) |
-| ECE and ME together | – | [ece-me.md](cards/ece-me.md) |
-| ECE and CS together | – | [ece-cs.md](cards/ece-cs.md) |
-| ECE, ME and CS together | – | [ece-me-cs.md](cards/ece-me-cs.md) |
+| Electronics and communication engineering (ECE) | [ece.md](profiles/ece.md) | [ece.md](cards/digital-twins/ece.md) |
+| Mechanical engineering (ME) | [me.md](profiles/me.md) | [me.md](cards/digital-twins/me.md) |
+| Software engineering fundamentals (CS) | not published here | [cs.md](cards/digital-twins/cs.md) |
+| ECE and ME together | – | [ece-me.md](cards/digital-twins/ece-me.md) |
+| ECE and CS together | – | [ece-cs.md](cards/digital-twins/ece-cs.md) |
+| ECE, ME and CS together | – | [ece-me-cs.md](cards/digital-twins/ece-me-cs.md) |
 
 Where the profiles and cards come from, and the rights in each source, are in
 [REFERENCES.md](REFERENCES.md). The cards themselves carry no references.
@@ -39,9 +39,10 @@ satisfies the shared card should suit each of its readers.
 
 ## Using a card on another book
 
-The cards were written for a book on digital twins. Three parts belong to
-that book: the list of chapters or starting points, the wrong beliefs, and
-the terms to explain. The rest of the card can stay.
+The cards in [cards/digital-twins/](cards/digital-twins/) were written for a
+book on digital twins. Three parts belong to that book: the list of chapters
+or starting points, the wrong beliefs, and the terms to explain. The rest of
+the card can stay.
 
 ## How far to trust this
 

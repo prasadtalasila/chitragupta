@@ -81,10 +81,7 @@ the terms that are new to all three first.
   closing the loop always makes a system more stable
 
 # TASK
-Read the chapter as this reader. Skip "Before You Start" and the
-appendix: a term explained only there counts as unexplained. A term
-explained in the body of an earlier chapter needs only a reminder.
-Exercises and their solutions count.
+Read the chapter as this reader.
 Do not edit yet. Make two lists, worst first:
 1. Wording, at most 20 items: the quote, the card line it breaks, and the
    smallest fix.

@@ -9,12 +9,12 @@ that the cards can be given to a language model without citations in them.
 | --- | --- |
 | [profiles/ece.md](profiles/ece.md) | the CBIT syllabus |
 | [profiles/me.md](profiles/me.md) | the AICTE model curriculum |
-| [cards/ece.md](cards/ece.md) | the ECE profile and the book |
-| [cards/me.md](cards/me.md) | the ME profile and the book |
-| [cards/cs.md](cards/cs.md) | a reader profile based on CS2023, and the book |
-| [cards/ece-me.md](cards/ece-me.md) | the ECE and ME profiles and the book |
-| [cards/ece-cs.md](cards/ece-cs.md) | the ECE and CS2023-based profiles and the book |
-| [cards/ece-me-cs.md](cards/ece-me-cs.md) | all three profiles and the book |
+| [cards/digital-twins/ece.md](cards/digital-twins/ece.md) | the ECE profile and the book |
+| [cards/digital-twins/me.md](cards/digital-twins/me.md) | the ME profile and the book |
+| [cards/digital-twins/cs.md](cards/digital-twins/cs.md) | a reader profile based on CS2023, and the book |
+| [cards/digital-twins/ece-me.md](cards/digital-twins/ece-me.md) | the ECE and ME profiles and the book |
+| [cards/digital-twins/ece-cs.md](cards/digital-twins/ece-cs.md) | the ECE and CS2023-based profiles and the book |
+| [cards/digital-twins/ece-me-cs.md](cards/digital-twins/ece-me-cs.md) | all three profiles and the book |
 
 ## Curricula
 
