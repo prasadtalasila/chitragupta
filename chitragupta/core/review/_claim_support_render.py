@@ -5,10 +5,9 @@ The report must keep saying that a low score is not a fact-check and a high one 
 percentage: its `score=0.0` is for sorting, and "0%" would read as "checked and scored zero".
 """
 
-import hashlib
-
 from chitragupta.core import review
 from chitragupta.core.draft.paper_passages import passage_digest
+from chitragupta.core.review import _ids
 
 _HOW_TO_READ = [
     "## How to read this",
@@ -87,8 +86,7 @@ def render_markdown(report, command: str, found: list[dict]) -> str:
 
 def finding_id(citekey: str, claim: str) -> str:
     """Stable across runs, on the same (citekey, claim) pair as provenance's."""
-    digest = hashlib.sha256(f"{citekey}\x00{claim}".encode())
-    return digest.hexdigest()[:12]
+    return _ids.finding_id(citekey, claim)
 
 
 def _scored_passage(passage) -> dict | None:

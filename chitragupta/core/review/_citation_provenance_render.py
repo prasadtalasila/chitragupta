@@ -2,11 +2,10 @@
 keeping the dependency one-way.
 """
 
-import hashlib
-
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.draft.passages import Passage
+from chitragupta.core.review import _ids
 
 
 def _band(score: float) -> str:
@@ -119,8 +118,7 @@ def finding_id(citekey: str, claim: str) -> str:
     """Position-free, so an edit above does not rename every later finding. An identical
     citekey/claim pair sharing an id is correct.
     """
-    digest = hashlib.sha256(f"{citekey}\x00{claim}".encode())
-    return digest.hexdigest()[:12]
+    return _ids.finding_id(citekey, claim)
 
 
 def _passage_payload(passage: Passage | None) -> dict | None:

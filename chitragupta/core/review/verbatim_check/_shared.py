@@ -1,9 +1,9 @@
 """Line lookup, finding identity, and the citing/quoting checks all three detection tiers share."""
 
 import bisect
-import hashlib
 import re
 
+from chitragupta.core.review import _ids
 from chitragupta.core.review.verbatim_check._masking import _DraftWord
 
 
@@ -21,8 +21,7 @@ def finding_id(citekey: str, page: int, fragment: str) -> str:
     page, so a run that merges differently is a different finding. Identical runs from one page
     share an id; `recheck` then understates progress.
     """
-    digest = hashlib.sha256(f"{citekey}\x00{page}\x00{fragment}".encode())
-    return digest.hexdigest()[:12]
+    return _ids.finding_id(citekey, page, fragment)
 
 
 def _citekeys_at_positions(groups: dict[tuple[str, int], dict[int, int]]) -> dict[int, set[str]]:
