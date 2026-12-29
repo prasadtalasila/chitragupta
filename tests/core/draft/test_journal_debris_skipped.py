@@ -1,7 +1,7 @@
 import tarfile
 
 from chitragupta.core import config
-from chitragupta.core._journal_steps import journal_debris, journal_dir
+from chitragupta.core.journal import journal_debris, journal_dir
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _archive, _rollback, _versions, dossier_dir
 from tests.conftest import versioned_draft as _draft

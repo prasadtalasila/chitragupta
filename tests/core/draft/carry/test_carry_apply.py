@@ -5,8 +5,8 @@ import shutil
 
 import pytest
 
-from chitragupta.core import _journal, config
-from chitragupta.core._journal import NotWritten, recover
+from chitragupta.core import config
+from chitragupta.core.journal import NotWritten, _transaction, recover
 from chitragupta.core.draft.carry import CarryRefused, apply
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
@@ -341,13 +341,13 @@ def test_a_topic_folder_swapped_for_a_symlink_after_staging_leaves_its_files_unp
     plan = plan_carry(sample.survey, elsewhere, Request(section=FOUR))
     folder = config.DOSSIERS_DIR / "other-topic"
     real = _beside(folder)
-    stage = _journal._Transaction.stage
+    stage = _transaction._Transaction.stage
 
     def swapped(transaction):
         stage(transaction)
         _symlinked(folder, real)
 
-    monkeypatch.setattr(_journal._Transaction, "stage", swapped)
+    monkeypatch.setattr(_transaction._Transaction, "stage", swapped)
     before = {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()}
     applied = apply_carry(plan)
     unplaced = {found["path"] for found in applied["unplaced"]}

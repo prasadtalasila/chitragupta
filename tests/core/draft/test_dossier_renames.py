@@ -3,7 +3,7 @@ import shutil
 
 import pytest
 
-from chitragupta.core import _journal_steps
+from chitragupta.core.journal import _steps
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _drift, _renames
@@ -105,9 +105,9 @@ class TestApply:
         _seed(["new_2023"], [("old_2023", "new_2023", True)])
         target = dossier.dossier_dir(draft)
         path = target / named if named else draft
-        folder = _journal_steps.journal_dir()
+        folder = _steps.journal_dir()
         folder.mkdir(exist_ok=True)
-        step = {"op": "write", "path": _journal_steps._relative(path)}
+        step = {"op": "write", "path": _steps._relative(path)}
         (folder / "tx.committed.json").write_text(json.dumps({"steps": [step]}), encoding="utf-8")
         before = {p: p.read_bytes() for p in [draft, *target.iterdir()] if p.is_file()}
         with pytest.raises(Conflict, match="still has files to place here"):

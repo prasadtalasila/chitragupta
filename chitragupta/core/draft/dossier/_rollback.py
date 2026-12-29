@@ -13,8 +13,16 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config, events, results
-from chitragupta.core._journal import Outcome, Write, recover, run, told
-from chitragupta.core._journal_steps import _not_written, journal_debris, refuse_in_flight
+from chitragupta.core.journal import (
+    Outcome,
+    Write,
+    journal_debris,
+    recover,
+    refuse_in_flight,
+    run,
+    told,
+)
+from chitragupta.core.journal._steps import _not_written
 from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._versions import (
     DOSSIER_COPY,

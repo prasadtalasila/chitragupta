@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from chitragupta.core import _file_lock, _journal_steps, config, events
+from chitragupta.core import _file_lock, config, events
+from chitragupta.core.journal import _steps
 from chitragupta.core.draft.authorship import (
     Accepted,
     Claim,
@@ -513,9 +514,9 @@ def _cloned():
 
 def _carry_unfinished():
     draft = _recorded()
-    folder = _journal_steps.journal_dir()
+    folder = _steps.journal_dir()
     folder.mkdir(parents=True)
-    named = _journal_steps._relative(_files.journal_path(draft))
+    named = _steps._relative(_files.journal_path(draft))
     body = json.dumps({"steps": [{"path": named}]})
     (folder / "t1.committed.json").write_text(body, encoding="utf-8")
     return draft

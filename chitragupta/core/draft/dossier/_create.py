@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.dossier import _paper
 from chitragupta.core.draft.dossier_files import (
     _SECTIONS_TEMPLATE,

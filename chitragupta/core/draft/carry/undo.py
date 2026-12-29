@@ -14,8 +14,8 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal import Delete, Step, Unplaced, Write, recover, run, told
-from chitragupta.core._journal_steps import _not_written
+from chitragupta.core.journal import Delete, Step, Unplaced, Write, recover, run, told
+from chitragupta.core.journal._steps import _not_written
 from chitragupta.core.draft.authorship import undoing
 from chitragupta.core.draft.authorship._files import journal_path
 from chitragupta.core.draft.carry import (

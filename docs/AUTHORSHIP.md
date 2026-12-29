@@ -81,7 +81,7 @@ Two names are chosen to keep clear of things that exist:
   already holds `provenance.json` for citation provenance
   ([DOSSIER.md](DOSSIER.md)).
 - "The journal" on this page is the **authorship journal**. `draft carry`
-  has a redo journal of its own (`core/_journal.py`), which makes a
+  has a redo journal of its own (`core/journal/`), which makes a
   multi-file write land whole across a crash. The two meet in one place:
   [a carry](#-text-carried-between-drafts).
 

@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.refusals import Conflict, NotFound

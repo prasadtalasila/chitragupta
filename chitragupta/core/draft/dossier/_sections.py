@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import events, failures, results
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core.journal import write_draft_file
 from chitragupta.core.draft.references_section import setext_rows
 from chitragupta.core.markup import _pandoc_cites
 from chitragupta.core.markup._prose_lines import _prose_lines

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core import _file_lock, config
-from chitragupta.core._journal_steps import paths_in_flight
+from chitragupta.core.journal import paths_in_flight
 from chitragupta.core.config_author import is_author_id
 from chitragupta.core.draft.authorship._declared import DECLARE, plain
 from chitragupta.core.draft.authorship._diff import (

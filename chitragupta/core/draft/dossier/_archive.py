@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events, results
-from chitragupta.core._journal_steps import journal_debris, refuse_in_flight
+from chitragupta.core.journal import journal_debris, refuse_in_flight
 from chitragupta.core.draft.dossier import (
     _archive_authorship,
     _archive_notes,

@@ -16,9 +16,7 @@ from typing import Any, TypeVar
 from fastapi import FastAPI, Request
 
 from chitragupta.core import config, results
-from chitragupta.core._journal import recover
-from chitragupta.core._journal_recovery import findings
-from chitragupta.core._journal_steps import CHANGED
+from chitragupta.core.journal import CHANGED, findings, recover
 from chitragupta.core.draft.dossier._archive_name import sweep_uploads
 from chitragupta.core.refusals import Conflict
 

@@ -15,7 +15,7 @@ from pydantic import Field, StringConstraints
 
 from chitragupta.core import events
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft import _one_line, authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier import REVISIONS_MD, STYLE_FIXED_MD, dossier_dir

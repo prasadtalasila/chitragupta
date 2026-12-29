@@ -14,7 +14,7 @@ from chitragupta.core.draft.dossier_files import (
     dossier_dir,
     draft_relpath,
 )
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.dossier._create import _RETRIEVAL_TEMPLATE
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows

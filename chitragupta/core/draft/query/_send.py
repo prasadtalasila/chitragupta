@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import results
-from chitragupta.core._journal_steps import read_held, write_unchanged
+from chitragupta.core.journal import read_held, write_unchanged
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.draft.dossier._outline_add import add_lines

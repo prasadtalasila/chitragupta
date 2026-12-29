@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import config
-from chitragupta.core._journal import Outcome, Step, Unplaced, Write, recover, run, told
-from chitragupta.core._journal_steps import _not_written
+from chitragupta.core.journal import Outcome, Step, Unplaced, Write, recover, run, told
+from chitragupta.core.journal._steps import _not_written
 from chitragupta.core.draft.authorship import Carried, carrying
 from chitragupta.core.draft.authorship._files import journal_path
 from chitragupta.core.draft.carry import CARRIES_DIR, dossier_edits

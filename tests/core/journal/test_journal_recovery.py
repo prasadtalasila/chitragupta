@@ -4,9 +4,18 @@ import pathlib
 
 import pytest
 
-from chitragupta.core import _journal, _journal_recovery, config, events
+from chitragupta.core import config, events
+from chitragupta.core.journal import (
+    Delete,
+    Outcome,
+    Write,
+    _recovery,
+    _transaction,
+    journal_dir,
+    recover,
+    run,
+)
 from chitragupta.core._file_lock import held
-from chitragupta.core._journal import Delete, Outcome, Write, journal_dir, recover, run
 from chitragupta.core.refusals import Conflict
 from tests.substitutes import journal_writes
 
@@ -64,9 +73,9 @@ def _staged_temps():
 
 
 def _crash_at(monkeypatch, boundary):
-    monkeypatch.setattr(_journal._Transaction, "roll_back", lambda self: None)
+    monkeypatch.setattr(_transaction._Transaction, "roll_back", lambda self: None)
     if boundary == "intent":
-        monkeypatch.setattr(_journal._Transaction, "stage", lambda self: _crash())
+        monkeypatch.setattr(_transaction._Transaction, "stage", lambda self: _crash())
     elif boundary == "stage-1":
 
         def write(path, _data):
@@ -79,7 +88,7 @@ def _crash_at(monkeypatch, boundary):
     elif boundary == "place-1":
         _after_replace(monkeypatch, lambda dst: dst.endswith("a.md"))
     elif boundary == "place-all":
-        monkeypatch.setattr(_journal._Transaction, "finish", lambda self, outcome: _crash())
+        monkeypatch.setattr(_transaction._Transaction, "finish", lambda self, outcome: _crash())
 
 
 def _after_replace(monkeypatch, when):
@@ -157,7 +166,7 @@ def test_a_deleted_file_recreated_after_the_delete_is_left_alone_and_named(
     journal_files, monkeypatch
 ):
     with monkeypatch.context() as patched:
-        patched.setattr(_journal._Transaction, "finish", lambda self, outcome: _crash())
+        patched.setattr(_transaction._Transaction, "finish", lambda self, outcome: _crash())
         with pytest.raises(SystemExit):
             run("tx", "The carry", _steps(journal_files), guard=_ok, before_commit=_nothing)
     (journal_files / "gone.md").write_bytes(b"mine")
@@ -330,9 +339,7 @@ def test_a_carry_is_refused_while_an_abandoned_journal_on_its_paths_is_unfinishe
 
 
 def _listed_as(monkeypatch, name):
-    monkeypatch.setattr(
-        _journal_recovery, "_journals", lambda: iter([("tx", journal_dir() / name)])
-    )
+    monkeypatch.setattr(_recovery, "_journals", lambda: iter([("tx", journal_dir() / name)]))
 
 
 def test_a_journal_committed_after_it_was_listed_pending_is_rolled_forward(
@@ -358,14 +365,14 @@ def test_a_journal_finished_after_it_was_listed_is_left_alone(journal_files, mon
 def test_a_journal_vanishing_while_read_is_not_reported(journal_files, monkeypatch):
     for boundary, name in (("commit", "tx.committed.json"), ("stage-all", "tx.pending.json")):
         _abandon(journal_files, monkeypatch, boundary)
-        real_body = _journal_recovery._body
+        real_body = _recovery._body
 
         def body(journal, real_body=real_body):
             journal.unlink()
             return real_body(journal)
 
         with monkeypatch.context() as patched:
-            patched.setattr(_journal_recovery, "_body", body)
+            patched.setattr(_recovery, "_body", body)
             assert recover() == []
         assert _journals() == []
         for temp in _staged_temps():

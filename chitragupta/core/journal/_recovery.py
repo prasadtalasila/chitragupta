@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core import config, events
 from chitragupta.core._file_lock import Busy, held
-from chitragupta.core._journal_steps import (
+from chitragupta.core.journal._steps import (
     _MALFORMED,
     CHANGED,
     TXID,

@@ -4,8 +4,7 @@ import json
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core._journal import recover
-from chitragupta.core._journal_steps import journal_dir, write_draft_file
+from chitragupta.core.journal import journal_dir, recover, write_draft_file
 from chitragupta.core.refusals import Conflict
 from tests.journal_named import refused, unfinished
 

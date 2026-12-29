@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any, Literal
 
-from chitragupta.core._journal_steps import write_draft_file
+from chitragupta.core.journal import write_draft_file
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.policy import scope
 from chitragupta.core.tokens import _session

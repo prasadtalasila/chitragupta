@@ -53,6 +53,7 @@
 "tests/core/figure/test_figure_builders.py" = 8
 "tests/core/figure/test_figure_look.py" = 6
 "tests/core/figure/test_figure_look_draft.py" = 3
+"tests/core/journal/test_journal_recovery.py" = 2
 "tests/core/policy/test_opencode.py" = 1
 "tests/core/policy/test_walks.py" = 2
 "tests/core/review/test_activity.py" = 1
@@ -64,7 +65,6 @@
 "tests/core/review/test_verbatim_lexical.py" = 2
 "tests/core/test_failures.py" = 1
 "tests/core/test_file_lock.py" = 3
-"tests/core/test_journal_recovery.py" = 2
 "tests/core/test_path_confinement.py" = 2
 "tests/core/test_runlock.py" = 6
 "tests/core/test_terminal_policy_check.py" = 1

@@ -8,7 +8,7 @@ from typing import Literal
 
 from chitragupta.core import results
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core._journal_steps import refuse_in_flight, write_draft_file
+from chitragupta.core.journal import refuse_in_flight, write_draft_file
 from chitragupta.core.draft.spec import (
     chapter_contexts,
     digest,

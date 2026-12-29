@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config, results
-from chitragupta.core._journal_steps import write_unchanged
+from chitragupta.core.journal import write_unchanged
 from chitragupta.core.config_path import require_files
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.failures import decoded

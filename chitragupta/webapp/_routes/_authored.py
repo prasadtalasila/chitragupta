@@ -16,7 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import StringConstraints, ValidationError, create_model
 
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.draft.dossier import dossier_dir

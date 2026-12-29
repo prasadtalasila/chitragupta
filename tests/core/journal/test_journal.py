@@ -9,19 +9,22 @@ import types
 
 import pytest
 
-from chitragupta.core import _journal, _journal_recovery, _journal_steps, config
-from chitragupta.core._file_lock import held
-from chitragupta.core._journal import (
+from chitragupta.core import config
+from chitragupta.core.journal import (
     Delete,
     NotWritten,
     Outcome,
     Write,
+    _recovery,
+    _transaction,
     journal_dir,
     paths_in_flight,
     recover,
+    refuse_in_flight,
     run,
 )
-from chitragupta.core._journal_steps import refuse_in_flight
+from chitragupta.core.journal import _steps as journal_steps
+from chitragupta.core._file_lock import held
 from chitragupta.core.refusals import Conflict, Refusal
 from tests.substitutes import before_journal_sync, journal_writes
 
@@ -286,13 +289,13 @@ def test_keyboard_interrupt_while_placing_is_dropped_once_placed(journal_files, 
 
 def test_keyboard_interrupt_while_checking_before_the_commit_rolls_back(journal_files, monkeypatch):
     before = _live()
-    real = _journal._Transaction.check
+    real = _transaction._Transaction.check
 
     def check(transaction):
         signal.raise_signal(signal.SIGINT)
         real(transaction)
 
-    monkeypatch.setattr(_journal._Transaction, "check", check)
+    monkeypatch.setattr(_transaction._Transaction, "check", check)
     with pytest.raises(KeyboardInterrupt):
         _carry(journal_files)
     assert _live() == before
@@ -362,7 +365,7 @@ def test_a_folder_is_not_synced_on_windows(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(os, "open", refuse)
-    _journal._sync_folder(tmp_path)
+    _transaction._sync_folder(tmp_path)
 
 
 def test_a_failing_fsync_after_the_commit_places_nothing_and_recovery_places_it(
@@ -444,14 +447,14 @@ def test_an_existing_journal_folder_does_not_sync_the_content_folder(journal_fil
 
 @pytest.mark.parametrize("lock", [".lock", "tx.lock"])
 def test_an_oserror_taking_a_lock_is_not_written(journal_files, monkeypatch, lock):
-    real_open = _journal_recovery.held
+    real_open = _recovery.held
 
     def take(path):
         if path.name == lock:
             raise PermissionError("read-only file system")
         return real_open(path)
 
-    monkeypatch.setattr(_journal_recovery, "held", take)
+    monkeypatch.setattr(_recovery, "held", take)
     with pytest.raises(NotWritten, match="read-only file system"):
         _carry(journal_files)
 
@@ -600,7 +603,7 @@ class FakeMsvcrt(types.ModuleType):
 
 
 def _logged_lock(monkeypatch, log):
-    real_held = _journal_recovery.held
+    real_held = _recovery.held
     real_unlink = pathlib.Path.unlink
 
     @contextlib.contextmanager
@@ -613,7 +616,7 @@ def _logged_lock(monkeypatch, log):
         log.append(f"unlink {path.name}")
         real_unlink(path, missing_ok=missing_ok)
 
-    monkeypatch.setattr(_journal_recovery, "held", logged)
+    monkeypatch.setattr(_recovery, "held", logged)
     monkeypatch.setattr(pathlib.Path, "unlink", unlink)
 
 
@@ -664,7 +667,7 @@ def _other_drive(path, start=os.curdir):
 
 
 def test_content_on_another_drive_than_the_project_carries_and_reads(journal_files, monkeypatch):
-    monkeypatch.setattr(_journal_steps.os.path, "relpath", _other_drive)
+    monkeypatch.setattr(journal_steps.os.path, "relpath", _other_drive)
     steps = [Write(journal_files / "a.md", b"new a"), Delete(journal_files / "gone.md")]
     assert paths_in_flight([journal_files / "a.md"], under=[journal_files]) == []
     refuse_in_flight("A rollback", [journal_files / "a.md"])

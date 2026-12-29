@@ -61,7 +61,7 @@ REGISTER = {
     ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.fingerprint.fingerprint"): AUTHORED,
-    ("_routes/_authored.py", "chitragupta.core._journal_steps.refuse_in_flight"): AUTHORED,
+    ("_routes/_authored.py", "chitragupta.core.journal.refuse_in_flight"): AUTHORED,
     (
         "_routes/_authored.py",
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
@@ -166,7 +166,7 @@ REGISTER = {
         AUTHORED
     ),
     ("_routes/draft_text.py", "chitragupta.core._atomic_write.write_atomically"): SAVED,
-    ("_routes/draft_text.py", "chitragupta.core._journal_steps.refuse_in_flight"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.journal.refuse_in_flight"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.dossier.dossier_dir"): SAVED,
     (
         "_routes/draft_text.py",
@@ -182,7 +182,7 @@ REGISTER = {
         "chitragupta.core.draft.dossier._versions_figures._as_read_text",
     ): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
-    ("_routes/dossier_file.py", "chitragupta.core._journal_steps.refuse_in_flight"): DOSSIER_SAVED,
+    ("_routes/dossier_file.py", "chitragupta.core.journal.refuse_in_flight"): DOSSIER_SAVED,
     (
         "_routes/dossier_file.py",
         "chitragupta.core.draft.dossier._rollback.take_webapp_snapshot",
@@ -254,8 +254,8 @@ REGISTER = {
     ("agent/_feedback.py", "chitragupta.core.review.feedback.check"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.asked_of"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.draft.authorship.run_now"): FEEDBACK,
-    ("_executor.py", "chitragupta.core._journal.recover"): STARTED,
-    ("_executor.py", "chitragupta.core._journal_recovery.findings"): STARTED,
+    ("_executor.py", "chitragupta.core.journal.recover"): STARTED,
+    ("_executor.py", "chitragupta.core.journal.findings"): STARTED,
     ("_executor.py", "chitragupta.core.draft.dossier._archive_name.sweep_uploads"): STARTED,
     (
         "_routes/backup_upload.py",
