@@ -174,3 +174,18 @@ def test_a_regrouped_term_is_no_change():
     was = basis(parse(CARD)[0])
     assert not changed(was, basis(parse(CARD.replace("### software\n", ""))[0]))
     assert was["free"] == ["calculus", "bayes' theorem"] and len(was["text"]) == 64
+
+
+def test_a_crlf_file_without_a_final_newline_keeps_one_line_end_throughout():
+    text = "# T\r\n## Reader\r\nx\r\n## Use freely\r\n- a"
+    after = with_known(text, "b")
+    assert after == "# T\r\n## Reader\r\nx\r\n## Use freely\r\n- a\r\n- b"
+    assert after.count("\n") == after.count("\r\n")
+
+
+def test_a_bom_stays_when_a_term_is_added():
+    text = "﻿" + CARD.replace("\n", "\r\n")
+    after = with_known(text, "queue")
+    assert after.startswith("﻿# ECE + ME\r\n")
+    assert parse(after)[0].free[-1].term == "queue"
+    assert with_known("﻿# T\n## Use freely\n- a", "b") == "﻿# T\n## Use freely\n- a\n- b"

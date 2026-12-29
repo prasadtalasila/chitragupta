@@ -187,6 +187,7 @@ def with_known(text: str, term: str) -> str:
         if i not in gone:
             out.append(line)
     if index == len(raw):
+        out[-1] += "\r" if added[0].endswith("\r") else ""
         out += added
     return "\n".join(out).removesuffix("\r")
 
