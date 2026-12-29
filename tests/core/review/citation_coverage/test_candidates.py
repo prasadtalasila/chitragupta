@@ -9,8 +9,9 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.corpus.retrieval import SearchResult
 from chitragupta.core.refusals import NotFound
-from chitragupta.core.review import _coverage_passage, _run_record, citation_coverage
-from chitragupta.core.review.candidates import build_candidates
+from chitragupta.core.review import _run_record, citation_coverage
+from chitragupta.core.review.citation_coverage import _passage
+from chitragupta.core.review.citation_coverage.candidates import build_candidates
 from tests.conftest import add_item, plant_sidecar
 
 OVERVIEW = "sample_dt_overview_2024"
@@ -137,7 +138,7 @@ class TestTheReportKeepsItsQueries:
 
 class TestSnippetPassage:
     def test_the_passage_holding_most_of_the_snippet_is_chosen(self):
-        assert _coverage_passage.snippet_passage(ANOMALY, f"{HEADING} {HELD}", "Anomaly") == {
+        assert _passage.snippet_passage(ANOMALY, f"{HEADING} {HELD}", "Anomaly") == {
             "page": 13,
             "index": 2,
             "digest": passage_digest(HELD),
@@ -145,16 +146,16 @@ class TestSnippetPassage:
 
     def test_citation_markers_and_a_leading_title_are_ignored(self):
         snippet = f"Anomaly {HELD.replace('database', 'database [3, 7]')}"
-        assert _coverage_passage.snippet_passage(ANOMALY, snippet, "Anomaly")["index"] == 2
+        assert _passage.snippet_passage(ANOMALY, snippet, "Anomaly")["index"] == 2
 
     def test_a_snippet_sharing_too_little_has_no_passage(self):
-        assert _coverage_passage.snippet_passage(ANOMALY, "sourdough hydration", "Anomaly") is None
+        assert _passage.snippet_passage(ANOMALY, "sourdough hydration", "Anomaly") is None
 
     def test_a_paper_outside_the_corpus_has_none(self):
-        assert _coverage_passage.snippet_passage("sample_dt_missing_2099", HELD, "") is None
+        assert _passage.snippet_passage("sample_dt_missing_2099", HELD, "") is None
 
     def test_a_paper_without_passages_has_none(self):
-        assert _coverage_passage.snippet_passage(SYNC, HELD, SYNC) is None
+        assert _passage.snippet_passage(SYNC, HELD, SYNC) is None
 
 
 class TestCards:

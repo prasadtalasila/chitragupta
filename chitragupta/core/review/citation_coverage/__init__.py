@@ -18,22 +18,17 @@ from chitragupta.core.corpus.retrieval.added import SPELLING, describe
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._retrieval import recorded_queries
 from chitragupta.core.refusals import NotFound, UsageRefused
-from chitragupta.core.review import (
-    _citation_coverage_render,
-    _coverage_reject,
-    _run_record,
-    _ids,
-    candidates,
-)
-from chitragupta.core.review._coverage_place import fold
-from chitragupta.core.review.candidates import CoverageCard
-from chitragupta.core.review._coverage_findings import (
+from chitragupta.core.review import _run_record, _ids
+from chitragupta.core.review.citation_coverage import _reject, _render, candidates
+from chitragupta.core.review.citation_coverage._place import fold
+from chitragupta.core.review.citation_coverage.candidates import CoverageCard
+from chitragupta.core.review.citation_coverage._findings import (
     CITED_OUTSIDE_CANDIDATES,
     UNCITED_CANDIDATES,
     CoverageHit,
     cited_citekeys,
 )
-from chitragupta.core.review._coverage_passage import CoveragePassage, snippet_passage
+from chitragupta.core.review.citation_coverage._passage import CoveragePassage, snippet_passage
 
 DEFAULT_K = 5
 
@@ -185,7 +180,7 @@ INVOCATION = Invocation(
 
 
 def _filed_payload(draft: Path, command: str) -> CoverageReport:
-    filed = _coverage_reject.current_report(draft)
+    filed = _reject.current_report(draft)
     payload = review.envelope(draft, "coverage", command)
     payload.update(
         {
@@ -210,12 +205,12 @@ def _flagged(draft: Path, flags: dict, envelope: Envelope, notes: list[str]) -> 
     report = review.placed(envelope, _filed_payload(draft, envelope["command"]))
     extra: dict = {}
     if flags["reject"]:
-        done, _ = _coverage_reject.reject_or_amend(
+        done, _ = _reject.reject_or_amend(
             draft, flags["reject"], flags["reason"], today=date.today()
         )
         extra[f"{done}_now"] = [flags["reject"]]
     if flags["unreject"]:
-        _coverage_reject.unreject(draft, flags["unreject"])
+        _reject.unreject(draft, flags["unreject"])
         extra["unrejected_now"] = [flags["unreject"]]
     if flags["section"]:
         extra["sections"] = _section(draft, flags["section"])
@@ -262,7 +257,7 @@ def build_coverage(
         draft_path,
         "coverage",
         report,
-        lambda: _citation_coverage_render.render_markdown(draft_path, queries, k, result, command),
+        lambda: _render.render_markdown(draft_path, queries, k, result, command),
         formats,
         filing=write,
         notes=notes,

@@ -21,7 +21,7 @@ from chitragupta.core.draft.dossier._create import _REJECTED_TEMPLATE
 from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import _filed_reports
-from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES, cited_citekeys
+from chitragupta.core.review.citation_coverage._findings import UNCITED_CANDIDATES, cited_citekeys
 
 DEFAULT_REASON = "rejected from coverage card, no reason given"
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.review.candidates import (
+from chitragupta.core.review.citation_coverage.candidates import (
     best_query,
     CoverageCard,
     CandidatesPayload,

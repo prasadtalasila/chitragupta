@@ -19,9 +19,9 @@ from chitragupta.core.draft.dossier._retrieval import (
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.review import _filed_reports, _run_record
-from chitragupta.core.review._coverage_passage import CoveragePassage
-from chitragupta.core.review._coverage_place import Heading, Method, place_queries
-from chitragupta.core.review._coverage_findings import (
+from chitragupta.core.review.citation_coverage._passage import CoveragePassage
+from chitragupta.core.review.citation_coverage._place import Heading, Method, place_queries
+from chitragupta.core.review.citation_coverage._findings import (
     UNCITED_CANDIDATES,
     CoverageHit,
     cited_citekeys,

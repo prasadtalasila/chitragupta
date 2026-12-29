@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft.dossier._outline import parse
-from chitragupta.core.review._coverage_place import (
+from chitragupta.core.review.citation_coverage._place import (
     APPARATUS,
     RATIO,
     Heading,

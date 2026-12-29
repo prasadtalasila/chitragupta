@@ -24,7 +24,8 @@ from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.draft.render_output._chapter_number import unnumbered
 from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
 from chitragupta.core.markup.structure import without_references
-from chitragupta.core.review import _claims, _coverage_place, _units
+from chitragupta.core.review import _claims, _units
+from chitragupta.core.review.citation_coverage import _place
 from chitragupta.core.review.verbatim_check import _masking
 
 TITLE = "Zeta"
@@ -114,7 +115,7 @@ HEADINGS = {
     "units": _unit_sections,
     "claimed as prose": _claimed,
     "coverage": lambda d: _any(
-        heading.title for heading, _ in _coverage_place.draft_headings(d.text, None, latex=d.latex)
+        heading.title for heading, _ in _place.draft_headings(d.text, None, latex=d.latex)
     ),
 }
 MARKDOWN_HEADINGS = {
@@ -132,7 +133,7 @@ LIST_TITLE = re.compile("references|bibliography|works cited|reading", re.IGNORE
 
 
 def _coverage_titles(draft):
-    found = _coverage_place.draft_headings(draft.text, None, latex=draft.latex)
+    found = _place.draft_headings(draft.text, None, latex=draft.latex)
     return [heading.title for heading, _ in found]
 
 

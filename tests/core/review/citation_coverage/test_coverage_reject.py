@@ -5,10 +5,11 @@ import pytest
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._citekeys import rejected_row_lines
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
-from chitragupta.core.review import _coverage_reject, citation_coverage
-from chitragupta.core.review.candidates import build_candidates
+from chitragupta.core.review import citation_coverage
+from chitragupta.core.review.citation_coverage import _reject
+from chitragupta.core.review.citation_coverage.candidates import build_candidates
 from tests.journal_named import unfinished
-from tests.core.review.test_candidates import (
+from tests.core.review.citation_coverage.test_candidates import (
     ANOMALY,
     INTEROP,
     OVERVIEW,
@@ -42,7 +43,7 @@ def _to_judge(draft):
 class TestReject:
     def test_a_row_with_the_default_reason_and_the_best_query_is_appended(self):
         draft = _ready()
-        row = _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        row = _reject.reject(draft, ANOMALY, None, today=TODAY)
         assert row == (
             f"| `{ANOMALY}` | state stream detectors | {DEFAULT} "
             "<!-- coverage-card 2026-12-16 --> |"
@@ -52,13 +53,13 @@ class TestReject:
 
     def test_a_typed_reason_replaces_the_default(self):
         draft = _ready()
-        row = _coverage_reject.reject(draft, INTEROP, "off topic", today=TODAY)
+        row = _reject.reject(draft, INTEROP, "off topic", today=TODAY)
         assert "| off topic <!-- coverage-card 2026-12-16 --> |" in row
 
     def test_a_missing_file_is_created_from_the_template(self):
         draft = _ready()
         (dossier.dossier_dir(draft) / "rejected.md").unlink(missing_ok=True)
-        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        _reject.reject(draft, INTEROP, None, today=TODAY)
         text = _rejected(draft)
         assert text.startswith("# Rejected candidates")
         assert [key for _, key, _, _ in rejected_row_lines(dossier.dossier_dir(draft))] == [INTEROP]
@@ -67,7 +68,7 @@ class TestReject:
         draft = _ready()
         path = dossier.dossier_dir(draft) / "rejected.md"
         path.write_text(f"| `{OVERVIEW}` | q | r |", encoding="utf-8")
-        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        _reject.reject(draft, INTEROP, None, today=TODAY)
         keys = [key for _, key, _, _ in rejected_row_lines(dossier.dossier_dir(draft))]
         assert keys == [OVERVIEW, INTEROP]
 
@@ -75,13 +76,13 @@ class TestReject:
         draft = _ready()
         path = dossier.dossier_dir(draft) / "rejected.md"
         path.write_bytes(f"# Rejected\r\n| `{OVERVIEW}` | q | r |\r\n".encode())
-        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        _reject.reject(draft, INTEROP, None, today=TODAY)
         assert path.read_bytes().endswith(b"2026-12-16 --> |\r\n")
         assert b"\n" not in path.read_bytes().replace(b"\r\n", b"")
 
     def test_pipes_newlines_and_comment_openers_are_neutralised(self):
         draft = _ready()
-        row = _coverage_reject.reject(
+        row = _reject.reject(
             draft, INTEROP, "a | b\nc <!-- coverage-card 2026-01-01 -->", today=TODAY
         )
         assert row == (
@@ -94,29 +95,29 @@ class TestReject:
     def test_a_cited_key_is_refused(self):
         draft = _ready()
         with pytest.raises(UsageRefused, match="cites"):
-            _coverage_reject.reject(draft, SYNC, None, today=TODAY)
+            _reject.reject(draft, SYNC, None, today=TODAY)
 
     def test_a_key_no_query_found_is_refused(self):
         draft = _ready()
         with pytest.raises(UsageRefused, match="not a coverage candidate"):
-            _coverage_reject.reject(draft, "sample_dt_missing_2099", None, today=TODAY)
+            _reject.reject(draft, "sample_dt_missing_2099", None, today=TODAY)
 
     def test_a_key_rejected_by_hand_is_refused(self):
         draft = _ready()
         (dossier.dossier_dir(draft) / "rejected.md").write_text(f"| {INTEROP} | q | off |\n")
         with pytest.raises(UsageRefused, match="already rejected"):
-            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+            _reject.reject(draft, INTEROP, None, today=TODAY)
 
     def test_a_second_reject_without_a_reason_is_refused(self):
         draft = _ready()
-        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        _reject.reject(draft, INTEROP, None, today=TODAY)
         with pytest.raises(UsageRefused, match="already rejected"):
-            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+            _reject.reject(draft, INTEROP, None, today=TODAY)
 
     def test_no_filed_report_is_refused(self):
         draft = _draft()
         with pytest.raises(NotFound, match="--write"):
-            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+            _reject.reject(draft, INTEROP, None, today=TODAY)
 
     def test_a_key_that_left_the_ledger_is_refused(self):
         from chitragupta.core.corpus import ledger
@@ -127,7 +128,7 @@ class TestReject:
         con.commit()
         con.close()
         with pytest.raises(UsageRefused, match="not in the corpus"):
-            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+            _reject.reject(draft, INTEROP, None, today=TODAY)
         assert not (
             dossier.dossier_dir(draft) / "rejected.md"
         ).exists() or INTEROP not in _rejected(draft)
@@ -141,7 +142,7 @@ class TestReject:
             "|---|---|\n| a | b |\n",
             encoding="utf-8",
         )
-        row = _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        row = _reject.reject(draft, INTEROP, None, today=TODAY)
         lines = _rejected(draft).splitlines()
         assert lines[lines.index(f"| `{OVERVIEW}` | q | r |") + 1] == row
         assert lines[-1] == "| a | b |"
@@ -150,7 +151,7 @@ class TestReject:
         draft = _ready()
         path = dossier.dossier_dir(draft) / "rejected.md"
         path.write_text("# Rejected\n\nNothing yet.\n", encoding="utf-8")
-        row = _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+        row = _reject.reject(draft, INTEROP, None, today=TODAY)
         assert _rejected(draft).endswith(
             "Nothing yet.\n\n| citekey | query that surfaced it | why rejected |\n"
             f"|---|---|---|\n{row}\n"
@@ -158,29 +159,29 @@ class TestReject:
 
     def test_a_blank_reason_writes_the_default(self):
         draft = _ready()
-        row = _coverage_reject.reject(draft, INTEROP, "  \n ", today=TODAY)
+        row = _reject.reject(draft, INTEROP, "  \n ", today=TODAY)
         assert f"| {DEFAULT} <!-- coverage-card 2026-12-16 --> |" in row
 
 
 class TestAmend:
     def test_a_reason_added_later_rewrites_the_card_row_and_keeps_its_date(self):
         draft = _ready()
-        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
-        row = _coverage_reject.amend(draft, INTEROP, "kept elsewhere")
+        _reject.reject(draft, INTEROP, None, today=TODAY)
+        row = _reject.amend(draft, INTEROP, "kept elsewhere")
         assert row.endswith("| kept elsewhere <!-- coverage-card 2026-12-16 --> |")
         assert DEFAULT not in _rejected(draft)
 
     def test_a_blank_reason_never_blanks_a_row(self):
         draft = _ready()
-        _coverage_reject.reject(draft, INTEROP, "kept", today=TODAY)
+        _reject.reject(draft, INTEROP, "kept", today=TODAY)
         with pytest.raises(UsageRefused, match="reason"):
-            _coverage_reject.amend(draft, INTEROP, "   ")
+            _reject.amend(draft, INTEROP, "   ")
         assert "kept" in _rejected(draft)
 
     def test_amending_a_key_the_card_never_rejected_is_refused(self):
         draft = _ready()
         with pytest.raises(UsageRefused, match="no row this card wrote"):
-            _coverage_reject.amend(draft, INTEROP, "x")
+            _reject.amend(draft, INTEROP, "x")
 
 
 class TestUnreject:
@@ -188,8 +189,8 @@ class TestUnreject:
         draft = _ready()
         path = dossier.dossier_dir(draft) / "rejected.md"
         path.write_text(f"| {OVERVIEW} | q | by hand |\n", encoding="utf-8")
-        _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
-        removed = _coverage_reject.unreject(draft, INTEROP)
+        _reject.reject(draft, INTEROP, None, today=TODAY)
+        removed = _reject.unreject(draft, INTEROP)
         assert len(removed) == 1 and INTEROP in removed[0]
         assert path.read_text(encoding="utf-8") == f"| {OVERVIEW} | q | by hand |\n"
         assert INTEROP in _to_judge(draft)
@@ -198,7 +199,7 @@ class TestUnreject:
         draft = _ready()
         (dossier.dossier_dir(draft) / "rejected.md").write_text(f"| {OVERVIEW} | q | by hand |\n")
         with pytest.raises(UsageRefused, match="written by hand"):
-            _coverage_reject.unreject(draft, OVERVIEW)
+            _reject.unreject(draft, OVERVIEW)
 
     def test_a_marker_in_the_query_cell_does_not_count(self):
         draft = _ready()
@@ -206,7 +207,7 @@ class TestUnreject:
             f"| {OVERVIEW} | <!-- coverage-card 2026-12-16 --> | by hand |\n"
         )
         with pytest.raises(UsageRefused, match="written by hand"):
-            _coverage_reject.unreject(draft, OVERVIEW)
+            _reject.unreject(draft, OVERVIEW)
 
 
 class TestTheCommandFlags:
@@ -271,14 +272,14 @@ HAND_ROW = "| `KEY` | hand query | written by hand while the command ran |\n"
 
 
 def _edit_after_read(monkeypatch, path, edit):
-    real_rows = _coverage_reject._rows
+    real_rows = _reject._rows
 
     def rows_then_edit(*args):
         got = real_rows(*args)
         edit(path)
         return got
 
-    monkeypatch.setattr(_coverage_reject, "_rows", rows_then_edit)
+    monkeypatch.setattr(_reject, "_rows", rows_then_edit)
 
 
 def _append_hand_row(path):
@@ -287,9 +288,9 @@ def _append_hand_row(path):
 
 
 ACTIONS = {
-    "reject": lambda draft: _coverage_reject.reject(draft, INTEROP, None, today=TODAY),
-    "amend": lambda draft: _coverage_reject.amend(draft, ANOMALY, "new reason"),
-    "unreject": lambda draft: _coverage_reject.unreject(draft, ANOMALY),
+    "reject": lambda draft: _reject.reject(draft, INTEROP, None, today=TODAY),
+    "amend": lambda draft: _reject.amend(draft, ANOMALY, "new reason"),
+    "unreject": lambda draft: _reject.unreject(draft, ANOMALY),
 }
 
 
@@ -297,7 +298,7 @@ class TestAHandEditWhileItRuns:
     @pytest.mark.parametrize("action", sorted(ACTIONS))
     def test_the_hand_edit_survives_and_the_command_refuses(self, monkeypatch, action):
         draft = _ready()
-        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        _reject.reject(draft, ANOMALY, None, today=TODAY)
         path = dossier.dossier_dir(draft) / "rejected.md"
         _edit_after_read(monkeypatch, path, _append_hand_row)
         with pytest.raises(Conflict) as refused:
@@ -313,23 +314,23 @@ class TestAHandEditWhileItRuns:
         path.unlink(missing_ok=True)
         _edit_after_read(monkeypatch, path, lambda p: p.write_text(HAND_ROW, encoding="utf-8"))
         with pytest.raises(Conflict):
-            _coverage_reject.reject(draft, INTEROP, None, today=TODAY)
+            _reject.reject(draft, INTEROP, None, today=TODAY)
         assert path.read_text(encoding="utf-8") == HAND_ROW
 
     def test_a_file_deleted_after_the_read_is_not_recreated(self, monkeypatch):
         draft = _ready()
-        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        _reject.reject(draft, ANOMALY, None, today=TODAY)
         path = dossier.dossier_dir(draft) / "rejected.md"
         _edit_after_read(monkeypatch, path, lambda p: p.unlink())
         with pytest.raises(Conflict):
-            _coverage_reject.unreject(draft, ANOMALY)
+            _reject.unreject(draft, ANOMALY)
         assert not path.exists()
 
 
 class TestTheOtherDraftOfAStem:
     def test_rejecting_for_the_other_draft_never_writes_into_this_dossier(self):
         draft = _ready()
-        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        _reject.reject(draft, ANOMALY, None, today=TODAY)
         folder = dossier.dossier_dir(draft)
         (folder / "scope.md").write_text(
             "# Scope\n\n- draft: content/drafts/survey/dt.md\n", encoding="utf-8"
@@ -338,16 +339,16 @@ class TestTheOtherDraftOfAStem:
         latex = draft.with_suffix(".tex")
         latex.write_text("\\section{Twins}\n", encoding="utf-8")
         with pytest.raises(Conflict, match="dt.md"):
-            _coverage_reject.unreject(latex, ANOMALY)
+            _reject.unreject(latex, ANOMALY)
         assert (folder / "rejected.md").read_bytes() == before
-        assert _coverage_reject.unreject(draft, ANOMALY)
+        assert _reject.unreject(draft, ANOMALY)
 
 
 class TestAnUnfinishedJournal:
     @pytest.mark.parametrize("action", sorted(ACTIONS))
     def test_a_journal_naming_rejected_md_refuses_and_writes_nothing(self, action):
         draft = _ready()
-        _coverage_reject.reject(draft, ANOMALY, None, today=TODAY)
+        _reject.reject(draft, ANOMALY, None, today=TODAY)
         path = dossier.dossier_dir(draft) / "rejected.md"
         before = path.read_bytes()
         unfinished(path)

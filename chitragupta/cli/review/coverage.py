@@ -7,7 +7,7 @@ from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.refusals import NotFound, UsageRefused
-from chitragupta.core.review.candidates import CoverageCard, best_query
+from chitragupta.core.review.citation_coverage.candidates import CoverageCard, best_query
 from chitragupta.core.review.citation_coverage import (
     CITED_OUTSIDE_CANDIDATES,
     UNCITED_CANDIDATES,
