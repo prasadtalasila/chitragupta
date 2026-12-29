@@ -691,17 +691,25 @@ class TestParseQualityGuard:
 
 
 class TestPageCount:
-    def test_single_page_has_no_form_feed(self):
-        assert pdf_text.page_count("no page breaks here") == 1
-
-    def test_counts_one_more_than_form_feeds_between_pages(self):
-        assert pdf_text.page_count("page one\fpage two\fpage three") == 3
-
-    def test_a_trailing_form_feed_does_not_inflate_the_count(self):
-        assert pdf_text.page_count("page one\fpage two\fpage three\f") == 3
-
-    def test_empty_text_counts_as_one_page(self):
-        assert pdf_text.page_count("") == 1
+    @pytest.mark.parametrize(
+        "text, pages",
+        [
+            pytest.param("no page breaks here", 1, id="single page has no form feed"),
+            pytest.param(
+                "page one\fpage two\fpage three",
+                3,
+                id="counts one more than form feeds between pages",
+            ),
+            pytest.param(
+                "page one\fpage two\fpage three\f",
+                3,
+                id="a trailing form feed does not inflate the count",
+            ),
+            pytest.param("", 1, id="empty text counts as one page"),
+        ],
+    )
+    def test_pages_are_counted_by_form_feed(self, text, pages):
+        assert pdf_text.page_count(text) == pages
 
 
 class TestAllowedCpus:
@@ -946,41 +954,26 @@ class TestVisibleDevices:
         monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
         assert pdf_text._visible_devices(4) == 4
 
-    def test_a_single_device_narrows_the_count_to_one(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "2")
-        assert pdf_text._visible_devices(4) == 1
-
-    def test_a_subset_is_counted_not_maxed(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,2")
-        assert pdf_text._visible_devices(4) == 2
-
-    def test_empty_means_no_devices_at_all(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
-        assert pdf_text._visible_devices(4) == 0
-
-    def test_minus_one_means_no_devices(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "-1")
-        assert pdf_text._visible_devices(4) == 0
-
-    def test_enumeration_stops_at_the_first_invalid_entry(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,nonsense,1")
-        assert pdf_text._visible_devices(4) == 1
-
-    def test_an_out_of_range_index_stops_enumeration(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,9")
-        assert pdf_text._visible_devices(4) == 1
-
-    def test_uuids_are_counted_as_devices(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-790508c0,GPU-d720f633")
-        assert pdf_text._visible_devices(4) == 2
+    @pytest.mark.parametrize(
+        "visible, count",
+        [
+            pytest.param("2", 1, id="a single device narrows the count to one"),
+            pytest.param("0,2", 2, id="a subset is counted not maxed"),
+            pytest.param("", 0, id="empty means no devices at all"),
+            pytest.param("-1", 0, id="minus one means no devices"),
+            pytest.param("0,nonsense,1", 1, id="enumeration stops at the first invalid entry"),
+            pytest.param("0,9", 1, id="an out of range index stops enumeration"),
+            pytest.param("GPU-790508c0,GPU-d720f633", 2, id="uuids are counted as devices"),
+            pytest.param(" 0 , 1 ", 2, id="whitespace around entries is tolerated"),
+        ],
+    )
+    def test_the_visible_devices_are_counted(self, monkeypatch, visible, count):
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
+        assert pdf_text._visible_devices(4) == count
 
     def test_more_uuids_than_cards_is_clamped(self, monkeypatch):
         monkeypatch.setenv("CUDA_VISIBLE_DEVICES", ",".join(f"GPU-{i}" for i in range(6)))
         assert pdf_text._visible_devices(4) == 4
-
-    def test_whitespace_around_entries_is_tolerated(self, monkeypatch):
-        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", " 0 , 1 ")
-        assert pdf_text._visible_devices(4) == 2
 
 
 def _fake_gpus(monkeypatch, free, listed=None, returncode=0, found=True, raises=None):

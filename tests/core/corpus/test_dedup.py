@@ -1,20 +1,32 @@
+import pytest
+
 from chitragupta.core.corpus import dedup
 
 from tests.conftest import make_reference
 
 
 class TestNormalizeTitle:
-    def test_strips_braces_and_lowercases(self):
-        assert dedup._normalize_title("Digital {Twin} {Platform}") == "digital twin platform"
-
-    def test_collapses_punctuation_and_whitespace(self):
-        assert dedup._normalize_title("A Paper: Part I -- Overview!") == "a paper part i overview"
-
-    def test_bib_readers_missing_title_placeholder_normalises_to_empty(self):
-        assert dedup._normalize_title("Untitled") == ""
-
-    def test_punctuation_only_title_normalises_to_empty(self):
-        assert dedup._normalize_title("???") == ""
+    @pytest.mark.parametrize(
+        "title, expected",
+        [
+            pytest.param(
+                "Digital {Twin} {Platform}",
+                "digital twin platform",
+                id="strips braces and lowercases",
+            ),
+            pytest.param(
+                "A Paper: Part I -- Overview!",
+                "a paper part i overview",
+                id="collapses punctuation and whitespace",
+            ),
+            pytest.param(
+                "Untitled", "", id="bib readers missing title placeholder normalises to empty"
+            ),
+            pytest.param("???", "", id="punctuation only title normalises to empty"),
+        ],
+    )
+    def test_a_title_is_normalised(self, title, expected):
+        assert dedup._normalize_title(title) == expected
 
 
 class TestNormalizeDoi:
