@@ -16,13 +16,14 @@ from chitragupta.core.draft.spec import SpecError, spec_path
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _book_paths, _result_options, _result_shape, _result_words
+from chitragupta.core.review import _book_paths
+from chitragupta.core.review.results_view import _options, _shape, _words
 from chitragupta.core.review import _units
 from chitragupta.core.review._paths import report_dir, report_name
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
-from chitragupta.core.review._result_authors import CheckAuthor, authors
-from chitragupta.core.review._result_figure import figures_changed
-from chitragupta.core.review._result_findings import CheckFinding, findings
+from chitragupta.core.review.results_view._authors import CheckAuthor, authors
+from chitragupta.core.review.results_view._figure import figures_changed
+from chitragupta.core.review.results_view._findings import CheckFinding, findings
 from chitragupta.core.review.agenda._identity import section_anchor
 from chitragupta.core.review.agenda._sources import _read_aid_json
 from chitragupta.core.review.figure_layout import figures_in
@@ -152,16 +153,16 @@ def _read(draft: Path, aid: str, on_disk: bool, asked: bool, recorded: list[str]
     if source.reason is not None:
         path = review.report_path(draft, aid, "json")
         reason = source.reason.removeprefix(f"{path}: ")
-        return _Read(_result_words.UNREAD.format(reason=reason), [])
+        return _Read(_words.UNREAD.format(reason=reason), [])
     if source.data is None:
-        return _Read(_result_words.NO_DATA if on_disk else None, [])
-    rows = _result_shape.rows(aid, source.data)
+        return _Read(_words.NO_DATA if on_disk else None, [])
+    rows = _shape.rows(aid, source.data)
     if rows is None:
-        return _Read(_result_words.OLDER, [])
+        return _Read(_words.OLDER, [])
     return _Read(
-        _result_words.SENTENCES[aid](source.data, rows),
+        _words.SENTENCES[aid](source.data, rows),
         findings(aid, source.data, rows) if asked else [],
-        _result_options.chosen(aid, source.data, recorded),
+        _options.chosen(aid, source.data, recorded),
         tuple(authors(rows)) if asked and aid == "authorship" else (),
     )
 

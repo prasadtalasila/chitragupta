@@ -2,7 +2,7 @@
 
 from typing import TypedDict
 
-from chitragupta.core.review._result_words import author, share
+from chitragupta.core.review.results_view._words import author, share
 
 _COUNTS = ("words", "equations", "code", "figures", "kept")
 

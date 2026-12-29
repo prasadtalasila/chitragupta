@@ -7,10 +7,10 @@ from collections.abc import Callable
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import PERSON
 from chitragupta.core.review._authorship_render import AGENTS, NO_RUNS, RUN_OPEN
-from chitragupta.core.review._result_digest import digest
-from chitragupta.core.review._result_figure import figure
-from chitragupta.core.review._result_phrases import joined, none_of, top, was
-from chitragupta.core.review._result_verbatim import verbatim
+from chitragupta.core.review.results_view._digest import digest
+from chitragupta.core.review.results_view._figure import figure
+from chitragupta.core.review.results_view._phrases import joined, none_of, top, was
+from chitragupta.core.review.results_view._verbatim import verbatim
 from chitragupta.core.wording import counted
 
 OLDER = "Filed by an older version. Run it again."

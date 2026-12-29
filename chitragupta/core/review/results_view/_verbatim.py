@@ -2,7 +2,7 @@
 `--limit`, and by what it could read, so each bound that applied is said beside them.
 """
 
-from chitragupta.core.review._result_phrases import joined, was
+from chitragupta.core.review.results_view._phrases import joined, was
 from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
 from chitragupta.core.wording import counted
 

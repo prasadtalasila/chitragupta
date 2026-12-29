@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.review._result_phrases import joined
+from chitragupta.core.review.results_view._phrases import joined
 from chitragupta.core.review.figure_layout import figures_in
 from chitragupta.core.wording import counted
 

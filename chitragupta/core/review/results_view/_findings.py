@@ -10,9 +10,9 @@ from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review._coverage_findings import UNCITED_CANDIDATES
 from chitragupta.core.review.verbatim_digest import _excerpt
 from chitragupta.core.review._quotation_render import _near, which
-from chitragupta.core.review._result_authors import declared, shown
-from chitragupta.core.review._result_phrases import reason, top
-from chitragupta.core.review._result_words import in_doubt, share
+from chitragupta.core.review.results_view._authors import declared, shown
+from chitragupta.core.review.results_view._phrases import reason, top
+from chitragupta.core.review.results_view._words import in_doubt, share
 from chitragupta.core.review.figure_layout._report import finding_text
 from chitragupta.core.review.verbatim_check._scan_notes import _page_range
 

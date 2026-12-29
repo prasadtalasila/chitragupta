@@ -12,9 +12,9 @@ from chitragupta.core.draft import unit
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.refusals import Refusal, UsageRefused
 from chitragupta.core.results import INVOCATIONS
-from chitragupta.core.review import _aids, _result_shape, entailment, overlap_embed
-from chitragupta.core.review._result_phrases import REASONS
-from chitragupta.core.review.results_view import CHECKS, SLOW, build_results
+from chitragupta.core.review import _aids, entailment, overlap_embed
+from chitragupta.core.review.results_view import _shape, build_results, CHECKS, SLOW
+from chitragupta.core.review.results_view._phrases import REASONS
 from tests.conftest import add_item, plant_sidecar
 from tests.core.draft.authorship.helpers import writing_as
 from tests.core.review.test_authorship import _second_example
@@ -27,7 +27,7 @@ OVERVIEW = "sample_dt_overview_2024"
 SYNC = "sample_dt_sync_2023"
 FACTORY = "sample_dt_factory_2022"
 BOOK_SPEC = SPEC_MD
-SAMPLE = Path(__file__).resolve().parents[3] / "docs/examples/sample-project/content"
+SAMPLE = Path(__file__).resolve().parents[4] / "docs/examples/sample-project/content"
 
 MATCHED = "Digital twins mirror a physical asset in real time and keep a full log."
 SECOND = "a physical asset in real time."
@@ -167,7 +167,7 @@ class TestTheFiledReport:
         assert set(check["files"]) == {"md", "json"} and check["modified"]
 
     @pytest.mark.parametrize(
-        ("aid", "field"), [(aid, field) for aid in CHECKS for field in _result_shape.needed(aid)]
+        ("aid", "field"), [(aid, field) for aid in CHECKS for field in _shape.needed(aid)]
     )
     def test_each_field_a_sentence_counts_is_needed(self, aid, field, monkeypatch, paper):
         monkeypatch.setattr(entailment, "open_entailer", lambda: (FakeEntailer({}), None))

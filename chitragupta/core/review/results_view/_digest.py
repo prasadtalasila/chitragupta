@@ -4,7 +4,7 @@ findings, and one total would call either the other.
 
 from collections import Counter
 
-from chitragupta.core.review._result_phrases import joined, none_of
+from chitragupta.core.review.results_view._phrases import joined, none_of
 from chitragupta.core.wording import counted
 
 
