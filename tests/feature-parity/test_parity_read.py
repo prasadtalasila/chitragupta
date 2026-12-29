@@ -67,6 +67,7 @@ TOPIC_ROWS = {6}
 CITATION_ROWS = {134}
 QUERY_ROWS = {138, 140, 146}
 PREFERENCE_ROWS = {149}
+PROFILE_ROWS = {170, 171, 172, 176}
 UNVIEWED = {
     "/api/paper",
     "/api/draft/dossier/pick-targets",
@@ -113,8 +114,9 @@ def test_the_backups_in_the_project_folder_are_the_same_on_both_sides(client, re
 def test_every_read_row_and_every_view_has_a_case():
     rows = WA1_ROWS | DRAFTING_ROWS | REVIEW_ROWS | PROJECT_ROWS | PAPER_ROWS | STYLE_ROWS
     rows = rows | TOPIC_ROWS | CITATION_ROWS | QUERY_ROWS | PREFERENCE_ROWS
+    rows = rows | PROFILE_ROWS
     assert {case.row for case in CASES} == rows
-    assert len({case.path for case in CASES}) == 66
+    assert len({case.path for case in CASES}) == 71
     assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
 
 

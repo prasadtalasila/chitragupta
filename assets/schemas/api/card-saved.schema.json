@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/card-saved",
+  "title": "CardSaved",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "expect": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "path",
+    "expect"
+  ],
+  "additionalProperties": false
+}

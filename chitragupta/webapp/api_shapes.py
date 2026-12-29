@@ -15,6 +15,7 @@ from chitragupta.webapp._routes.backup_upload import UploadedBackup
 from chitragupta.webapp._routes.carry import Carried, CarryList, CarryUndone
 from chitragupta.webapp._routes.dossier_file import DossierFile, DossierFiles, DossierSaved
 from chitragupta.webapp._routes.draft_text import DraftSaved, DraftText
+from chitragupta.webapp._routes.profile_cards import CardProblems, CardSaved
 from chitragupta.webapp._routes.picks import Picked, PickTargetsAnswer
 from chitragupta.webapp._routes.query import QueryCopied, QuerySent, QueryState
 from chitragupta.webapp._routes.render_files import RenderedFiles, RenderedMarkdown
@@ -64,6 +65,8 @@ SHAPES: dict[str, Any] = {
     "api/query-sent": QuerySent,
     "api/skeleton-kept": SkeletonKept,
     "api/uploaded-backup": UploadedBackup,
+    "api/card-saved": CardSaved,
+    "api/card-problems": CardProblems,
 }
 
 # A tier-4 answer holds its builder's payload, which its leaf's own schema checks.

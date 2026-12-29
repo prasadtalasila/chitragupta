@@ -849,6 +849,56 @@ QUERY_CASES = (
     _get(140, "/api/draft/query/list", {"find": "x"}, "draft", "query", "list", "--find", "x"),
 )
 
+CARD_LIST = "/api/profile/card/list"
+CARD_SHOW = "/api/profile/card/show"
+CARD_CHECK = "/api/profile/card/check"
+READER = "/api/review/reader"
+
+
+def _card(row, path, name, verb, status=200):
+    return Case(
+        row=row,
+        method="GET",
+        path=path,
+        request={"name": name},
+        argv=("profile", "card", verb, name),
+        status=status,
+    )
+
+
+def _brief(request, *argv, status=200):
+    return Case(
+        row=176,
+        method="GET",
+        path=f"{READER}/brief",
+        request=request,
+        argv=("review", "reader", SURVEY, "--brief", *argv),
+        status=status,
+    )
+
+
+CARD_CASES = (
+    Case(row=170, method="GET", path=CARD_LIST, request={}, argv=("profile", "card", "list")),
+    _card(171, CARD_SHOW, "ece-me-cs", "show"),
+    _card(171, CARD_SHOW, "nope", "show", 404),
+    _card(172, CARD_CHECK, "me", "check"),
+    _card(172, CARD_CHECK, "nope", "check", 404),
+)
+
+READER_CASES = (
+    Case(
+        row=176,
+        method="GET",
+        path=READER,
+        request={"draft": SURVEY},
+        argv=("review", "reader", SURVEY),
+        status=404,
+    ),
+    _brief({"draft": SURVEY, "card": "ece"}, "--card", "ece"),
+    _brief({"draft": SURVEY, "card": "cs", "alone": "true"}, "--card", "cs", "--alone"),
+    _brief({"draft": SURVEY, "card": "nope"}, "--card", "nope", status=404),
+)
+
 CASES = (
     *LEDGER_CASES,
     *SEARCH_CASES,
@@ -868,5 +918,7 @@ CASES = (
     *STYLE_CASES,
     *TOPIC_CASES,
     *CITATION_CASES,
+    *CARD_CASES,
+    *READER_CASES,
     PREFERENCES,
 )

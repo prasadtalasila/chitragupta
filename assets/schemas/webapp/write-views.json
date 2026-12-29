@@ -1217,5 +1217,69 @@
     "unprinted": [],
     "beside": false,
     "confirm": true
+  },
+  {
+    "path": "/api/profile/card/copy",
+    "leaf": "profile card copy",
+    "label": "Copy to edit",
+    "fields": {
+      "name": "name",
+      "new_name": "new_name"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/profile/card/knows",
+    "leaf": "profile card knows",
+    "label": "Reader knows this",
+    "fields": {
+      "name": "name",
+      "terms": "terms"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/profile/card/delete",
+    "leaf": "profile card delete",
+    "label": "Delete",
+    "fields": {
+      "name": "name"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/reader/move",
+    "leaf": "review reader",
+    "label": "Move the findings to the copy",
+    "fields": {
+      "draft": "draft",
+      "card": "card",
+      "move_to": "move_to"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
   }
 ]

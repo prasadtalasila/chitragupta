@@ -501,7 +501,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-149 of the 167 commands and modes have a route in the webapp; 18 do not,
+157 of the 175 commands and modes have a route in the webapp; 18 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -679,6 +679,14 @@ Book screen).
 | `config get` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
 | `config set` | -- | CLI only: configuration is changed only by setup mode or a terminal |
 | `config wizard` | -- | CLI only: configuration is changed only by setup mode or a terminal |
+| `profile card list` | nothing | `GET /api/profile/card/list` |
+| `profile card show` | nothing | `GET /api/profile/card/show` |
+| `profile card check` | nothing | `GET /api/profile/card/check` |
+| `profile card copy` | authored content, after a confirmation | `POST /api/profile/card/copy` |
+| `profile card knows` | authored content, after a confirmation | `POST /api/profile/card/knows` |
+| `profile card delete` | authored content, after a confirmation | `POST /api/profile/card/delete` |
+| `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
+| `review reader --move-to` | authored content, after a confirmation | `POST /api/review/reader/move` |
 
 ## ⌨ Every command and flag
 

@@ -72,6 +72,11 @@ UNDO_PROOF = (
 FIGURE_PROOF = (
     "tests/webapp/test_webapp_draft_figure.py::test_an_image_beside_the_draft_is_served_as_its_type"
 )
+CARD_TESTS = "tests/webapp/test_profile_cards_routes.py::"
+CARD_SAVE_PROOF = CARD_TESTS + "test_a_save_writes_the_text_as_sent"
+CARD_PROBLEMS_PROOF = (
+    CARD_TESTS + "test_the_problems_of_text_not_saved_come_with_the_card_and_each_sections_lines"
+)
 CONVERSATION = "the agent's conversation: what the agent runs meets the approval policy"
 
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {
@@ -184,6 +189,15 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("GET", "/api/paper/pdf"): Only(
         "SUPPORT", "a paper's PDF, which a terminal opens from the path `corpus pdf` prints"
+    ),
+    ("POST", "/api/profile/card/save"): Only(
+        "EDITOR", "a card saved, as an editor saves it, after a check", CARD_SAVE_PROOF
+    ),
+    ("POST", "/api/profile/card/problems"): Only(
+        "SUPPORT",
+        "the parse of card text not saved yet, which the Sections editor shows; "
+        "`profile card check` reads a saved card",
+        CARD_PROBLEMS_PROOF,
     ),
     ("GET", "/api/draft/figure"): Only(
         "EDITOR", "an image a draft references, which a terminal opens in a viewer", FIGURE_PROOF

@@ -8,6 +8,7 @@ from _parity_run import BASE, cli, compare
 from test_parity_write import _changes, _digest, _restore, files
 
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier import READER_JSON
 from chitragupta.core.draft.dossier.archive import build_dossier_export
 from chitragupta.core.draft.dossier._outline import span_digest
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
@@ -142,7 +143,27 @@ def _renamed(root):
     return {"{pick}": span_digest("A span.")}
 
 
+def _own_card(root):
+    done = run_cli(root, "profile", "card", "copy", "ece", "mine")
+    assert done.returncode == 0, done.stderr
+    return {}
+
+
+def _read(root):
+    _own_card(root)
+    done = run_cli(root, "profile", "card", "copy", "mine", "copy")
+    assert done.returncode == 0, done.stderr
+    said = {"kind": "wording", "quote": "digital shadow", "term": None, "why": "New here."}
+    handoff = dossier.dossier_dir(root / SURVEY) / READER_JSON
+    handoff.write_text(json.dumps({"section": None, "findings": [said]}), encoding="utf-8")
+    done = run_cli(root, "review", "reader", SURVEY, "--card", "mine", "--formats", "md")
+    assert done.returncode == 0, done.stderr
+    return {}
+
+
 SETUPS = {
+    "own_card": _own_card,
+    "read": _read,
     "titled": _titled,
     "reworded": _reworded,
     "cut": _cut,

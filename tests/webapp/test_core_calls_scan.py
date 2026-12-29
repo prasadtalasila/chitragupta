@@ -32,6 +32,7 @@ FEEDBACK = "inside _place or rechecked, which the route and the relay run only o
 QUERIES = "inside _save, _copy or _send, which the query routes run only on the executor"
 SUMMARY = "pure: words, checks or names a summary from its arguments, and reads no project file"
 REWRITE = "inside _new, prepared or checked_reply, run only on the executor"
+CARDS = "inside _problems or _saved, which the card routes run only on the executor"
 STARTED = "at start-up, before the server takes a request, so nothing else is running"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
@@ -207,6 +208,10 @@ REGISTER = {
     ): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.dossier_dir"): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.draft_relpath"): DOSSIER_SAVED,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.parse"): CARDS,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.sections"): CARDS,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.cards.save"): CARDS,
+    ("_routes/profile_cards.py", "chitragupta.core.review.report_path"): AUTHORED,
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.draft_relpath"): REVIEW_FILES,
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.build_dossier_list"): REVIEW_FILES,
     ("_routes/review_files.py", "chitragupta.core.review._paths.report_dir"): REVIEW_FILES,

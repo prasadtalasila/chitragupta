@@ -10,6 +10,7 @@ from chitragupta.webapp._routes import (
     draft_authored,
     draft_writes,
     init_draft_authored,
+    profile_cards,
     project_authored,
     project_writes,
     retrieve_authored,
@@ -178,6 +179,7 @@ MODULES = (
     init_draft_authored,
     declare_authored,
     skeleton_authored,
+    profile_cards,
 )
 # The CLI reads these from stdin, so the leaf's spec has no field for them and the Commands screen
 # lists no form.

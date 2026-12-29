@@ -1,3 +1,6 @@
+import json
+from urllib.parse import quote
+
 from chitragupta.webapp._routes import _authored
 from tests.webapp.conftest import AUTH, PORT
 
@@ -13,6 +16,17 @@ SURVEY_DOSSIER = "content/dossiers/dt-overview/survey"
 
 def confirm(client, route, body):
     return client.post("/api/confirm", json={"route": route, "body": body}, headers=HEADERS)
+
+
+def confirm_as_text(client, route, body):
+    sent = json.dumps({"route": route, "body": body})
+    return client.post(
+        "/api/confirm", content=sent, headers={**HEADERS, "Content-Type": "application/json"}
+    )
+
+
+def query_for(*pairs):
+    return "&".join(f"{key}={quote(value, errors='surrogatepass')}" for key, value in pairs)
 
 
 def confirmed(client, route, body):

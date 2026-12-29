@@ -55,8 +55,12 @@ WRITES_ITS_FILES = {
     "/api/draft/style/restore",
     "/api/figure/sync/write",
     "/api/figure/new",
+    "/api/review/reader/move",
 }
 LEAVES_THE_DRAFT_ALONE = {
+    "/api/profile/card/copy",
+    "/api/profile/card/knows",
+    "/api/profile/card/delete",
     "/api/draft/spec/init",
     "/api/draft/spec/write",
     "/api/draft/spec/sign",
@@ -258,7 +262,7 @@ def test_every_authored_route_names_the_drafts_it_writes_or_leaves_every_draft_a
 
 def test_every_authored_route_is_one_the_census_has_read(client):
     assert set(client.app.app.state.authored) == set(_authored_routes())
-    assert len(_authored_routes()) == 42
+    assert len(_authored_routes()) == 46
 
 
 def test_no_route_asks_whether_a_turn_runs_instead_of_whether_the_agent_works():

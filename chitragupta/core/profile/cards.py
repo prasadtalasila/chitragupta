@@ -11,6 +11,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.failures import decoded
 from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.printable import printable
 from chitragupta.core.profile._card import Card, Problem, parse, with_known
 from chitragupta.core.refusals import Conflict, NotFound, OutsideProject, UsageRefused
 from chitragupta.core.text_digest import file_digest
@@ -64,10 +65,11 @@ class CardWritten(Envelope, results.Noted):
     expect: str
 
 
-def _named(name: str) -> str:
+def named(name: str) -> str:
     if len(name) > MAX_NAME or not NAME.fullmatch(name):
+        shown = printable(name[: MAX_NAME + 1])
         raise UsageRefused(
-            f"`{name}` cannot name a card: use lower-case letters, digits and single hyphens, "
+            f"`{shown}` cannot name a card: use lower-case letters, digits and single hyphens, "
             f"at most {MAX_NAME} characters."
         )
     return name
@@ -95,7 +97,7 @@ def _read(path: Path, name: str, sample: bool) -> Held:
 
 
 def held(name: str) -> Held:
-    _named(name)
+    named(name)
     own = config.READER_CARDS_DIR / f"{name}.md"
     if os.path.lexists(own):
         return _read(_real(own), name, False)
@@ -214,7 +216,7 @@ def _put(name: str, text: str) -> CardWritten:
 
 def _free(name: str) -> str:
     try:
-        held(_named(name))
+        held(named(name))
     except NotFound:
         return name
     raise Conflict(f"`{name}` is already the name of a card. Choose another name.")
@@ -261,7 +263,7 @@ def _current(name: str, expect: str | None) -> Held | None:
 
 
 def save(name: str, text: str, expect: str | None) -> CardWritten:
-    _named(name)
+    named(name)
     found = _current(name, expect)
     if found is not None and found.lossy and "\ufffd" in text:
         raise UsageRefused(

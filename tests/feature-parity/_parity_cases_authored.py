@@ -335,6 +335,33 @@ CASES = (
         *("review", "coverage", SURVEY, "--unreject", "{candidate}"),
         setup="card_rejected",
     ),
+    _post(
+        173,
+        "profile/card/copy",
+        {"name": "ece", "new_name": "my-ece"},
+        *("profile", "card", "copy", "ece", "my-ece"),
+    ),
+    _post(
+        174,
+        "profile/card/knows",
+        {"name": "mine", "terms": ["broker", "kafka"]},
+        *("profile", "card", "knows", "mine", "broker", "kafka"),
+        setup="own_card",
+    ),
+    _post(
+        175,
+        "profile/card/delete",
+        {"name": "mine"},
+        *("profile", "card", "delete", "mine"),
+        setup="own_card",
+    ),
+    _post(
+        177,
+        "review/reader/move",
+        {"draft": SURVEY, "card": "mine", "move_to": "copy"},
+        *("review", "reader", SURVEY, "--card", "mine", "--move-to", "copy"),
+        setup="read",
+    ),
     _post(91, "figure/sync/write", {"paths": [STALE]}, "figure", "sync", STALE),
     _post(
         93,

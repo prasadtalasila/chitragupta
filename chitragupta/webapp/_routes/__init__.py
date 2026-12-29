@@ -29,6 +29,7 @@ from chitragupta.webapp._routes import (
     paper_pdf_reads,
     picks,
     preferences,
+    profile_cards,
     project_authored,
     project_reads,
     project_writes,
@@ -65,6 +66,29 @@ AUTHORED = (
     init_draft_authored,
     declare_authored,
     skeleton_authored,
+    profile_cards,
+)
+
+
+PLAIN = (
+    picks,
+    skeleton_keep,
+    query,
+    rewrite,
+    actions,
+    preferences,
+    carry,
+    topic_graph,
+    profile_cards,
+    draft_text,
+    feedback,
+    dossier_file,
+    review_files,
+    render_files,
+    draft_figure,
+    backup_upload,
+    output_files,
+    jobs,
 )
 
 
@@ -87,20 +111,5 @@ def add(app: FastAPI) -> None:
     _authored.add_confirm(app)
     for module in AUTHORED:
         _authored.add(app, module.ROUTES, module.__name__)
-    picks.add(app)
-    skeleton_keep.add(app)
-    query.add(app)
-    rewrite.add(app)
-    actions.add(app)
-    preferences.add(app)
-    carry.add(app)
-    topic_graph.add(app)
-    draft_text.add(app)
-    feedback.add(app)
-    dossier_file.add(app)
-    review_files.add(app)
-    render_files.add(app)
-    draft_figure.add(app)
-    backup_upload.add(app)
-    output_files.add(app)
-    jobs.add(app)
+    for module in PLAIN:
+        module.add(app)

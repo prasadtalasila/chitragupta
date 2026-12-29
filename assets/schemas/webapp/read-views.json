@@ -656,6 +656,56 @@
     "optional": []
   },
   {
+    "path": "/api/review/reader",
+    "leaf": "review reader",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/reader/brief",
+    "leaf": "review reader",
+    "fields": {
+      "draft": "draft",
+      "card": "card",
+      "alone": "alone"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/profile/card/list",
+    "leaf": "profile card list",
+    "fields": {},
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/profile/card/show",
+    "leaf": "profile card show",
+    "fields": {
+      "name": "name"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/profile/card/check",
+    "leaf": "profile card check",
+    "fields": {
+      "name": "name"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/doctor",
     "leaf": "doctor",
     "fields": {},

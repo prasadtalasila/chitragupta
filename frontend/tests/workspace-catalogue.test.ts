@@ -20,6 +20,15 @@ const NEW_DRAFT: readonly Run[] = [
   "POST /api/draft/spec/init",
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
+  "GET /api/profile/card/list": "The Profiles screen lists the cards; no step does.",
+  "GET /api/profile/card/show": "The card editor opens a card; no step does.",
+  "GET /api/profile/card/check": "The card editor lists a card's problems; no step does.",
+  "POST /api/profile/card/copy": "The Profiles screen copies a sample to edit; no step does.",
+  "POST /api/profile/card/knows": "The Reader card on a draft marks a term known; no step does.",
+  "POST /api/profile/card/delete": "The card editor deletes a card; no step does.",
+  "GET /api/review/reader": "The Reader card and the Checks page read the report; they come with those screens.",
+  "GET /api/review/reader/brief": "Read as... asks for the card's brief; it comes with that dialog.",
+  "POST /api/review/reader/move": "Reader knows this moves a draft's findings to a copy; it comes with that card.",
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
   "GET /api/draft/figures": "The paper reader shows a paper's figures among its passages.",
   "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",

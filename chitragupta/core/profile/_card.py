@@ -29,6 +29,12 @@ class Term(NamedTuple):
     line: int
 
 
+class Section(NamedTuple):
+    heading: str
+    line: int
+    end: int
+
+
 class Card(NamedTuple):
     title: str
     reader: str
@@ -146,6 +152,15 @@ def parse(text: str) -> tuple[Card, list[Problem]]:
     problems += _repeats(lists)
     card = Card(title, reader, free, remind, explain, *said, _text(bodies.get("By chapter", [])))
     return card, sorted(problems)
+
+
+def sections(text: str) -> list[Section]:
+    lines = _split(text)
+    starts = [
+        (no, name) for no, line in enumerate(lines, 1) if (name := _heading_name(line)) is not None
+    ]
+    ends = [no - 1 for no, _ in starts[1:]] + [len(lines)] * bool(starts)
+    return [Section(name, no, end) for (no, name), end in zip(starts, ends, strict=True)]
 
 
 def _free_end(lines: list[str], at: int) -> int:

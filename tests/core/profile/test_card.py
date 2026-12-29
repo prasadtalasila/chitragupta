@@ -1,6 +1,16 @@
 import pytest
 
-from chitragupta.core.profile import HEADINGS, Term, basis, changed, parse, term_key, with_known
+from chitragupta.core.profile import (
+    HEADINGS,
+    Section,
+    Term,
+    basis,
+    changed,
+    parse,
+    sections,
+    term_key,
+    with_known,
+)
 
 CARD = """# ECE + ME
 
@@ -189,3 +199,22 @@ def test_a_bom_stays_when_a_term_is_added():
     assert after.startswith("﻿# ECE + ME\r\n")
     assert parse(after)[0].free[-1].term == "queue"
     assert with_known("﻿# T\n## Use freely\n- a", "b") == "﻿# T\n## Use freely\n- a\n- b"
+
+
+def test_every_heading_line_opens_a_section_to_the_line_before_the_next():
+    text = "# T\r\nstray\r\n## Reader\r\nx\r\n## Odd\r\n## Reader\r\n"
+    assert sections(text) == [
+        Section("Reader", 3, 4),
+        Section("Odd", 5, 5),
+        Section("Reader", 6, 7),
+    ]
+    assert sections("# T\nno sections") == []
+
+
+def test_the_ranges_rebuild_the_text_whatever_it_holds():
+    text = "\ufeff# T\r\n<!-- note -->\r\n## Reader\r\nx\r\n\r\n## Use freely\r\n- a"
+    lines = text.split("\n")
+    found = sections(text)
+    pieces = [lines[: found[0].line - 1]]
+    pieces += [lines[each.line - 1 : each.end] for each in found]
+    assert "\n".join(line for piece in pieces for line in piece) == text

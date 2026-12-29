@@ -23,6 +23,7 @@ from chitragupta.core.review.claim_support import build_support
 from chitragupta.core.review.figure_layout import NOT_YET_PRINTED as FIGURE_HIDDEN
 from chitragupta.core.review.figure_layout import build_figure
 from chitragupta.core.review.quotation import build_quotation
+from chitragupta.core.review.reader import build_reader, build_reader_brief
 from chitragupta.core.review.uncited_cards import build_uncited_cards
 from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.core.review.verbatim_check._overlap import (
@@ -48,6 +49,7 @@ from chitragupta.webapp._routes._reads import (
     given,
 )
 from chitragupta.webapp._routes._writes import in_flight
+from chitragupta.webapp._routes.profile_cards import CardName
 
 Genre = Literal[tuple(sorted(_units.UNCITED_PROSE))]  # type: ignore[valid-type]
 Gap = Annotated[int, Field(ge=0, le=MAX_COUNT)]
@@ -88,6 +90,11 @@ class Recheck(Draft):
 class Locate(Query):
     citekey: Text
     phrases: Some
+
+
+class Brief(Draft):
+    card: CardName
+    alone: bool = False
 
 
 class Coverage(Draft):
@@ -224,4 +231,11 @@ ROUTES = (
     _drafted("/api/review/authorship", build_authorship),
     _drafted("/api/review/agenda", build_agenda),
     _drafted("/api/review/digest", build_digest),
+    _drafted("/api/review/reader", build_reader),
+    ReadRoute(
+        "/api/review/reader/brief",
+        Brief,
+        build_reader_brief,
+        lambda q: {"draft": aid_draft(q), "card": q.card, "alone": q.alone},
+    ),
 )

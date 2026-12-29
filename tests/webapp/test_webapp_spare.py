@@ -447,10 +447,12 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
         "chitragupta.core.review.agenda",
         "chitragupta.core.review.citation_provenance",
         "chitragupta.core.review.claim_support",
+        "chitragupta.core.review.reader",
         "chitragupta.core.review.uncited_prose",
         "chitragupta.core.review.verbatim_cards",
         "chitragupta.core.review.verbatim_check._scan_cmd",
         "chitragupta.webapp._routes.declare_authored",
+        "chitragupta.webapp._routes.profile_cards",
         "chitragupta.webapp._routes.project_authored",
     )
 

@@ -12,6 +12,7 @@ from chitragupta.webapp._routes import (
     book_authored,
     declare_authored,
     draft_authored,
+    profile_cards,
     project_authored,
     init_draft_authored,
     retrieve_authored,
@@ -30,6 +31,7 @@ MODULES = (
     init_draft_authored,
     declare_authored,
     skeleton_authored,
+    profile_cards,
 )
 ALSO = {"/api/draft/dossier/init/draft": {103, 114, 156}}
 ROUTES = [route for module in MODULES for route in module.ROUTES]
@@ -48,6 +50,9 @@ SAMPLES = {
     "sections": [{"heading": "Scope"}],
     "settle": [["0a1b2c3d", "same"]],
     "digest": "0123456789ab",
+    "new_name": "a-copy",
+    "card": "a-card",
+    "move_to": "a-copy",
 }
 
 
