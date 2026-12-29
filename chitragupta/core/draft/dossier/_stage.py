@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import Literal, cast, get_args
 
+from chitragupta.core.draft.dossier._language import header_end
 from chitragupta.core.journal import write_unchanged
 from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
@@ -50,18 +51,13 @@ _NEXT: dict[Stage, str] = {
 }
 
 
-def _header_end(text: str) -> int:
-    found = _SECTION.search(text)
-    return found.start() if found else len(text)
-
-
 def stage_of(dossier: Path) -> Stage | None:
     """None for no file, no line or a value that is no stage."""
     scope = dossier / SCOPE_MD
     if not scope.is_file():
         return None
     text = scope.read_text(encoding="utf-8")
-    line = _LINE.search(text, 0, _header_end(text))
+    line = _LINE.search(text, 0, header_end(text))
     value = line.group(1).strip() if line else ""
     return cast(Stage, value) if value in get_args(Stage) else None
 
@@ -81,7 +77,7 @@ def next_step(draft: str, stage: Stage) -> str | None:
 
 def with_stage(text: str, stage: Stage) -> str:
     """`text` with one header line changed or added, and its line endings kept."""
-    line, end = f"- stage: {stage}", _header_end(text)
+    line, end = f"- stage: {stage}", header_end(text)
     held = _LINE.search(text, 0, end)
     if held:
         return text[: held.start()] + line + text[held.end() :]

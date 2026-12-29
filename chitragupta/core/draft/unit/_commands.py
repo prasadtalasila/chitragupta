@@ -2,10 +2,10 @@
 it.
 """
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from itertools import count
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import events, results
@@ -287,5 +287,9 @@ def build_unit_status(book: str) -> UnitStatusPayload:
     )
 
 
-def unit_status_verdict(payload: UnitStatusPayload) -> int:
+def all_accepted(payload: Mapping[str, Any]) -> int:
     return 0 if payload["accepted"] == len(payload["units"]) else 1
+
+
+def unit_status_verdict(payload: UnitStatusPayload) -> int:
+    return all_accepted(payload)

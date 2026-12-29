@@ -64,7 +64,3 @@ class _NoFts:
 def test_fts5_probe_reports_a_missing_module(monkeypatch):
     monkeypatch.setattr(_discover_index.sqlite3, "connect", lambda _path: _NoFts())
     assert _discover_index._fts5_available() is False
-
-
-def test_dossier_outside_the_dossiers_dir_is_named_by_its_folder(project, tmp_path):
-    assert _discover_rows._name(tmp_path / "loose-dossier") == "loose-dossier"

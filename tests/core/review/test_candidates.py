@@ -9,7 +9,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.corpus.retrieval import SearchResult
 from chitragupta.core.refusals import NotFound
-from chitragupta.core.review import _coverage_passage, _coverage_run, citation_coverage
+from chitragupta.core.review import _coverage_passage, _run_record, citation_coverage
 from chitragupta.core.review.candidates import build_candidates
 from tests.conftest import add_item, plant_sidecar
 
@@ -121,7 +121,7 @@ class TestTheReportKeepsItsQueries:
     def test_a_filed_run_records_its_duration(self):
         draft = _draft()
         citation_coverage.build_coverage(draft, list(HITS), formats=["md"], write=True)
-        assert _coverage_run.last_seconds(draft) >= 0
+        assert _run_record.last_seconds(draft, "coverage") >= 0
 
     def test_no_recorded_queries_is_refused(self):
         path = config.DRAFTS_DIR / "survey" / "bare.md"

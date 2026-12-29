@@ -24,7 +24,7 @@ from chitragupta.core.draft.dossier_files import (
     recorded_corpus,
 )
 from chitragupta.core.draft.dossier._draft_fingerprint import Staleness, staleness
-from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
+from chitragupta.core.draft.dossier._drift import DriftEntry, corpus_moved, drift, drift_all
 from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, heading_mismatches
 from chitragupta.core.draft.dossier._outline import Outline, parse
 from chitragupta.core.draft.dossier._outline_drift import OutlineDrift, declared_vs_actual
@@ -76,7 +76,7 @@ class Status:
 
     @property
     def drifted(self) -> bool:
-        return bool(self.recorded and self.current and self.recorded[1] != self.current[1])
+        return corpus_moved(self.recorded, self.current)
 
 
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)

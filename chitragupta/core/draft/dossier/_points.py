@@ -11,7 +11,6 @@ from typing import NamedTuple
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._points_markers import (
     Kind,
-    folded,
     inside,
     left_in,
     marker,
@@ -20,6 +19,7 @@ from chitragupta.core.draft.dossier._points_markers import (
 from chitragupta.core.draft.dossier._points_text import Lines, normal
 from chitragupta.core.draft.dossier._sections import _TEX_HEADING, Section, _braced, sections
 from chitragupta.core.draft.references_section import REFERENCE_TITLE
+from chitragupta.core.wording import one_line
 
 NUMBER = r"(?:\d+(?:\.\d+)*[.)]?\s+)?"
 _ORDINARY = re.compile(rf"^{NUMBER}(?:Before You Start|Learning Objectives)$", re.IGNORECASE)
@@ -139,7 +139,7 @@ def blocks(draft: Path, text: str) -> Iterator[Block]:
 
 
 def _entry(block: Block, kind: Kind, text: str, cited: list[tuple[int, str]]) -> Entry:
-    support = folded(" ".join(block.lines[1:]))
+    support = one_line(" ".join(block.lines[1:]))
     within = range(block.line, block.line + len(block.lines))
     return Entry(
         kind=kind,
@@ -159,7 +159,7 @@ def _joined(block: Block, latex: bool) -> Iterator[tuple[int, str]]:
     for at, (line, shown) in enumerate(zip(block.lines, block.shown)):
         found = inside(shown, 0 if at else own)
         if found is not None:
-            yield block.line + at, folded(line[found:])
+            yield block.line + at, one_line(line[found:])
 
 
 def parse(draft: Path, text: str) -> Parsed:
@@ -170,12 +170,12 @@ def parse(draft: Path, text: str) -> Parsed:
     cited = citation_gate.extract_citekeys(normal(text), latex=latex)
     entries, unparsed, ordinary = [], [], []
     for block in blocks(draft, text):
-        whole = folded(" ".join(block.lines))
+        whole = one_line(" ".join(block.lines))
         opened = marker(block.lines[0], latex)
         if block.code:
             continue
         if block.plain and not any(kind for line in block.shown for kind in left_in(line)):
-            ordinary.append(_entry(block, "point", folded(block.lines[0]), cited))
+            ordinary.append(_entry(block, "point", one_line(block.lines[0]), cited))
         elif opened and opened[1] and not block.plain:
             entries.append(_entry(block, *opened, cited))
             unparsed.extend(_joined(block, latex))

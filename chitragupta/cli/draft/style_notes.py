@@ -4,6 +4,7 @@ import argparse
 import sys
 from functools import partial
 
+from chitragupta.cli.draft._written import written_line
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.style_notes import (
     StyleNotesError,
@@ -61,7 +62,7 @@ def _build(
 
 
 def render_write(payload: StyleNotesWritePayload) -> str:
-    return f"wrote {payload['path']}\n"
+    return written_line(payload)
 
 
 def render_show(payload: StyleNotesShowPayload) -> str:

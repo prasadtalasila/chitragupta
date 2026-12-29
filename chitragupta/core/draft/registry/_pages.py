@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.registry import _symbols
-from chitragupta.core.draft.registry._terms import term_key
+from chitragupta.core.draft.registry._terms import grouped, term_key
 from chitragupta.core.draft.render_output._math import _GREEK_NAMES
 
 _BANNER = (
@@ -20,13 +20,6 @@ _BANNER = (
 )
 
 _GREEK = re.compile(rf"^(?:{'|'.join(sorted(_GREEK_NAMES))})(?=$|[_^])")
-
-
-def _grouped(rows, key) -> "dict[str, list[dict]]":
-    grouped: dict[str, list[dict]] = {}
-    for row in rows:
-        grouped.setdefault(key(row), []).append(row)
-    return grouped
 
 
 def _in_order(built: dict, rows: "list[dict]") -> "list[dict]":
@@ -60,9 +53,9 @@ def glossary_entries(built: dict) -> "list[tuple[str, list[tuple[str, list[str]]
     """`(heading, [(definition, unit ids)])` per term, alphabetical, as Markdown."""
     linked = _linked(built)
     entries = []
-    for key, rows in sorted(_grouped(_in_order(built, built["terms"]), _term_of).items()):
+    for key, rows in sorted(grouped(_in_order(built, built["terms"]), _term_of).items()):
         definitions = []
-        for text, same in _grouped(rows, lambda row: row["markdown"]).items():
+        for text, same in grouped(rows, lambda row: row["markdown"]).items():
             symbols = [s for row in same for s in linked.get((row["unit"], key), [])]
             definitions.append((text, _units(same), list(dict.fromkeys(symbols))))
         if len({tuple(symbols) for _, _, symbols in definitions}) == 1:
@@ -91,12 +84,12 @@ def _symbol_order(symbol: str) -> "tuple[int, str, str]":
 def notation_rows(built: dict) -> "list[tuple[str, str, list[str]]]":
     rows = []
     for _, found in sorted(
-        _grouped(_in_order(built, _symbols.resolved(built)), lambda row: row["symbol"]).items(),
+        grouped(_in_order(built, _symbols.resolved(built)), lambda row: row["symbol"]).items(),
         key=lambda item: _symbol_order(item[0]),
     ):
         # `registry check`'s `[notation]` meaning key, so page and check agree on what one meaning
         # is.
-        for same in _grouped(found, lambda row: row["key"]).values():
+        for same in grouped(found, lambda row: row["key"]).values():
             # Typeset as the defining unit does; a mismatch is a finding.
             source = next((row for row in same if row["kind"] != "see"), same[0])
             rows.append((source["symbol_markdown"], source["label"], _units(same)))

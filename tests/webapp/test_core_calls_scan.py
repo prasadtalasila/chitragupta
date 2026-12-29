@@ -58,6 +58,7 @@ REGISTER = {
     ("_paths.py", "chitragupta.core.config.resolves_inside"): CONTAINMENT,
     ("_routes/_reads.py", "chitragupta.core.results.printed"): PURE,
     ("_routes/picks.py", "chitragupta.core.results.printed"): PURE,
+    ("_jobs_job.py", "chitragupta.core.clock.utc_now"): PURE,
     ("_routes/_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.draft.citation_gate.build_gate"): AUTHORED,
     ("_routes/_authored.py", "chitragupta.core.fingerprint.fingerprint"): AUTHORED,
@@ -120,7 +121,7 @@ REGISTER = {
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.decided_by"): AUTHORED,
     (
         "_routes/declare_authored.py",
-        "chitragupta.core.draft.dossier._declare_author.counted",
+        "chitragupta.core.wording.counted",
     ): PURE,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.dossier_dir"): AUTHORED,
     ("_routes/init_draft_authored.py", "chitragupta.core.draft.dossier.recorded_genre"): AUTHORED,
@@ -176,6 +177,7 @@ REGISTER = {
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.style_fixed.record_saved"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,
     (
         "_routes/draft_text.py",

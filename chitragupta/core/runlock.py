@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from chitragupta.core._file_lock import RETRY_AFTER
+from chitragupta.core.clock import utc_now
 from chitragupta.core.refusals import EnvironmentRefused, WriterBusy
 
 
@@ -151,7 +152,7 @@ class pipeline_lock:
                     {
                         "pid": os.getpid(),
                         "host": socket.gethostname(),
-                        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                        "started_at": utc_now(),
                     }
                 ),
                 encoding="utf-8",

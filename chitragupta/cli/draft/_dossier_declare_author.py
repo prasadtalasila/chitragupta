@@ -7,9 +7,9 @@ from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier._declare_author import (
     DossierDeclareAuthorPayload,
     build_dossier_declare_author,
-    counted,
 )
 from chitragupta.core.refusals import Refusal
+from chitragupta.core.wording import counted
 
 
 def declare_author_lines(payload: DossierDeclareAuthorPayload) -> Iterator[Line]:

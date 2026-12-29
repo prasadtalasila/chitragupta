@@ -5,6 +5,7 @@ from typing import TypedDict
 from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._create import _OUTLINE_TEMPLATE
 from chitragupta.core.draft.dossier._outline import parse
+from chitragupta.core.wording import one_line
 
 
 class NewSection(TypedDict):
@@ -14,18 +15,14 @@ class NewSection(TypedDict):
     queries: list[str]
 
 
-def _line(text: str) -> str:
-    return " ".join(text.split())
-
-
 def outline_text(sections: list[NewSection]) -> str:
     parts = [_OUTLINE_TEMPLATE]
     for section in sections:
-        lines = [f"## {_line(section['heading'])}", ""]
-        if _line(section["brief"]):
-            lines.append(f"brief: {_line(section['brief'])}")
-        lines.extend(f"claim: {_line(claim)}" for claim in section["claims"] if _line(claim))
-        queries = [_line(query) for query in section["queries"] if _line(query)]
+        lines = [f"## {one_line(section['heading'])}", ""]
+        if one_line(section["brief"]):
+            lines.append(f"brief: {one_line(section['brief'])}")
+        lines.extend(f"claim: {one_line(claim)}" for claim in section["claims"] if one_line(claim))
+        queries = [one_line(query) for query in section["queries"] if one_line(query)]
         if queries:
             lines.extend(["queries:", *(f"- {query}" for query in queries)])
         parts.append("\n".join(lines) + "\n\n")

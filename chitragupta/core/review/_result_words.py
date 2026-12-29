@@ -9,8 +9,9 @@ from chitragupta.core.draft.authorship import PERSON
 from chitragupta.core.review._authorship_render import AGENTS, NO_RUNS, RUN_OPEN
 from chitragupta.core.review._result_digest import digest
 from chitragupta.core.review._result_figure import figure
-from chitragupta.core.review._result_phrases import joined, none_of, number, top, was
+from chitragupta.core.review._result_phrases import joined, none_of, top, was
 from chitragupta.core.review._result_verbatim import verbatim
+from chitragupta.core.wording import counted
 
 OLDER = "Filed by an older version. Run it again."
 NO_DATA = "The report's data file is missing. Run it again."
@@ -24,8 +25,8 @@ def _provenance(_: dict, rows: list[dict]) -> str:
     if unread == len(rows):
         return none_of(unread, "citation", "checked")
     if unread:
-        return f"{number(len(rows), 'citation')} looked at, {unread} with no readable source text."
-    return f"{number(len(rows), 'citation')} checked."
+        return f"{counted(len(rows), 'citation')} looked at, {unread} with no readable source text."
+    return f"{counted(len(rows), 'citation')} checked."
 
 
 def _support(report: dict, rows: list[dict]) -> str:
@@ -35,7 +36,7 @@ def _support(report: dict, rows: list[dict]) -> str:
     if not scored:
         return none_of(unscored, "claim", "scored")
     tail = f", {unscored} could not be" if unscored else ""
-    return f"{number(scored, 'claim')} scored{tail}."
+    return f"{counted(scored, 'claim')} scored{tail}."
 
 
 # None: a report from before the draft's own quotations were read.
@@ -163,7 +164,7 @@ def _union(report: dict, rows: list[dict]) -> str:
     return joined(
         "" if unchecked == total else _assembled(rows, unchecked, in_doubt(report)),
         _not_compared(unchecked, total, report["appeared_determinable"]),
-        f"{number(unread, 'included file')} {was(unread)} not read." if unread else "",
+        f"{counted(unread, 'included file')} {was(unread)} not read." if unread else "",
     )
 
 
@@ -182,13 +183,13 @@ def _assembled(rows: list[dict], unchecked: int, doubt: bool) -> str:
         return "No paper is known to be lost in assembly."
     if lost and doubt:
         return joined(
-            f"{number(lost, 'paper')} may be lost in assembly, or be in a part of the book not "
+            f"{counted(lost, 'paper')} may be lost in assembly, or be in a part of the book not "
             "compared or read.",
             f"{outside} {'is' if outside == 1 else 'are'} cited outside any {_PIECE}."
             if outside
             else "",
         )
-    head = f"{number(lost, 'paper') if lost else 'No paper'} lost in assembly"
+    head = f"{counted(lost, 'paper') if lost else 'No paper'} lost in assembly"
     return head + (f", {outside} cited outside any {_PIECE}." if outside else ".")
 
 

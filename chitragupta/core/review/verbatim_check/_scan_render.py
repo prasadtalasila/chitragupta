@@ -7,7 +7,7 @@ from pathlib import Path
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.review.passage_diff import annotate, one_line
+from chitragupta.core.review.passage_diff import annotate
 from chitragupta.core.review.verbatim_check._scan import (
     BUCKET_ORDER,
     ScanResult,
@@ -22,6 +22,7 @@ from chitragupta.core.review.verbatim_check._scan_notes import (
     _words_note,
 )
 from chitragupta.core.review.verbatim_check._scan_preamble import _how_to_read
+from chitragupta.core.wording import one_line
 
 
 def render_scan_markdown(draft: str | Path, result: ScanResult, command: str) -> str:

@@ -9,7 +9,7 @@ from typing import TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.draft.unit import UnitError, recorded_sources
-from chitragupta.core.draft.unit._commands import accept_unit
+from chitragupta.core.draft.unit._commands import accept_unit, all_accepted
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import Refusal
@@ -72,4 +72,4 @@ def build_unit_accept_many(book: str, units: list[str]) -> UnitAcceptManyPayload
 
 
 def unit_accept_many_verdict(payload: UnitAcceptManyPayload) -> int:
-    return 0 if payload["accepted"] == len(payload["units"]) else 1
+    return all_accepted(payload)

@@ -4,7 +4,8 @@ findings, and one total would call either the other.
 
 from collections import Counter
 
-from chitragupta.core.review._result_phrases import joined, none_of, number
+from chitragupta.core.review._result_phrases import joined, none_of
+from chitragupta.core.wording import counted
 
 
 def digest(report: dict, rows: list[dict]) -> str:
@@ -16,7 +17,7 @@ def digest(report: dict, rows: list[dict]) -> str:
     own = report["words_own"]
     return joined(
         _marked(own) if own else "",
-        f"{number(unchecked, 'word')} could not be checked." if unchecked else "",
+        f"{counted(unchecked, 'word')} could not be checked." if unchecked else "",
         _not_copied(rows) or _none(total, own + unchecked),
         _pointing(rows),
     )
@@ -62,10 +63,10 @@ def _pointing(rows: list[dict]) -> str:
     points = "points" if loose == 1 else "point"
     repeats = "repeats" if again == 1 else "repeat"
     return joined(
-        f"{number(loose, 'phrase')} {points} to something not in the digest." if loose else "",
-        f"{number(again, 'sentence')} {repeats} earlier text." if again else "",
+        f"{counted(loose, 'phrase')} {points} to something not in the digest." if loose else "",
+        f"{counted(again, 'sentence')} {repeats} earlier text." if again else "",
     )
 
 
 def _marked(own: int) -> str:
-    return f"{number(own, 'word')} {'is' if own == 1 else 'are'} marked as the author's own."
+    return f"{counted(own, 'word')} {'is' if own == 1 else 'are'} marked as the author's own."

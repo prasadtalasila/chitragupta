@@ -18,7 +18,7 @@ from chitragupta.core.draft.dossier._retrieval import (
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
-from chitragupta.core.review import _coverage_run, _filed_reports
+from chitragupta.core.review import _filed_reports, _run_record
 from chitragupta.core.review._coverage_passage import CoveragePassage
 from chitragupta.core.review._coverage_place import Heading, Method, place_queries
 from chitragupta.core.review._coverage_findings import (
@@ -222,7 +222,7 @@ def build_candidates(draft: Path, *, envelope: Envelope) -> CandidatesPayload:
         report=_state(draft, filed),
         recorded_queries=len(recorded_queries(dossier_dir(draft))),
         queries_total=len(filed.get("queries", [])) if filed else 0,
-        last_seconds=_coverage_run.last_seconds(draft),
+        last_seconds=_run_record.last_seconds(draft, "coverage"),
         cards=_cards(draft, filed) if filed else [],
         coverage_running=False,
     )

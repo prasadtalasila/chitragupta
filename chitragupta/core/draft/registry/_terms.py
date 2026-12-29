@@ -43,7 +43,7 @@ def read_unit(unit_id: str, draft: Path, built: dict) -> None:
         built["glossary"].append({"unit": unit_id, **problem._asdict()})
 
 
-def _grouped(rows, key) -> "dict[str, list[dict]]":
+def grouped(rows, key) -> "dict[str, list[dict]]":
     grouped: dict[str, list[dict]] = {}
     for row in rows:
         grouped.setdefault(key(row), []).append(row)
@@ -60,7 +60,7 @@ def units_counted(rows) -> str:
 def _term_findings(built: dict) -> "list[tuple[str, str]]":
     return [
         ("term", f"`{rows[0]['term']}` is defined more than once: {units_counted(rows)}")
-        for rows in _grouped(built["terms"], lambda row: term_key(row["term"])).values()
+        for rows in grouped(built["terms"], lambda row: term_key(row["term"])).values()
         if len(rows) > 1
     ]
 

@@ -8,13 +8,10 @@ from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.corpus.passages import sidecar_path
 from chitragupta.core.draft.query._collections import parsed_rows
 from chitragupta.core.draft.query._passages import Mode
+from chitragupta.core.text_digest import file_digest as _digest
 
 # Content, not a time, decides; size and time only save reading an unchanged file again.
 _READ: dict[Path, tuple[int, int, str]] = {}
-
-
-def _digest(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _file(path: Path | None) -> str:

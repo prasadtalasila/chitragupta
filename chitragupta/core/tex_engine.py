@@ -14,7 +14,7 @@ import sys
 import threading
 from collections.abc import Iterator
 
-from chitragupta.core import config, programs
+from chitragupta.core import config, programs, sigterm
 
 READ_FENCE = config.shipped("assets", "latex", "chitragupta-read-fence.lua")
 
@@ -67,7 +67,7 @@ def run(
     argv = [programs.require_program(program), *args]
     pipe = subprocess.PIPE
     with (
-        _terminating(),
+        sigterm.interrupts(),
         subprocess.Popen(
             argv,
             cwd=cwd,
@@ -140,20 +140,3 @@ def _signal_tree(process: "subprocess.Popen[str]", platform: str = sys.platform)
                 os.killpg(process.pid, signal.SIGKILL)  # pylint: disable=no-member
     finally:
         process.kill()
-
-
-def _stop_on_sigterm(signum: int, frame: object) -> None:
-    raise KeyboardInterrupt
-
-
-@contextlib.contextmanager
-def _terminating() -> Iterator[None]:
-    """SIGTERM's default ends this process at once, with the child's session still running."""
-    if threading.current_thread() is not threading.main_thread():
-        yield
-        return
-    before = signal.signal(signal.SIGTERM, _stop_on_sigterm)
-    try:
-        yield
-    finally:
-        signal.signal(signal.SIGTERM, before)
