@@ -295,7 +295,7 @@ flowchart TB
     XOR{{"<b>3 · RETRIEVE</b><br/>one ranker, never both"}}
     BM25["<b>retrieval.py</b> · BM25<br/>the default"]
     EMB["<b>embed_index.py</b> · semantic<br/>if chroma/ exists"]
-    PASS["<b>passages.py</b><br/>the evidence ladder"]
+    PASS["<b>passages/</b><br/>the evidence ladder"]
     XOR -- "default" --> BM25
     XOR -.-> EMB
     BM25 --> PASS
@@ -1051,7 +1051,7 @@ flowchart TB
 
   subgraph LADDERS["<b>LADDERS</b>: the code descends, at run time"]
     direction LR
-    EP["<b>evidence passages</b>"] --> M4["<code>passages.py</code>"] --> O4(["nothing: decides<br/>what may be quoted"])
+    EP["<b>evidence passages</b>"] --> M4["<code>passages/</code>"] --> O4(["nothing: decides<br/>what may be quoted"])
     ET["<b>enrichment text</b>"] --> M5["<code>embed_index.py</code>"] --> O5[/"chroma/"/]
     AC["<b>accelerator</b>"] --> M6["<code>pdf_text/</code>"] --> O6(["nothing: decides<br/>parse speed"])
   end

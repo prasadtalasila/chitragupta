@@ -20,7 +20,7 @@ from chitragupta.core import config, events
 from chitragupta.core import install
 from chitragupta.core.corpus import pdf_text
 from chitragupta.core.corpus.pdf_text import _converter
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from tests.conftest import REPO_ROOT
 
 

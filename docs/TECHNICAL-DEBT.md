@@ -115,7 +115,7 @@ deletes its entry, in the PR that pays it.
   documents this by pointing at `check_version_bump`. *Refactor:* one
   `scripts/_proc.py`.
 - **R13.** **Four functions called `sidecar_path`.** Two are citekey-keyed
-  paths, `core/draft/_passage_sidecar.py:11` and `core/draft/tldr.py:25`, the second
+  paths, `core/corpus/passages/_sidecar.py:11` and `core/draft/tldr.py:25`, the second
   re-implementing the first's naming "the same way". The other two,
   `core/draft/evidence_appendix.py:104` and
   `core/draft/render_output/_index_terms.py:10`, are different things
@@ -143,7 +143,7 @@ deletes its entry, in the PR that pays it.
   `core/draft/dossier/_archive.py::restore`,
   `core/draft/dossier/_archive_checks.py::safe_members`,
   `core/draft/dossier/_style_sources.py::choose`,
-  `core/draft/passages.py::source_passages`,
+  `core/corpus/passages/__init__.py::source_passages`,
   `core/draft/render_output/__init__.py::render`,
   `core/draft/render_output/_pandoc.py::_pandoc_command`,
   `core/draft/spec/__init__.py::parse`,

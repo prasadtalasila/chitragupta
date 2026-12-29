@@ -3,7 +3,8 @@ text references."""
 
 from typing import TypedDict
 
-from chitragupta.core.draft import figure_refs, passages, retrieval_iterative
+from chitragupta.core.draft import figure_refs, retrieval_iterative
+from chitragupta.core.corpus import passages
 from chitragupta.core.draft.figure_refs import FigureRefs
 from chitragupta.core.draft.retrieval import rank
 

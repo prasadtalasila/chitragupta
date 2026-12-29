@@ -412,7 +412,7 @@ class TestRegistration:
 
 class TestRun:
     def test_passages_are_looked_up_once_per_citekey(self, monkeypatch):
-        from chitragupta.core.draft import passages as passages_mod
+        from chitragupta.core.corpus import passages as passages_mod
 
         calls = []
         real = passages_mod.source_passages

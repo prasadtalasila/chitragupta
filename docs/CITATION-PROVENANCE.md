@@ -265,7 +265,7 @@ treated this way.
 
 The passage ladder, and the rule that a source with no reading order
 reports a page and not a quotation, live in
-`chitragupta/core/draft/passages.py`, because retrieval and the other
+`chitragupta/core/corpus/passages/`, because retrieval and the other
 review aids read the same ladder: a snippet shown to a drafting agent and
 a passage shown to a reviewer must not answer "what does this source say
 here?" from different text. `core/review/citation_provenance.py` owns

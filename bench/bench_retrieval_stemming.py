@@ -93,7 +93,7 @@ sys.path.insert(0, str(REPO))
 
 from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.draft import retrieval, retrieval_scoring  # noqa: E402
-from chitragupta.core.draft._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
+from chitragupta.core.corpus._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
 from chitragupta.core.porter_stemmer import stem  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402

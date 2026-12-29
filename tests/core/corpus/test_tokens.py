@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft import _tokens, passages, retrieval
+from chitragupta.core.corpus import _tokens, passages
+from chitragupta.core.draft import retrieval
 from chitragupta.core import overlap_index
 from chitragupta.core.draft import retrieval_cache, retrieval_passages_cache
 
@@ -128,7 +129,7 @@ def _versions_under(tmp_path: Path, edit) -> list[str]:
     shutil.copytree(
         REPO / "chitragupta", tmp_path / "chitragupta", ignore=shutil.ignore_patterns("__pycache__")
     )
-    source = tmp_path / "chitragupta" / "core" / "draft" / "_tokens.py"
+    source = tmp_path / "chitragupta" / "core" / "corpus" / "_tokens.py"
     original = source.read_text(encoding="utf-8")
     edited = edit(original)
     assert edited != original or edit is _unchanged, "the edit did not apply"

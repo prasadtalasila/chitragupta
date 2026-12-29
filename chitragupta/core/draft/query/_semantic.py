@@ -7,7 +7,7 @@ import re
 from typing import TypedDict
 
 from chitragupta.core import config, install
-from chitragupta.core.draft.passages import Passage, structural_passages
+from chitragupta.core.corpus.passages import Passage, structural_passages
 from chitragupta.core.draft.query._collections import parsed_rows
 from chitragupta.core.draft.query._passages import (
     PASSAGES_PER_PAPER,

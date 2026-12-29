@@ -10,7 +10,7 @@ call copied text own words.
 from collections.abc import Callable
 
 from chitragupta.core import config
-from chitragupta.core.draft.passages import Passage, distinctive
+from chitragupta.core.corpus.passages import Passage, distinctive
 from chitragupta.core.review import _quotation_match
 from chitragupta.core.review._digest_dangling import dangling
 from chitragupta.core.review._digest_model import (

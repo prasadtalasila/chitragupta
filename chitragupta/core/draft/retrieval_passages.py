@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from chitragupta.core import collection_filter
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import passages, retrieval_passages_cache, retrieval_scoring
+from chitragupta.core.corpus import passages
+from chitragupta.core.draft import retrieval_passages_cache, retrieval_scoring
 from chitragupta.core.draft.retrieval import query_terms
 
 

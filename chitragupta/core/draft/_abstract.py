@@ -8,7 +8,7 @@ command.
 
 import re
 
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 # Distinct from None: "no abstract" is about the paper, "no sidecar" is not. Compare with `is`,
 # never `==`: it is a `str`, and a real body is always a fresh object.

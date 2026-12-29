@@ -4,7 +4,7 @@ keeping the dependency one-way.
 
 from chitragupta.core import config
 from chitragupta.core import review
-from chitragupta.core.draft.passages import Passage
+from chitragupta.core.corpus.passages import Passage
 from chitragupta.core.review import _ids
 
 
@@ -107,7 +107,7 @@ def _finding_lines(finding) -> list[str]:
         page = finding.passage.page
         lines += [
             f"Best match is on **page {page}** of the source. The text for "
-            "this citekey has no reading order (see chitragupta/core/draft/passages.py), "
+            "this citekey has no reading order (see chitragupta/core/corpus/passages/), "
             "so the page is reported without quoting from it.",
             "",
         ]

@@ -8,7 +8,7 @@ Reads the corpus layer's sidecar only: running `chitragupta.enrich` must not cha
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 # Anchored at both ends so "Reference architecture" is not a cut point.
 _HEADER = re.compile(

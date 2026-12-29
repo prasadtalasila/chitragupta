@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.draft._figure_places import places
-from chitragupta.core.draft.passages import Passage
+from chitragupta.core.corpus.passages import Passage
 
 
 def _p(text, page, label="text"):

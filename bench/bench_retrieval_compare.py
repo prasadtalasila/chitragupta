@@ -27,7 +27,8 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core.draft import passages, retrieval, retrieval_scoring  # noqa: E402
+from chitragupta.core.corpus import passages  # noqa: E402
+from chitragupta.core.draft import retrieval, retrieval_scoring  # noqa: E402
 
 # #762's field-weight grid, shared by the two scripts that score BM25
 # against a ground truth (bench_retrieval_keyword_selfretrieval.py and
@@ -80,7 +81,7 @@ def _field_texts_with_tables(item):
     """`retrieval_scoring.field_texts` plus the item's table text.
 
     A table record already carries its own caption as its first line
-    (`_passage_records.passage_records` prepends it), so this is as close
+    (`passages.passage_records` prepends it), so this is as close
     to #770's *`caption`* field as any weight can get: the sidecar has no
     `caption` label, and figure captions are deliberately not in it.
     """
@@ -98,7 +99,7 @@ def enable_table_field(index_path):
 
     **Why this is a bench-local patch and not a config key.** #770 asks
     for `caption` and `table` as weighted fields. `caption` cannot exist
-    -- `_passage_records.PASSAGE_LABELS` deliberately keeps figure
+    -- `passages.PASSAGE_LABELS` deliberately keeps figure
     captions out of the sidecar, so there are zero caption records in
     this corpus -- and the `table` arms below measure a loss on both
     ground truths. Shipping a config key whose measured answer is "do not

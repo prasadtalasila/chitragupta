@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from chitragupta.core import config
 from chitragupta.core.corpus.enrich import embed_index
 from chitragupta.core.corpus.enrich.corpus import build_corpus
-from chitragupta.core.draft.passages import write_sidecar
+from chitragupta.core.corpus.passages import write_sidecar
 from tests.webapp._tree import freeze, tree_state
 
 CACHES = ("retrieval_index.json", "retrieval_passage_index.json", "overlap", "chroma")

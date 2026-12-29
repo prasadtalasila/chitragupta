@@ -1,6 +1,6 @@
 """The word set a passage is matched on."""
 
-from chitragupta.core.draft import _tokens
+from chitragupta.core.corpus import _tokens
 
 
 def distinctive(text: str) -> set[str]:

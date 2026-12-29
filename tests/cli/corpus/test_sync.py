@@ -15,7 +15,7 @@ from chitragupta.core.corpus import sync as core_sync
 from chitragupta.core import config
 from chitragupta.cli.corpus import sync
 from chitragupta.core import runlock
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.conftest import fake_extract_text_factory, plant_sidecar, run_python, sync_payload
 

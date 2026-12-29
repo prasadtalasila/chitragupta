@@ -235,7 +235,7 @@ adopted again; one older than the copy is not.
 **The question:** a claim cites `sample_dt_sync_2023`; which part of that source
 supports it, and may it be quoted?
 
-**Where:** `chitragupta/core/draft/passages.py`, whose
+**Where:** `chitragupta/core/corpus/passages/`, whose
 `source_passages()` serves the review aids `provenance`, `support`,
 `quotation` and `digest`, `verbatim scan`'s embedding tier, `draft paper`
 with the webapp's reader, and `draft figures`, which places a figure
@@ -378,7 +378,7 @@ base install, and `enrich` the `enrich` extra.
 [ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why) has the
 table and the reason.
 
-This is why `chitragupta/core/draft/passages.py` describes a Docling
+This is why `chitragupta/core/corpus/passages/` describes a Docling
 document purely through `getattr` and never imports the library.
 
 ### 📐 Tier 3: Render format
@@ -417,7 +417,7 @@ accelerator ladder applies to `sync` at all.
 
 | Decision | Kind | Selects | Decided | Implemented in | Artefact |
 | --- | --- | --- | --- | --- | --- |
-| Evidence passages | ladder, 4 rungs | what may be quoted | at read time, per citekey | `chitragupta/core/draft/passages.py` | `*.passages.json`, else nothing |
+| Evidence passages | ladder, 4 rungs | what may be quoted | at read time, per citekey | `chitragupta/core/corpus/passages/` | `*.passages.json`, else nothing |
 | Enrichment text source | ladder, 3 rungs | what gets embedded | at index time, per doc | `chitragupta/core/corpus/enrich/embed_text.py` | `content/chroma/` |
 | Accelerator | ladder, 2 rungs (+2 pre-flight checks) | which device parses | per worker, per run | `chitragupta/core/corpus/pdf_text/` | none; affects time only |
 | Parser backend | tier | how PDFs become text | `[parser].backend` | `chitragupta/core/corpus/pdf_text/` | `content/parsed/*.txt` |

@@ -3,7 +3,7 @@ import contextlib
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from chitragupta.core.draft.paper_passages import build_paper, paper_passages, passage_digest
 from chitragupta.core.refusals import NotFound, UsageRefused
 from tests.conftest import add_item, plant_sidecar

@@ -1,5 +1,5 @@
 {
-  "00-main-workflow": "7556d17b0eea355093a78bc91472cac4fcdf9711d60c43946a6aa9c6284f3f6d",
+  "00-main-workflow": "f09160e1e1f5efe7f9167e76ef997317a74c13680e0d66ba3e91bcdc9dfe9cfc",
   "architecture-layers": "ef015ce108066cc0e1edd67b7293f1a308d40989e504171c97d0fa0332b8a512",
   "architecture-parts": "b55a2f712d385a0e2c0b3921871c1a1956227a22bc2dba0897554a02f370bc17",
   "architecture-webapp-processes": "ee01cc7137564cbf5cb25e4532fe3da79b58b4a90f9d07d7840e7ad5b6db577e",
@@ -16,7 +16,7 @@
   "g3-thesis": "7fb478d04185f9340f180503faab7639f87451746a1e8b2c8a7deb8ca770fd8d",
   "grobid-citation-graph": "dff2d92629e1c6ab9ac66736566597b0b96ddd7930ad7d012f6ccd409018ec1e",
   "grobid-stage": "cbd62cda629466f12d7af4071462e9e1de4445836851e8be0f3291b61111049c",
-  "ladders-mapping": "16a1eaaeaf2e5f7dc8a1f12284a8abc8ec1083fac62261eba0d11fff5b3dc124",
+  "ladders-mapping": "3c1a70a9f775da0e146ac8e0e3cd8387baa96f3f7a0aa1c29800e38307cd9222",
   "ladders-pipeline": "e0de3930713712c75001888a6cb4f3439d55dded673ad87c005a31bb21201311",
   "ladders-terms": "42ac2c7bdbdc73a76cd02f2b22c7dcc0ed9944e513d7a905d9d8fcb29004a176",
   "prompts-orchestrator": "cf3e1c3f23c7c02d4be1c61eacc4bb99648a0412e279b3160adadf9b5250cb56",

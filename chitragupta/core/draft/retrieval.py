@@ -15,12 +15,12 @@ from typing import NamedTuple
 from chitragupta.core.ledger_citable import citable_items
 from chitragupta.core.draft import (
     _reference_cut,
-    _tokens,
     retrieval_cache,
     retrieval_added,
     retrieval_scoring,
     retrieval_tables,
 )
+from chitragupta.core.corpus import _tokens
 from chitragupta.core import collection_filter, ledger_paths
 from chitragupta.core.corpus import ledger
 

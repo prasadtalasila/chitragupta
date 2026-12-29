@@ -15,7 +15,7 @@ from chitragupta.core import config, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path
 from chitragupta.core.draft._figure_places import places
-from chitragupta.core.draft.passages import source_passages
+from chitragupta.core.corpus.passages import source_passages
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused

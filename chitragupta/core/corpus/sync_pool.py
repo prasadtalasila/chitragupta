@@ -10,7 +10,7 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import config, events
 from chitragupta.core.corpus import pdf_split, pdf_text
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 
 logger = logging.getLogger("chitragupta.sync")
 

@@ -14,7 +14,7 @@ from chitragupta.core import config, events, results, review
 from chitragupta.core.envelope import Envelope, envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.policy import guard
-from chitragupta.core.draft.passages import Passage, distinctive, source_passages
+from chitragupta.core.corpus.passages import Passage, distinctive, source_passages
 from chitragupta.core.review import (
     _blocks,
     _citation_provenance_render,

@@ -13,7 +13,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from chitragupta.core.draft._flat_text import SLIVER, flatten, strip_markers
-from chitragupta.core.draft.passages import Passage, distinctive
+from chitragupta.core.corpus.passages import Passage, distinctive
 
 # Both mean "the source differs here": cut out, surrounding pieces aligned.
 _ELISION = re.compile(r"\s*(?:\[[^\]]*\]|\.\.\.|…)\s*")

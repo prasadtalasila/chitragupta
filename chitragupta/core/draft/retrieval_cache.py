@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from chitragupta.core.draft import _tokens
+from chitragupta.core.corpus import _tokens
 from chitragupta.core import config
 from chitragupta.core import ledger_paths
 from chitragupta.core.draft._json_cache import MemoisedJson

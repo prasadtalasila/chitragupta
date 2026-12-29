@@ -2,7 +2,8 @@
 one is invalidated by the passage sidecar, that one by the parsed `.txt`.
 """
 
-from chitragupta.core.draft import _reference_cut, _tokens, passages
+from chitragupta.core.draft import _reference_cut
+from chitragupta.core.corpus import _tokens, passages
 from chitragupta.core import config
 from chitragupta.core.draft._json_cache import MemoisedJson
 from chitragupta.core.draft.retrieval import _tokenize

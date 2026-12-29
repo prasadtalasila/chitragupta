@@ -8,7 +8,8 @@ document. Unlike BM25F, length is not weighted: that would move `avgdl` at any w
 import math
 import sqlite3
 
-from chitragupta.core.draft import _abstract, passages
+from chitragupta.core.draft import _abstract
+from chitragupta.core.corpus import passages
 from chitragupta.core import config
 
 # `config.RETRIEVAL_FIELD_WEIGHTS` cannot import this (this module imports `config`), so

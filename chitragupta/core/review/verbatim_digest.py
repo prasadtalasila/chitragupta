@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional

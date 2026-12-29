@@ -18,8 +18,8 @@ from chitragupta.core import ledger_paths, programs
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 # Re-exported; `__all__` marks the imports as used.
-from chitragupta.core.draft._passage_records import PASSAGE_LABELS, passage_records
-from chitragupta.core.draft._passage_sidecar import (
+from chitragupta.core.corpus.passages._records import PASSAGE_LABELS, passage_records
+from chitragupta.core.corpus.passages._sidecar import (
     SidecarUnreadable,
     clear_enrichment_sidecar,
     clear_sidecar,
@@ -28,7 +28,7 @@ from chitragupta.core.draft._passage_sidecar import (
     sidecar_state,
     write_sidecar,
 )
-from chitragupta.core.draft._passage_words import distinctive
+from chitragupta.core.corpus.passages._words import distinctive
 
 __all__ = [
     "Passage",

@@ -10,7 +10,7 @@ from typing import Any
 
 from chitragupta.core import config
 from chitragupta.core import install, programs
-from chitragupta.core.draft import passages
+from chitragupta.core.corpus import passages
 from chitragupta.core.citekey_safety import citekey_path
 
 
