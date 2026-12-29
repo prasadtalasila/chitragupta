@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core.refusals import NotFound
-from chitragupta.core.review._rewrite_place import Selected
+from chitragupta.core.review.feedback.rewrite_place import Selected
 from chitragupta.core.review.feedback import FeedbackPlace
-from chitragupta.core.review.rewrite import Ask, Rewritten, asked_now, reply_of
+from chitragupta.core.review.feedback.rewrite import Ask, Rewritten, asked_now, reply_of
 from chitragupta.webapp._paths import DRAFTS, confined, unlinked
 
 FIRST_WORDS = 5

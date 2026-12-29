@@ -8,7 +8,7 @@ sweep; `bench_overlap_skipgram.py` sweeps stride because tier 2's
 capability is a function of substitution density. Tier 3 can never gate
 (`content/chroma/` is namespaced per `[enrich].embedding_model`, so a
 finding is not reproducible across a config edit) and it does not
-threshold: `overlap_embed.report` ranks and caps per section, because a
+threshold: `_embed_match.report` ranks and caps per section, because a
 cutoff provably cannot separate paraphrase from topic in this corpus.
 So both arms below ask "was the planted/known passage reported", not
 "what does precision do as T moves".
@@ -56,7 +56,7 @@ sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier  # noqa: E402
-from chitragupta.core.review import overlap_embed  # noqa: E402
+from chitragupta.core.review.verbatim_check import _embed_match  # noqa: E402
 
 # Same recorded-field discipline as bench_overlap_gate.py and
 # bench_overlap_skipgram.py, plus `score`, which is this tier's own
@@ -152,8 +152,8 @@ def capability_run(out_dir):
         rows.append({"grade": title.split(":")[0], "citekey": citekey, "tiers": tiers})
 
     print(
-        f"  reporting cap: {overlap_embed.SECTION_LIMIT} alignment(s) per section, "
-        f"shortlist {overlap_embed.SHORTLIST_SOURCES} source(s) per section"
+        f"  reporting cap: {_embed_match.SECTION_LIMIT} alignment(s) per section, "
+        f"shortlist {_embed_match.SHORTLIST_SOURCES} source(s) per section"
     )
     print(f"{'grade':>20}  caught by")
     for row in rows:
@@ -168,8 +168,8 @@ def capability_run(out_dir):
             json.dumps(
                 {
                     "fixture": FIXTURE.name,
-                    "section_limit": overlap_embed.SECTION_LIMIT,
-                    "shortlist_sources": overlap_embed.SHORTLIST_SOURCES,
+                    "section_limit": _embed_match.SECTION_LIMIT,
+                    "shortlist_sources": _embed_match.SHORTLIST_SOURCES,
                     "grades": rows,
                     "tiers_not_run": not_run,
                 },
@@ -271,8 +271,8 @@ def precision_run(drafts_dir, labels_path, out_dir):
         # The population this precision is over is already capped by the
         # tier itself, and a count that does not say so reads as "every
         # alignment in the book". Recorded rather than left implicit.
-        "section_limit": overlap_embed.SECTION_LIMIT,
-        "shortlist_sources": overlap_embed.SHORTLIST_SOURCES,
+        "section_limit": _embed_match.SECTION_LIMIT,
+        "shortlist_sources": _embed_match.SHORTLIST_SOURCES,
         "embedding_findings": len(findings),
         "labelled_tp": tp,
         "labelled_fp": fp,
@@ -289,7 +289,7 @@ def precision_run(drafts_dir, labels_path, out_dir):
         print(f"\n  WARNING {complaint}")
     print(
         f"\nembedding findings: {len(findings)} (capped at "
-        f"{overlap_embed.SECTION_LIMIT} per section)  tp: {tp}  fp: {fp}  "
+        f"{_embed_match.SECTION_LIMIT} per section)  tp: {tp}  fp: {fp}  "
         f"precision: {payload['precision']}"
     )
     print(f"Record: {record}")

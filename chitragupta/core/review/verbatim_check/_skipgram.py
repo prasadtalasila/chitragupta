@@ -2,7 +2,7 @@
 
 from chitragupta.core import overlap
 from chitragupta.core.overlap import skipgram
-from chitragupta.core.review import overlap_source_text
+from chitragupta.core.review.verbatim_check import _source_text
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted_stemmed
 from chitragupta.core.review.verbatim_check._context import ScanContext
 from chitragupta.core.review.verbatim_check._merge import _merge_spans
@@ -127,6 +127,6 @@ def _skipgram_finding(
         "score": None,
         # Unlike the exact tier, a stemmed match means the wording differs, so the source side is
         # recovered via the constant diagonal; `None` when the parsed text is gone.
-        "source_text": overlap_source_text.source_span(citekey, start + diagonal, end + diagonal),
+        "source_text": _source_text.source_span(citekey, start + diagonal, end + diagonal),
         "aligned_citekeys": _aligned_citekeys(start, end, citekeys_at_position),
     }

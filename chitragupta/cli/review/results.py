@@ -5,12 +5,12 @@ from pathlib import Path
 
 from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.review._result_findings import CheckFinding
 from chitragupta.core.review.results_view import (
+    build_results,
+    CheckFinding,
     CheckResult,
     OtherReport,
     ReviewResultsPayload,
-    build_results,
 )
 
 BUILD = build_results  # pylint: disable=invalid-name

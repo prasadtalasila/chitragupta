@@ -12,7 +12,7 @@ from chitragupta.core.draft.actions import MAX_INSTRUCTION, RESERVED, action_of
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.review._claim_span import ClaimSpan
-from chitragupta.core.review._rewrite_place import selected_at
+from chitragupta.core.review.feedback.rewrite_place import selected_at
 from chitragupta.core.review.feedback import _read
 from chitragupta.webapp import _executor
 from chitragupta.webapp._routes._authored import Expect

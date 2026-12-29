@@ -1,6 +1,6 @@
 from chitragupta.core import config
 from chitragupta.core.review._claim_span import span_at
-from chitragupta.core.review._rewrite_place import selected_at
+from chitragupta.core.review.feedback.rewrite_place import selected_at
 from chitragupta.webapp.agent._rewrite_rounds import NewRewrite
 from tests.webapp.agent.test_session import _drained
 from tests.webapp.authored import SURVEY

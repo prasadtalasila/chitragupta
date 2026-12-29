@@ -214,9 +214,9 @@ REGISTER = {
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
-    "review/feedback.py::_taken": (136,),
+    "review/feedback/__init__.py::_taken": (136,),
     "review/_run_record.py::record": (64, 68, 78),
-    "review/_coverage_reject.py::reject": (126,),
+    "review/citation_coverage/_reject.py::reject": (126,),
     "review/agenda/__init__.py::_drop_renders": (83, 123),
     "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
@@ -294,9 +294,9 @@ GUARDED = frozenset(
         "draft/style/actions.py::build_style_fix",
         "figure/_new.py::new_figure",
         "figure/_sync.py::sync_file",
-        "review/_coverage_reject.py::amend",
-        "review/_coverage_reject.py::reject",
-        "review/_coverage_reject.py::unreject",
+        "review/citation_coverage/_reject.py::amend",
+        "review/citation_coverage/_reject.py::reject",
+        "review/citation_coverage/_reject.py::unreject",
     }
 )
 UNGUARDED = {

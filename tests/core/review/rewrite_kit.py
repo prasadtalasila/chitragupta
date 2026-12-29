@@ -1,8 +1,8 @@
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.review._claim_span import span_at
-from chitragupta.core.review._rewrite_place import selected_at
-from chitragupta.core.review.rewrite import Ask
+from chitragupta.core.review.feedback.rewrite_place import selected_at
+from chitragupta.core.review.feedback.rewrite import Ask
 
 SYNC = "sample_dt_sync_2023"
 SURVEY = "sample_dt_overview_2024"

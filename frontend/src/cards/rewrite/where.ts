@@ -2,7 +2,7 @@ import type { ClaimSpan } from "@/editor/tracked";
 
 import { type Prose, proseOf, type Range } from "./prose";
 
-// `_rewrite_place.py`'s own sentences, in its order. tests/fixtures/rewrite_place_cases.json holds both sides to it.
+// `feedback/rewrite_place.py`'s own sentences, in its order. tests/fixtures/rewrite_place_cases.json holds both sides to it.
 const NOTHING = "Select some words first.";
 const STRUCTURE = "Headings, tables, equations and code cannot be rewritten here.";
 const QUOTATION = "A block quotation cannot be rewritten here.";

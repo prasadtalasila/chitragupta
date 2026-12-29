@@ -276,7 +276,7 @@ A module's own docstring says what it does. This table says where to look:
 | `cli/command_help.py`, `cli/help_format.py`, `cli/param_spec.py` | Every one-line help in one table, read without importing a layer; the click-style `--help`; and each leaf command's parameters as its parser declares them, which the webapp's forms are drawn from |
 | `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), the passages of each source and which may be quoted (`passages/`), keyword retrieval (`retrieval/`), the splitting of long PDFs (`pdf_split/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
 | `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check (`style/`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
-| `core/review/` | The review layer, with a package each for the agenda, the verbatim scan and the figure layout check; `feedback.py` and `rewrite.py` check what an agent hands back about one section or one selection |
+| `core/review/` | The review layer, with a package each for the agenda, the verbatim scan, the verbatim digest, the figure layout check, the citation coverage and the results view; `feedback/`, with its `rewrite.py`, checks what an agent hands back about one section or one selection |
 | `core/figure/` | The `figure` commands and every figure rule |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
 | `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
@@ -423,8 +423,8 @@ after its last command, checks it, and files it with a saved query. The
 page names passages and summaries by reference only.
 
 **A rewrite of selected words is the server's too.** The page names the
-words by their place in the saved draft. `core/review/rewrite.py` widens
-them to whole sentences, builds the prompt and checks the reply with the
+words by their place in the saved draft. `core/review/feedback/rewrite.py`
+widens them to whole sentences, builds the prompt and checks the reply with the
 same rules as `review feedback`. `webapp/agent/_rewrite.py` sends the
 prompt, has every tool call of that turn refused, holds back the reply's
 text until it passes, and keeps the latest reply for follow-ups in memory,

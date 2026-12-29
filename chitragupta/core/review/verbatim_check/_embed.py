@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from chitragupta.core.overlap import chroma
-from chitragupta.core.review import overlap_embed, overlap_segments
+from chitragupta.core.review.verbatim_check import _embed_match, _segments
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
 from chitragupta.core.review.verbatim_check._context import ScanContext
 from chitragupta.core.review.verbatim_check._shared import (
@@ -23,7 +23,7 @@ def _embed_tier_findings(
     uncompared (#499). `lexical_findings` (the other two tiers) must be applied before `report()`'s
     cap.
     """
-    scope, reason = overlap_embed.open_scope(Path(draft))
+    scope, reason = _embed_match.open_scope(Path(draft))
     if scope is None:
         return [], 0, [{"reason": reason, "partial": False}]
     try:
@@ -34,10 +34,10 @@ def _embed_tier_findings(
 
 
 def _findings_within(
-    scope: overlap_embed.Scope, ctx: ScanContext, lexical_findings: list[dict]
+    scope: _embed_match.Scope, ctx: ScanContext, lexical_findings: list[dict]
 ) -> tuple[list[dict], int, list[dict]]:
     """Split so the caller owns the scope."""
-    sections, unmatched = overlap_segments.draft_sections(
+    sections, unmatched = _segments.draft_sections(
         ctx.text,
         [(w.char, w.char_end) for w in ctx.words],
         scope.citekeys_by_section,
@@ -64,7 +64,7 @@ def _findings_within(
     if any(not entry["partial"] for entry in reasons):
         return [], 0, reasons
 
-    alignments = overlap_embed.align_draft(scope, sections)
+    alignments = _embed_match.align_draft(scope, sections)
     # Map from *every* alignment, before `report` drops the weaker sources matching the same
     # passage, or a correctly cited paragraph would show `UNCITED SOURCE` whenever the strongest
     # match is a paper it omits.
@@ -86,7 +86,7 @@ def _findings_within(
 
     findings = []
     suppressed = 0
-    for alignment in overlap_embed.report(alignments):
+    for alignment in _embed_match.report(alignments):
         span_words = alignment.word_end - alignment.word_start
         if span_words < ctx.min_run:
             continue
@@ -101,7 +101,7 @@ def _findings_within(
     return findings, suppressed, reasons
 
 
-def _unreadable_reasons(scope: overlap_embed.Scope, cited: set[str]) -> list[dict]:
+def _unreadable_reasons(scope: _embed_match.Scope, cited: set[str]) -> list[dict]:
     """`partial: False` when no cited source can be compared, so the run is not dated as a full
     one.
     """
@@ -126,7 +126,7 @@ def _unreadable_reasons(scope: overlap_embed.Scope, cited: set[str]) -> list[dic
 
 
 def _coverage_reasons(
-    scope: overlap_embed.Scope, sections: list[overlap_segments.DraftSection], unmatched: int
+    scope: _embed_match.Scope, sections: list[_segments.DraftSection], unmatched: int
 ) -> list[dict]:
     """Separate entries because a renamed heading, a grown corpus and an unparsed source have
     different fixes.
@@ -165,7 +165,7 @@ def _coverage_reasons(
 
 
 def _embed_citekeys_at_positions(
-    alignments: list[overlap_embed.SectionAlignment],
+    alignments: list[_embed_match.SectionAlignment],
 ) -> dict[int, set[str]]:
     """A paragraph citing any one of several sources stating the same thing is correctly
     attributed.
@@ -179,7 +179,7 @@ def _embed_citekeys_at_positions(
 
 def _embed_finding(
     ctx: ScanContext,
-    alignment: overlap_embed.SectionAlignment,
+    alignment: _embed_match.SectionAlignment,
     citekeys_at_position: dict[int, set[str]],
 ) -> dict:
     start, end = alignment.word_start, alignment.word_end

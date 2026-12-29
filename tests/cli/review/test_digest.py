@@ -9,12 +9,17 @@ from chitragupta.cli.review import digest as digest_cli
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.corpus import ledger
-from chitragupta.core.review import _digest_match as match
-from chitragupta.core.review import _digest_recheck as recheck
+from chitragupta.core.review.verbatim_digest import _match as match, _recheck as recheck
 from chitragupta.core.review import verbatim_digest
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.core.review.test_review_digest import DIGEST, KEY, SOURCE, a_digest, a_payload
+from tests.core.review.verbatim_digest.test_review_digest import (
+    DIGEST,
+    KEY,
+    SOURCE,
+    a_digest,
+    a_payload,
+)
 from tests.core.review.test_review_quotation import a_source
 from tests.kits.review import filed_then
 

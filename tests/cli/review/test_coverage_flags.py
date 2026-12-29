@@ -3,7 +3,7 @@ import pytest
 from chitragupta.cli.review import coverage
 from chitragupta.core.draft import dossier
 from tests.cli._refusal import refusal_in
-from tests.core.review.test_candidates import (
+from tests.core.review.citation_coverage.test_candidates import (
     ANOMALY,
     DRAFT,
     INTEROP,

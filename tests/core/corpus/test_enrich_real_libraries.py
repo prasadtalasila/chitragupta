@@ -234,7 +234,7 @@ class TestTheFakesStillMatchTheRealApi:
                 "which chitragupta/core/corpus/enrich/embed_index.py or "
                 "chitragupta/core/overlap/chroma.py passes and the fakes in "
                 "tests/core/corpus/test_enrich_embed_index.py or "
-                "tests/core/review/test_overlap_embed.py model."
+                "tests/core/review/verbatim_check/test_overlap_embed.py model."
             )
 
     def test_sentence_transformer_still_takes_a_model_name_and_encodes_quietly(self):

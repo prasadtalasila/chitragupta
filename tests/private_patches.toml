@@ -56,13 +56,13 @@
 "tests/core/journal/test_journal_recovery.py" = 2
 "tests/core/policy/test_opencode.py" = 1
 "tests/core/policy/test_walks.py" = 2
+"tests/core/review/citation_coverage/test_coverage_reject.py" = 1
+"tests/core/review/results_view/test_results_figure.py" = 2
 "tests/core/review/test_activity.py" = 1
-"tests/core/review/test_coverage_reject.py" = 1
 "tests/core/review/test_figure_layout.py" = 5
-"tests/core/review/test_overlap_source_text.py" = 1
-"tests/core/review/test_results_figure.py" = 2
 "tests/core/review/test_verbatim_check.py" = 5
 "tests/core/review/test_verbatim_lexical.py" = 2
+"tests/core/review/verbatim_check/test_overlap_source_text.py" = 1
 "tests/core/test_failures.py" = 1
 "tests/core/test_file_lock.py" = 3
 "tests/core/test_path_confinement.py" = 2

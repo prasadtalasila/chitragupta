@@ -210,7 +210,7 @@ the code, and left because its fix was not part of that change.
   After a restore, **Try again** on Home lists the drafts but leaves their
   groups closed (`frontend/src/landing/homeRestore.ts:30`). A coverage report
   filed with some of the recorded queries does not say that another run uses
-  all of them (`core/review/_result_options.py:11`).
+  all of them (`core/review/results_view/_options.py:11`).
 
 ## 🧱 Tier 5: continuous integration and the linters
 

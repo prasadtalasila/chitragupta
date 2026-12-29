@@ -67,12 +67,12 @@ EXCEPTIONS = {
     "draft/render_output/_pandoc.py": "any fence, unclosed too: loading fvextra in vain is harmless",
     "review/_claims.py": MARKER,
     "review/_units.py": MARKER,
-    "review/_coverage_place.py": "a title's lines, left out of the section above it",
-    "review/_digest_runs.py": MARKER,
-    "review/_feedback_checks.py": ANSWER,
-    "review/_rewrite_reply.py": ANSWER,
+    "review/citation_coverage/_place.py": "a title's lines, left out of the section above it",
+    "review/verbatim_digest/_runs.py": MARKER,
+    "review/feedback/_checks.py": ANSWER,
+    "review/feedback/_rewrite_reply.py": ANSWER,
     "review/_verbatim_quote.py": ANSWER,
-    "review/rewrite.py": "an evidence note's title",
+    "review/feedback/rewrite.py": "an evidence note's title",
 }
 
 

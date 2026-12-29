@@ -16,8 +16,8 @@ from chitragupta.core.overlap import chroma
 from chitragupta.core import overlap
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.style import exceptions as style_exceptions
-from chitragupta.core.review import _verbatim_run, overlap_embed
-from chitragupta.core.review.verbatim_check import _citekeys, _lexical, _scan
+from chitragupta.core.review import _verbatim_run
+from chitragupta.core.review.verbatim_check import _citekeys, _embed_match, _lexical, _scan
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import add_parsed_item, content_draft, run_python
@@ -1878,13 +1878,13 @@ def tier3(monkeypatch, ledger_con):
                 rows = [{"citekey": k} for k in wanted if k not in missing][offset or 0 :]
                 return {"ids": [f"row{i}" for i in range(len(rows))], "metadatas": rows}
 
-        scope = overlap_embed.Scope(
+        scope = _embed_match.Scope(
             sections if sections is not None else {"Section": ["source_2024"]},
             FakeCollection(),
             ledger_con,
             FakeScopeEmbedder(scores),
         )
-        monkeypatch.setattr(overlap_embed, "open_scope", lambda draft: (scope, None))
+        monkeypatch.setattr(_embed_match, "open_scope", lambda draft: (scope, None))
         monkeypatch.setattr(style_exceptions, "terms", lambda: ())
         return scope
 
@@ -2276,7 +2276,7 @@ class TestEmbeddingTier:
         self, ledger_con, tmp_path, tier3
     ):
         bare = ["other_2024", "cited_2024", "smith_2024", "quoted_2024", "a_2024"]
-        assert len(bare) == overlap_embed.SHORTLIST_SOURCES
+        assert len(bare) == _embed_match.SHORTLIST_SOURCES
         for citekey in [*bare, "source_2024"]:
             add_parsed_item(ledger_con, tmp_path, citekey, "unrelated corpus text")
         _add_sidecar(

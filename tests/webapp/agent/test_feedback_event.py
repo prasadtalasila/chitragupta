@@ -8,7 +8,7 @@ from chitragupta.core import config
 from chitragupta.core.draft import authorship
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.review import feedback
-from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
+from chitragupta.core.review.feedback._rewrite_evidence import MAX_EVIDENCE
 from chitragupta.webapp.agent import _feedback
 from chitragupta.webapp.agent._feedback import rechecked
 from chitragupta.webapp.agent.draft_binding import inline
