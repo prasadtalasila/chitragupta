@@ -44,10 +44,10 @@ def read_unit(unit_id: str, draft: Path, built: dict) -> None:
 
 
 def grouped(rows, key) -> "dict[str, list[dict]]":
-    grouped: dict[str, list[dict]] = {}
+    found: dict[str, list[dict]] = {}
     for row in rows:
-        grouped.setdefault(key(row), []).append(row)
-    return grouped
+        found.setdefault(key(row), []).append(row)
+    return found
 
 
 def units_counted(rows) -> str:
