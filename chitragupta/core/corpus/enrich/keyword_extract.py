@@ -9,6 +9,7 @@ import re
 
 from chitragupta.core import config
 from chitragupta.core.corpus.enrich import doc_vectors
+from chitragupta.core.corpus.enrich._outcome import ran, skipped
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 # A References entry titled "Keywords in ..." sits far below this.
@@ -107,10 +108,7 @@ def run_stage(docs: list[CorpusDoc]) -> dict:
     """
     doc_texts = doc_vectors.corpus_texts(docs)
     if not doc_texts:
-        return {
-            "status": "skipped",
-            "detail": {"reason": "no parsed documents to scan for declared keywords"},
-        }
+        return skipped("no parsed documents to scan for declared keywords")
 
     declared = {
         citekey: phrases
@@ -121,12 +119,9 @@ def run_stage(docs: list[CorpusDoc]) -> dict:
     }
     phrases = aggregate(declared)
     write_keywords(phrases)
-    return {
-        "status": "ok",
-        "detail": {
-            "documents": len(doc_texts),
-            "with_declaration": len(declared),
-            "phrases": len(phrases),
-            "path": str(config.KEYWORDS_PATH),
-        },
-    }
+    return ran(
+        documents=len(doc_texts),
+        with_declaration=len(declared),
+        phrases=len(phrases),
+        path=str(config.KEYWORDS_PATH),
+    )

@@ -94,7 +94,7 @@ def _file(path: Path, fmt: str, draft_ns: int) -> RenderedFile:
 
 # Every other format is made from the Markdown, so one older than it is of an earlier text.
 def _evidence_file(draft: Path, folder: Path, fmt: str, source_ns: int) -> RenderedFile:
-    markdown, path = (evidence_appendix.sidecar_path(draft, folder, each) for each in ("md", fmt))
+    markdown, path = (evidence_appendix.appendix_path(draft, folder, each) for each in ("md", fmt))
     if not (markdown.is_file() and path.is_file()):
         return _absent(fmt)
     if path.stat().st_mtime_ns < markdown.stat().st_mtime_ns:

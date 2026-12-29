@@ -365,13 +365,13 @@ class TestSidecarPath:
     def test_the_suffix_sits_between_the_stem_and_the_format(self, tmp_path):
         draft = tmp_path / "survey.md"
         assert (
-            evidence_appendix.sidecar_path(draft, tmp_path, "pdf")
+            evidence_appendix.appendix_path(draft, tmp_path, "pdf")
             == tmp_path / "survey.evidence.pdf"
         )
 
     def test_it_defaults_to_markdown(self, tmp_path):
         assert (
-            evidence_appendix.sidecar_path(tmp_path / "survey.md", tmp_path)
+            evidence_appendix.appendix_path(tmp_path / "survey.md", tmp_path)
             == tmp_path / "survey.evidence.md"
         )
 
@@ -554,7 +554,7 @@ class TestTheSidecarIsNeverCommitted:
     def test_git_ignores_the_path_the_module_actually_chooses(self, output_format):
         repo = REPO_ROOT
         rendered = repo / "content" / "rendered" / "digital-twins-for-software-engineers"
-        candidate = evidence_appendix.sidecar_path(rendered / "survey.md", rendered, output_format)
+        candidate = evidence_appendix.appendix_path(rendered / "survey.md", rendered, output_format)
 
         result = subprocess.run(
             ["git", "check-ignore", "-q", str(candidate)],

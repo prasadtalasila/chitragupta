@@ -218,7 +218,7 @@ REGISTER = {
     ): RENDER_FILES,
     (
         "_routes/render_files.py",
-        "chitragupta.core.draft.evidence_appendix.sidecar_path",
+        "chitragupta.core.draft.evidence_appendix.appendix_path",
     ): RENDER_FILES,
     (
         "_routes/picks.py",

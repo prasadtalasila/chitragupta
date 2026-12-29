@@ -13,6 +13,7 @@ import json
 from chitragupta.core import config
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.corpus.enrich import doc_vectors, embed_index
+from chitragupta.core.corpus.enrich._outcome import ran, skipped
 from chitragupta.core.corpus.enrich.topic_brokerage import brokerage
 from chitragupta.core.corpus.enrich.topic_mcl import communities
 from chitragupta.core.corpus.enrich.topic_paths import next_hop_matrices
@@ -243,16 +244,10 @@ def run_topic_graph(docs) -> dict:
 def run_stage(docs) -> dict:
     """`skipped` when converge has not run."""
     if not config.TOPIC_SET_PATH.exists():
-        return {
-            "status": "skipped",
-            "detail": {"reason": f"no {config.TOPIC_SET_PATH}; run converge first"},
-        }
+        return skipped(f"no {config.TOPIC_SET_PATH}; run converge first")
     result = run_topic_graph(docs)
-    return {
-        "status": "ok",
-        "detail": {
-            "n_topics": result["n_topics"],
-            "overlap_edges": len(result["edges_overlap"]),
-            "semantic_edges": len(result["edges_semantic"]),
-        },
-    }
+    return ran(
+        n_topics=result["n_topics"],
+        overlap_edges=len(result["edges_overlap"]),
+        semantic_edges=len(result["edges_semantic"]),
+    )

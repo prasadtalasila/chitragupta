@@ -15,7 +15,7 @@ from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.draft.registry import _index_entries
 from chitragupta.core.draft.registry._index_terms import TERMS_JSON
-from chitragupta.core.draft.render_output._index_terms import sidecar_path
+from chitragupta.core.draft.render_output._index_terms import entries_path
 
 STYLE = config.shipped("assets", "latex", "chitragupta-index.ist")
 
@@ -63,7 +63,7 @@ def parse(text: str) -> "list[tuple[str, str, str]]":
 def _sidecars(directory: Path, units: "list[str]", want: str) -> "tuple[dict, list[str]]":
     found, problems = {}, []
     for unit in units:
-        path = sidecar_path(directory, unit)
+        path = entries_path(directory, unit)
         if not path.is_file():
             problems.append(f"{unit} has no {path.name}: re-render it with --index-terms.")
             continue
@@ -99,7 +99,7 @@ def _inputs(idx: Path, units: "list[str]", result: Result) -> "list[tuple[str, s
         return []
     result.data = json.loads(terms.read_text(encoding="utf-8"))
     result.sidecars, result.problems = _sidecars(idx.parent, units, digest(terms))
-    inputs = [terms, *(sidecar_path(idx.parent, unit) for unit in result.sidecars)]
+    inputs = [terms, *(entries_path(idx.parent, unit) for unit in result.sidecars)]
     if idx.stat().st_mtime < max(path.stat().st_mtime for path in inputs):
         result.problems.append(
             f"{idx.name} is older than {TERMS_JSON} or a chapter's sidecar: "
