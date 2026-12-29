@@ -10,7 +10,7 @@ from typing import Any
 from chitragupta.core.progname import prog_for
 from chitragupta.core import config
 from chitragupta.core import install
-from chitragupta.core import overlap_chroma
+from chitragupta.core.overlap import chroma
 from chitragupta.core.refusals import NotFound
 
 
@@ -70,17 +70,17 @@ def open_for_search() -> tuple[Any, Any]:
             "Run the enrich `embed` stage first, or search with "
             f"`{prog_for('draft')} retrieve search`."
         )
-    if overlap_chroma.optional_stack() is None:
+    if chroma.optional_stack() is None:
         raise ImportError(
             f"the embedding index at {config.CHROMA_DIR} needs the enrich stack "
             f"(chromadb, sentence-transformers), which {sys.executable} cannot import. "
             f"Run the search with .venv-full/bin/python, or {install.enrich_remedy()}"
         )
     client, model = _client(str(config.CHROMA_DIR)), _model(config.EMBEDDING_MODEL)
-    collection = overlap_chroma.existing_collection(client)
+    collection = chroma.existing_collection(client)
     if collection is None:
         raise IndexNotBuilt(
-            f"no {overlap_chroma.corpus_key()} collection in {config.CHROMA_DIR}, so nothing "
+            f"no {chroma.corpus_key()} collection in {config.CHROMA_DIR}, so nothing "
             "was searched. Run the enrich `embed` stage for this model first, or search with "
             f"`{prog_for('draft')} retrieve search`."
         )

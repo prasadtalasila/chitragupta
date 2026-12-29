@@ -3,8 +3,8 @@ parsed text is gone, and draft wording in scripts the tokenizer does not read. W
 empty scan would read as a checked draft.
 """
 
-from chitragupta.core.overlap_index_doc import NOT_READ
-from chitragupta.core.overlap_index_ledger import parsed_reach
+from chitragupta.core.overlap.doc_index import NOT_READ
+from chitragupta.core.overlap.ledger_items import parsed_reach
 
 LEXICAL_TIERS = ("exact", "skip-gram")
 

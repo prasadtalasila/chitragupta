@@ -7,8 +7,7 @@ import pytest
 from chitragupta.cli import review as review_main
 from chitragupta.cli.review import _verbatim_render
 from chitragupta.cli.review import verbatim as verbatim_cli
-from chitragupta.core import config
-from chitragupta.core import overlap_index
+from chitragupta.core import config, overlap
 from chitragupta.core import review
 from chitragupta.core.review import verbatim_check as vc
 from tests.cli._refusal import refusal_in
@@ -726,7 +725,7 @@ class TestScanPayload:
 
         cmd_scan(str(draft), as_json=True)
 
-        assert json.loads(capsys.readouterr().out)["min_run"] == overlap_index.DEFAULT_N
+        assert json.loads(capsys.readouterr().out)["min_run"] == overlap.DEFAULT_N
 
     def test_a_finding_carries_exactly_the_published_fields(self, ledger_con, tmp_path, capsys):
         draft = self._planted(ledger_con, tmp_path)

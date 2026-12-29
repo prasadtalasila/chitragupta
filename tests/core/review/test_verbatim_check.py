@@ -12,8 +12,8 @@ from chitragupta.core.review import verbatim_check as vc
 from chitragupta.core.review.verbatim_check._scan_notes import _words_note
 from chitragupta.core import config
 from chitragupta.core import review
-from chitragupta.core import overlap_chroma
-from chitragupta.core import overlap_index
+from chitragupta.core.overlap import chroma
+from chitragupta.core import overlap
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import style_exceptions
 from chitragupta.core.review import _verbatim_run, overlap_embed
@@ -765,8 +765,8 @@ class TestCmdScan:
 
         with pytest.raises(UsageRefused, match="--min-run must be >=") as raised:
             vc.build_verbatim_scan(draft, min_run=4)
-        assert "size, chitragupta.core.overlap_index.DEFAULT_N) --" in str(raised.value)
-        assert isinstance(overlap_index.DEFAULT_N, int)
+        assert "size, chitragupta.core.overlap.DEFAULT_N) --" in str(raised.value)
+        assert isinstance(overlap.DEFAULT_N, int)
 
 
 class TestMaskAllowlisted:
@@ -2362,7 +2362,7 @@ class TestReportingWhatDidNotRun:
         draft.write_text("Prose with no dossier anywhere at all.\n")
 
         payload = printed(vc.build_verbatim_scan(draft))
-        assert payload["corpus_key"] == overlap_chroma.corpus_key()
+        assert payload["corpus_key"] == chroma.corpus_key()
 
     def test_a_score_rides_inside_the_tier_note_only_when_there_is_one(self):
         assert vc._tier_note({"tier": "exact", "score": None}) == "tier=exact"

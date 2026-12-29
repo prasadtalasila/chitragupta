@@ -12,7 +12,8 @@ from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
-from chitragupta.core import ledger_paths, overlap_index_doc, programs
+from chitragupta.core import ledger_paths, programs
+from chitragupta.core.overlap import doc_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
@@ -69,8 +70,8 @@ def pages(citekey: str) -> list[str]:
 
 
 # The overlap index's own words: a draft and its sources must be read alike.
-WORD = overlap_index_doc.WORD
-norm = overlap_index_doc.words
+WORD = doc_index.WORD
+norm = doc_index.words
 
 
 def sentences_citing(draft: str | Path, citekey: str) -> list[str]:

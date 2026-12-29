@@ -50,7 +50,7 @@ def test_a_row_names_the_function_that_reads_the_payload(monkeypatch):
 
 
 def test_a_rows_module_is_imported_only_when_its_verb_exits(monkeypatch):
-    name = "chitragupta.core.porter_stemmer"
+    name = "chitragupta.core.overlap.porter_stemmer"
     monkeypatch.delitem(sys.modules, name, raising=False)
     monkeypatch.setitem(verdicts.VERDICTS, "draft style", f"{name}:stem")
     monkeypatch.setitem(verdicts.VERDICTS, "corpus ledger", f"{__name__}:failed_count")

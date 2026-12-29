@@ -11,7 +11,7 @@ look identical.
 from dataclasses import dataclass
 
 from chitragupta.core.review import overlap_align, overlap_segments
-from chitragupta.core import overlap_chroma
+from chitragupta.core.overlap import chroma
 
 from chitragupta.core.review.overlap_embed_scope import Scope, open_scope, unavailable_reason
 
@@ -65,7 +65,7 @@ def align_draft(
         if not readable:
             continue
         vectors = scope.embedder.encode([s.text for s in section.sentences])
-        for citekey in overlap_chroma.shortlist(
+        for citekey in chroma.shortlist(
             scope.collection,
             scope.embedder,
             readable,

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from chitragupta.core.markup import _latex_cites, quote_spans
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import overlap_index_doc
+from chitragupta.core.overlap import doc_index
 from chitragupta.core.draft import references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
@@ -105,11 +105,11 @@ def _paragraphs(text: str) -> list[tuple[int, str]]:
 
 
 def _lower_offsets(text: str) -> tuple[str, list[int] | None]:
-    """`overlap_index_doc.fold`, which is not length-preserving (a ligature becomes two letters, an
+    """`overlap.doc_index.fold`, which is not length-preserving (a ligature becomes two letters, an
     accent and its letter one), and offsets mapping the result back to `text`; `None` when nothing
     moved. The folding must stay the overlap index's own, or a draft and its sources read apart.
     """
-    return overlap_index_doc.fold_offsets(text)
+    return doc_index.fold_offsets(text)
 
 
 def _original_index(offsets: list[int] | None, i: int) -> int:
@@ -151,7 +151,7 @@ def _tokenize_draft(
         lowered, offsets = _lower_offsets(clean)
         for m in WORD.finditer(lowered):
             start = _original_index(offsets, m.start())
-            end = overlap_index_doc.cluster_end(clean, _original_index(offsets, m.end() - 1))
+            end = doc_index.cluster_end(clean, _original_index(offsets, m.end() - 1))
             words.append(
                 _DraftWord(
                     m.group(0),

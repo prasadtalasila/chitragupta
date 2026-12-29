@@ -87,11 +87,11 @@ deletes its entry, in the PR that pays it.
 
 ### Logic that exists in more than one place
 
-- **R2.** **`core/overlap_index_doc.py` and `core/overlap_skipgram.py`
+- **R2.** **`core/overlap/doc_index.py` and `core/overlap/skipgram.py`
   share two function bodies, identical down to the AST:**
   `fingerprint_document`
   (`:253`/`:169`) and `_save_doc_cache` (`:223`/`:140`). A third pair,
-  `postings_for_gram` (`core/overlap_index_query.py:22`/`core/overlap_skipgram.py:246`),
+  `postings_for_gram` (`core/overlap/_query.py:22`/`core/overlap/skipgram.py:246`),
   is identical too.
   *Refactor:* one implementation, parameterised by the fingerprint type.
 - **R5.** **Each aid renders its report its own way.** `render_markdown` is
@@ -192,7 +192,7 @@ deletes its entry, in the PR that pays it.
 
 - **R27.** **251 distinct `_`-prefixed names are imported across module
   boundaries.** The leaders are `core/draft/render_output/__init__.py` (47),
-  `core/overlap_index.py` (26) and `core/review/verbatim_check/__init__.py`
+  `core/overlap/__init__.py` (26) and `core/review/verbatim_check/__init__.py`
   (18), and the name most modules import is
   `core/draft/dossier/_versions_figures.py`'s `_as_read_text` (13). A leading
   underscore no longer tells a reader what is safe to
@@ -236,7 +236,7 @@ cycle when they load. These two are what it leaves.
   they would close a cycle.** 18 are in `core/draft/dossier/`, and 13 of
   those import `core/draft/authorship/`, which reads that package's
   snapshots. The rest are in `core/corpus/enrich/_docling_pool.py` (5),
-  `core/overlap_chroma.py` (4), `core/review/agenda/` (2), and one each in
+  `core/overlap/chroma.py` (4), `core/review/agenda/` (2), and one each in
   `core/config_path.py`, `core/corpus/pdf_text/_worker.py`,
   `core/draft/spec/_commands.py` and `cli/review/agenda.py`. The cost is that
   the test cannot see these, so a new one passes. *Refactor:* move

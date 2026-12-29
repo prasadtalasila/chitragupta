@@ -3,7 +3,8 @@ import re
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core import overlap_index, overlap_index_doc
+from chitragupta.core import overlap
+from chitragupta.core.overlap import doc_index
 from chitragupta.core.review import overlap_source_text
 from tests.conftest import parsed_text
 from tests.conftest import make_reference
@@ -30,12 +31,10 @@ class TestTheTokenisationMatchesTheIndexs:
         ],
     )
     def test_it_agrees_with_norm_token_for_token(self, text):
-        assert [word for _, _, word in overlap_index_doc.word_spans(text)] == overlap_index._norm(
-            text
-        )
+        assert [word for _, _, word in doc_index.word_spans(text)] == overlap._norm(text)
 
     def test_a_span_keeps_the_documents_casing(self):
-        spans = overlap_index_doc.word_spans("Configuration")
+        spans = doc_index.word_spans("Configuration")
         assert [("Configuration")[start:end] for start, end, _ in spans] == ["Configuration"]
 
 
@@ -132,9 +131,9 @@ class TestTheCache:
 
     def _counted_reads(self, monkeypatch):
         reads = []
-        original = overlap_index._pages_from_parsed_text
+        original = overlap._pages_from_parsed_text
         monkeypatch.setattr(
-            overlap_index,
+            overlap,
             "_pages_from_parsed_text",
             lambda path: (reads.append(path), original(path))[1],
         )
@@ -147,10 +146,10 @@ class TestAgainstTheRealTokenStream:
     ):
         text = "The shadowing function of the DT validates the request, as detailed in VI-A."
         _parsed(ledger_con, tmp_path, "src_2024", text)
-        tokens = overlap_index._norm(text)
+        tokens = overlap._norm(text)
 
         recovered = overlap_source_text.source_span("src_2024", 4, 9)
 
-        assert overlap_index._norm(recovered) == tokens[4:9]
+        assert overlap._norm(recovered) == tokens[4:9]
         assert recovered == "the DT validates the request"
         assert re.search(r"[A-Z]", recovered)

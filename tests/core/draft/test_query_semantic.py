@@ -230,7 +230,7 @@ def test_an_index_of_another_model_is_refused_by_the_search(index, monkeypatch):
 
 def test_packages_that_are_there_but_do_not_import_are_refused(index, monkeypatch):
     paper(OVERVIEW, [para("text")])
-    monkeypatch.setattr("chitragupta.core.overlap_chroma.optional_stack", lambda: None)
+    monkeypatch.setattr("chitragupta.core.overlap.chroma.optional_stack", lambda: None)
     with pytest.raises(NotFound, match="Semantic search needs the enrich packages"):
         build_query_run(QUERY, semantic=True)
 

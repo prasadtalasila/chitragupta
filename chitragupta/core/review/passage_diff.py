@@ -6,7 +6,7 @@ real ones: the draft side is already normalised and the source is raw. In the sh
 from difflib import SequenceMatcher
 from typing import Literal, TypedDict
 
-from chitragupta.core.overlap_index_doc import word_spans
+from chitragupta.core.overlap.doc_index import word_spans
 
 # `**` for a word this side has and the other does not; `*` for one the draft dropped. Not `~~`:
 # pandoc compiles it to `\st{}`, needing `soul.sty`, which a TeX install may lack, and the PDF is

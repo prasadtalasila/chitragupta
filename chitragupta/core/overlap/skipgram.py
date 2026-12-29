@@ -20,7 +20,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.citekey_safety import citekey_path
-from chitragupta.core.overlap_index import (
+from chitragupta.core.overlap import (
     _atomic_write_bytes,
     _atomic_write_json,
     _fingerprint_key,
@@ -31,7 +31,7 @@ from chitragupta.core.overlap_index import (
     _parse_corpus_index_binary,
     gram_hashes,
 )
-from chitragupta.core.porter_stemmer import stem
+from chitragupta.core.overlap.porter_stemmer import stem
 
 # Counted in content words: 5 stems span about tier 1's 8 raw words.
 DEFAULT_N = 5

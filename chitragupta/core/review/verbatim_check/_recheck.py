@@ -4,8 +4,8 @@ anything else" is never a model's judgement.
 
 from pathlib import Path
 
-from chitragupta.core import overlap_chroma
-from chitragupta.core.overlap_index_ledger import ledger_item
+from chitragupta.core.overlap import chroma
+from chitragupta.core.overlap.ledger_items import ledger_item
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -53,7 +53,7 @@ def _tier_drift_warnings(baseline: dict, not_run: list[dict]) -> list[str]:
                 "resolved/new may reflect that rather than an edit"
             )
     baseline_corpus_key = baseline.get("corpus_key")
-    current_corpus_key = overlap_chroma.corpus_key()
+    current_corpus_key = chroma.corpus_key()
     if baseline_corpus_key is not None and baseline_corpus_key != current_corpus_key:
         warnings.append(
             f"corpus key changed since the baseline ({baseline_corpus_key} -> "

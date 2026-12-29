@@ -4,13 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import (
-    config,
-    ledger_paths,
-    overlap_index,
-    overlap_index_corpus,
-    review,
-)
+from chitragupta.core import config, ledger_paths, overlap, review
+from chitragupta.core.overlap import _corpus_index
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.paper_passages import passage_digest
 from chitragupta.core.fingerprint import fingerprint
@@ -578,26 +573,26 @@ class TestPassage:
 
 def test_the_default_floor_is_the_indexes(paper):
     paper(OVERVIEW, RUN)
-    assert cards_of(written(f"Some say {words(1, overlap_index.DEFAULT_N - 1)}.\n")) == []
+    assert cards_of(written(f"Some say {words(1, overlap.DEFAULT_N - 1)}.\n")) == []
 
 
 class TestARebuildForATokenizerChange:
     def _an_index_of_the_old_tokenizer(self, paper, monkeypatch):
         paper(OVERVIEW, RUN)
         tokenizer_version(monkeypatch, 2)
-        overlap_index.build_corpus_index()
+        overlap.build_corpus_index()
         tokenizer_version(monkeypatch)
         return written(f"Some say {RUN} [@{OVERVIEW}].\n")
 
     def test_the_cards_say_so_in_their_notes(self, paper, monkeypatch):
         draft = self._an_index_of_the_old_tokenizer(paper, monkeypatch)
         payload = verbatim_cards.build_verbatim_cards(draft)
-        assert payload["notes"] == [overlap_index_corpus.REBUILDING]
+        assert payload["notes"] == [_corpus_index.REBUILDING]
         assert payload["cards"]
 
     def test_the_scan_says_so_in_its_notes(self, paper, monkeypatch):
         draft = self._an_index_of_the_old_tokenizer(paper, monkeypatch)
-        assert overlap_index_corpus.REBUILDING in verbatim_check.build_verbatim_scan(draft)["notes"]
+        assert _corpus_index.REBUILDING in verbatim_check.build_verbatim_scan(draft)["notes"]
 
 
 class TestSourcesWithoutParsedText:

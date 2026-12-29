@@ -501,15 +501,14 @@ against that ledger and against the corpus's own, with unshared
 ## 🧪 How the tiers were chosen
 
 The rest of this page is for someone changing
-`chitragupta/core/overlap_index.py`, `chitragupta/core/overlap_skipgram.py`,
-`chitragupta/core/review/overlap_embed.py` or `chitragupta/core/review/verbatim_check/`,
+`chitragupta/core/overlap/`, `chitragupta/core/review/overlap_embed.py` or `chitragupta/core/review/verbatim_check/`,
 or deciding whether a fourth tier is worth building. Every figure comes
 from
 [bench/RESULTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/bench/RESULTS.md).
 
 ### 🧬 Fingerprinting: word n-grams, hashed deterministically
 
-`chitragupta/core/overlap_index.py` tokenizes every parsed document into
+`chitragupta/core/overlap/` tokenizes every parsed document into
 words (NFKC, case-folded, letters and digits of any script read with
 spaces, `_` a separator; on ASCII text exactly lowercase `[a-z0-9]+`)
 and hashes every 8-word window (`n=8`) to a 64-bit integer: a rolling
@@ -568,7 +567,7 @@ That makes cosine similarity a weak discriminator (a draft segment's
 nearest neighbours are the passages it was legitimately grounded in) and
 document frequency a strong one: an 8-gram in one paper is distinctive,
 an 8-gram in thirty is how the field writes. DF is free:
-`overlap_index.postings_for_gram` returns every posting for a gram.
+`overlap.postings_for_gram` returns every posting for a gram.
 Scored by the median DF over each finding's 8-grams, on the same book and
 labels:
 
@@ -606,7 +605,7 @@ advise. That gives three cumulative tiers:
 1. **Exact.** The word-8-gram index, whole-corpus `scan`, gap-tolerant
    merge.
 2. **Skip-gram.** Stemmed, stopword-filtered odd/even skip-grams,
-   `chitragupta/core/overlap_skipgram.py`. Advisory: over a real
+   `chitragupta/core/overlap/skipgram.py`. Advisory: over a real
    15-chapter book, 2 of 27 findings were reuse a reviewer would act on,
    and tier 1 had already reported both.
 3. **Embedding.** `chitragupta/core/review/overlap_embed.py` and its

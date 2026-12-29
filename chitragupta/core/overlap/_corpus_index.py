@@ -8,15 +8,15 @@ from pathlib import Path
 from typing import Callable, TypeVar
 
 from chitragupta.core import config, events
-from chitragupta.core.overlap_index_doc import (
+from chitragupta.core.overlap.doc_index import (
     DEFAULT_N,
     _atomic_write_bytes,
     _atomic_write_json,
     _fingerprint_key,
     fingerprint_document,
 )
-from chitragupta.core.overlap_index_doc import _TOKENIZER_VERSION as _DOC_TOKENIZER_VERSION
-from chitragupta.core.overlap_index_ledger import _ledger_items
+from chitragupta.core.overlap.doc_index import _TOKENIZER_VERSION as _DOC_TOKENIZER_VERSION
+from chitragupta.core.overlap.ledger_items import _ledger_items
 
 _HEADER_VERSION = 1
 
@@ -96,7 +96,7 @@ def _parse_corpus_index_binary(
     header_version: int,
     bin_path: Path,
 ) -> "tuple[list, array, array, array, array] | None":
-    """Shared with `overlap_skipgram.py`; the version constants are parameters so each tier keeps
+    """Shared with `skipgram.py`; the version constants are parameters so each tier keeps
     its own cache invalidation. `None` for any cache miss.
     """
     checked = _checked_corpus_index_header(header, corpus_key, n, tokenizer_version, header_version)

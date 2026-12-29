@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core import install, overlap_chroma
+from chitragupta.core import install
+from chitragupta.core.overlap import chroma
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.review import overlap_segments
@@ -18,7 +19,7 @@ class Scope:
     citekeys_by_section: dict[str, list[str]]
     collection: object
     connection: Any
-    embedder: overlap_chroma.Embedder = field(default_factory=overlap_chroma.Embedder)
+    embedder: chroma.Embedder = field(default_factory=chroma.Embedder)
     source_vectors: dict[str, Any] = field(default_factory=dict)
     sentences: dict[str, list[overlap_segments.SourceSentence]] = field(default_factory=dict)
 
@@ -51,7 +52,7 @@ def open_scope(draft: Path) -> tuple[Scope | None, str | None]:
     if scoped is None:
         return None, reason
 
-    stack = overlap_chroma.optional_stack()
+    stack = chroma.optional_stack()
     if stack is None:
         return None, (
             "the enrichment layer is not installed; it adds the "
@@ -59,7 +60,7 @@ def open_scope(draft: Path) -> tuple[Scope | None, str | None]:
             f"{install.enrich_remedy()}."
         )
 
-    collection = overlap_chroma.built_collection(stack[0])
+    collection = chroma.built_collection(stack[0])
     if collection is None:
         return None, (
             f"{config.CHROMA_DIR} holds no embedded corpus for "

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import overlap_index, results
+from chitragupta.core import overlap, results
 from chitragupta.core import review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -72,17 +72,17 @@ LOCATE = Invocation("review verbatim locate", Positional("citekey"), Positional(
 def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOverlapPayload:
     """Compares the ledger's parsed text, not `pdftotext`: the only text a `docling` corpus has."""
     draft_path = review.reviewable(draft)
-    item = overlap_index.ledger_item(citekey)
+    item = overlap.ledger_item(citekey)
     if item is None:
         return VerbatimOverlapPayload(citekey=citekey, n=n, source_found=False, runs=[])
     pdf_hash, parsed_path = item
-    grams = overlap_index.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
+    grams = overlap.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
     hits = []
     for s in sentences_citing(str(draft_path), citekey):
         # A space, not "": deleting the marker welds its neighbours into one token and can drop a
         # run below the floor.
         w = norm(re.sub(r"\[@[^\]]+\]", " ", s))
-        draft_hashes = overlap_index.gram_hashes(w, n)
+        draft_hashes = overlap.gram_hashes(w, n)
         for r in _gram_hit_runs(draft_hashes, grams):
             start = r[0][0]
             length = r[-1][0] + n - start

@@ -94,7 +94,7 @@ overlap, **§9 is the one that governs**.
 | A plain term defined once and used consistently | yes, given the dossier glossary | not checked |
 | Terminology and notation used consistently | yes, given a registry | no: the book-scale `registry check` reports for a person, and no agenda class carries it |
 | Cross-references resolve | yes | no for a book's registries (as above); yes for table, figure and equation references inside one draft (`draft style`) |
-| Duplicate or near-duplicate sentences across sections | yes, at a threshold | could be, since `chitragupta/core/overlap_index.py` indexes n-grams; only `review digest` checks it, for a sentence a digest copies twice |
+| Duplicate or near-duplicate sentences across sections | yes, at a threshold | could be, since `chitragupta/core/overlap/` indexes n-grams; only `review digest` checks it, for a sentence a digest copies twice |
 | Reference-list consistency | yes | already deterministic (`chitragupta/core/draft/references.py`) |
 | A section citing nothing at all | yes | surfaced; the fix is evidence, not wording |
 | Sentence length, hedging density, passive-voice ratio | **no: these are scores** | surfaced only |

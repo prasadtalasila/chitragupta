@@ -1,5 +1,6 @@
-"""Corpus-wide n-gram fingerprint index, cached under content/overlap/. The one import site callers
-and tests use.
+"""Corpus-wide n-gram fingerprint index, cached under content/overlap/.
+
+Code outside the package imports from here or from a module with no underscore.
 
 Fingerprints are keyed by `(pdf_hash, parsed size, mtime_ns)`, not `pdf_hash` alone: `sync
 --reparse` rewrites the text, not the PDF. Token positions are global, since a per-page reset breaks
@@ -12,7 +13,7 @@ purpose: this layer does not import upward.
 from __future__ import annotations
 
 # pylint: disable=unused-import
-from chitragupta.core.overlap_index_corpus import (  # noqa: F401
+from chitragupta.core.overlap._corpus_index import (
     _HEADER_VERSION,
     CorpusIndex,
     _checked_corpus_index_header,
@@ -26,7 +27,7 @@ from chitragupta.core.overlap_index_corpus import (  # noqa: F401
     _unpack_index_arrays,
     build_corpus_index,
 )
-from chitragupta.core.overlap_index_doc import (  # noqa: F401
+from chitragupta.core.overlap.doc_index import (
     _BASE,
     _MASK64,
     _TOKENIZER_VERSION,
@@ -49,14 +50,7 @@ from chitragupta.core.overlap_index_doc import (  # noqa: F401
     grams_for_citekey,
     words,
 )
-from chitragupta.core.overlap_index_ledger import (  # noqa: F401
-    _ledger_connect_ro,
-    _ledger_items,
-    ledger_item,
-)
-from chitragupta.core.overlap_index_query import (  # noqa: F401
-    pages_for_gram,
-    postings_for_gram,
-)
+from chitragupta.core.overlap.ledger_items import _ledger_connect_ro, _ledger_items, ledger_item
+from chitragupta.core.overlap._query import pages_for_gram, postings_for_gram
 
 # pylint: enable=unused-import

@@ -26,7 +26,7 @@ the latter also dropping interrogatives -- #453):
 - **floor 2, no bare numbers** -- `len(w) > 1`, except that a *newly
   admitted* token of digits alone ("4", "11") stays out. The acronym half
   of #790's case without the page-number/section-number half;
-  `overlap_skipgram.stem_filter` and `bench_retrieval_stemming.
+  `overlap.skipgram.stem_filter` and `bench_retrieval_stemming.
   _stem_token` both already treat a bare number as a thing to leave
   alone, so this is that same distinction asked as a question. The digit
   rule deliberately stops at the shipped floor, so this arm indexes a

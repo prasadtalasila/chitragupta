@@ -4,7 +4,7 @@ replaces the report, so a reader is told before one.
 
 from collections.abc import Callable
 
-from chitragupta.core import overlap_index
+from chitragupta.core import overlap
 from chitragupta.core.review.citation_coverage import DEFAULT_K
 
 
@@ -15,7 +15,7 @@ def _coverage(report: dict, recorded: list[str]) -> list[str]:
 
 
 def _verbatim(report: dict, _: list[str]) -> list[str]:
-    names = ["run length"] if report["min_run"] != overlap_index.DEFAULT_N else []
+    names = ["run length"] if report["min_run"] != overlap.DEFAULT_N else []
     names += ["gap"] if report.get("gap", 1) != 1 else []
     return names + (["limit"] if report["limit"] is not None else [])
 

@@ -95,7 +95,7 @@ from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.corpus import retrieval  # noqa: E402
 from chitragupta.core.corpus.retrieval import scoring as retrieval_scoring  # noqa: E402
 from chitragupta.core.corpus._tokens import CORE_STOPWORDS as _CORE_STOPWORDS  # noqa: E402
-from chitragupta.core.porter_stemmer import stem  # noqa: E402
+from chitragupta.core.overlap.porter_stemmer import stem  # noqa: E402
 from bench_retrieval_compare import ndcg_at_k, recall_at_k  # noqa: E402
 from bench_retrieval_keyword_selfretrieval import build_keyword_ground_truth  # noqa: E402
 from bench_retrieval_live_logs import build_live_ground_truth  # noqa: E402
@@ -118,7 +118,7 @@ def _unstemmed_tokens(text: str) -> list[str]:
 def _stem_token(word: str) -> str:
     """One token's Porter stem, except that a bare number is returned as
     it is -- there is nothing to strip, and this is the same guard
-    `overlap_skipgram.stem_filter` applies for the same reason."""
+    `overlap.skipgram.stem_filter` applies for the same reason."""
     return word if word.isdigit() else stem(word)
 
 

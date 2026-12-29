@@ -1,7 +1,7 @@
 """The classic Porter stemming algorithm (Porter, 1980), written from the published rules. Its rules
 are for lowercase `[a-z]+`; any other word is returned as it is.
 
-A rule change alters tier 2's cached stems and must bump `overlap_skipgram._TOKENIZER_VERSION`.
+A rule change alters tier 2's cached stems and must bump `skipgram._TOKENIZER_VERSION`.
 """
 
 from __future__ import annotations

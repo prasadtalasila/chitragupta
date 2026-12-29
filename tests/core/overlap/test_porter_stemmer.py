@@ -1,4 +1,4 @@
-from chitragupta.core.porter_stemmer import stem
+from chitragupta.core.overlap.porter_stemmer import stem
 
 
 class TestStem:

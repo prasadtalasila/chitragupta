@@ -279,7 +279,7 @@ A module's own docstring says what it does. This table says where to look:
 | `core/review/` | The review layer, with a package each for the agenda, the verbatim scan and the figure layout check; `feedback.py` and `rewrite.py` check what an agent hands back about one section or one selection |
 | `core/figure/` | The `figure` commands and every figure rule |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
-| `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap_*.py`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
+| `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
 | `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb and marks a slow one |
 | `core/markup/` | What a Markdown or LaTeX text cites, and which of it is prose. The citation gate reads drafts through it (`citekeys.py`), but not through `_prose_lines.py`, which finds headings; it imports no layer |

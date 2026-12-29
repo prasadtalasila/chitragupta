@@ -1,11 +1,5 @@
-from chitragupta.core import (
-    _journal,
-    _journal_steps,
-    config_load,
-    overlap_index_corpus,
-    overlap_index_doc,
-    overlap_skipgram,
-)
+from chitragupta.core import _journal, _journal_steps, config_load
+from chitragupta.core.overlap import _corpus_index, doc_index, skipgram
 from chitragupta.core.corpus import pdf_text, reranker, sync_pool
 from chitragupta.core.corpus.discover import _resolve
 from chitragupta.core.draft import style_check, style_profile
@@ -78,16 +72,16 @@ def disk_full_placing(monkeypatch, relpath):
     before_placing_a_file(monkeypatch, refuse)
 
 
-_BUILDS = overlap_index_doc._build_fingerprint, overlap_skipgram._build_fingerprint
-_TOKENIZER = overlap_index_doc._TOKENIZER_VERSION
+_BUILDS = doc_index._build_fingerprint, skipgram._build_fingerprint
+_TOKENIZER = doc_index._TOKENIZER_VERSION
 
 
 def before_fingerprinting(monkeypatch, hook=_nothing):
     grams, skipgrams = _BUILDS
-    monkeypatch.setattr(overlap_index_doc, "_build_fingerprint", _hooked(hook, grams))
-    monkeypatch.setattr(overlap_skipgram, "_build_fingerprint", _hooked(hook, skipgrams))
+    monkeypatch.setattr(doc_index, "_build_fingerprint", _hooked(hook, grams))
+    monkeypatch.setattr(skipgram, "_build_fingerprint", _hooked(hook, skipgrams))
 
 
 def tokenizer_version(monkeypatch, version=_TOKENIZER):
-    monkeypatch.setattr(overlap_index_doc, "_TOKENIZER_VERSION", version)
-    monkeypatch.setattr(overlap_index_corpus, "_DOC_TOKENIZER_VERSION", version)
+    monkeypatch.setattr(doc_index, "_TOKENIZER_VERSION", version)
+    monkeypatch.setattr(_corpus_index, "_DOC_TOKENIZER_VERSION", version)

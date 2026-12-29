@@ -181,12 +181,12 @@ def reopen() -> None:
     """The next search opens an index another process wrote since, which an open client does not
     see; the model stays loaded. Never without a change: chromadb does not free a client it reopens.
     """
-    from chitragupta.core import overlap_chroma
+    from chitragupta.core.overlap import chroma
 
     if not _index_reader.rebuilt():
         return
     _index_reader.forget_client()
-    overlap_chroma.forget_open_indexes()
+    chroma.forget_open_indexes()
 
 
 def _hits(raw: dict, snippet_chars: int, whole: bool) -> list[dict]:

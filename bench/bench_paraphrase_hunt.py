@@ -75,7 +75,7 @@ BENCH_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
 from chitragupta.core import config  # noqa: E402
-from chitragupta.core import overlap_index  # noqa: E402
+from chitragupta.core import overlap  # noqa: E402
 from chitragupta.core.corpus import ledger  # noqa: E402
 from chitragupta.core.corpus import passages  # noqa: E402
 from chitragupta.core.review import citation_provenance as cp  # noqa: E402
@@ -187,7 +187,7 @@ def lexical_findings(drafts_dir):
         found = []
         for finder in (_exact_tier_findings, _skipgram_tier_findings):
             rows, _suppressed = finder(
-                words, word_strs, paragraph_citekeys, newlines, text, overlap_index.DEFAULT_N, 1, []
+                words, word_strs, paragraph_citekeys, newlines, text, overlap.DEFAULT_N, 1, []
             )
             found += rows
         out[chapter.name] = found
