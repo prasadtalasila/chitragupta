@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft.render_output._request import RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core import config, envelope, page
 from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.draft.render import RenderRefused

@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
+from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
@@ -43,7 +44,16 @@ def _cited_draft(isolated_config, title: str) -> Path:
 
 class TestArgv:
     def _cmd(self, fragment):
-        cmd, _ = render_output._pandoc_command(RenderRequest(Path("in.md"), "pdf", fragment=fragment), Prepared(input_path=Path("in.md"), out_path=Path("out.pdf"), safe_md=Path("in.md"), safe_bib=Path("bib.bib"), csl_path=Path("ieee.csl")))  # fmt: skip
+        cmd, _ = render_output._pandoc_command(
+            RenderRequest(Path("in.md"), "pdf", fragment=fragment),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.pdf"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
+        )
         return cmd
 
     def test_the_filter_runs_before_citeproc_and_before_breakable_code(self):

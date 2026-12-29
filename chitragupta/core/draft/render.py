@@ -19,7 +19,7 @@ from chitragupta.core.draft.render_output._errors import (
 from chitragupta.core.draft.render_output._figures import _figure_refs
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
-from chitragupta.core.draft.render_output._request import RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional

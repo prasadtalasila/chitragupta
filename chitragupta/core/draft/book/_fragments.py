@@ -18,7 +18,7 @@ from chitragupta.core.draft.book._registries import INDEX_TERMS
 from chitragupta.core.draft.book._types import BuiltChapter
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.render import render_draft
-from chitragupta.core.draft.render_output._request import RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.draft.render_output._citeproc import drop_manual_refs
 from chitragupta.core.draft.spec._align import authored_sections
 

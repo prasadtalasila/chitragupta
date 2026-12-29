@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.draft.render_output._request import RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core import envelope, page, reference_entries
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render as core_render

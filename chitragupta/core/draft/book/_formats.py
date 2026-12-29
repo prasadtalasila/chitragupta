@@ -12,7 +12,7 @@ from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.core.draft.book._context import Context, Outcome
 from chitragupta.core.draft.book._plan import Entry
 from chitragupta.core.draft.render import render_draft
-from chitragupta.core.draft.render_output._request import RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.draft.render_output._assets import _local_image_refs
 from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling
 from chitragupta.core.draft.render_output._math import mapping_text

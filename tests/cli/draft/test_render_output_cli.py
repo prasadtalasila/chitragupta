@@ -5,7 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 import pytest
-from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
+from chitragupta.core.draft.render_output import RenderRequest
+from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core.draft import render_output
 from chitragupta.core import tex_engine
 from chitragupta.cli.draft import render as _cli
