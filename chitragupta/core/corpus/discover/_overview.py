@@ -3,9 +3,6 @@ abstractive: it only selects ledger entries, stage-derived links and verbatim se
 citekeys, since a paraphrase could assert a claim no paper made.
 """
 
-from typing import Any
-
-from chitragupta.core import config
 from chitragupta.core import ledger_paths, sentences
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus.discover import _data, _resolve
