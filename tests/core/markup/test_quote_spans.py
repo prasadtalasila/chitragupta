@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.core import quote_spans
+from chitragupta.core.markup import quote_spans
 
 
 @pytest.mark.parametrize(

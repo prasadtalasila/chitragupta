@@ -8,7 +8,7 @@ import re
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 
-from chitragupta.core import quote_spans
+from chitragupta.core.markup import quote_spans
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._evidence_check import normalise_quote
 from chitragupta.core.draft.style_quotes import LATEX_QUOTED

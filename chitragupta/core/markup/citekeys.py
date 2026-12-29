@@ -13,8 +13,13 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core import _code_regions
-from chitragupta.core.markup import _latex_cites, _markdown_inert, _markdown_readings, _pandoc_cites
+from chitragupta.core.markup import (
+    _latex_cites,
+    _markdown_inert,
+    _markdown_readings,
+    _pandoc_cites,
+    code_regions,
+)
 
 # Code is blanked, not deleted: offsets give line numbers. The regex scans LaTeX's inert regions
 # left to right, so whichever opens first wins, as in TeX:
@@ -55,7 +60,7 @@ def _blank_code(text: str, *, latex: bool = False, prose_only: bool = False) -> 
     def _blank_unless_escaped(m: re.Match) -> str:
         return m.group(0) if m.group("esc") else _blank_match(m)
 
-    text = _code_regions.blank_latex_verbatim(text)
+    text = code_regions.blank_latex_verbatim(text)
     if latex:
         return _LATEX_INERT_RE.sub(_blank_unless_escaped, text)
     return _markdown_inert.blank(text, code_only=not prose_only)

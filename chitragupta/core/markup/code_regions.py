@@ -2,7 +2,7 @@
 
 Linear on purpose: lazy DOTALL regexes went quadratic on unclosed openers and pushed the citation
 gate hook past its timeout, and a killed hook blocks nothing. The results must match those regexes
-exactly; `tests/core/test_code_regions.py` keeps them as oracles.
+exactly; `tests/core/markup/test_code_regions.py` keeps them as oracles.
 """
 
 import bisect

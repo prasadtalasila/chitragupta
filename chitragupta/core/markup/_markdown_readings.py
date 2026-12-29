@@ -5,8 +5,7 @@ adds citations, so none can cost a miss; each runs only when a cheap trigger say
 import bisect
 import re
 
-from chitragupta.core import _code_regions
-from chitragupta.core.markup import _markdown_inert
+from chitragupta.core.markup import _markdown_inert, code_regions
 from chitragupta.core.markup import _markdown_openers as openers
 from chitragupta.core.markup._markdown_inert import MAX_DEPTH, Container
 from chitragupta.core.markup._markdown_lines import drop, indent, is_blank, is_setext
@@ -220,7 +219,7 @@ def prose(text: str, reader: type[Container] = Container) -> tuple[str, set[str]
     """Labels are read after LaTeX verbatim blanking, so one inside a verbatim block cannot hide
     `@label` citations from the gate.
     """
-    return _markdown_inert.prose(_code_regions.blank_latex_verbatim(text), reader)
+    return _markdown_inert.prose(code_regions.blank_latex_verbatim(text), reader)
 
 
 def readings(source: str, blanked: str, labels: set[str]) -> list[tuple[str, str, set[str]]]:

@@ -7,7 +7,7 @@ start anything.
 import re
 from dataclasses import dataclass
 
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.figure._block import _END_RE
 from chitragupta.core.tikz._scan import (
     blank_groups,

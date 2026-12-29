@@ -3,14 +3,14 @@
 import re
 from dataclasses import dataclass
 
-from chitragupta.core.markup import _latex_cites
+from chitragupta.core.markup import _latex_cites, quote_spans
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import overlap_index_doc, quote_spans
+from chitragupta.core import overlap_index_doc
 from chitragupta.core.draft import references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
-# Double-quoted spans come from `chitragupta/core/quote_spans.py`, shared with the prose check so
-# both agree on what a quotation is.
+# Double-quoted spans come from `chitragupta/core/markup/quote_spans.py`, shared with the prose
+# check so both agree on what a quotation is.
 
 
 _LATEX_QUOTED = re.compile(r"``(?:(?!\n[ \t]*\n).)*?''", re.DOTALL)

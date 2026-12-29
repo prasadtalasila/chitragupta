@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core import _code_regions
+from chitragupta.core.markup import code_regions
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft import citation_gate
 
@@ -200,7 +200,7 @@ def units(text: str, kind: str, *, latex: bool = False) -> list[Unit]:
         raise ValueError(f"Unknown unit kind {kind!r}; expected one of {sorted(KINDS)}.")
     # LaTeX pre-blanks verbatim only: Markdown's rules would read a backtick quote as code, and `%`
     # stays for `_declaration`'s markers.
-    blanked = _code_regions.blank_latex_verbatim(text) if latex else citation_gate._blank_code(text)
+    blanked = code_regions.blank_latex_verbatim(text) if latex else citation_gate._blank_code(text)
     lines = blanked.splitlines()
     if kind == "document":
         prose = _prose(lines)

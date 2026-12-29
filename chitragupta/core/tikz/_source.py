@@ -4,7 +4,7 @@ installed.
 
 import re
 
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.tikz._scan import (
     NESTING,
     blank_groups,

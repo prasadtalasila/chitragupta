@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from chitragupta.core._code_regions import latex_verbatim_spans
+from chitragupta.core.markup.code_regions import latex_verbatim_spans
 from chitragupta.core.markup._markdown_inert import blank, non_prose_spans
 from chitragupta.core.markup._prose_lines import _FENCE, _closes
 from chitragupta.core.draft.render_output._figures import (

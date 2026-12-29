@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 from chitragupta.core import config
-from chitragupta.core._tex_comments import blank_comments
+from chitragupta.core.markup.tex_comments import blank_comments
 from chitragupta.core import pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.tikz._drawn import Drawn, parse_drawn

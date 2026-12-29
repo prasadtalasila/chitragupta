@@ -1,6 +1,6 @@
 """The connector rules, `c1` to `c7`, as `figure check` runs them (#1054)."""
 
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.figure._clearance_rules import tag_clearance, tag_covered, transit
 from chitragupta.core.figure._connectors import connectors, solid
 from chitragupta.core.figure._route_rules import attach_points, coincident, dangling, orthogonal

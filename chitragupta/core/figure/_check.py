@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core._tex_comments import strip_comments
+from chitragupta.core.markup.tex_comments import strip_comments
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.figure._advisory import UNRECORDED, advise
 from chitragupta.core.figure._allow import Allow, Malformed, parse_allows, settle

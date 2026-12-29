@@ -5,7 +5,7 @@ wider than the page. A verbatim line is one unbreakable box, so nothing downstre
 import re
 from pathlib import Path
 
-from chitragupta.core import _code_regions
+from chitragupta.core.markup import code_regions
 from chitragupta.core.draft import references_section
 from chitragupta.core.draft import citation_gate, style_elements, style_quotes
 from chitragupta.core.draft.render_output import _paths
@@ -44,7 +44,7 @@ _REFERENCES_RE = re.compile(
     rf"(?=\n#+ |\n[ \t]*\n[^\n]*\S[^\n]*\n{_UNDERLINE}|\Z)"
 )
 
-# Code bodies come from `_code_regions`, not `citation_gate._blank_code`, which includes the
+# Code bodies come from `markup.code_regions`, not `citation_gate._blank_code`, which includes the
 # delimiter lines; an info string cannot overflow.
 
 
@@ -81,7 +81,7 @@ def _bare_urls(text: str) -> "list[dict]":
 
 
 def _wide_code_lines(bodies: "list[tuple[int, str]]", why: str) -> "list[dict]":
-    """`bodies` are `(first line number, body)` pairs, as `_code_regions` returns them."""
+    """`bodies` are `(first line number, body)` pairs, as `markup.code_regions` returns them."""
     found = []
     for first, body in bodies:
         for index, raw in enumerate(body.split("\n")[:-1]):
@@ -110,7 +110,7 @@ def findings(draft: Path) -> "list[dict]":
     if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
         return sorted(
             _wide_code_lines(
-                _code_regions.latex_verbatim_bodies(text),
+                code_regions.latex_verbatim_bodies(text),
                 "A verbatim environment cannot wrap, and a fragment is `\\input` "
                 "into a document whose preamble this pipeline may not change, so "
                 "nothing downstream can repair it",
@@ -121,7 +121,7 @@ def findings(draft: Path) -> "list[dict]":
     # backticks spaced out first so they stay visible.
     prose = citation_gate._blank_code(_URL_ONLY_SPAN_RE.sub(r" \1 ", text))
     found = _bare_urls(prose) + _wide_code_lines(
-        _code_regions.fenced_bodies(text),
+        code_regions.fenced_bodies(text),
         "A fenced block renders as LaTeX `verbatim`, which wraps only because "
         "the render loads `fvextra`; keeping the line short avoids the "
         "continuation marker a wrap leaves behind",
