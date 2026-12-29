@@ -132,10 +132,9 @@ deletes its entry, in the PR that pays it.
 
 ### Size at or near the limit
 
-- **R16.** **Nineteen functions at exactly 25 statements**, so the next edit to
+- **R16.** **Seventeen functions at exactly 25 statements**, so the next edit to
   any of them must split it first. They are
   `cli/draft/_dossier_status.py::dossier_status_lines`,
-  `core/corpus/discover/_render.py::render_topic`,
   `core/corpus/enrich/_docling_pool.py::_drain`,
   `core/corpus/enrich/topic_converge.py::run_topic_converge`,
   `core/corpus/pdf_text/_converter.py::_docling_converter`,
@@ -145,7 +144,6 @@ deletes its entry, in the PR that pays it.
   `core/draft/dossier/_style_sources.py::choose`,
   `core/corpus/passages/__init__.py::source_passages`,
   `core/draft/render_output/__init__.py::render`,
-  `core/draft/render_output/_pandoc.py::_pandoc_command`,
   `core/draft/spec/__init__.py::parse`,
   `webapp/_routes/__init__.py::add`,
   `webapp/agent/session.py::Session.__init__`, `Session.prompt` and
@@ -154,21 +152,13 @@ deletes its entry, in the PR that pays it.
   `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
   `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
-  `core/draft/dossier/_steps.py` and
-  `core/draft/render_output/_pandoc.py` (249 each),
+  `core/draft/dossier/_steps.py` (249),
   `scripts/generate_unicode_sty.py` (248) and
   `core/corpus/ledger_view.py` (246). The cost is
   already visible in R14's scattered code.
-- **R18.** **`core/draft/render_output/__init__.py` is the hub of the render
-  path:** 230 code lines, `render` at 25 statements and 14 parameters, and 47
-  private names imported from its own siblings. *Refactor:* a
-  `RenderRequest` value passed down, so `render` sequences steps and
-  does not thread arguments.
 
 ### Signatures that thread state
 
-- **R21.** **`core/draft/render_output/_pandoc.py::_pandoc_command` takes 17 parameters.**
-  *Refactor:* the same `RenderRequest` as R18.
 - **R22.** **The exact tier's three functions take 11, 11 and 8 parameters:**
   `verbatim_check/_exact.py`'s `_exact_finding:110`,
   `_exact_findings_from_groups:66` and `_exact_tier_findings:17`.
@@ -181,12 +171,6 @@ deletes its entry, in the PR that pays it.
   `build_verbatim_scan` (10), and `_scan_render.render_scan_markdown`
   (7),** pass the same findings, limits and command trio from hand to
   hand. *Refactor:* one scan result value.
-- **R25.** **`core/draft/dossier/_retrieval.py::log_retrieval` takes 10
-  parameters,** one per column of the row it writes. *Refactor:* pass the row.
-- **R26.** **`core/figure/_check.py::apply` takes 7, and
-  `cli/review/_emit.py::run` takes 8,** on every aid's output path.
-  *Refactor:* `run` takes an aid-output value, so adding an option means
-  changing one type, not every aid's caller.
 
 ### Private names used as public API
 
@@ -207,25 +191,6 @@ deletes its entry, in the PR that pays it.
 - **R30.** **`verbatim_check._shared._line_at` and `_masking._DraftWord` are each
   imported by 5 sibling modules.** *Refactor:* the same promotion,
   inside the package.
-
-### Complex single functions
-
-- **R31.** **The functions with the most branches:**
-  `webapp/agent/_codex_messages.py::Reader._item_completed` (15),
-  `core/corpus/bib_integrity.py::_quoted_ats`,
-  `core/policy/guard.py::_filing` and
-  `scripts/generate_unicode_sty.py::_styled` (14 each),
-  `core/hook_launchers.py::faults` (13),
-  `core/review/agenda/_render.py::_aid_note` (12) and
-  `core/corpus/discover/_render.py::render_topic` (11, and at 25 statements).
-  *Refactor:* table-driven dispatch where the branches are cases, as
-  `_aid_note`'s are.
-- **R32.** **`core/markup/_markdown_inert.py` holds two of them:**
-  `Container._block` (20 statements, 12 branches) and `_list_item`
-  (9 branches), in a 238-line module whose block-opener patterns already moved to
-  `_markdown_openers.py`. It is the code every gate run uses to tell
-  prose from code and comments. *Refactor:* split the block scanner from
-  the inline one.
 
 ### Packages that import each other
 
@@ -426,6 +391,8 @@ worse.
 | Two JSON caches that look alike, `core/corpus/retrieval/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
 | Writers that make their own temp file instead of calling `_atomic_write.write_atomically`: those under `webapp/` that set a file's mode to 0600, and the journal's | They need more than `write_atomically` gives |
 | 57 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
+| Long parameter lists: `build_carry` (19), `build_discover` (17) and the other `build_*` functions, `log_retrieval` (10), `cli/review/_emit.py::run` (8), `core/figure/_check.py::apply` (7) | A `build_*` function's parameters are its command's own options, and `assets/schemas/` is generated from them. The other three would only move the list into a type: `log_retrieval` takes one value per column, from one caller; `run`'s options have defaults, so a new one changes no other caller; `apply` has one caller |
+| Functions with many branches: `core/policy/several.py::_judged`, `core/policy/guard.py::_filing`, `Reader._item_completed` in `webapp/agent/_codex_messages.py`, `core/corpus/bib_integrity.py::_quoted_ats`, `Container._block` and `_list_item` in `core/markup/_markdown_inert.py` | The branches are checks in a fixed order, not cases, so a table would hide the order. `_judged` and `_filing` decide what an agent may do, and `_filing` uses up a one-time approval part-way; the two in `_markdown_inert.py` follow pandoc's order, and the citation gate reads through them |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |
 | C2 permits a registered module to grow | [Deliberate](CODE-STANDARDS.md#-what-a-ratchet-is-and-the-debt-register). Pinning each to today's size fails on every ordinary edit and gets the rule turned off |
 | No timestamp in any review report | A product rule: two runs over unchanged input produce byte-identical output, so reports diff across revisions |
