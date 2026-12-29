@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { ElementHandle, Page } from "puppeteer-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { waitUntilTheTextIsDrawnAndNoCheckIsRunning, dragHandle, waitUntilUnpushedCardsAreLevel } from "./cards-level";
 import { type App, atWidth, launch, widthOf } from "./harness";
@@ -40,6 +40,12 @@ async function named(within: ElementHandle<Element>, name: string): Promise<Elem
   return found as ElementHandle<HTMLButtonElement>;
 }
 
+async function unfoldCards(page: Page, side: string): Promise<void> {
+  const shown = (await page.waitForFunction((where) => [...document.querySelectorAll<HTMLElement>(`${where} [data-cards-strip], ${where} [data-cards-handle]`)].find((each) => each.checkVisibility()), WAIT, side)) as unknown as ElementHandle<HTMLElement>;
+  if (await shown.evaluate((each) => each.hasAttribute("data-cards-strip"))) await page.click(`${side} [data-cards-strip]`);
+  await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+}
+
 function focusedControlInCards(page: Page, side: string) {
   return page.evaluate((where) => {
     const root = document.querySelector(where)!;
@@ -62,6 +68,12 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
   });
 
   afterAll(() => app?.close());
+
+  beforeEach(async () => {
+    if (!(await page.$("[data-source-overlay]"))) return;
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("[data-source-overlay]"), STEP);
+  });
 
   afterEach(async (context) => {
     if (context.task.result?.state !== "fail") return;
@@ -141,10 +153,11 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
   it("widens the cards by their handle in each view, each card staying level with its line, and keeps the width over a narrow window and a reload", async () => {
     await page.setViewport({ width: 1800, height: 900 });
     await page.reload();
+    await page.waitForSelector("[data-screen-heading]");
     for (const [mode, by] of [["edit", -200], ["read", -120]] as const) {
       const side = `[data-${mode}-side]`;
       await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
-      await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+      await unfoldCards(page, side);
       await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, side);
       if (mode === "edit") await page.click(`${side} .cm-scroller`);
       expect(await dragHandle(page, side, by)).toBe(320 - by);
@@ -168,7 +181,7 @@ describe("Source cards in Edit, on a copy of the sample project", () => {
   it.each(["edit", "read"])("brings a card tabbed to out of view into view in %s, by scrolling the text, every card staying level with its line", async (mode) => {
     const side = `[data-${mode}-side]`;
     await page.evaluate((name) => (location.hash = `#/drafts/dt-overview/survey?mode=${name}`), mode);
-    await page.waitForFunction((where) => document.querySelector(`${where} [data-cards-handle]`)?.checkVisibility(), WAIT, side);
+    await unfoldCards(page, side);
     await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, side);
     await page.focus(`${side} [data-row-toggle]`);
     let scrolled = 0;

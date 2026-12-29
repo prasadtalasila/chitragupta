@@ -11,7 +11,8 @@ export interface Placed {
 export type Images = ComputedRef<Map<string, Promise<string>>>;
 export const IMAGES: InjectionKey<Images> = Symbol("images");
 
-// How long the reader holds a paper's passages for its figure index, which has no time limit of its own.
+// How long the reader holds a paper's passages for its figure index and where its PDF is, which have no time limit of
+// their own.
 export const FIGURES_WAIT_MS = 1000;
 
 const PX_PER_POINT = 96 / 72;

@@ -91,12 +91,18 @@ describe("the selection bar's one row, and cards that close", () => {
     if (FIREFOX) return;
     const session = await page.createCDPSession();
     await session.send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
-    await scrollToAndSelect(page, "mark is obviously late");
-    await page.focus(`${BAR} [data-bar-row] button`);
-    await page.waitForSelector(".cm-held", WAIT);
-    expect(await page.$eval(".cm-held", (found) => getComputedStyle(found).outlineStyle)).toBe("solid");
-    await session.send("Emulation.setEmulatedMedia", { features: [] });
-    await page.focus(EDITOR);
+    try {
+      await scrollToAndSelect(page, "mark is obviously late");
+      await page.focus(`${BAR} [data-bar-row] button`);
+      const style = await page.waitForFunction(() => {
+        const held = document.querySelector(".cm-held");
+        return held && getComputedStyle(held).outlineStyle;
+      }, WAIT);
+      expect(await style.jsonValue()).toBe("solid");
+    } finally {
+      await session.send("Emulation.setEmulatedMedia", { features: [] });
+      await page.focus(EDITOR);
+    }
   });
 
   it("folds a card once its sentence is edited, unfolds it by Undo, and brings it back after a save that leaves the flaw", async () => {

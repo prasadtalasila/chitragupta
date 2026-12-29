@@ -9,8 +9,9 @@ import { useShellStore } from "@/stores/shell";
 
 // `lead`: the screen's own heading, which takes focus after a route change. `quiet`: hidden from view, for a pane that
 // shows its title in its own content; its row goes too, unless it holds anything else. Below 900px the `lead` pane also
-// draws the search bar, outside its scrolling body, which would cut the suggestions off.
-const props = defineProps<{ pane: string; title: string; lead?: boolean; quiet?: boolean }>();
+// draws the search bar, outside its scrolling body, which would cut the suggestions off. `scrolls`: the name of a body
+// that can hold text alone, which the keyboard could not scroll unless the body were a tab stop.
+const props = defineProps<{ pane: string; title: string; lead?: boolean; quiet?: boolean; scrolls?: string }>();
 const layout = useLayoutStore();
 const shell = useShellStore();
 const marks = useMarksStore();
@@ -38,7 +39,8 @@ const count = computed(() => (props.pane === "paper" ? marks.count : null));
     </div>
     <SearchBox v-if="lead && layout.tier === 'narrow' && shell.searchOpen" class="shrink-0 border-b px-3 py-2" />
     <slot name="below" />
-    <div data-pane-body class="min-h-0 flex-1 overflow-y-auto p-3 text-sm">
+    <!-- The margin is the focus ring's room. -->
+    <div data-pane-body v-bind="scrolls ? { tabindex: 0, role: 'group', 'aria-label': scrolls } : {}" :class="['min-h-0 flex-1 overflow-y-auto text-sm', scrolls ? 'm-1 p-2' : 'p-3']">
       <slot />
     </div>
     <slot name="footer" />

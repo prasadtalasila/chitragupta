@@ -265,7 +265,7 @@ the page: 8 dispatched end-to-end runs with it passed in both browsers.
 | `tint-author.test.ts`, the author's name after a tap in "names it clear of Edit here" | once, in Firefox under heavy load | The marked paragraph, Edit here, the selection, open dialogs, the focus |
 | `uncited.test.ts`, the message and the card gone after Accept | 7 times on CI, never in some 570 local runs | The messages, every Uncited card with its buttons, the status dots, the last requests and their answers |
 | `tests/test_git_hooks.py`, "a deleted workflow does not trigger it", on Windows | once in 1,502 Windows slices | Nothing more: bash itself ended with 0x80000004, a debug exception, before the hook said anything |
-| `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | once | Nothing more than the failed check |
+| `frontend/tests/workspace-document.test.ts`, "opens in Read with the saved text" | in 3 of 60 local runs on `main` under heavy load | Its 5 s limit, or, in full local runs under load, that the first wait, for the draft's heading in Read, ran out |
 
 ## 🔍 Where the citation gate and pandoc differ
 
