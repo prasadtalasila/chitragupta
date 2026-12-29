@@ -12,7 +12,7 @@ CORPUS = PACKAGE / "core" / "corpus"
 ENRICH = "chitragupta.core.corpus.enrich."
 ENRICH_FRONT_END = PACKAGE / "cli" / "enrich.py"
 UPPER_LAYERS = ("chitragupta.core.draft.", "chitragupta.core.review.")
-LOWER_PACKAGES = ("corpus", "journal", "markup", "overlap")
+LOWER_PACKAGES = ("corpus", "journal", "markup", "overlap", "profile")
 VERDICTS = "chitragupta/core/verdicts.py"
 MODULE_NAME = re.compile(r"(chitragupta(?:\.\w+)+)(?::\w+)?")
 
@@ -49,7 +49,7 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
     )
 
 
-@pytest.mark.parametrize("package", ["journal", "overlap"])
+@pytest.mark.parametrize("package", ["journal", "overlap", "profile"])
 def test_no_module_outside_a_core_package_imports_its_private_modules(package):
     root = PACKAGE / "core" / package
     private = {
@@ -102,6 +102,56 @@ def test_nothing_below_the_drafting_and_review_layers_names_one_of_them():
         "a module below the drafting and review layers names one of them; move the part it needs "
         f"down instead: {offenders}"
     )
+
+
+def _beyond_leaves(source: str, path: str) -> set[str]:
+    core = PACKAGE / "core"
+    named = {name for name, _in_function in imports(ast.parse(source), path)}
+    return {
+        name
+        for name in named
+        if name.startswith("chitragupta.core.")
+        and not name.startswith("chitragupta.core.profile")
+        and not (core / f"{name.split('.')[2]}.py").is_file()
+    }
+
+
+def test_profile_imports_only_core_leaf_modules():
+    offenders = {
+        path.relative_to(REPO_ROOT).as_posix(): sorted(found)
+        for path in _modules(PACKAGE / "core" / "profile")
+        if (found := _beyond_leaves(path.read_text(encoding="utf-8"), path.as_posix()))
+    }
+    assert not offenders, (
+        "core/profile imports only the leaf modules of core/, never a package beside it: "
+        f"{offenders}"
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from chitragupta.core.corpus import ledger",
+        "from chitragupta.core import journal",
+        "import chitragupta.core.draft.unit",
+        "from ..review import quotation",
+    ],
+)
+def test_a_package_beside_profile_is_seen_however_it_is_written(line):
+    assert _beyond_leaves(line, "chitragupta/core/profile/planted.py")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "from chitragupta.core import config, wording",
+        "from chitragupta.core.wording import fold",
+        "from chitragupta.core.profile._card import parse",
+        "import re",
+    ],
+)
+def test_a_leaf_module_or_its_own_package_is_not_beside_profile(line):
+    assert not _beyond_leaves(line, "chitragupta/core/profile/planted.py")
 
 
 def _imports_under(package: str, forbidden: str) -> list[str]:
