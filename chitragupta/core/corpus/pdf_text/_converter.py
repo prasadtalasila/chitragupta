@@ -1,12 +1,15 @@
 """Building (and caching) docling's DocumentConverter, and rejecting a conversion it only
-half-finished. Importing from the package `__init__` is safe: the names are defined there before the
-import that reaches this module.
+half-finished.
 """
 
 from typing import Any
 
 from chitragupta.core import config
-from chitragupta.core.corpus.pdf_text import ExtractionError, MissingDependency, unavailable_reason
+from chitragupta.core.corpus.pdf_text._errors import (
+    ExtractionError,
+    MissingDependency,
+    unavailable_reason,
+)
 from chitragupta.core.corpus.pdf_text._worker import worker_device
 
 _MAX_DOCLING_ERRORS = 3

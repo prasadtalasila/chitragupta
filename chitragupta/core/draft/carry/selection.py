@@ -9,7 +9,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from chitragupta.core.draft.carry import CarryRefused
-from chitragupta.core.draft.dossier._sections import Section, fence, sections
+from chitragupta.core.draft.dossier._sections import Section, sections
+from chitragupta.core.markup._prose_lines import fence
 from chitragupta.core.refusals import UsageRefused
 
 _MARKER = re.compile(r"^#{1,6}\s+")

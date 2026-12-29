@@ -3,7 +3,6 @@ citekeys against.
 """
 
 import re
-from collections.abc import Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TypedDict
@@ -12,6 +11,7 @@ from chitragupta.core import events, failures, results
 from chitragupta.core._journal_steps import write_draft_file
 from chitragupta.core.draft.references_section import setext_rows
 from chitragupta.core.markup import _pandoc_cites
+from chitragupta.core.markup._prose_lines import _prose_lines
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier import (
     SECTIONS_MD,
@@ -90,12 +90,6 @@ _TEX_LEVELS = {
 }
 
 
-_VERBATIM_BEGIN = re.compile(r"\\begin\{(verbatim|lstlisting|minted|Verbatim)\*?\}")
-
-
-_VERBATIM_END = re.compile(r"\\end\{(verbatim|lstlisting|minted|Verbatim)\*?\}")
-
-
 def _braced(text: str) -> str:
     """Given everything after the `{`. Brace-balanced, not a regex: lazy matching truncates at a
     nested `}`, greedy runs into a trailing label. Escapes are consumed as a pair so an escaped
@@ -117,37 +111,6 @@ def _braced(text: str) -> str:
         out.append(char)
         index += 1
     return "".join(out)
-
-
-def fence(mark: str | None, line: str) -> str | None:
-    """The open fence's run of backticks or tildes after `line`, or None outside one. A fence closes
-    only on a bare run of its own character at least as long, so a shorter fence inside it is code.
-    """
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft.authorship._units import _FENCE, _closes
-
-    row = line.strip()
-    if mark is not None:
-        return None if _closes(row, mark) else mark
-    opener = _FENCE.fullmatch(row)
-    return opener.group(1) if opener else None
-
-
-def _prose_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
-    """(line number, line), outside fenced code blocks and LaTeX verbatim environments."""
-    mark = None
-    in_verbatim = False
-    for number, line in enumerate(lines, 1):
-        was, mark = mark, fence(mark, line)
-        if was is not None or mark is not None:
-            continue
-        if _VERBATIM_BEGIN.search(line):
-            in_verbatim = True
-        if _VERBATIM_END.search(line):
-            in_verbatim = False
-            continue
-        if not in_verbatim:
-            yield number, line
 
 
 def sections(text: str) -> list[Section]:

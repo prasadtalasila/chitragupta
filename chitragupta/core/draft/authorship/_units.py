@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from chitragupta.core._code_regions import latex_verbatim_spans
 from chitragupta.core.markup._markdown_inert import blank, non_prose_spans
+from chitragupta.core.markup._prose_lines import _FENCE, _closes
 from chitragupta.core.draft.render_output._figures import (
     _FIGURE_MARKER_MD_RE,
     _FIGURE_MARKER_TEX_RE,
@@ -36,7 +37,6 @@ _TEX_NOT_PROSE = re.compile(
 _DISPLAY = re.compile(r"\$\$|\\\[|\\begin\{(?:equation|align|gather|multline|eqnarray|displaymath)")
 _INLINE = re.compile(r"\$|\\\(")
 _WORD = re.compile(r"[^\W_](?:[\w'’-]*[^\W_])?")
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})(.*)", re.DOTALL)
 _MATH_MARKER = re.compile(r"[ \t>]*<!--[ \t]*math[ \t]*-->[ \t]*\Z")
 _EQUATION_MARKER = re.compile(r"[ \t>]*<!--[ \t]*equation:[ \t]*(\S+)[ \t]*-->")
 _LABEL = re.compile(r"\\label\{([^}]*)\}")
@@ -65,16 +65,6 @@ def key_of(kind: str, text: str) -> str | None:
 
 def _unit(kind: str, text: str, start: int, end: int) -> Unit:
     return Unit(kind, text, key_of(kind, text), start, end)
-
-
-def _closes(row: str, mark: str) -> bool:
-    found = _FENCE.fullmatch(row.rstrip())
-    return bool(
-        found
-        and found.group(1)[0] == mark[0]
-        and len(found.group(1)) >= len(mark)
-        and not found.group(2)
-    )
 
 
 def _fences(text: str) -> Iterator[tuple[Span, bool]]:

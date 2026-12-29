@@ -1,6 +1,4 @@
-"""The two extraction backends, pdftotext and docling. Importing from the package `__init__` is
-safe: the names are defined there before the import that reaches this module.
-"""
+"""The two extraction backends, pdftotext and docling."""
 
 import subprocess
 from pathlib import Path
@@ -10,7 +8,7 @@ from chitragupta.core import config
 from chitragupta.core import programs
 from chitragupta.core.corpus import passages
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.corpus.pdf_text import ExtractionError, write_failed
+from chitragupta.core.corpus.pdf_text._errors import ExtractionError, write_failed
 from chitragupta.core.corpus.pdf_text._converter import _docling_converter, check_docling_status
 from chitragupta.core.corpus.pdf_text._worker import _demote_to_cpu, is_cuda_oom, worker_device
 

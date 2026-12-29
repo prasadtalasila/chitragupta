@@ -5,7 +5,7 @@ accept") approval are separate functions and must not be conflated.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft.spec import chapter_digests, signoff_path
+from chitragupta.core.draft.spec._base import chapter_digests, signoff_path
 
 _DIGEST_LINE = re.compile(r"^-\s*spec digest:\s*`?([0-9a-f]{12})`?", re.MULTILINE)
 

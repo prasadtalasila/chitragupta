@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier._sections import _prose_lines
+from chitragupta.core.markup._prose_lines import _prose_lines
 
 OBJECTIVES = "objectives"
 SUMMARY = "summary"
