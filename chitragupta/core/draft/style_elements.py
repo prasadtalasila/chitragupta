@@ -4,10 +4,7 @@
 
 import re
 
-from chitragupta.core.draft.render_output._tables import line_of
-
-# Not `core/review/_blocks.HEADING`: the review layer sits above this one.
-_HEADING_RE = re.compile(r"^#{1,6}[ \t]+\S.*$", re.MULTILINE)
+from chitragupta.core.markup import structure
 
 # What a LaTeX label can carry without further escaping.
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -31,8 +28,12 @@ def finding(
 
 
 def section_starts(text: str) -> "list[int]":
-    """1-based. Empty for a draft with no headings, which `section_of` treats as one section 0."""
-    return [line_of(text, m.start()) for m in _HEADING_RE.finditer(text)]
+    """1-based. Empty for a draft with no headings, which `section_of` treats as one section 0. An
+    underlined heading starts none.
+    """
+    words = structure.code_blanked(text)
+    headings = [each for each in structure.read(text) if each.kind == "hash"]
+    return [each.line for each in headings if words[each.start : each.end].strip()]
 
 
 def section_of(line: int, starts: "list[int]") -> int:

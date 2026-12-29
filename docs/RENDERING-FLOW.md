@@ -219,12 +219,15 @@ with pandoc's placement anchor (`::: {#refs}\n:::\n`) and keeps the
 heading, so citeproc's numbered list lands there instead of as a second,
 untitled list at the end.
 
-`references_section.py` finds the section by any title `REFERENCE_TITLE`
-names (References, Bibliography, Works cited), numbered or not, under a
-`#` heading or a setext one, so `draft references` replaces a
-hand-titled `## Bibliography` too. The section ends at the next heading
-of either kind. The uncited-prose report and the typeset check use the
-same title pattern.
+`core/markup/structure.py` finds the section by its title (References,
+Bibliography, Works cited), numbered or not, under a `#` heading or an
+underlined one, so `draft references` replaces a hand-titled
+`## Bibliography` too. One written `##References`, or with up to three
+spaces before it, opens the list as well, though pandoc reads it as
+text; one inside a comment, code or a list item does not. The section
+ends at the next heading of either kind. The uncited-prose report, the
+style checks, the acronym suggestions and the book's registries ask the
+same function.
 
 `thesis-chapter-writer` skips the step: `draft references` refuses a
 `.tex` draft (exit 2), and a `.tex` fragment has no Markdown heading, so

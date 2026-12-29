@@ -25,11 +25,10 @@ from chitragupta.core.draft.references_renumber import renumber
 from chitragupta.core.draft.references_section import (
     heading_rows,
     heading_text,
-    is_reference_title,
-    plain_title,
     section_end,
     section_start,
 )
+from chitragupta.core.markup.structure import is_reference_title, plain_title
 from chitragupta.core.refusals import NotFound, UsageRefused
 
 
@@ -58,20 +57,22 @@ def numbered_markdown(text: str, con, heading: str | None = None) -> str:
     """A derived copy, never the draft, which the gate could then no longer check. An existing
     References section is rebuilt from the ledger under the draft's own heading text.
     """
-    keys = used_citekeys(text)
+    lines = text.splitlines(keepends=True)
+    index = section_start(lines)
+    end = len(lines) if index is None else section_end(lines, index)
+    # A key only the old section cites goes with it.
+    keys = used_citekeys("".join(lines[:index]) + "\n" + "".join(lines[end:]))
     # A draft with no citations comes back unchanged, so a hand-written "References" of URLs is not
     # silently deleted.
     if not keys:
         return text
 
-    lines = text.splitlines(keepends=True)
-    index = section_start(lines)
     tail = ""
     if index is not None:
         if heading is None:
             heading = heading_text(lines[index])
         # Only the References section is dropped, not an appendix after it.
-        tail = "".join(lines[section_end(lines, index) :])
+        tail = "".join(lines[end:])
         text = "".join(lines[:index]).rstrip() + "\n"
 
     numbering = {key: number for number, key in enumerate(keys, start=1)}

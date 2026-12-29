@@ -4,7 +4,8 @@ finding: a marker's id is its base name, so it always has one.
 
 from pathlib import Path
 
-from chitragupta.core.draft import citation_gate, style_captions, style_elements
+from chitragupta.core.draft import style_captions, style_elements
+from chitragupta.core.markup import structure
 from chitragupta.core.draft.render_output import _figure_captions, _figures, _paths, _tables
 
 RULES = {
@@ -52,14 +53,15 @@ def findings(draft: Path) -> "list[dict]":
         return []
     # Blanked in place, so a tutorial's example figure markup is not read as a real figure and line
     # numbers stay true.
-    text = citation_gate._blank_code(draft.read_text(encoding="utf-8"))
+    source = draft.read_text(encoding="utf-8")
+    text = structure.code_blanked(source)
     figures = _figure_captions.figures(text)
     found = (
         _uncaptioned(text, figures)
         + style_elements.id_problems(RULES, figures, "figure", "fig")
         + style_elements.reference_problems(
             RULES,
-            text,
+            source,
             figures,
             _figure_captions.references(text),
             "figure",

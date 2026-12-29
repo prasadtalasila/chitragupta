@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core import overlay
 from chitragupta.core.draft.render_output._math import (
     MAPPING_FILENAME,
@@ -27,7 +28,6 @@ _SEPARATOR_RE = re.compile(r"^\|[\s:|-]+\|\s*$")
 
 _GLOSSARY_HEADING = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
 _NEXT_HEADING = re.compile(r"^## ", re.MULTILINE)
-_HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 # Owned by `core/draft/dossier/_draft_fingerprint._DRAFT_DIGEST_LINE`, which this package may not
 # import.
 _DIGEST_LINE = re.compile(r"^-\s*draft digest:.*$", re.MULTILINE)
@@ -156,7 +156,7 @@ def _malformed(symbols: "list[tuple[str, Meaning]]") -> "list[MathFinding]":
 
 def glossary_section(text: str) -> "tuple[int, str] | None":
     """HTML comments are blanked, not removed, so line numbers stay the file's own."""
-    text = _HTML_COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     heading = _GLOSSARY_HEADING.search(text)
     if not heading:
         return None

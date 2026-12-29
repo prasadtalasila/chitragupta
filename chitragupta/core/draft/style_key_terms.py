@@ -8,23 +8,27 @@ from pathlib import Path
 from chitragupta.core.draft import citation_gate, style_elements
 from chitragupta.core.draft.dossier._argument import argument_fields
 from chitragupta.core.draft.render_output._tables import line_of
-from chitragupta.core.draft.references_section import REFERENCE_TITLE
+from chitragupta.core.markup import structure
 
 RULES = {"key-terms-absent": "chitragupta.KeyTermsAbsent"}
 
-_HEADING = re.compile(r"^(?P<marks>#{2,6})[ \t]+(?P<title>\S.*?)[ \t]*$", re.MULTILINE)
-_ANY_HEADING = re.compile(r"^#{1,6}[ \t]+\S", re.MULTILINE)
-# The section shape `review/_units._HEADING_RE` reads; draft may not import review.
-_TEX_HEADING = re.compile(
-    r"^[ \t]*\\(?:sub){0,2}section\*?\{(?P<title>[^{}]*(?:\{[^{}]*\}[^{}]*)*)\}", re.MULTILINE
-)
-_TEX_ANY_HEADING = re.compile(r"^[ \t]*\\(?:chapter|(?:sub){0,2}section)\*?\{", re.MULTILINE)
-_REFERENCES = re.compile(rf"^{REFERENCE_TITLE}$", re.IGNORECASE)
 _GLOSSARY = re.compile(r"^(?:\d+(?:\.\d+)*[.)]?[ \t]*)?Glossary$", re.IGNORECASE)
 
 
 def _uses(body: str, terms: "tuple[str, ...]") -> bool:
     return any(re.search(rf"(?<!\w){re.escape(term)}(?!\w)", body, re.IGNORECASE) for term in terms)
+
+
+def _words(heading: structure.Heading, scannable: str) -> str:
+    return scannable[heading.start : heading.end].strip()
+
+
+def _ends(text: str, scannable: str, latex: bool) -> "list[structure.Heading]":
+    """What ends a section: a chapter does and is none; a LaTeX `\\paragraph` does not."""
+    headings = structure.read(text, latex=latex)
+    if latex:
+        return [each for each in headings if each.command != "paragraph"]
+    return [each for each in headings if each.kind == "hash" and _words(each, scannable)]
 
 
 def findings(draft: Path) -> "list[dict]":
@@ -33,21 +37,18 @@ def findings(draft: Path) -> "list[dict]":
         return []
     text = draft.read_text(encoding="utf-8")
     latex = citation_gate.is_latex(draft)
-    scannable = citation_gate._blank_code(text, latex=latex)
-    heading_re, boundary_re = (
-        (_TEX_HEADING, _TEX_ANY_HEADING) if latex else (_HEADING, _ANY_HEADING)
-    )
-    headings = list(heading_re.finditer(scannable))
-    others = [match.start() for match in boundary_re.finditer(scannable)]
+    scannable = structure.tex_shown(text) if latex else structure.code_blanked(text)
+    others = _ends(text, scannable, latex)
+    headings = [each for each in others if each.level > 1 and each.closed]
     found = []
     for index, heading in enumerate(headings):
-        title = heading.group("title").strip()
-        if _REFERENCES.match(title):
+        title = _words(heading, scannable)
+        if structure.is_reference_title(title):
             continue
         if _GLOSSARY.match(title) and index == len(headings) - 1:
             continue
-        following = [start for start in others if start > heading.start()]
-        body = text[heading.end() : following[0] if following else len(text)]
+        following = [each.at for each in others if each.at > heading.at]
+        body = text[heading.end + latex : following[0] if following else len(text)]
         if not body.strip() or _uses(body, terms):
             continue
         found.append(
@@ -55,7 +56,7 @@ def findings(draft: Path) -> "list[dict]":
                 RULES,
                 "key-terms-absent",
                 title,
-                line_of(text, heading.start()),
+                line_of(text, heading.at),
                 f"the section '{title}' uses none of the key terms in scope.md "
                 f"({', '.join(terms)}). Say how it serves the argument, or whether it "
                 "belongs (WRITING-STANDARDS.md §3).",

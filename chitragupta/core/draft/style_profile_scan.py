@@ -4,41 +4,36 @@ commented one, a `#` with no space and anything in a code fence are never one.
 
 import re
 
-_TEX_HEADING = re.compile(r"\\(?:sub){0,2}section\*?\s*(?:\[[^\]]*\])?\s*\{")
+from chitragupta.core.markup import structure
+
 _TEX_COMMAND = re.compile(r"\\[A-Za-z]+\*?\s*")
-_MD_HEADING = re.compile(r"#{1,6} +(.*)")
-_FENCE = re.compile(r"\s{0,3}(```|~~~)")
+_TEX_SECTIONS = ("section", "subsection", "subsubsection")
+# Code indented further is a list's, or an example shown as text, and is measured with it.
+_FENCE_INDENT = 3
+
+Entries = list[tuple[str | None, str]]
 
 
-def tex_title(line: str) -> str | None:
-    """The text of any inner command is kept; None for a comment or no heading."""
-    stripped = line.lstrip()
-    match = None if stripped.startswith("%") else _TEX_HEADING.match(stripped)
-    if match is None:
-        return None
-    depth, start = 1, match.end()
-    for position in range(start, len(stripped)):
-        depth += {"{": 1, "}": -1}.get(stripped[position], 0)
-        if depth == 0:
-            title = _TEX_COMMAND.sub("", stripped[start:position])
-            return " ".join(title.replace("{", "").replace("}", "").split())
-    return None
-
-
-def markdown_entries(lines: list[str]) -> list[tuple[str | None, str]]:
-    entries: list[tuple[str | None, str]] = []
-    fence = None
-    for line in lines:
-        marker = _FENCE.match(line)
-        if fence is None and marker:
-            fence = marker.group(1)
-            entries.append((None, ""))
-        elif fence is not None:
-            if marker and marker.group(1) == fence:
-                fence = None
-            entries.append((None, ""))
-        elif heading := _MD_HEADING.fullmatch(line):
-            entries.append((heading.group(1).strip(), ""))
-        else:
-            entries.append((None, line))
+def tex_entries(text: str, plain: list[str]) -> Entries:
+    """`plain` is `text` as Vale is given it. The text of any command in a title is kept."""
+    entries: Entries = [
+        (None, "" if line.lstrip().startswith("%") else shown)
+        for line, shown in zip(text.splitlines(), plain)
+    ]
+    for each in structure.read(text, latex=True):
+        if each.command in _TEX_SECTIONS and each.closed:
+            title = _TEX_COMMAND.sub("", each.text).replace("{", "").replace("}", "")
+            blank = [(None, "")] * (each.last - each.line)
+            entries[each.line - 1 : each.last] = [(" ".join(title.split()), ""), *blank]
     return entries
+
+
+def markdown_entries(text: str) -> Entries:
+    """An underlined heading is measured as the prose it was before this read any."""
+    lines = text.splitlines()
+    titles = {each.line: each.text for each in structure.read(text) if each.kind == "hash"}
+    code = structure.code_rows(text, indent=_FENCE_INDENT)
+    return [
+        (titles[row].strip(), "") if row in titles else (None, "" if row in code else line)
+        for row, line in enumerate(lines, 1)
+    ]

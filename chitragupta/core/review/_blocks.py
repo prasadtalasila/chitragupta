@@ -5,19 +5,18 @@ ledger, so `uncited_prose` stays free of the corpus.
 
 import re
 
+from chitragupta.core.markup.structure import HASH_LINE, TEX_LINE
 from chitragupta.core.review import _units
 
 TABLE_ROW = re.compile(r"^\s*\|")
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
-HEADING = re.compile(r"^\s*#{1,6}\s+")
+HEADING = re.compile(rf"^{HASH_LINE}\s*")
 _OPENS_BLOCK = re.compile(
-    r"^\s*(?:"
-    r"\||[-*+]\s|\d+[.)]\s|#{1,6}\s"  # markdown
-    r"|\\item\b|\\(?:begin|end)\{"  # LaTeX environments
-    r"|\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{"  # LaTeX headings
-    r")"
+    r"^\s*(?:\||[-*+]\s|\d+[.)]\s"  # markdown
+    r"|\\item\b|\\(?:begin|end)\{)"  # LaTeX environments
+    rf"|^{HASH_LINE}|^{TEX_LINE}"
 )
-_STANDS_ALONE = re.compile(r"^\s*(?:\||#{1,6}\s)")
+_STANDS_ALONE = re.compile(rf"^(?:\s*\||{HASH_LINE})")
 _SEPARATOR_CELL = re.compile(r":?-{2,}:?")
 # The whole separator row, so a caller can recognise the row above it as a header rather than a
 # claim.
@@ -29,8 +28,8 @@ _ROW_SPLIT = re.compile(r"(?<!\\)\|")
 # words of the draft.
 _TEX_ITEM = re.compile(r"^\s*\\item\b\s*")
 _TEX_ROW_END = re.compile(r"\\\\\s*$")
-TEX_HEADING = re.compile(r"^\s*\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{")
-_TEX_HEADING_TITLE = re.compile(r"\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{([^}]*)\}")
+TEX_HEADING = re.compile(rf"^{TEX_LINE}")
+_TEX_HEADING_TITLE = re.compile(rf"{TEX_LINE}([^}}]*)\}}")
 _TEX_STRUCTURE = re.compile(
     r"\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\]|\{[^}]*\})*"
     r"|\\(?:top|mid|bottom)rule|\\hline|\\cline\{[^}]*\}"

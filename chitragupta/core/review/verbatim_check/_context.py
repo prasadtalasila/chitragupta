@@ -12,6 +12,7 @@ class ScanContext:
     paragraph_citekeys: list[set[str]]
     newlines: list[int]
     text: str
+    latex: bool
     min_run: int
     gap: int
     allowlist: list[tuple[str, ...]]

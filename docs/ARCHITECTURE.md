@@ -282,7 +282,7 @@ A module's own docstring says what it does. This table says where to look:
 | `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
 | `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb and marks a slow one |
-| `core/markup/` | What a Markdown or LaTeX text cites, and which of it is prose. The citation gate reads drafts through it (`citekeys.py`), but not through `_prose_lines.py`, which finds headings; it imports no layer |
+| `core/markup/` | What a Markdown or LaTeX text cites, and which of it is prose. The citation gate reads drafts through it (`citekeys.py`), but not through `structure.py`, which gives every other reader a draft's headings, fenced code and reference list ([below](#-one-reader-for-a-drafts-structure)); it imports no layer |
 | `core/_atomic_write.py`, `core/fingerprint.py`, `core/overlay.py` | A file written whole or not at all; what a person saw of some files as one hash, so a confirmed write runs only while they still match; and files as a planned write would leave them, for a check that writes nothing |
 | `core/wording.py`, `core/clock.py`, `core/text_digest.py`, `core/sigterm.py` | Small helpers every layer shares: text on one line and a counted noun, the time as a file records it, a digest, and SIGTERM as an interrupt |
 | `core/journal/`, `core/_file_lock.py` | The redo journal that makes a write to several files, such as a carry and its Undo, all or nothing, even across a crash. It imports nothing from `core/draft/`; backups and snapshots leave its folder out |
@@ -512,6 +512,31 @@ Each module of `core/policy/`, by what it decides:
   call. `terminal_rows.py`: which draft rows it lists. `terminal_git.py`
   and `terminal_paths.py`: the git and path rules for Codex and OpenCode,
   which cannot ask.
+
+### 🧱 One reader for a draft's structure
+
+`core/markup/structure.py` finds a draft's headings, its fenced code and
+the start of its reference list. It asks the citation gate's scan what
+is code or a comment, and never changes that scan. A caller states its
+own limit as a filter, such as "levels 1 to 4 only".
+`tests/test_structure_scan.py` fails on a pattern of the same kind
+anywhere else in the drafting and review layers, and lists the files
+that read something else, each with its reason.
+
+Markdown is read as pandoc reads it, with these exceptions, each kept on
+purpose:
+
+| In the draft | Pandoc | Here |
+| --- | --- | --- |
+| `## Title` right under a prose or list line | Text | A heading: the author meant one, and dropping it would join two sections |
+| `##References`, with no space, or `## References` with one to three spaces before it | Text | Opens the reference list, or a second list would be written below it. It is a heading for nothing else, and in a list item it is text |
+| An underlined title | A heading | A heading for the outline, `draft diff` and the reference list only |
+| A heading in a block quote or a list item, or with seven `#`s | A heading | Not one |
+| `\section{Title}` in Markdown | Raw LaTeX, which the PDF prints as a heading | A heading for the outline and the review reports |
+
+In LaTeX a heading starts its line, and its title may run over a line
+break. The outline of a book, `spec.md`, keeps a reader of its own,
+`_prose_lines.py`: a sign-off holds digests of the spans it finds.
 
 ## 📚 Layer 1: the corpus layer
 

@@ -161,10 +161,11 @@ def cards(
     """In draft order. `scanned` is the scan the findings' positions are in, and `filed` the report
     `agenda --accept` would read.
     """
-    sections = dossier.sections(scanned.context.text)
+    latex = citation_gate.is_latex(draft)
+    sections = dossier.sections(scanned.context.text, latex=latex)
     recorded = _accept.accepted_ids(_accept.load(draft))
     acceptable = _acceptable(filed, sections, scanned.context.text)
-    latex, passages = citation_gate.is_latex(draft), Passages()
+    passages = Passages()
     built = []
     for group in _passages([dict(f) for f in findings if f["severity"] != "quoted"], scanned):
         shown = group[0]

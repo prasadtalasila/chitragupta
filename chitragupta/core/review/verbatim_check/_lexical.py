@@ -58,9 +58,8 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
         min_run = overlap.DEFAULT_N
     if text is None:
         text = Path(draft).read_text(encoding="utf-8")
-    words, paragraph_citekeys = _tokenize_draft(
-        text, latex=citation_gate.is_latex(draft), citekeys=_known_citekeys()
-    )
+    latex = citation_gate.is_latex(draft)
+    words, paragraph_citekeys = _tokenize_draft(text, latex=latex, citekeys=_known_citekeys())
     word_strs = [w.text for w in words]
     newlines = _newline_offsets(text)
     # A run declared project terms account for cannot be repaired by rewording, so it is not
@@ -68,7 +67,7 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
     terms = (tuple(norm(term)) for term in style_exceptions.terms())
     allowlist = _load_allowlist_phrases() + [t for t in terms if t]
     context = ScanContext(
-        words, word_strs, paragraph_citekeys, newlines, text, min_run, gap, allowlist
+        words, word_strs, paragraph_citekeys, newlines, text, latex, min_run, gap, allowlist
     )
     exact, exact_suppressed = _exact_tier_findings(context)
     skipgram, skipgram_suppressed = _skipgram_tier_findings(context)

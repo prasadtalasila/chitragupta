@@ -14,6 +14,7 @@ from typing import Literal, TypedDict
 from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.draft.authorship._units import WORD, units
 from chitragupta.core.draft.style_edits import citation_spans
+from chitragupta.core.markup.structure import HASH_LINE
 from chitragupta.core.review import _blocks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 
@@ -21,7 +22,8 @@ Kind = Literal["question", "note", "rewrite"]
 KINDS = ("question", "note", "rewrite")
 
 _STARTS_A_BLOCK = re.compile(
-    r"#{1,6}\s|[|>]|```|~~~|\$\$|---|===|\*\*\*|___|[-*+:]\s|\d+[.)]\s|<[A-Za-z/!]|\[\^[^\]]+\]:"
+    rf"{HASH_LINE}|"
+    r"[|>]|```|~~~|\$\$|---|===|\*\*\*|___|[-*+:]\s|\d+[.)]\s|<[A-Za-z/!]|\[\^[^\]]+\]:"
 )
 _TEX_STRUCTURE = re.compile(
     r"\\(?:begin|end|item|input|include|chapter|(?:sub){0,2}section|paragraph)\b"

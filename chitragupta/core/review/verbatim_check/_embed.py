@@ -38,7 +38,10 @@ def _findings_within(
 ) -> tuple[list[dict], int, list[dict]]:
     """Split so the caller owns the scope."""
     sections, unmatched = overlap_segments.draft_sections(
-        ctx.text, [(w.char, w.char_end) for w in ctx.words], scope.citekeys_by_section
+        ctx.text,
+        [(w.char, w.char_end) for w in ctx.words],
+        scope.citekeys_by_section,
+        latex=ctx.latex,
     )
     if not sections:
         # The dossier's sections match no heading here: say so rather than report a clean scan.

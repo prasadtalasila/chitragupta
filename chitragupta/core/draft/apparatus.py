@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir, recorded_genre
-from chitragupta.core.markup._prose_lines import _prose_lines
+from chitragupta.core.markup import structure
 
 OBJECTIVES = "objectives"
 SUMMARY = "summary"
@@ -17,7 +17,7 @@ SOLUTIONS = "solutions"
 
 TEXTBOOK = "textbook-chapter"
 
-_HEADING = re.compile(r"^(#{1,4})\s+(.*?)\s*$")
+DEEPEST = 4
 
 _BOLD_OBJECTIVES = re.compile(r"^\*\*learning objectives", re.IGNORECASE)
 
@@ -32,12 +32,11 @@ _SOLUTION_STARTS = ("solutions", "hints")
 
 def _headings(lines: list[str]) -> list[tuple[int, int, str]]:
     """`(index, level, lowercased text)` for every heading outside code."""
-    found = []
-    for number, line in _prose_lines(lines):
-        match = _HEADING.match(line)
-        if match:
-            found.append((number - 1, len(match.group(1)), match.group(2).lower()))
-    return found
+    return [
+        (each.line - 1, each.level, each.text.strip().lower())
+        for each in structure.read("\n".join(lines))
+        if each.kind == "hash" and each.level <= DEEPEST
+    ]
 
 
 def _spans(lines: list[str]) -> list[tuple[int, int]]:
@@ -92,7 +91,8 @@ def pieces(text: str) -> set[str]:
         for piece, starts in _STARTS:
             if heading.startswith(starts):
                 found.add(piece)
-    if any(_BOLD_OBJECTIVES.match(line) for _, line in _prose_lines(lines)):
+    code = structure.code_rows("\n".join(lines))
+    if any(_BOLD_OBJECTIVES.match(line) for row, line in enumerate(lines, 1) if row not in code):
         found.add(OBJECTIVES)
     if _spans(lines):
         found.add(SOLUTIONS)

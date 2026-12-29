@@ -162,7 +162,7 @@ REGISTER = {
     ("_routes/draft_said.py", "chitragupta.core.draft.references.papers_cited"): PURE,
     (
         "_routes/draft_said.py",
-        "chitragupta.core.draft.references_section.is_reference_title",
+        "chitragupta.core.markup.structure.is_reference_title",
     ): PURE,
     ("_routes/draft_said.py", "chitragupta.core.draft.dossier._language.check_language"): PURE,
     ("_routes/draft_authored.py", "chitragupta.core.policy.scope.draft_problem"): PURE,

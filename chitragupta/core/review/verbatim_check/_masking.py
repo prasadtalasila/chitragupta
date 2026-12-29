@@ -3,10 +3,9 @@
 import re
 from dataclasses import dataclass
 
-from chitragupta.core.markup import _latex_cites, quote_spans
+from chitragupta.core.markup import _latex_cites, quote_spans, structure
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.overlap import doc_index
-from chitragupta.core.draft import references_section
 from chitragupta.core.review.verbatim_check._corpus import WORD
 
 # Double-quoted spans come from `chitragupta/core/markup/quote_spans.py`, shared with the prose
@@ -47,17 +46,11 @@ def _char_in_spans(pos: int, spans: list[tuple[int, int]]) -> bool:
 
 
 def _mask_for_scan(text: str, *, latex: bool = False) -> str:
-    """Blanks code and the References section, which is bib metadata and would match every source's
-    own title page. `references_section` gets the original lines, so `_blank_code` must keep the
-    line count. Only the section is blanked: an appendix after it must stay scannable.
+    """Blanks code and a Markdown draft's reference list, which is bib metadata and would match
+    every source's own title page. An appendix after the list must stay scannable.
     """
-    original_lines = text.splitlines(keepends=True)
-    idx = references_section.section_start(original_lines)
-    lines = citation_gate._blank_code(text, latex=latex).splitlines(keepends=True)
-    if idx is not None:
-        end = references_section.section_end(original_lines, idx)
-        lines = lines[:idx] + [re.sub(r"[^\n]", " ", line) for line in lines[idx:end]] + lines[end:]
-    return "".join(lines)
+    masked = citation_gate._blank_code(text, latex=latex)
+    return masked if latex else structure.blank_span(masked, *structure.reference_span(text))
 
 
 @dataclass

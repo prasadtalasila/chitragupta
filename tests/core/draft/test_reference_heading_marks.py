@@ -2,11 +2,12 @@
 
 import pytest
 
-from chitragupta.core.draft import references, style_bare_citekeys, style_key_terms, style_typeset
+from chitragupta.core.draft import references, style_typeset
 from chitragupta.core.draft.dossier import _skeleton
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._steps_facts import references_state, sections_state
 from chitragupta.core.draft.render_output import _citeproc
+from chitragupta.core.markup.structure import is_reference_title, without_references
 from chitragupta.core.review import _claims
 from chitragupta.core.review.verbatim_check import _masking
 from chitragupta.core.corpus import ledger
@@ -69,7 +70,7 @@ def test_the_outline_leaves_it_out(heading, tmp_path):
 @marked
 def test_the_style_checks_leave_its_entries_alone(heading):
     listed = f"[1] The entry, https://example.org/a. `{KEY}`"
-    assert style_typeset._bare_urls(_text(heading, listed)) == []
-    kept = style_bare_citekeys._without_references(_text(heading, "`sample_dt_sync_2023`"))
+    assert style_typeset._bare_urls(*[_text(heading, listed)] * 2) == []
+    kept = without_references(_text(heading, "`sample_dt_sync_2023`"))
     assert "sample_dt_sync_2023" not in kept and "Kept." in kept
-    assert style_key_terms._REFERENCES.match(sections(_text(heading))[-2].title)
+    assert is_reference_title(sections(_text(heading))[-2].title)

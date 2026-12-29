@@ -17,13 +17,12 @@ from chitragupta.core.draft.dossier._points_markers import (
     opens,
 )
 from chitragupta.core.draft.dossier._points_text import Lines, normal
-from chitragupta.core.draft.dossier._sections import _TEX_HEADING, Section, _braced, sections
-from chitragupta.core.draft.references_section import REFERENCE_TITLE
+from chitragupta.core.draft.dossier._sections import Section
+from chitragupta.core.markup.structure import Heading, is_reference_title, read
 from chitragupta.core.wording import one_line
 
 NUMBER = r"(?:\d+(?:\.\d+)*[.)]?\s+)?"
 _ORDINARY = re.compile(rf"^{NUMBER}(?:Before You Start|Learning Objectives)$", re.IGNORECASE)
-_REFERENCES = re.compile(rf"^{REFERENCE_TITLE}$", re.IGNORECASE)
 _UNCITED = re.compile(r"\(uncited\)\.?$", re.IGNORECASE)
 _TEX_LABEL = re.compile(r"^\s*\\label\{[^}]*\}\s*$")
 
@@ -79,15 +78,14 @@ class _Splitter:
             yield Block(self.section.title, self.first, lines, shown, self.exempt is not None)
         self.held = []
 
-    def head(self, section: Section, line: str, shown: str) -> Iterator[Block]:
+    def head(self, section: Section, line: str, after: str) -> Iterator[Block]:
         yield from self.flush()
         self.section = section
         if self.exempt is not None and section.level <= self.exempt:
             self.exempt = None
-        ordinary = _ORDINARY.match(section.title) or _REFERENCES.match(section.title)
+        ordinary = _ORDINARY.match(section.title) or is_reference_title(section.title)
         if self.exempt is None and ordinary:
             self.exempt = section.level
-        after = _after_heading(shown)
         if after.strip():
             yield from self.take(section.start, line, after)
         elif inside(section.title) is not None:
@@ -101,14 +99,13 @@ class _Splitter:
         self.held.append((line, shown))
 
 
-def _after_heading(line: str) -> str:
-    """What a LaTeX heading's line holds after it but for a label, in its own columns."""
-    heading = _TEX_HEADING.match(line)
-    if not heading:
+def _after(heading: Heading, text: str, shown: str) -> str:
+    """What the last line of a LaTeX heading holds after it but for a label, in its own columns."""
+    if heading.kind != "tex" or not heading.closed:
         return ""
-    rest = heading[2][len(_braced(heading[2])) + 1 :]
+    rest = shown[heading.end + 1 - (text.rfind("\n", 0, heading.end) + 1) :]
     rest = re.sub(r"\\label\{[^}]*\}", lambda label: " " * len(label[0]), rest)
-    return rest.rjust(len(line))
+    return rest.rjust(len(shown))
 
 
 def blocks(draft: Path, text: str) -> Iterator[Block]:
@@ -118,15 +115,20 @@ def blocks(draft: Path, text: str) -> Iterator[Block]:
     text = normal(text)
     latex = citation_gate.is_latex(draft)
     held = Lines(text, latex)
-    headings = {section.start: section for section in sections(text)}
+    headings = {each.last: each for each in read(text, latex=latex)}
+    titles = {row for each in headings.values() for row in range(each.line, each.last)}
     splitter = _Splitter(latex)
     for number, line in enumerate(held.raw, 1):
         code, shown = held.inert.get(number), held.shown[number - 1]
         moved = number in held.indented and (
             splitter.held or opens(line) or inside(line) is not None
         )
+        if number in titles:
+            continue
         if number in headings and code is None:
-            yield from splitter.head(headings[number], line, shown)
+            head = headings[number]
+            section = Section(head.title, head.level, number, number)
+            yield from splitter.head(section, line, _after(head, text, shown))
         elif moved:
             yield from splitter.take(number, line, line)
         elif code is not None or not line.strip():

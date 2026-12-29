@@ -7,7 +7,7 @@ from typing import TypedDict
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._points import NUMBER, Parsed
 from chitragupta.core.draft.dossier._points_text import Lines, normal
-from chitragupta.core.draft.dossier._sections import sections
+from chitragupta.core.draft.dossier._sections import Section, sections
 from chitragupta.core.wording import one_line
 
 _OBJECTIVES = re.compile(rf"^{NUMBER}Learning Objectives$", re.IGNORECASE)
@@ -46,8 +46,9 @@ def _lists(lines: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
     return found
 
 
-def _under(title: re.Pattern[str], text: str, held: Lines) -> list[tuple[int, str]] | None:
-    headings = sections(text)
+def _under(
+    title: re.Pattern[str], headings: list[Section], held: Lines
+) -> list[tuple[int, str]] | None:
     at = next((n for n, one in enumerate(headings) if title.match(one.title)), None)
     if at is None:
         return None
@@ -61,11 +62,12 @@ def objectives(draft: Path, text: str) -> list[tuple[int, str]]:
     such heading, those of the last list of Before You Start, since a Background may hold others.
     """
     text = normal(text)
-    held = Lines(text, citation_gate.is_latex(draft))
-    named = _under(_OBJECTIVES, text, held)
+    latex = citation_gate.is_latex(draft)
+    held, headings = Lines(text, latex), sections(text, latex=latex)
+    named = _under(_OBJECTIVES, headings, held)
     if named is not None:
         return [item for items in _lists(named) for item in items]
-    lists = _lists(_under(_BEFORE, text, held) or [])
+    lists = _lists(_under(_BEFORE, headings, held) or [])
     return lists[-1] if lists else []
 
 

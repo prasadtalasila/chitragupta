@@ -5,63 +5,93 @@ from itertools import islice
 from pathlib import Path
 
 from chitragupta.core.draft.citation_gate import is_latex
+from chitragupta.core.markup import structure
 
 HEAD_LINES = 200
 
-_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
-_ATX_H1 = re.compile(r" {0,3}#[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
+# Two readings of its own, both on the words alone: a `#` with no space before it is part of the
+# title, and only the first command is asked for.
+_CLOSING = re.compile(r"(?:[ \t]+#+)?[ \t]*$")
 _COMMENT = re.compile(r"(?<!\\)%.*$", re.MULTILINE)
-_SECTIONING = re.compile(r"\\(?:chapter|section)\*?\s*(?:\[[^\]]*\]\s*)?\{")
+# All that can hide a `#` line further down: a code span or fence, a comment, a raw block, metadata
+# and an environment. A line with none of them leaves the ones below it as they look.
+_MAY_HIDE = ("`", "~~~", "<", "---", "\\begin")
+_MAY_HIDE_TEX = re.compile(r"\\begin\{(?:verbatim|lstlisting|minted|Verbatim|comment)\*?\}")
+_TEX_COMMAND = re.compile(r"\\(?:chapter|section)(?![A-Za-z])")
 
 
-def _head(path: Path) -> list[str]:
-    with path.open(encoding="utf-8", errors="replace") as handle:
-        return [line.rstrip("\r\n") for line in islice(handle, HEAD_LINES)]
-
-
-def _after_front_matter(lines: list[str]) -> list[str]:
+def _front_matter(lines: list[str]) -> int:
+    """How many lines it takes: all of them when it is never closed."""
     if not lines or lines[0].strip() != "---":
-        return lines
-    for index, line in enumerate(lines[1:], start=1):
-        if line.strip() in ("---", "..."):
-            return lines[index + 1 :]
-    return []
+        return 0
+    ends = (index for index, line in enumerate(lines[1:], 2) if line.strip() in ("---", "..."))
+    return next(ends, len(lines))
 
 
-def _markdown_title(lines: list[str]) -> str | None:
-    fence = None
-    for line in _after_front_matter(lines):
-        opened = _FENCE.match(line)
-        if fence is not None:
-            if opened and opened.group(1)[0] == fence[0] and len(opened.group(1)) >= len(fence):
-                fence = None
-            continue
-        if opened:
-            fence = opened.group(1)
-            continue
-        heading = _ATX_H1.match(line)
-        if heading and heading.group(1).strip():
-            return heading.group(1).strip()
+def _title(heading: structure.Heading) -> str:
+    return _CLOSING.sub("", heading.text, count=1).strip()
+
+
+def _markdown_title(text: str) -> str | None:
+    above = _front_matter(text.split("\n"))
+    for each in structure.read(text):
+        if each.kind == "hash" and each.level == 1 and above < each.line <= HEAD_LINES:
+            if title := _title(each):
+                return title
     return None
 
 
-def _latex_title(lines: list[str]) -> str | None:
-    text = _COMMENT.sub("", "\n".join(lines))
-    found = _SECTIONING.search(text)
-    if found is None:
+def _first_command(text: str, shown: str) -> structure.Heading | None:
+    commands = structure.tex_headings(text, shown)
+    return next((each for each in commands if each.command in ("chapter", "section")), None)
+
+
+def _words(first: structure.Heading | None) -> str | None:
+    if first is None or not first.closed or first.last > HEAD_LINES:
         return None
-    depth, start = 1, found.end()
-    for index in range(start, len(text)):
-        if text[index] == "{" and text[index - 1] != "\\":
-            depth += 1
-        elif text[index] == "}" and text[index - 1] != "\\":
-            depth -= 1
-            if depth == 0:
-                return text[start:index].strip() or None
+    return _COMMENT.sub("", first.text).strip() or None
+
+
+def _latex_title(text: str) -> str | None:
+    return _words(_first_command(text, structure.tex_shown(text)))
+
+
+class _Unsettled(Exception):
+    """The head alone does not say: something in it may hide a heading, or be closed below it."""
+
+
+def _markdown_head(head: list[str]) -> str | None:
+    for line in head:
+        if len(line.splitlines()) > 1:
+            raise _Unsettled
+        if line.startswith("#"):
+            found = structure.read(line)
+            if found and found[0].level == 1 and (title := _title(found[0])):
+                return title
+        if any(mark in line for mark in _MAY_HIDE):
+            raise _Unsettled
     return None
+
+
+def _latex_head(head: list[str]) -> str | None:
+    text = "".join(head)
+    shown = structure.tex_shown(text)
+    seen, first = _TEX_COMMAND.search(shown), _first_command(text, shown)
+    if seen and not (first and first.closed and first.at == seen.start()):
+        raise _Unsettled
+    if (hides := _MAY_HIDE_TEX.search(text)) and not (first and first.end < hides.start()):
+        raise _Unsettled
+    return _words(first)
 
 
 def draft_title(path: Path) -> str:
-    lines = _head(path)
-    title = _latex_title(lines) if is_latex(path) else _markdown_title(lines)
+    """From the first lines alone where they settle it: a draft tree asks for every draft's."""
+    latex = is_latex(path)
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        head = list(islice(handle, HEAD_LINES))
+        try:
+            title = _latex_head(head) if latex else _markdown_head(head)
+        except _Unsettled:
+            text = "".join(head) + handle.read()
+            title = _latex_title(text) if latex else _markdown_title(text)
     return title or path.stem

@@ -8,6 +8,7 @@ from pathlib import Path
 from chitragupta.core import acronyms
 from chitragupta.core import config, results
 from chitragupta.core.config_path import require_files
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier_files import DossierError
 from chitragupta.core.draft.dossier._glossary import glossary_terms
 from chitragupta.core.draft.dossier._upkeep_words import NO_FILE, acronyms_said
@@ -20,7 +21,7 @@ def suggest_acronyms(draft: Path) -> dict[str, str]:
     an explicit `--apply`, never inside an unattended pass.
     """
     body = draft.read_text(encoding="utf-8") if draft.is_file() else ""
-    merged = {**acronyms.body_candidates(body), **glossary_terms(draft)}
+    merged = {**acronyms.body_candidates(body, latex=is_latex(draft)), **glossary_terms(draft)}
     # A definition wrapped onto a second line is one value, and a TOML string holds no newline.
     return {key: " ".join(value.split()) for key, value in acronyms.suggest(merged).items()}
 

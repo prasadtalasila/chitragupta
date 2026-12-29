@@ -13,7 +13,7 @@ from chitragupta.core import overlay
 from chitragupta.core.draft import spec, unit
 
 # Borrowed private conventions rather than a second regex for the same shape.
-from chitragupta.core.acronyms import _REFERENCES_HEADING
+from chitragupta.core.acronyms import before_references
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
 from chitragupta.core.draft.citation_gate import _blank_code, extract_citekeys_from_line, is_latex
 from chitragupta.core.draft.registry import _apparatus, _symbols, _terms
@@ -46,10 +46,9 @@ def registry_dir(book) -> Path:
     return spec.spec_dir(book) / "registries"
 
 
-def _prose(text: str) -> str:
+def _prose(text: str, *, latex: bool = False) -> str:
     """Drops the reference list and definition-shaped bullets, whose home is the glossary."""
-    cut = _REFERENCES_HEADING.search(text)
-    body = text[: cut.start()] if cut else text
+    body = before_references(text, latex=latex)
     return "\n".join(line for line in body.splitlines() if not _GLOSSARY_TERM.match(line))
 
 
@@ -58,7 +57,7 @@ def claims(text: str, *, latex: bool = False) -> list[tuple[str, list[str]]]:
     sentence cannot swallow the heading above it and make one claim look like two.
     """
     found = []
-    for paragraph in re.split(r"\n\s*\n", _prose(text)):
+    for paragraph in re.split(r"\n\s*\n", _prose(text, latex=latex)):
         for sentence in split_sentences(paragraph):
             citekeys = extract_citekeys_from_line(sentence, latex=latex)
             if citekeys:

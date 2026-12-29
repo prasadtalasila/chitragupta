@@ -3,13 +3,14 @@
 """
 
 import os
-import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core import config, results
 from chitragupta.core.journal import paths_in_flight
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier._citekeys import cited_citekeys, declared_citekeys
 from chitragupta.core.draft.dossier._versions_summary import versions_summary
 from chitragupta.core.draft.dossier_files import (
@@ -79,12 +80,9 @@ class Status:
         return corpus_moved(self.recorded, self.current)
 
 
-_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-
-
 def _count(text: str, shape: str) -> int:
     """Advisory, not exact."""
-    body = _COMMENT.sub("", text)
+    body = COMMENT.sub("", text)
     if shape == "blocks":
         return sum(1 for line in body.splitlines() if line.startswith("## "))
     if shape == "rows":
@@ -131,7 +129,7 @@ def status(draft_or_dossier: Path) -> Status:
             report.files.append(FileStatus(name, False, 0, shape))
 
     if draft is not None:
-        report.outline = sections(draft.read_text(encoding="utf-8"))
+        report.outline = sections(draft.read_text(encoding="utf-8"), latex=is_latex(draft))
         report.fingerprint = staleness(draft)
         report.mismatches = heading_mismatches(draft)
     # Boundary rows are already excluded, so lifetime totals are the sum of the segments.

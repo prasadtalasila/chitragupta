@@ -16,6 +16,7 @@ from chitragupta.core.corpus.passages import _reference_cut
 from chitragupta.core.draft import citation_gate, style_latex, style_profile_scan
 from chitragupta.core.corpus import passages
 from chitragupta.core.draft.style_language import PROFILE_FILTER
+from chitragupta.core.markup.structure import is_reference_title
 from chitragupta.core.refusals import ToolMissing
 
 FEATURES = (
@@ -34,9 +35,8 @@ REPAIR = {
 }
 
 _WORD = re.compile(r"\b\w+\b")
-_REFERENCES = re.compile(
-    r"^(?:[\d.]+\s+)?(?:References|Further reading|Bibliography|Works cited)\b"
-)
+# As `vale.ini` reads them: more words may follow.
+_LISTS = re.compile(r"^(?:[\d.]+\s+)?(?:References|Further reading|Bibliography|Works cited)\b")
 
 
 class ProfileValeMissing(ToolMissing, RuntimeError):
@@ -103,7 +103,7 @@ def _scan(entries: list[tuple[str | None, str]]) -> list[Block]:
     for number, (title, body) in enumerate(entries, 1):
         if title is not None:
             flush()
-            if _REFERENCES.match(title):
+            if _LISTS.match(title) or is_reference_title(title):
                 return blocks
             blocks.append(Block("heading", title, number))
         elif body.strip():
@@ -121,17 +121,10 @@ def draft_blocks(draft: Path) -> list[Block]:
     anything in a code fence are never one.
     """
     text = Path(draft).read_text(encoding="utf-8")
-    lines = text.splitlines()
     if not citation_gate.is_latex(draft):
-        return _scan(style_profile_scan.markdown_entries(lines))
-    entries: list[tuple[str | None, str]] = []
-    for original, plain in zip(lines, style_latex.for_vale(text).splitlines()):
-        title = style_profile_scan.tex_title(original)
-        if title is not None:
-            entries.append((title, ""))
-        else:
-            entries.append((None, "" if original.lstrip().startswith("%") else plain))
-    return _scan(entries)
+        return _scan(style_profile_scan.markdown_entries(text))
+    plain = style_latex.for_vale(text).splitlines()
+    return _scan(style_profile_scan.tex_entries(text, plain))
 
 
 def run_profile_vale(blocks: list[Block]) -> list[dict]:

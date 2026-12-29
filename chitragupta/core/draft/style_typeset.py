@@ -5,9 +5,8 @@ wider than the page. A verbatim line is one unbreakable box, so nothing downstre
 import re
 from pathlib import Path
 
-from chitragupta.core.markup import code_regions
-from chitragupta.core.draft import references_section
-from chitragupta.core.draft import citation_gate, style_elements, style_quotes
+from chitragupta.core.markup import code_regions, structure
+from chitragupta.core.draft import style_elements, style_quotes
 from chitragupta.core.draft.render_output import _paths
 from chitragupta.core.draft.render_output._tables import line_of
 
@@ -34,17 +33,10 @@ _LINK_DEFINITION_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*\S+", re.MULTILINE)
 # pandoc reads them.
 _COMMENT_RE = re.compile(r"<!--(?:-?>|.*?-->)", re.DOTALL)
 
-# In step with `vale.ini`'s `BlockIgnores` (a test feeds both the same texts): reference-list URLs
-# come from the ledger. "Further reading" is this check's own addition. A heading is `#` or
-# setext, and so is the next one, which ends the section; a setext one follows a blank line.
-_TITLE = rf"(?:{references_section.REFERENCE_TITLE}|Further[ \t]+reading)[ \t]*"
-_UNDERLINE = r"(?:=+|-+)[ \t]*$"
-_REFERENCES_RE = re.compile(
-    rf"(?ism)^((?:#{{1,6}}[ \t]*{_TITLE}|{_TITLE}\n{_UNDERLINE})$.*?)"
-    rf"(?=\n#+ |\n[ \t]*\n[^\n]*\S[^\n]*\n{_UNDERLINE}|\Z)"
-)
+# "Further reading" is this check's own addition; reference-list URLs come from the ledger.
+_FURTHER_READING_RE = re.compile(r"Further[ \t]+reading[ \t]*", re.IGNORECASE)
 
-# Code bodies come from `markup.code_regions`, not `citation_gate._blank_code`, which includes the
+# Code bodies come from `structure.code_bodies`, not `citation_gate._blank_code`, which includes the
 # delimiter lines; an info string cannot overflow.
 
 
@@ -57,9 +49,23 @@ def _blank(pattern: "re.Pattern", text: str) -> str:
     return pattern.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
 
 
-def _bare_urls(text: str) -> "list[dict]":
+def _listed(title: str) -> bool:
+    return structure.is_reference_title(title) or bool(_FURTHER_READING_RE.fullmatch(title))
+
+
+def _without_lists(text: str, draft: str) -> str:
+    """`text` is `draft` with some of it blanked. In step with `vale.ini`'s `BlockIgnores`: a test
+    feeds both the same texts.
+    """
+    lines = text.splitlines(keepends=True)
+    for start, end in structure.sections_titled(draft, _listed):
+        lines[start:end] = [re.sub(r"[^\n]", " ", line) for line in lines[start:end]]
+    return "".join(lines)
+
+
+def _bare_urls(text: str, draft: str) -> "list[dict]":
     scannable = _blank(_LINK_DEFINITION_RE, _blank(_LINK_TARGET_RE, _blank(_COMMENT_RE, text)))
-    scannable = _blank(_REFERENCES_RE, scannable)
+    scannable = _without_lists(scannable, draft)
     quotes = style_quotes.spans(text, latex=False)
     found = []
     for match in _URL_RE.finditer(scannable):
@@ -81,7 +87,7 @@ def _bare_urls(text: str) -> "list[dict]":
 
 
 def _wide_code_lines(bodies: "list[tuple[int, str]]", why: str) -> "list[dict]":
-    """`bodies` are `(first line number, body)` pairs, as `markup.code_regions` returns them."""
+    """`bodies` are `(first line number, body)` pairs, as `markup` returns them."""
     found = []
     for first, body in bodies:
         for index, raw in enumerate(body.split("\n")[:-1]):
@@ -119,9 +125,9 @@ def findings(draft: Path) -> "list[dict]":
         )
     # Width runs on the original text; the URL check on a blanked copy, with URL-only spans'
     # backticks spaced out first so they stay visible.
-    prose = citation_gate._blank_code(_URL_ONLY_SPAN_RE.sub(r" \1 ", text))
-    found = _bare_urls(prose) + _wide_code_lines(
-        code_regions.fenced_bodies(text),
+    prose = structure.code_blanked(_URL_ONLY_SPAN_RE.sub(r" \1 ", text))
+    found = _bare_urls(prose, text) + _wide_code_lines(
+        structure.code_bodies(text),
         "A fenced block renders as LaTeX `verbatim`, which wraps only because "
         "the render loads `fvextra`; keeping the line short avoids the "
         "continuation marker a wrap leaves behind",

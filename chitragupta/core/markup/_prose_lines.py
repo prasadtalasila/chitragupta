@@ -1,6 +1,6 @@
-"""The lines of a draft outside its fenced code and LaTeX verbatim environments, for reading its
-headings. The citation gate does not read through this module: what it takes for code is
-`_markdown_inert.py`'s and `_latex_cites.py`'s to say.
+"""The lines of a book's `spec.md` outside its fenced code, and what an open fence is while a carry
+cuts a draft into blocks. A draft's headings are `structure.py`'s: a sign-off holds digests of what
+this finds in the spec, so its reading may not change.
 """
 
 import re

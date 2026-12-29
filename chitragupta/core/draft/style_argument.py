@@ -5,9 +5,10 @@ is for a person: each repair rewrites the argument. Quoted text is exempt, as fo
 import re
 from pathlib import Path
 
-from chitragupta.core.draft import references_section
 from chitragupta.core.draft import citation_gate, dossier, style_elements, style_quotes
 from chitragupta.core.draft.render_output._tables import line_of
+from chitragupta.core.markup import structure
+from chitragupta.core.markup.structure import blank_span
 
 RULES = {
     "research-narrative": "chitragupta.ResearchNarrative",
@@ -39,27 +40,14 @@ _WEAK_ENDING_RE = re.compile(
     re.IGNORECASE,
 )
 
-_MARKDOWN_SECTION_RE = re.compile(r"^##(?!#)[ \t]")
-_LATEX_SECTION_RE = re.compile(r"^\\section\*?\{")
-
-
-def _blank(text: str, start: int, end: int) -> str:
-    return text[:start] + re.sub(r"[^\n]", " ", text[start:end]) + text[end:]
-
 
 def _prose(draft: Path, text: str) -> str:
     """Every offset is unchanged."""
     latex = citation_gate.is_latex(draft)
-    prose = citation_gate._blank_code(text, latex=latex)
+    prose = citation_gate._blank_code(text, latex=True) if latex else structure.code_blanked(text)
     for start, end in style_quotes.spans(prose, latex=latex):
-        prose = _blank(prose, start, end)
-    lines = prose.splitlines(keepends=True)
-    first = references_section.section_start(lines)
-    if first is not None:
-        last = references_section.section_end(lines, first)
-        start = sum(len(line) for line in lines[:first])
-        prose = _blank(prose, start, start + sum(len(line) for line in lines[first:last]))
-    return prose
+        prose = blank_span(prose, start, end)
+    return prose if latex else blank_span(prose, *structure.reference_span(text))
 
 
 def _finding(rule: str, match: str, line: int, message: str) -> dict:
@@ -109,16 +97,19 @@ def _citation_as_subject(text: str, prose: str) -> "list[dict]":
     return found
 
 
-def _last_section_start(draft: Path, lines: "list[str]") -> int:
-    pattern = _LATEX_SECTION_RE if citation_gate.is_latex(draft) else _MARKDOWN_SECTION_RE
-    starts = [i for i, line in enumerate(lines) if pattern.match(line)]
-    return starts[-1] if starts else 0
+def _last_section_start(draft: Path, text: str, prose: str) -> int:
+    """Its offset: a `\\section`, or a `##` that is not underlined, outside what `prose` blanks."""
+    if citation_gate.is_latex(draft):
+        starts = [e.at for e in structure.read(text, latex=True) if e.command == "section"]
+    else:
+        headings = [each for each in structure.read(text) if each.kind == "hash"]
+        headings = [each for each in headings if prose[each.start : each.end].strip()]
+        starts = [each.at for each in headings if each.level == 2]
+    return next((at for at in reversed(starts) if not prose[at].isspace()), 0)
 
 
 def _weak_ending(draft: Path, text: str, prose: str) -> "list[dict]":
-    lines = prose.splitlines(keepends=True)
-    first = _last_section_start(draft, [line.strip() for line in lines])
-    offset = sum(len(line) for line in lines[:first])
+    offset = _last_section_start(draft, text, prose)
     return [
         _finding(
             "weak-ending",

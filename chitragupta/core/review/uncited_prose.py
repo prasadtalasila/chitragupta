@@ -89,7 +89,7 @@ def findings(report: Report) -> list[UncitedFinding]:
     """Empty when the genre treats uncited prose as ordinary. Bare blocks first, then by line."""
     if report.standing == ORDINARY:
         return []
-    sections = dossier.sections(report.text)
+    sections = dossier.sections(report.text, latex=citation_gate.is_latex(report.draft))
     found = []
     for s in report.uncited:
         section = _identity.section_anchor(sections, s.line)
