@@ -8,7 +8,7 @@ from typing import TypedDict
 from chitragupta.core import envelope, results, runlock, webapp_runtime
 from chitragupta.core.config_load import NoProjectError
 from chitragupta.core.invocation import Flag, Invocation, Positional
-from chitragupta.core.project_root import PROJECT_MARKER
+from chitragupta.core.project_root import PROJECT_MARKER, SETUP_MARKERS
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.settings import SETTINGS, Setting, by_name, checks, file, save, values
 
@@ -16,7 +16,6 @@ LIST = Invocation("config list")
 GET = Invocation("config get", Positional("name"))
 SET = Invocation("config set", Positional("pairs"), Flag("yes", "--yes"))
 WIZARD = Invocation("config wizard")
-MARKERS = (PROJECT_MARKER, f"{PROJECT_MARKER}.example")
 
 
 class SettingRow(TypedDict):
@@ -78,7 +77,7 @@ def change_rows(review: checks.Review) -> list[ChangeRow]:
 
 
 def readable(root: Path | None) -> Path:
-    if root is None or not any((root / name).is_file() for name in MARKERS):
+    if root is None or not any((root / name).is_file() for name in SETUP_MARKERS):
         raise NoProjectError((root or Path.cwd()) / PROJECT_MARKER)
     if "CONFIG_PATH" in os.environ:
         raise Refusal("CONFIG_PATH names another config file; unset it, or edit that file by hand")

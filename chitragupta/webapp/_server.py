@@ -128,6 +128,11 @@ class _Stop:
 _stop = _Stop()
 
 
+def request_stop() -> None:
+    """End the running server as a stop signal would."""
+    _stop(None, None)
+
+
 def catch_stop_signals() -> dict[int, Any]:
     # Before uvicorn's handlers exist, and after it restores them: uvicorn
     # re-raises SIGTERM after shutdown, which the default handler turns

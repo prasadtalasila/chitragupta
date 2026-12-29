@@ -18,6 +18,7 @@ SERVE_ONLY = {
     "--port": lambda args: args.port != 0,
     "--no-browser": lambda args: args.no_browser,
     "--agent": lambda args: args.agent is not None,
+    "--setup": lambda args: args.setup,
 }
 
 
@@ -52,6 +53,16 @@ def build_parser() -> argparse.ArgumentParser:
         "Without it, the one this project is set up for.",
     )
     parser.add_argument(
+        "--setup",
+        action="store_true",
+        help="Serve only the setup page, which edits config.toml. It stops after you save.",
+    )
+    parser.add_argument(
+        "--reconfigure",
+        action="store_true",
+        help="With --setup, change a project that has already been set up.",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Print the paths of this project's private runtime folder and its files "
@@ -66,7 +77,21 @@ def main(argv=None) -> int:
     return (_paths if args.json else _serve)(parser, args)
 
 
-def _serve(_parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+def _setup(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    if args.agent is not None:
+        parser.error("--setup runs no agent; drop --agent")
+    from chitragupta.webapp.setup import serve
+
+    return serve.serve(
+        port=args.port, open_browser=not args.no_browser, reconfigure=args.reconfigure
+    )
+
+
+def _serve(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    if args.setup:
+        return _setup(parser, args)
+    if args.reconfigure:
+        parser.error("--reconfigure goes with --setup")
     from chitragupta.webapp import serve
 
     from chitragupta.cli._run import notices

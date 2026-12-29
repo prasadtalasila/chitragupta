@@ -4,7 +4,7 @@ import argparse
 import sys
 
 from chitragupta.cli.config._text import review_text, saved_text
-from chitragupta.core.project_root import discover_project_root
+from chitragupta.core.project_root import discover_setup_root
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.settings import checks
 from chitragupta.core.settings.commands import ConfigSavePayload, build_config_set
@@ -44,7 +44,7 @@ def run(args: argparse.Namespace) -> int:
         return 2
     return run_payload(
         "config set",
-        lambda: build_config_set(discover_project_root(), args.pairs, args.yes, confirm),
+        lambda: build_config_set(discover_setup_root(), args.pairs, args.yes, confirm),
         render_text,
         as_json=args.json,
     )

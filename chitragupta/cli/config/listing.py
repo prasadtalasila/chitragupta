@@ -2,7 +2,7 @@
 
 import argparse
 
-from chitragupta.core.project_root import discover_project_root
+from chitragupta.core.project_root import discover_setup_root
 from chitragupta.core.settings.commands import ConfigListPayload, build_config_list
 
 BUILD = build_config_list  # pylint: disable=invalid-name
@@ -27,7 +27,7 @@ def run(args: argparse.Namespace) -> int:
 
     return run_payload(
         "config list",
-        lambda: build_config_list(discover_project_root()),
+        lambda: build_config_list(discover_setup_root()),
         render_text,
         as_json=args.json,
     )

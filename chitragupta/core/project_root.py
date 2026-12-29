@@ -12,6 +12,8 @@ import chitragupta
 PACKAGE_ROOT = Path(chitragupta.__file__).resolve().parent
 
 PROJECT_MARKER = "config.toml"
+# What makes a folder a project to `config` and setup: the file they edit, or its example.
+SETUP_MARKERS = (PROJECT_MARKER, f"{PROJECT_MARKER}.example")
 
 
 def shipped(*parts: str) -> Path:
@@ -39,4 +41,17 @@ def discover_project_root(
     beside_package = PACKAGE_ROOT.parent
     if (beside_package / PROJECT_MARKER).is_file():
         return beside_package
+    return None
+
+
+def discover_setup_root() -> "Path | None":
+    """Also finds a project whose config.toml is gone but whose example is still there."""
+    found = discover_project_root()
+    if found is not None and any((found / name).is_file() for name in SETUP_MARKERS):
+        return found
+    if "CHITRAGUPTA_PROJECT" not in os.environ:
+        start = Path.cwd().resolve()
+        for folder in (start, *start.parents):
+            if (folder / SETUP_MARKERS[1]).is_file():
+                return folder
     return None
