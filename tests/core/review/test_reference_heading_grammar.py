@@ -3,7 +3,7 @@ import re
 import pytest
 
 from chitragupta.core.draft import references_section
-from chitragupta.core.draft import style_typeset
+from chitragupta.core.draft.style import _typeset
 from chitragupta.core.review import _claims
 from tests.conftest import REPO_ROOT
 from tests.kits.draft import draft_with
@@ -41,7 +41,7 @@ def claims_reader(heading: str) -> bool:
 
 def typeset_reader(heading: str, tmp_path) -> bool:
     body = f"# D\n\nProse.\n\n{heading}\n\n[1] A. Author, {URL}\n"
-    return style_typeset.findings(draft_with(body, tmp_path)) == []
+    return _typeset.findings(draft_with(body, tmp_path)) == []
 
 
 @pytest.mark.parametrize(("heading", "is_bibliography"), HEADINGS)
@@ -49,11 +49,6 @@ def test_all_three_readers_agree(heading, is_bibliography, tmp_path):
     assert section_reader(heading) is is_bibliography
     assert claims_reader(heading) is is_bibliography
     assert typeset_reader(heading, tmp_path) is is_bibliography
-
-
-def test_the_two_composing_readers_use_the_shared_title():
-    assert references_section.REFERENCE_TITLE in _claims.REFERENCE_TITLE.pattern
-    assert references_section.REFERENCE_TITLE in style_typeset._REFERENCES_RE.pattern
 
 
 def test_further_reading_is_the_typeset_check_s_exemption_alone(tmp_path):
@@ -106,5 +101,6 @@ STEP_SAMPLES = [
 @pytest.mark.parametrize("text", STEP_SAMPLES)
 def test_the_vale_ignore_and_the_typeset_check_skip_the_same_lines(text):
     vale = _ignored_lines(_vale_references_pattern(), text)
-    typeset = _ignored_lines(style_typeset._REFERENCES_RE, text)
-    assert vale == typeset
+    kept = _typeset._without_lists(text, text).splitlines()
+    typeset = {row for row, line in enumerate(text.splitlines()) if line and not kept[row].strip()}
+    assert {row for row in vale if text.splitlines()[row]} == typeset

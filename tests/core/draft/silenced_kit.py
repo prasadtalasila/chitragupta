@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from chitragupta.core.draft import style_check
+from chitragupta.core.draft.style import check as style_check
 from tests.conftest import write_preferences
 from tests.kits.draft import with_dossier
 from tests.substitutes import vale_run

@@ -3,15 +3,14 @@
 import re
 from pathlib import Path
 
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.draft.dossier._argument import _fields, _header, _items
 from chitragupta.core.draft.dossier._scope_fill import _FIELDS, _SECTIONS
-from chitragupta.core.draft.style_language import language_of
-
-_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+from chitragupta.core.draft.style.language import language_of
 
 
 def uncommented(text: str) -> str:
-    return _COMMENT.sub("", text).strip()
+    return COMMENT.sub("", text).strip()
 
 
 def section_text(text: str, heading: str) -> str:

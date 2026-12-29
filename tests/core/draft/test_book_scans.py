@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft._preference_store import DAMAGED
+from chitragupta.core.draft.style._preference_store import DAMAGED
 from chitragupta.core.draft.book import _scans
 from chitragupta.core.refusals import NotFound
 from tests.conftest import write_preferences

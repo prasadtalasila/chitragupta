@@ -3,7 +3,7 @@ cannot disagree.
 """
 
 from chitragupta.core import review
-from chitragupta.core.draft.style_report import not_shown
+from chitragupta.core.draft.style.report import not_shown
 from chitragupta.core.review._report_parts import inert, summary
 from chitragupta.core.review.agenda._items import CLASSES
 from chitragupta.core.review.agenda._payload import AcceptedRecord, AgendaItem, AgendaSources

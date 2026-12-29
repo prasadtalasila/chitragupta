@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 from chitragupta.core import config, events, results
+from chitragupta.core.markup import structure
 
 
 def _load(path: Path) -> dict[str, str]:
@@ -89,11 +90,6 @@ def stale_expansions(glossary: dict[str, str]) -> dict[str, tuple[str, str]]:
     return stale
 
 
-# A reference list's venue abbreviations are not the draft's acronyms.
-_REFERENCES_HEADING = re.compile(
-    r"^#{1,6}\s*(?:[\d.]+\s*)?References\s*$", re.MULTILINE | re.IGNORECASE
-)
-
 # `(?:-[a-z]+)*` keeps "Mock-up" whole, or `--apply` would write "Interface" as an FMI expansion;
 # lowercase only after the hyphen.
 _BODY_ACRONYM = re.compile(
@@ -101,14 +97,20 @@ _BODY_ACRONYM = re.compile(
 )
 
 
-def body_candidates(text: str) -> dict[str, str]:
+def before_references(text: str, *, latex: bool = False) -> str:
+    """Without the reference list and what follows it: a venue's abbreviation is not the draft's
+    own. A LaTeX draft's list is its bibliography's to print.
+    """
+    found = None if latex else structure.references(text)
+    return text if found is None else "".join(text.splitlines(keepends=True)[: found[0]])
+
+
+def body_candidates(text: str, *, latex: bool = False) -> dict[str, str]:
     """In `dossier.glossary_terms()`'s shape. Text from the references heading on is excluded, and a
     hard wrap is collapsed so a wrapped name is not truncated. First occurrence wins; applied only
     by a human's `--apply`.
     """
-    heading = _REFERENCES_HEADING.search(text)
-    if heading:
-        text = text[: heading.start()]
+    text = before_references(text, latex=latex)
     text = re.sub(r"(?<!\n)\n(?!\n)", " ", text)
     found: dict[str, str] = {}
     seen: set[str] = set()

@@ -1,5 +1,5 @@
 from chitragupta.cli.draft import style
-from chitragupta.core.draft import style_actions
+from chitragupta.core.draft.style import actions as style_actions
 from tests.conftest import write_preferences
 from tests.core.draft.silenced_kit import (  # noqa: F401
     JUST,

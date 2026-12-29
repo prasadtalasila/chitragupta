@@ -7,14 +7,14 @@ from chitragupta.cli._run import DEFAULT_STYLE
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review import _emit
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review._digest_match import CLASSES
 from chitragupta.core.review.verbatim_digest import (
+    build_digest,
+    build_digest_recheck,
+    CLASSES,
     DigestPayload,
     DigestRecheckPayload,
     DigestRecheckReport,
     DigestReport,
-    build_digest,
-    build_digest_recheck,
 )
 
 BUILDS = {"digest": build_digest, "recheck": build_digest_recheck}  # pylint: disable=invalid-name

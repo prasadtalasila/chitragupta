@@ -6,10 +6,11 @@ from typing import TypedDict
 from chitragupta.core import config
 from chitragupta.core.draft.carry import book as books
 from chitragupta.core.draft.carry.plan import why_not
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import OUTLINE_MD, dossier_dir, draft_relpath, recorded_genre
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._sections import sections
-from chitragupta.core.draft.style_language import language_of
+from chitragupta.core.draft.style.language import language_of
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES, draft_problem
 from chitragupta.core.refusals import NotFound
 
@@ -54,7 +55,10 @@ def _unwritten(declared: list[str], headings: list[str]) -> list[CarryUnwritten]
 
 
 def _target(draft: Path) -> CarryTarget:
-    headings = [section.title for section in sections(draft.read_text(encoding="utf-8"))]
+    headings = [
+        section.title
+        for section in sections(draft.read_text(encoding="utf-8"), latex=is_latex(draft))
+    ]
     stood = books.standing(draft)
     outline = dossier_dir(draft) / OUTLINE_MD
     declared = parse(outline.read_text(encoding="utf-8")).sections if outline.is_file() else {}

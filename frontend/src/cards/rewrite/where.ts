@@ -2,16 +2,17 @@ import type { ClaimSpan } from "@/editor/tracked";
 
 import { type Prose, proseOf, type Range } from "./prose";
 
-// `_rewrite_place.py`'s own sentences, in its order. tests/fixtures/rewrite_place_cases.json holds both sides to it.
+// `feedback/rewrite_place.py`'s own sentences, in its order. tests/fixtures/rewrite_place_cases.json holds both sides to it.
 const NOTHING = "Select some words first.";
 const STRUCTURE = "Headings, tables, equations and code cannot be rewritten here.";
 const QUOTATION = "A block quotation cannot be rewritten here.";
 const ONE_PARAGRAPH = "Select words within one paragraph.";
 
 // `core/review/_blocks.py`: what opens a block, stands alone as one, or is no plain paragraph.
-const OPENS =
-  /^\s*(?:\||[-*+]\s|\d+[.)]\s|#{1,6}\s|\\item\b|\\(?:begin|end)\{|\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{)/;
-const ALONE = /^\s*(?:\||#{1,6}\s|\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\{)|\\\\\s*$/;
+// `core/markup/structure.py`: a `#` heading starts its line, and a LaTeX one may have a short title.
+const TEX_HEADING = String.raw`\s*\\(?:chapter|(?:sub){0,2}section|paragraph)\*?\s*(?:\[(?:[^\]{}]|\{[^{}]*\})*\]\s*)?\{`;
+const OPENS = new RegExp(String.raw`^(?:\s*(?:\||[-*+]\s|\d+[.)]\s|\\item\b|\\(?:begin|end)\{)|#{1,6}[ \t]|${TEX_HEADING})`);
+const ALONE = new RegExp(String.raw`^(?:\s*\||#{1,6}[ \t]|${TEX_HEADING})|\\\\\s*$`);
 const TEX_STRUCTURE = /\\(?:begin|end)\{[^}]*\}|\\(?:top|mid|bottom)rule|\\hline|\\cline\{[^}]*\}/;
 const ITEM = /^\s*(?:(?:[-*+]|\d+[.)])\s+|\\item)/;
 const UNDERLINE = /^\s*(?:=+|-+)\s*$/;

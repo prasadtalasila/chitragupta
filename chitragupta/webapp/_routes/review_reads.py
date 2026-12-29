@@ -16,7 +16,7 @@ from chitragupta.core.review.agenda import build_agenda
 from chitragupta.core.review.citation_coverage import build_coverage
 from chitragupta.core.review.citation_provenance import build_provenance
 from chitragupta.core.review.citekey_union import build_union
-from chitragupta.core.review.candidates import build_candidates
+from chitragupta.core.review.citation_coverage.candidates import build_candidates
 from chitragupta.core.review.results_view import build_results
 from chitragupta.core.review.sources import build_sources
 from chitragupta.core.review.claim_support import build_support

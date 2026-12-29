@@ -275,14 +275,14 @@ A module's own docstring says what it does. This table says where to look:
 | `cli/enrich.py`, `cli/webapp.py`, `cli/doctor.py`, `cli/init.py`, `cli/install.py` | The parsers and printers of the commands outside the four layers, over `core/corpus/enrich/`, `webapp/`, `core/doctor.py`, `core/init.py` and `core/install.py` |
 | `cli/command_help.py`, `cli/help_format.py`, `cli/param_spec.py` | Every one-line help in one table, read without importing a layer; the click-style `--help`; and each leaf command's parameters as its parser declares them, which the webapp's forms are drawn from |
 | `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), the passages of each source and which may be quoted (`passages/`), keyword retrieval (`retrieval/`), the splitting of long PDFs (`pdf_split/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
-| `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check (`style_*.py`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
-| `core/review/` | The review layer, with a package each for the agenda, the verbatim scan and the figure layout check; `feedback.py` and `rewrite.py` check what an agent hands back about one section or one selection |
+| `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check (`style/`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
+| `core/review/` | The review layer, with a package each for the agenda, the verbatim scan, the verbatim digest, the figure layout check, the citation coverage and the results view; `feedback/`, with its `rewrite.py`, checks what an agent hands back about one section or one selection |
 | `core/figure/` | The `figure` commands and every figure rule |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
 | `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
 | `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb and marks a slow one |
-| `core/markup/` | What a Markdown or LaTeX text cites, and which of it is prose. The citation gate reads drafts through it (`citekeys.py`), but not through `_prose_lines.py`, which finds headings; it imports no layer |
+| `core/markup/` | What a Markdown or LaTeX text cites, and which of it is prose. The citation gate reads drafts through it (`citekeys.py`), but not through `structure.py`, which gives every other reader a draft's headings, fenced code and reference list ([below](#-one-reader-for-a-drafts-structure)); it imports no layer |
 | `core/_atomic_write.py`, `core/fingerprint.py`, `core/overlay.py` | A file written whole or not at all; what a person saw of some files as one hash, so a confirmed write runs only while they still match; and files as a planned write would leave them, for a check that writes nothing |
 | `core/wording.py`, `core/clock.py`, `core/text_digest.py`, `core/sigterm.py` | Small helpers every layer shares: text on one line and a counted noun, the time as a file records it, a digest, and SIGTERM as an interrupt |
 | `core/journal/`, `core/_file_lock.py` | The redo journal that makes a write to several files, such as a carry and its Undo, all or nothing, even across a crash. It imports nothing from `core/draft/`; backups and snapshots leave its folder out |
@@ -423,8 +423,8 @@ after its last command, checks it, and files it with a saved query. The
 page names passages and summaries by reference only.
 
 **A rewrite of selected words is the server's too.** The page names the
-words by their place in the saved draft. `core/review/rewrite.py` widens
-them to whole sentences, builds the prompt and checks the reply with the
+words by their place in the saved draft. `core/review/feedback/rewrite.py`
+widens them to whole sentences, builds the prompt and checks the reply with the
 same rules as `review feedback`. `webapp/agent/_rewrite.py` sends the
 prompt, has every tool call of that turn refused, holds back the reply's
 text until it passes, and keeps the latest reply for follow-ups in memory,
@@ -432,10 +432,10 @@ until the tab's session ends. `core/draft/actions.py` holds the named
 instructions, and a Save adds what was accepted to `revisions.md` through
 `core/draft/dossier/_revision_log.py`.
 
-**The style preferences are counted, not stored.** `core/draft/preferences.py`
+**The style preferences are counted, not stored.** `core/draft/style/preferences.py`
 reads every dossier's `style-dismissed.md` and `style-fixed.md` at each
 call, so no index can go stale. Only the person's answers are kept, in
-`content/style/preferences.json`. `core/draft/style_check.py` leaves out
+`content/style/preferences.json`. `core/draft/style/check.py` leaves out
 what they silence and returns the number, which every report built on it
 shows.
 
@@ -512,6 +512,31 @@ Each module of `core/policy/`, by what it decides:
   call. `terminal_rows.py`: which draft rows it lists. `terminal_git.py`
   and `terminal_paths.py`: the git and path rules for Codex and OpenCode,
   which cannot ask.
+
+### 🧱 One reader for a draft's structure
+
+`core/markup/structure.py` finds a draft's headings, its fenced code and
+the start of its reference list. It asks the citation gate's scan what
+is code or a comment, and never changes that scan. A caller states its
+own limit as a filter, such as "levels 1 to 4 only".
+`tests/test_structure_scan.py` fails on a pattern of the same kind
+anywhere else in the drafting and review layers, and lists the files
+that read something else, each with its reason.
+
+Markdown is read as pandoc reads it, with these exceptions, each kept on
+purpose:
+
+| In the draft | Pandoc | Here |
+| --- | --- | --- |
+| `## Title` right under a prose or list line | Text | A heading: the author meant one, and dropping it would join two sections |
+| `##References`, with no space, or `## References` with one to three spaces before it | Text | Opens the reference list, or a second list would be written below it. It is a heading for nothing else, and in a list item it is text |
+| An underlined title | A heading | A heading for the outline, `draft diff` and the reference list only |
+| A heading in a block quote or a list item, or with seven `#`s | A heading | Not one |
+| `\section{Title}` in Markdown | Raw LaTeX, which the PDF prints as a heading | A heading for the outline and the review reports |
+
+In LaTeX a heading starts its line, and its title may run over a line
+break. The outline of a book, `spec.md`, keeps a reader of its own,
+`_prose_lines.py`: a sign-off holds digests of the spans it finds.
 
 ## 📚 Layer 1: the corpus layer
 

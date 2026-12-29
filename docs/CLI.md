@@ -1730,7 +1730,7 @@ renders every chapter this way for you.
 Report where a draft's prose departs from
 [WRITING-STANDARDS.md](WRITING-STANDARDS.md): Vale's prose rules, the
 recorded dialect, acronym drift, and checks computed in plain Python
-(listed in `chitragupta/core/draft/style_rules.py`'s `PYTHON_CHECKS`).
+(listed in `chitragupta/core/draft/style/_rules.py`'s `PYTHON_CHECKS`).
 Takes one or more drafts. **A review aid: it exits 0 whatever it
 finds**, and nothing blocks on it. A draft that is not UTF-8 text stops
 the run with exit 1, before anything is reported. A path that names no

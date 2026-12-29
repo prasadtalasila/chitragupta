@@ -22,8 +22,8 @@ from chitragupta.core.draft.dossier._versions_commands import (
 from chitragupta.core.draft.registry._commands import build_registry_check, build_registry_excerpt
 from chitragupta.core.draft.retrieve import build_retrieve_evidence
 from chitragupta.core.draft.spec._align import build_spec_align
-from chitragupta.core.draft.style_check import build_style
-from chitragupta.core.draft.style_notes import build_style_notes_show
+from chitragupta.core.draft.style.check import build_style
+from chitragupta.core.draft.style.notes import build_style_notes_show
 from chitragupta.core.draft.unit._commands import build_unit_contract
 from chitragupta.core.tokens._show import build_tokens_show
 from chitragupta.webapp._paths import confined

@@ -7,8 +7,8 @@ from chitragupta.core.draft.dossier import READER_JSON
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.profile import Card, basis
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review._feedback_checks import LeftOut
-from chitragupta.core.review._feedback_sections import lines_of
+from chitragupta.core.review._named import LeftOut
+from chitragupta.core.review.feedback import lines_of
 from chitragupta.core.review._reader_checks import (
     GlossaryLine,
     Place,

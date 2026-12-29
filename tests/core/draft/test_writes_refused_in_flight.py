@@ -3,8 +3,13 @@ import hashlib
 import pytest
 
 from chitragupta.core import events, figure
-from chitragupta.core.draft import _style_table, dossier, retrieve, style_actions, style_fix
-from chitragupta.core.draft import style_fixed
+from chitragupta.core.draft import dossier, retrieve
+from chitragupta.core.draft.style import (
+    _saved_rows,
+    actions as style_actions,
+    fix as style_fix,
+    fixed as style_fixed,
+)
 from chitragupta.core.draft.dossier import (
     _draft_fingerprint,
     _figure_conventions,
@@ -187,14 +192,14 @@ def test_a_style_record_is_refused(draft):
     _refused(
         "The record in style-dismissed.md",
         target,
-        lambda: _style_table.write_rows(target, "Dismissed style findings", ("id",), []),
+        lambda: _saved_rows.write_rows(target, "Dismissed style findings", ("id",), []),
     )
 
 
 def test_a_style_fix_record_refused_is_a_warning(draft, monkeypatch):
     unfinished(dossier_dir(draft) / "style-fixed.md")
     notes = []
-    monkeypatch.setattr(style_fixed._style_table, "made_by", lambda: "person")
+    monkeypatch.setattr(style_fixed._saved_rows, "made_by", lambda: "person")
     row = style_fixed._row(
         style_fixed.SavedFix(id="x1", rule="r", match="m", replacement="n"), "s", "person"
     )

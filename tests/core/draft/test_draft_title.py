@@ -1,6 +1,7 @@
 import pytest
 
 from chitragupta.core.draft.draft_title import draft_title
+from chitragupta.core.markup import structure
 
 
 def write(tmp_path, name, text):
@@ -38,8 +39,48 @@ class TestMarkdown:
         path = write(tmp_path, "long.md", "line\n" * 500 + "# Too late\n")
         assert draft_title(path) == "long"
 
+    @pytest.mark.parametrize(
+        "above",
+        [
+            "Run `x`.\n\n# \n",
+            "```\n# code\n```\n",
+            "<!-- a\n# note\n-->\n",
+            "<pre>\n# raw\n</pre>\n",
+            "`a\n# b\n`\n",
+        ],
+    )
+    def test_what_the_head_may_hide_is_read_whole(self, tmp_path, above):
+        text = f"{above}\n# Shown\n"
+        assert draft_title(write(tmp_path, "t.md", text)) == "Shown"
+
+    def test_a_fence_closed_below_the_head_still_hides_its_lines(self, tmp_path):
+        text = "```\n# code\n" + "x\n" * 300 + "```\n"
+        assert draft_title(write(tmp_path, "t.md", text)) == "t"
+
+    def test_a_form_feed_starts_a_line(self, tmp_path):
+        assert draft_title(write(tmp_path, "t.md", "x\x0c# After\n")) == "After"
+
+    def test_the_text_is_not_read_past_the_title(self, tmp_path, monkeypatch):
+        path = write(tmp_path, "t.md", "Intro.\n\n# Title\n\n" + "```\nx\n```\n" * 50)
+        asked = []
+        read = structure.read
+        monkeypatch.setattr(structure, "read", lambda text: asked.append(text) or read(text))
+        assert (draft_title(path), asked) == ("Title", ["# Title\n"])
+
 
 class TestLatex:
+    @pytest.mark.parametrize(
+        ("text", "title"),
+        [
+            ("\\begin{comment}\n\\section{Old}\n\\end{comment}\n\\section{New}\n", "New"),
+            ("\\section{First}\n\\begin{verbatim}\nx\n\\end{verbatim}\n", "First"),
+            ("\\section[a\n" + "x\n" * 200 + "]{Long}\n\\section{Late}\n", "ch"),
+            ("\\section\n\nwords\n", "ch"),
+        ],
+    )
+    def test_a_head_that_does_not_settle_it_is_read_whole(self, tmp_path, text, title):
+        assert draft_title(write(tmp_path, "ch.tex", text)) == title
+
     @pytest.mark.parametrize(
         ("text", "title"),
         [

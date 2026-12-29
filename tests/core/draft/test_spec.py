@@ -54,6 +54,12 @@ def test_a_unit_carries_its_brief_and_its_ancestors():
     assert section["ancestors"] == ["part-foundations", "ch-what"]
 
 
+def test_a_heading_inside_latex_verbatim_opens_no_chapter():
+    shown = "\n\\begin{verbatim}\n### Shown {#ch-shown}\n\\end{verbatim}\n\n### Next {#ch-next}\n"
+    ids = [entry["id"] for entry in spec.parse(GOOD + shown)["units"]]
+    assert "ch-next" in ids and "ch-shown" not in ids
+
+
 def test_a_hash_inside_a_fenced_block_is_not_a_heading():
     fenced = GOOD + "\n```python\n# not a heading\n```\n"
     parsed = spec.parse(fenced)

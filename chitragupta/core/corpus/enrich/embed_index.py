@@ -56,7 +56,7 @@ class EmbedDone(TypedDict):
 
 
 def collection_name() -> str:
-    """Public so `chitragupta/core/review/overlap_embed.py` asks rather than recomputing the rule.
+    """Public so `core/review/verbatim_check/_embed_match.py` asks rather than recomputing the rule.
     Namespaced by model: a shared collection would error after a swap to other dimensions, or
     silently serve the old model's vectors.
     """

@@ -4,12 +4,12 @@ import argparse
 
 from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.review._feedback_checks import FeedbackComment
 from chitragupta.core.review.feedback import (
+    build_feedback,
+    FeedbackComment,
+    FeedbackPayload,
     MAX_COMMENTS,
     MAX_TEXT,
-    FeedbackPayload,
-    build_feedback,
 )
 
 BUILD = build_feedback  # pylint: disable=invalid-name

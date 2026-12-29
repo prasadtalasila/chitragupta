@@ -9,6 +9,7 @@ from pathlib import Path
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
 from chitragupta.core.draft import references_section
+from chitragupta.core.markup._shown import METADATA_BLOCK_RE
 
 # C0 controls other than tab, newline and carriage return, plus DEL.
 _UNSAFE_CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -133,7 +134,7 @@ def _swap_manual_refs_for_citeproc(text: str) -> str:
     return out
 
 
-_YAML_BLOCK_RE = references_section.METADATA_BLOCK_RE
+_YAML_BLOCK_RE = METADATA_BLOCK_RE
 _REFERENCES_KEY_RE = re.compile(r"^references[ \t]*:", re.M)
 # A key with every line under it: indented, a `- ` item at the margin, or blank.
 _DROPPED_KEY_RE = re.compile(

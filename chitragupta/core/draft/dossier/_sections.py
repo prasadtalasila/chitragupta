@@ -9,9 +9,8 @@ from typing import TypedDict
 
 from chitragupta.core import events, failures, results
 from chitragupta.core.journal import write_draft_file
-from chitragupta.core.draft.references_section import setext_rows
 from chitragupta.core.markup import _pandoc_cites
-from chitragupta.core.markup._prose_lines import _prose_lines
+from chitragupta.core.markup.structure import read
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import (
     SECTIONS_MD,
@@ -73,79 +72,17 @@ class Section:
         return self.end - self.start + 1
 
 
-# Not shared with citation_provenance.py's block regexes. The ATX closing `##` is stripped in
-# `sections()`, not by a regex tail, which backtracks super-linearly.
-_MD_HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
-
-
-_TEX_HEADING = re.compile(r"^\s*\\(chapter|(?:sub){0,2}section|paragraph)\*?\{(.*)$")
-
-
-_TEX_LEVELS = {
-    "chapter": 1,
-    "section": 2,
-    "subsection": 3,
-    "subsubsection": 4,
-    "paragraph": 5,
-}
-
-
-def _braced(text: str) -> str:
-    """Given everything after the `{`. Brace-balanced, not a regex: lazy matching truncates at a
-    nested `}`, greedy runs into a trailing label. Escapes are consumed as a pair so an escaped
-    brace doesn't open a group.
+def sections(text: str, *, latex: bool = False) -> list[Section]:
+    """`latex` as `citation_gate.is_latex` says, or a quotation between LaTeX's backticks reads as
+    code and hides a heading.
     """
-    depth, out, index = 1, [], 0
-    while index < len(text):
-        char = text[index]
-        if char == "\\" and index + 1 < len(text):
-            out.append(text[index : index + 2])
-            index += 2
-            continue
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                break
-        out.append(char)
-        index += 1
-    return "".join(out)
-
-
-def sections(text: str) -> list[Section]:
-    """Code is skipped first: a `# Step 1` comment inside a fenced block would otherwise be a
-    heading.
-    """
-    lines = text.splitlines()
-    setext = setext_rows(text)
-    found: list[Section] = []
-
-    for number, line in _prose_lines(lines):
-        md = _MD_HEADING.match(line)
-        if md:
-            # `## Title ##` and `## Title` both yield "Title"; an interior `#` survives.
-            title = md.group(2).strip().rstrip("#").rstrip()
-            found.append(Section(title, len(md.group(1)), number, number))
-            continue
-        tex = _TEX_HEADING.match(line)
-        if tex:
-            found.append(
-                Section(
-                    _braced(tex.group(2)).strip(),
-                    _TEX_LEVELS.get(tex.group(1), 2),
-                    number,
-                    number,
-                )
-            )
-            continue
-        if number - 1 in setext:
-            found.append(Section(line.strip(), setext[number - 1], number, number))
-
+    found = [
+        Section(each.title, each.level, each.line, each.line) for each in read(text, latex=latex)
+    ]
     for current, following in zip(found, found[1:]):
         current.end = following.start - 1
     if found:
-        found[-1].end = len(lines)
+        found[-1].end = len(text.splitlines())
     return found
 
 
@@ -155,7 +92,7 @@ def attribute_citekeys(
     """Also returns the keys cited before the first heading: attributing one to a section that does
     not contain it would mislead a reviser.
     """
-    outline = sections(text)
+    outline = sections(text, latex=latex)
     per_section: list[tuple[Section, list[str]]] = [(section, []) for section in outline]
     unattributed: list[str] = []
     # LaTeX-aware blanking, or a citation between LaTeX quotes silently vanishes.
@@ -231,7 +168,7 @@ def build_dossier_sections(
     text = path.read_text(encoding="utf-8")
     if citekeys:
         return _sections_citekeys(path, text, write)
-    return _sections_payload(path, sections(text))
+    return _sections_payload(path, sections(text, latex=citation_gate.is_latex(path)))
 
 
 def _recorded(draft: Path) -> list[RecordedSection]:

@@ -1,4 +1,4 @@
-"""Item extractors reading the other aids' `.json` and `style_check`'s findings. `synthesis` and
+"""Item extractors reading the other aids' `.json` and `style.check`'s findings. `synthesis` and
 `figure` are read but produce no items.
 """
 

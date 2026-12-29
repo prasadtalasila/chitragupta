@@ -5,9 +5,9 @@ of another shape is given as written and never refused.
 import re
 from typing import TypedDict
 
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.citekey_safety import citekey_problem
 
-_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _MARK = r"(?:[-*+]|\d{1,3}[.)])\s+"
 _BULLET = re.compile(rf"^{_MARK}")
 _START = re.compile(rf"\s*(?:{_MARK}|pattern:)", re.IGNORECASE)
@@ -34,7 +34,7 @@ def _entries(text: str) -> list[list[str]]:
     """A bullet nested deeper than its entry's first line belongs to that entry."""
     entries: list[list[str]] = []
     after_blank, depth = True, 0
-    for line in _COMMENT.sub("", text).splitlines():
+    for line in COMMENT.sub("", text).splitlines():
         if not line.strip():
             after_blank = True
             continue

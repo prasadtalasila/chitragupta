@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from chitragupta.core.draft import citation_gate, registry
 from chitragupta.core.draft.carry import dossier_edits, markers, refs
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.style_language import language_of
+from chitragupta.core.draft.style.language import language_of
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.carry.plan import CarryPlan

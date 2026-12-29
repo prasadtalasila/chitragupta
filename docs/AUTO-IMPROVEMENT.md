@@ -51,7 +51,7 @@ whatever it finds.
 
 - the nine aids' `.json` for this draft, each optional, and skipped
   with a note when absent;
-- the prose check, `chitragupta.core.draft.style_check.check()`;
+- the prose check, `chitragupta.core.draft.style.check.check()`;
 - `chitragupta.core.draft.dossier.drift(dossier_dir)`, for missing citekeys;
 - `recorded_but_uncited(draft)`, for the citekeys the dossier still
   records and the draft no longer cites, deliberately read without a
@@ -304,7 +304,7 @@ The house-style counterpart is in [HOUSE-STYLE.md](HOUSE-STYLE.md).
 
 Built: the amendment that lets a driver invoke a review aid (which may
 still never block a draft), `--json` on every aid, severity buckets and
-the per-host allowlist, `agenda`, `agenda-reviser`, and `style_check.py`.
+the per-host allowlist, `agenda`, `agenda-reviser`, and `style/check.py`.
 The gating decision is declined
 ([REQUIREMENTS.md §5.1](https://github.com/prasadtalasila/chitragupta/blob/main/docs/REQUIREMENTS.md#-51-current-position)).
 

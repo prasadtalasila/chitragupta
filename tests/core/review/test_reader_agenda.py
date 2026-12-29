@@ -4,10 +4,12 @@ import os
 import pytest
 
 from chitragupta.core import config, review
-from chitragupta.core.draft import dossier, style_check
+from chitragupta.core.draft import dossier
+from chitragupta.core.draft.style import check as style_check
 from chitragupta.core.mtime import iso_at
 from chitragupta.core.profile.cards import build_card_delete, build_card_knows
-from chitragupta.core.review import _reader_filed, _reader_run, _result_shape, agenda
+from chitragupta.core.review import _reader_filed, _reader_run, agenda
+from chitragupta.core.review.results_view import _shape
 from chitragupta.core.review._report_files import report_files
 from chitragupta.core.review.activity import build_activity
 from chitragupta.core.review.agenda import _items
@@ -325,7 +327,7 @@ def test_a_row_an_older_release_could_not_have_filed_says_to_run_it_again(draft)
     assert items(draft) == []
 
 
-@pytest.mark.parametrize("field", _result_shape.needed("reader"))
+@pytest.mark.parametrize("field", _shape.needed("reader"))
 def test_each_field_the_sentence_counts_is_needed(draft, field):
     read_as(draft, [wording()])
     whole = json.loads(report_json(draft).read_text(encoding="utf-8"))

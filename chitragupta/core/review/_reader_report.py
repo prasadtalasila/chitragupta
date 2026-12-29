@@ -14,7 +14,7 @@ from chitragupta.core.profile import Basis, Card, basis, changed, term_key
 from chitragupta.core.profile.cards import NAME, usable
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 from chitragupta.core.review._claim_span import span_at
-from chitragupta.core.review._feedback_checks import LeftOut
+from chitragupta.core.review._named import LeftOut
 from chitragupta.core.review._handoff import read_draft
 from chitragupta.core.review._reader_checks import (
     KINDS,
@@ -24,7 +24,7 @@ from chitragupta.core.review._reader_checks import (
     showable,
 )
 from chitragupta.core.review._reader_places import Layout, Span
-from chitragupta.core.review._result_shape import holds
+from chitragupta.core.review._holds import holds
 from chitragupta.core.review._taught import Taught, fingerprints, moved, taught
 from chitragupta.core.text_digest import digest
 from chitragupta.core.wording import counted, one_line

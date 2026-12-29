@@ -219,12 +219,15 @@ with pandoc's placement anchor (`::: {#refs}\n:::\n`) and keeps the
 heading, so citeproc's numbered list lands there instead of as a second,
 untitled list at the end.
 
-`references_section.py` finds the section by any title `REFERENCE_TITLE`
-names (References, Bibliography, Works cited), numbered or not, under a
-`#` heading or a setext one, so `draft references` replaces a
-hand-titled `## Bibliography` too. The section ends at the next heading
-of either kind. The uncited-prose report and the typeset check use the
-same title pattern.
+`core/markup/structure.py` finds the section by its title (References,
+Bibliography, Works cited), numbered or not, under a `#` heading or an
+underlined one, so `draft references` replaces a hand-titled
+`## Bibliography` too. One written `##References`, or with up to three
+spaces before it, opens the list as well, though pandoc reads it as
+text; one inside a comment, code or a list item does not. The section
+ends at the next heading of either kind. The uncited-prose report, the
+style checks, the acronym suggestions and the book's registries ask the
+same function.
 
 `thesis-chapter-writer` skips the step: `draft references` refuses a
 `.tex` draft (exit 2), and a `.tex` fragment has no Markdown heading, so
@@ -302,7 +305,7 @@ included), and a `[@key]` reaches the PDF unresolved.
 An uncaptioned marker renders with no float, number or `\label`. A
 `figureref` naming an uncaptioned or undeclared figure is left as
 written; `python -m chitragupta.draft style`
-(`chitragupta/core/draft/style_figures.py`) reports it, and the render
+(`chitragupta/core/draft/style/_figures.py`) reports it, and the render
 does not fail. A `.tex` fragment carries neither marker: it hand-authors
 a real `\begin{figure}`, which the thesis's own counter numbers.
 
@@ -344,7 +347,7 @@ code span) is left as written: a figure-caption, table or equation
 marker takes no number, a `figure:` marker names no file and is not
 looked up, and a `math` marker needs no `math.md` row. `_markers.py`
 keeps only the markers `citation_gate._blank_code` leaves unblanked,
-which is what `style_tables.py` and `style_figures.py` number too.
+which is what `style/_tables.py` and `style/_figures.py` number too.
 
 The order in `_substituted` is figures, tables, mathematics, equations: a
 figure can insert a fenced ASCII block, which the mathematics rules read,
@@ -367,7 +370,7 @@ its `<!-- math -->` marker ([WRITING-STANDARDS.md](WRITING-STANDARDS.md)
 
 So the `md` path writes an equation's number and never touches its
 content. `python -m chitragupta.draft style`
-(`chitragupta/core/draft/style_equations.py`) reports a numbered equation
+(`chitragupta/core/draft/style/_equations.py`) reports a numbered equation
 nobody refers to, or an id problem.
 
 ## ✂ Three rewrites only a fragment gets

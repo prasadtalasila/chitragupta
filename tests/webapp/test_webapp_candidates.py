@@ -1,4 +1,4 @@
-from chitragupta.core.review.candidates import build_candidates
+from chitragupta.core.review.citation_coverage.candidates import build_candidates
 from tests.webapp.authored import HEADERS, SURVEY, confirmed
 
 CHAPTER = "content/drafts/dt-overview/staleness-chapter.md"

@@ -1,4 +1,4 @@
-"""One ranked, deduplicated worklist merged across the other review aids, `style_check.py`'s prose
+"""One ranked, deduplicated worklist merged across the other review aids, `style/check.py`'s prose
 findings, the dossier's drift report, and its recorded-but-uncited citekeys. Deterministic,
 stdlib-only, no lock, exits 0 whatever it finds.
 
@@ -19,6 +19,7 @@ from chitragupta.core.policy import guard
 from chitragupta.core.progname import shell_line
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.agenda._payload import (
     AcceptedRecord,
@@ -77,7 +78,7 @@ def collect_agenda(
     # honoured for an item never raised.
     sources = _sources.collect(draft, refreshed, errors)
     text = draft.read_text(encoding="utf-8")
-    sections = dossier.sections(text)
+    sections = dossier.sections(text, latex=is_latex(draft))
     items = _items.all_items(sources, sections)
     items, stale = _stale.partition(text, _order.sort(_dedup.merge(items)))
     items, suppressed = _accept.partition(items, sources.accepted)

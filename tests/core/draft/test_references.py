@@ -758,6 +758,23 @@ class TestApply:
         assert text.count("References") == 1
         assert "[1] old" not in text and "`sample_dt_overview_2024`" in text
 
+    @pytest.mark.parametrize(
+        "heading", [" ## References", "   # Bibliography {-}", "  ##References"]
+    )
+    def test_an_indented_list_is_replaced_and_a_second_run_changes_nothing(
+        self, isolated_config, heading
+    ):
+        draft = _cited_draft(isolated_config)
+        draft.write_text(
+            f"A claim [@sample_dt_overview_2024].\n\n{heading}\n\n[1] old\n\n## Appendix\n\nKept.\n"
+        )
+        references.build_references(str(draft))
+        once = draft.read_text()
+        assert once.count("## References") == 1 and once.endswith("## Appendix\n\nKept.\n")
+        assert "old" not in once and heading not in once.splitlines()
+        references.build_references(str(draft))
+        assert draft.read_text() == once
+
     def test_a_draft_that_starts_with_its_section_gets_no_blank_lines_above_it(
         self, isolated_config
     ):
@@ -1061,3 +1078,12 @@ class TestAPathNamingNoFile:
             references.build_references(str(missing))
 
         assert raised.value.exit_code == 2
+
+
+def test_a_key_only_the_old_list_cites_is_not_listed(monkeypatch):
+    monkeypatch.setattr(references, "entries", lambda keys, con: dict.fromkeys(keys, "entry"))
+    body = "# D\n\nA claim [@sample_dt_sync_2023].\n\n## References\n\n"
+    listed = "- [@sample_dt_sync_2023] A.\n- [@sample_dt_overview_2024] B.\n"
+    assert references.numbered_markdown(body + listed, None).count("entry") == 1
+    only_listed = "# D\n\nNo claim.\n\n## References\n\n" + listed
+    assert references.numbered_markdown(only_listed, None) == only_listed

@@ -5,7 +5,7 @@ from chitragupta.core.journal import _steps, _transaction
 from chitragupta.core.overlap import doc_index, skipgram
 from chitragupta.core.corpus import pdf_text, reranker, sync_pool
 from chitragupta.core.corpus.discover import _resolve
-from chitragupta.core.draft import style_check, style_profile
+from chitragupta.core.draft.style import check as style_check, profile as style_profile
 
 
 def toml_settings(monkeypatch, settings):

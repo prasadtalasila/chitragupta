@@ -4,7 +4,7 @@ import argparse
 from functools import partial
 
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.draft.preferences import (
+from chitragupta.core.draft.style.preferences import (
     AGAIN,
     PreferencesPayload,
     build_preferences_accept,

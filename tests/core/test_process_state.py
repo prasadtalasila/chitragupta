@@ -27,6 +27,7 @@ MEMO_BY_FINGERPRINT = "kept: keyed on the PDF's hash and the parsed text's finge
 CONSTANT = (
     "constant: shipped files or the code's own version, which a running process cannot change"
 )
+PURE = "kept: a pure function's last answers, keyed on the whole text it was given"
 REGISTRY = "a registry, filled at import and only read afterwards"
 PIPELINE = "pipeline only: parse and enrich run in a subprocess, never on a webapp read (#1271)"
 NOT_A_READ = (
@@ -60,13 +61,16 @@ REGISTER = {
     ("corpus/retrieval/cache.py", "_READ_ONLY_MEMO"): MEMO_ONE_VALUE,
     ("corpus/retrieval/passages_cache.py", "_CACHE"): MEMO_BY_STAMP,
     ("corpus/retrieval/spelling.py", "_MEMO"): MEMO_BY_INDEX,
+    ("markup/_shown.py", "markdown_views"): PURE,
+    ("markup/_shown.py", "tex_shown"): PURE,
+    ("markup/structure.py", "_read"): PURE,
     ("overlap/doc_index.py", "_patterns"): CONSTANT,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
     ("results.py", "_OUTSIDE"): "outside a builder call only; every route call is inside one",
     ("results.py", "REGISTRY"): REGISTRY,
     ("tikz/_tips.py", "house_styles"): CONSTANT,
-    ("review/overlap_source_text.py", "_PAGES"): MEMO_BY_FINGERPRINT,
+    ("review/verbatim_check/_source_text.py", "_PAGES"): MEMO_BY_FINGERPRINT,
     ("tex_engine.py", "_RUNNING"): (
         "live children only: a run adds and removes its own under a lock, for stop_running"
     ),

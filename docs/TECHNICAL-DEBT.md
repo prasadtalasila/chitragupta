@@ -188,16 +188,6 @@ the code, and left because its fix was not part of that change.
   (`:133`) and writes what the editor holds (`:179`), so a mirror of the
   drafts in git shows every line as changed. *Fix:* write back the line ends
   the file had.
-- **F6.** **The start of a reference list is decided in several places, which
-  disagree.**
-  `_REFERENCES_HEADING` (`core/acronyms.py:93`) knows only a bare
-  `References`; `core/draft/references_section.py` also reads `Bibliography`,
-  `References {-}` and `{.unnumbered}`. Under those, a venue's abbreviation is
-  suggested as the draft's own acronym, and `style_acronym_case.py` and
-  `registry/__init__.py` read the list as prose. In
-  `core/draft/references.py:57`, `numbered_markdown` counts a key cited only
-  in the old list, so the rendered list has an entry no sentence cites.
-  *Fix:* one pattern, and count keys outside the list.
 - **F7.** **Of two rows for one section in `sections.md`, only one is read.**
   `citekeys_by_section` (`core/draft/dossier/_citekeys.py:124`) keeps the
   last of two equal names, and `_brief.py` the first of two that differ in
@@ -220,7 +210,7 @@ the code, and left because its fix was not part of that change.
   After a restore, **Try again** on Home lists the drafts but leaves their
   groups closed (`frontend/src/landing/homeRestore.ts:30`). A coverage report
   filed with some of the recorded queries does not say that another run uses
-  all of them (`core/review/_result_options.py:11`).
+  all of them (`core/review/results_view/_options.py:11`).
 
 ## 🧱 Tier 5: continuous integration and the linters
 

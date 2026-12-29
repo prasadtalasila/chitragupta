@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft import dossier, spec
-from chitragupta.core.review._feedback_checks import LeftOut
+from chitragupta.core.review._named import LeftOut
 from chitragupta.core.review._reader_checks import (
     Place,
     carried,

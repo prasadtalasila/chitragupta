@@ -8,15 +8,11 @@ import pytest
 from chitragupta.core import config_path, refusals, results, runlock
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
 from chitragupta.core.corpus.discover import _data
-from chitragupta.core.draft import (
-    dossier,
-    draft_figures,
-    spec,
-    style_check,
-    style_profile,
-    style_notes,
-    tldr,
-    unit,
+from chitragupta.core.draft import dossier, draft_figures, spec, tldr, unit
+from chitragupta.core.draft.style import (
+    check as style_check,
+    notes as style_notes,
+    profile as style_profile,
 )
 from chitragupta.core.draft.authorship import _files
 from chitragupta.core.draft.dossier import _renames, _style_doc, _versions
@@ -47,8 +43,8 @@ CODES = {
     "chitragupta.core.corpus.ledger.PruneRefused": (1, 409),
     "chitragupta.core.draft.render_output._errors.MissingBinary": (1, 503),
     "chitragupta.core.draft.render_output._errors.ConversionError": (1, 422),
-    "chitragupta.core.draft.style_check.MissingBinary": (1, 503),
-    "chitragupta.core.draft.style_profile.ProfileValeMissing": (1, 503),
+    "chitragupta.core.draft.style.check.MissingBinary": (1, 503),
+    "chitragupta.core.draft.style.profile.ProfileValeMissing": (1, 503),
     "chitragupta.core.draft.dossier_files.DossierError": (1, 422),
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
     "chitragupta.core.draft.dossier._style_doc.StyleError": (1, 422),
@@ -57,7 +53,7 @@ CODES = {
     "chitragupta.core.draft.spec._base.SpecError": (1, 403),
     "chitragupta.core.draft.unit.UnitError": (1, 409),
     "chitragupta.core.draft.tldr.TldrError": (1, 422),
-    "chitragupta.core.draft.style_notes.StyleNotesError": (1, 422),
+    "chitragupta.core.draft.style.notes.StyleNotesError": (1, 422),
     "chitragupta.core.corpus.seed_topics.SeedTopicsError": (1, 422),
     "chitragupta.core.corpus.citations._gexf.CitationNetworkError": (1, 422),
     "chitragupta.core.init.ScaffoldSourceMissing": (1, 422),
@@ -66,7 +62,7 @@ CODES = {
     "chitragupta.core.review.agenda._accept.NotAcceptable": (2, 400),
     "chitragupta.core.review.agenda._accept.RecordUnreadable": (2, 400),
     "chitragupta.core.review.agenda._accept.RecordUnwritable": (1, 500),
-    "chitragupta.core.draft._preference_store.Unreadable": (1, 409),
+    "chitragupta.core.draft.style._preference_store.Unreadable": (1, 409),
     "chitragupta.core.draft.query._store.QueryFromLater": (1, 409),
     "chitragupta.core.draft.query._store.QueryUnreadable": (1, 409),
     "chitragupta.core.figure._new.Refused": (2, 422),
@@ -88,7 +84,7 @@ CODES = {
     "chitragupta.core.draft.draft_diff._command.DiffRefused": (1, 422),
     "chitragupta.core.draft.carry.CarryRefused": (1, 422),
     "chitragupta.core.journal._steps.NotWritten": (1, 500),
-    "chitragupta.core.review._rewrite_place.CannotRewrite": (2, 400),
+    "chitragupta.core.review.feedback.rewrite_place.CannotRewrite": (2, 400),
 }
 
 REASONS = {
@@ -108,21 +104,21 @@ REASONS = {
     "chitragupta.core.refusals.UsageRefused": "usage",
     "chitragupta.core.draft.retrieve.YPrevRefused": "usage",
     "chitragupta.core.review.agenda._accept.NotAcceptable": "usage",
-    "chitragupta.core.review._rewrite_place.CannotRewrite": "usage",
+    "chitragupta.core.review.feedback.rewrite_place.CannotRewrite": "usage",
     "chitragupta.core.review.agenda._accept.RecordUnreadable": "record_unreadable",
     "chitragupta.core.review.agenda._accept.RecordUnwritable": "not_written",
     "chitragupta.core.draft.query._store.QueryFromLater": "record_unreadable",
     "chitragupta.core.draft.query._store.QueryUnreadable": "record_unreadable",
     "chitragupta.core.refusals.Conflict": "conflict",
     "chitragupta.core.corpus.ledger.PruneRefused": "conflict",
-    "chitragupta.core.draft._preference_store.Unreadable": "conflict",
+    "chitragupta.core.draft.style._preference_store.Unreadable": "conflict",
     "chitragupta.core.draft.spec._read.SpecProblems": "conflict",
     "chitragupta.core.draft.unit.UnitError": "conflict",
     "chitragupta.core.draft.registry.RegistryProblems": "conflict",
     "chitragupta.core.refusals.ToolMissing": "tool_missing",
     "chitragupta.core.draft.render_output._errors.MissingBinary": "tool_missing",
-    "chitragupta.core.draft.style_check.MissingBinary": "tool_missing",
-    "chitragupta.core.draft.style_profile.ProfileValeMissing": "tool_missing",
+    "chitragupta.core.draft.style.check.MissingBinary": "tool_missing",
+    "chitragupta.core.draft.style.profile.ProfileValeMissing": "tool_missing",
     "chitragupta.core.figure._commands.FigureToolMissing": "tool_missing",
     "chitragupta.core.refusals.WriterBusy": "writer_busy",
     "chitragupta.core.runlock.AlreadyRunning": "writer_busy",
@@ -147,7 +143,7 @@ REASONS = {
     "chitragupta.core.draft.carry.CarryRefused": "refused",
     "chitragupta.core.draft.render.RenderRefused": "refused",
     "chitragupta.core.draft.tldr.TldrError": "refused",
-    "chitragupta.core.draft.style_notes.StyleNotesError": "refused",
+    "chitragupta.core.draft.style.notes.StyleNotesError": "refused",
     "chitragupta.core.draft.evidence_appendix.PandocFailed": "refused",
     "chitragupta.core.figure._new.Refused": "refused",
     "chitragupta.core.figure._commands.BrokenInstall": "refused",

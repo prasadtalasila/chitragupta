@@ -4,7 +4,7 @@ from chitragupta.cli import review as review_main
 from chitragupta.cli.review import candidates as cards_cli
 from chitragupta.core import review
 from tests.cli._same_dict import assert_same_dict
-from tests.core.review.test_candidates import ANOMALY, _corpus, _draft, _filed
+from tests.core.review.citation_coverage.test_candidates import ANOMALY, _corpus, _draft, _filed
 
 pytestmark = pytest.mark.usefixtures(_corpus.__name__)
 

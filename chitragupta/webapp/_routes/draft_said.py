@@ -11,7 +11,7 @@ from chitragupta.core.draft.dossier._versions_commands import (
 )
 from chitragupta.core.draft.references import papers_cited, plan_references
 from chitragupta.core.reference_entries import MissingCitekey
-from chitragupta.core.draft.references_section import is_reference_title
+from chitragupta.core.markup.structure import is_reference_title
 from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.webapp._routes._authored import Confirmation
 

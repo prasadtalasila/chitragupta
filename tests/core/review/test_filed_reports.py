@@ -4,12 +4,8 @@ import pytest
 
 from chitragupta.core import config, review
 from chitragupta.core.refusals import Conflict, NotFound
-from chitragupta.core.review import (
-    _coverage_reject,
-    _filed_reports,
-    _run_record,
-    _verbatim_run,
-)
+from chitragupta.core.review import _filed_reports, _run_record, _verbatim_run
+from chitragupta.core.review.citation_coverage import _reject
 from chitragupta.core.review._report_files import report_files
 from tests.conftest import content_draft
 
@@ -66,7 +62,7 @@ class TestFiled:
         path = file_for(markdown, "coverage", str(markdown))
         assert json.loads(path.read_text(encoding="utf-8"))["draft"] == str(markdown)
         with pytest.raises(NotFound, match="--write"):
-            _coverage_reject.current_report(latex)
+            _reject.current_report(latex)
 
 
 class TestFilingOverTheOtherDraftsReport:

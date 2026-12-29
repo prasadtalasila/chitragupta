@@ -10,6 +10,7 @@ from pathlib import Path
 
 from chitragupta.core import results
 from chitragupta.core.journal import Unplaced, Write, read_held, run, unchanged
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier_files import EVIDENCE_MD, OUTLINE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._outline_add import (
     _HEADING,
@@ -94,7 +95,8 @@ def plan_rename(path: Path, old: str, new: str) -> tuple[dict[Path, str], int]:
     if not path.is_file():
         raise NotFound(f"No such draft: {path}")
     outline = existing_outline(path)
-    if new not in [section.title for section in sections(path.read_text(encoding="utf-8"))]:
+    text = path.read_text(encoding="utf-8")
+    if new not in [section.title for section in sections(text, latex=is_latex(path))]:
         raise NotFound(NOT_IN_DRAFT.format(draft=draft_relpath(path), new=new))
     changed, figures = {outline: renamed(read_outline(outline), old, new)}, 0
     evidence = dossier_dir(path) / EVIDENCE_MD

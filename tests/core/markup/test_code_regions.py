@@ -4,7 +4,8 @@ import re
 import pytest
 
 from chitragupta.core.markup import code_regions
-from chitragupta.core.draft import citation_gate, style_typeset
+from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.style import _typeset
 from chitragupta.core.draft.render_output._tables import line_of
 
 GATE_ORACLE = re.compile(r"\\begin\{(verbatim|lstlisting|minted)\*?\}.*?\\end\{\1\*?\}", re.DOTALL)
@@ -138,7 +139,7 @@ class TestLinearCost:
         probes = self.counting(monkeypatch, "_closes")
         draft = tmp_path / "big.md"
         draft.write_text("```python\n" + "\\begin{verbatim}\n" * self.LINES)
-        assert style_typeset.findings(draft) == []
+        assert _typeset.findings(draft) == []
         assert len(lookups) == self.LINES
         assert len(marks) == self.LINES + 2  # one per line, the empty last included
         assert probes == []  # no closer anywhere, so nothing was searched for
@@ -149,7 +150,7 @@ class TestLinearCost:
         lines = ["`" * (3 + count - i) for i in range(count)]
         draft = tmp_path / "descending.md"
         draft.write_text("\n".join(lines) + "\n")
-        assert style_typeset.findings(draft) == []
+        assert _typeset.findings(draft) == []
         assert len(code_regions.fenced_bodies(draft.read_text())) == count // 2
         assert len(probes) <= 2 * len(lines)  # findings, then the direct call
 
@@ -157,5 +158,5 @@ class TestLinearCost:
         lookups = self.counting(monkeypatch, "_next_closer")
         draft = tmp_path / "big.tex"
         draft.write_text("\\begin{verbatim}\n" * self.LINES)
-        assert style_typeset.findings(draft) == []
+        assert _typeset.findings(draft) == []
         assert len(lookups) == self.LINES

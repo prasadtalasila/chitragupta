@@ -1,7 +1,7 @@
 # The vendored prose style
 
 What `python -m chitragupta.draft style` checks a draft against. Read
-by `chitragupta/core/draft/style_check.py`; not meant to be run with a
+by `chitragupta/core/draft/style/check.py`; not meant to be run with a
 bare `vale`, which would enable all three dialect rules at once and
 report every draft as wrong in two directions.
 
@@ -87,7 +87,7 @@ and no string match separates them. It is reported for a human eye and
 never auto-fixed, which is what the lower level encodes.
 
 The seven machine-prose rules are never auto-fixed either
-(`chitragupta/core/draft/style_rules.py`'s `_ALWAYS_REVIEW`): each repair is a
+(`chitragupta/core/draft/style/_rules.py`'s `_ALWAYS_REVIEW`): each repair is a
 rewrite of the sentence around its claim. Their lists keep only phrases
 with no ordinary use in a draft. humanizer's §14 ("associated with"),
 §25 ("the table below compares") and most of §18 ("features",
@@ -107,7 +107,7 @@ decision tree" and "period of time series" are compounds, "an effect on
 the order of 5%" is a size, and "from 2011-19" is a year range written
 short. "prior to" is not in `WordyPhrases` at all: "prior" is also a
 noun ("a horseshoe prior to the weights"), and distribution names are
-an open class. Where a vendored rule reports the same words, `chitragupta/core/draft/style_vendored.py`
+an open class. Where a vendored rule reports the same words, `chitragupta/core/draft/style/_vendored.py`
 records which finding is kept: `WordyPhrases` over `Microsoft.Wordiness`,
 and every existing rule over `EmptyAmplifiers`.
 
@@ -121,8 +121,8 @@ deletion, but "really" can mean "in fact" and a colon after "is" can
 open a clause, and no pattern tells the senses apart, so calibration
 moved them from `edit`. Each is in `_ALWAYS_REVIEW` and has no
 `action`. Three more need more than a line pattern and live in
-`chitragupta/core/draft/style_rules.py`'s Python checks
-(`style_argument.py`): `ResearchNarrative` ("First, we searched ...
+`chitragupta/core/draft/style/_rules.py`'s Python checks
+(`style/_argument.py`): `ResearchNarrative` ("First, we searched ...
 Then we ...", silent in a tutorial), `CitationAsSubject` (two or more
 sentences in one paragraph opening with a citation) and `WeakEnding`
 ("more research is needed" in the last section only). Where they meet
@@ -145,7 +145,7 @@ because `style_language.rule_filter` excludes every `profile.` rule;
 a separate Vale call selects them with `PROFILE_FILTER`.
 
 **The dialect rules are mutually exclusive.**
-`chitragupta/core/draft/style_check.py` enables exactly one set per
+`chitragupta/core/draft/style/check.py` enables exactly one set per
 draft, chosen from the `language:` line in the draft's dossier
 `scope.md`, using Vale's `--filter`. A draft with no recorded
 dialect gets none of them and is told so.
@@ -246,8 +246,8 @@ release below and switched on by its own line in `vale.ini`, at
 `suggestion` whatever level the package ships. A package is never named
 in `BasedOnStyles`, so a file added beside these runs nowhere until it
 gets a line. `VENDORED.sha256` records every file's hash, and
-`tests/core/draft/test_style_vendored.py` fails when a file, its `vale.ini` line,
-its hash or its row in `chitragupta/core/draft/style_vendored.py` disagree.
+`tests/core/draft/style/test_style_vendored.py` fails when a file, its `vale.ini` line,
+its hash or its row in `chitragupta/core/draft/style/_vendored.py` disagree.
 
 | Package | Release | Licence | Directory |
 | --- | --- | --- | --- |
@@ -271,7 +271,7 @@ unclear", which a tutorial uses to point at a step, and
 two meanings for some words.
 
 **The section each rule implements is added to its message** by
-`chitragupta/core/draft/style_vendored.py` ("... (WRITING-STANDARDS.md §4)"), since
+`chitragupta/core/draft/style/_vendored.py` ("... (WRITING-STANDARDS.md §4)"), since
 the packages' messages name none and the files are not edited.
 
 | Rule | Catches | Section |
@@ -313,7 +313,7 @@ the packages' messages name none and the files are not edited.
 
 The packages were written independently, and some phrases sit in two of
 them: "at the end of the day" is both a cliché and a conclusion marker.
-The files cannot be edited, so `chitragupta/core/draft/style_vendored.py`'s
+The files cannot be edited, so `chitragupta/core/draft/style/_vendored.py`'s
 `SHADOWED_BY` drops the second finding when two rules report overlapping
 words on one line. The winner is the more specific check, or the one
 that says what to write instead.
@@ -332,7 +332,7 @@ that says what to write instead.
 Overlaps that are two different checks keep both findings: an
 unexpanded acronym inside a redundant one ("ATM machine"), a defect
 marker inside a cliché ("easy as pie"), the case of a p-value and its
-precision. `tests/core/draft/test_style_vendored.py` feeds every phrase of every
+precision. `tests/core/draft/style/test_style_vendored.py` feeds every phrase of every
 rule file to Vale and fails on an overlap that is in neither list, so a
 pin bump that adds one has to be decided before it merges.
 
@@ -357,7 +357,7 @@ choice recorded here; `bench/RESULTS.md` (2026-11-20) has this run.
 **No heading rule is enabled.** Under `tex = md`, `\section{...}` is
 not a Markdown heading, so a rule scoped to headings never sees a `.tex`
 unit; none of the 32 is heading-scoped, and heading checks stay with
-`chitragupta/core/draft/style_headings.py`.
+`chitragupta/core/draft/style/_headings.py`.
 
 ### Moving a pin
 
@@ -366,7 +366,7 @@ unit; none of the 32 is heading-scoped, and heading checks stay with
 2. Regenerate `VENDORED.sha256` with the command in its header, and
    update the release and commit there, in the table above and in
    `THIRD-PARTY-NOTICES.md`.
-3. Run `tests/core/draft/test_style_vendored.py`. A renamed or removed rule fails
+3. Run `tests/core/draft/style/test_style_vendored.py`. A renamed or removed rule fails
    the tables; a new overlap fails the probe until it is added to
    `SHADOWED_BY` or recorded as two different checks.
 4. Re-run the drafts in `bench/RESULTS.md`'s 2026-11-20 entry and
@@ -406,16 +406,16 @@ naive `-ise`/`-ize` rule gets every one of them wrong:
 ## What is not obvious about the config
 
 **A quotation inside a sentence is exempted after Vale runs**, by
-`chitragupta/core/draft/style_quotes.py`, not here, and so is a LaTeX `quote`,
+`chitragupta/core/draft/style/quotes.py`, not here, and so is a LaTeX `quote`,
 `quotation` or `displayquote` environment. A Markdown block quotation is exempted
 by `BlockIgnores` below, but a `TokenIgnores` pattern for `"..."`,
 curly quotes or LaTeX's ``` ``...'' ``` has to span lines, and measured
 on the bench drafts it lost three real findings outside any quote; it
 also hid every expansion written inside a quotation from `Acronyms`,
-which `style_quotes.py` leaves alone.
+which `style/quotes.py` leaves alone.
 
 **A `.tex` draft reaches Vale with its LaTeX markup already blanked**, by
-`chitragupta/core/draft/style_latex.py`, and on stdin rather than as a file.
+`chitragupta/core/draft/style/latex.py`, and on stdin rather than as a file.
 `TokenIgnores` below still lists citation commands, `$...$` and command
 names, but on a real 8.7k-word thesis chapter those entries lost
 findings in long paragraphs: with a defect marker planted on every prose

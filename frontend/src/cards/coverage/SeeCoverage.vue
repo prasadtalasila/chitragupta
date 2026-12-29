@@ -16,7 +16,7 @@ const best = computed(() => {
   const mine = new Set(card.queries.map((one) => one.query));
   return row.queries.filter((hit) => mine.has(hit.query)).sort((one, other) => one.rank - other.rank)[0] ?? row.queries[0]!;
 });
-// The row the core writes: its cells cleaned as `_coverage_reject._cell` cleans them, its query the one that ranked
+// The row the core writes: its cells cleaned as `citation_coverage._reject._cell` cleans them, its query the one that ranked
 // the paper best of all, and the marker dated today.
 const cell = (text: string) => text.split(/\s+/).filter(Boolean).join(" ").replaceAll("|", "\\|").replaceAll("<!--", "<!-");
 const written = computed(() => [...seeing.value!.row.queries].sort((one, other) => one.rank - other.rank)[0]!.query);

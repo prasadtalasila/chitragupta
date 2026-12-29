@@ -7,7 +7,12 @@ import pytest
 
 from chitragupta.core import programs
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, style_check, style_notes, style_profile
+from chitragupta.core.draft import dossier
+from chitragupta.core.draft.style import (
+    check as style_check,
+    notes as style_notes,
+    profile as style_profile,
+)
 from chitragupta.core.draft.dossier import (
     _style,
     _style_doc,
@@ -28,7 +33,7 @@ from chitragupta.core.draft.dossier._style import (
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._style_observed import conflicts_of, observed_patterns
 from chitragupta.core.draft.dossier._style_scope import source_line
-from chitragupta.core.draft.style_profile import FEATURES, Block, Measures, ProfileValeMissing
+from chitragupta.core.draft.style.profile import FEATURES, Block, Measures, ProfileValeMissing
 from chitragupta.core.refusals import UsageRefused
 from tests._ledger_items import add_item
 

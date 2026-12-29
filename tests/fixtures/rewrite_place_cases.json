@@ -567,6 +567,33 @@
       "to": 22,
       "reason": null,
       "words": 1
+    },
+    {
+      "name": "a hash after two spaces, which is text",
+      "type": "md",
+      "text": "Before.\n\n  ## Keeping it true\n\nWords.\n",
+      "from": 14,
+      "to": 24,
+      "reason": null,
+      "words": 2
+    },
+    {
+      "name": "a heading with a short title",
+      "type": "tex",
+      "text": "\\section[Short]{Keeping it true}\n\nWords.\n",
+      "from": 16,
+      "to": 26,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
+    },
+    {
+      "name": "a heading with a space before its brace",
+      "type": "tex",
+      "text": "\\section {Keeping it true}\n\nWords.\n",
+      "from": 10,
+      "to": 20,
+      "reason": "Headings, tables, equations and code cannot be rewritten here.",
+      "words": null
     }
   ]
 }

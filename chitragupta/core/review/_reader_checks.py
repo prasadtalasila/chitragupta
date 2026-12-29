@@ -16,7 +16,7 @@ from chitragupta.core.profile import term_key
 from chitragupta.core.review import _ids
 from chitragupta.core.wording import one_line
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
-from chitragupta.core.review._feedback_checks import LeftOut, named
+from chitragupta.core.review._named import LeftOut, named
 from chitragupta.core.review._reader_places import Layout
 from chitragupta.core.review._taught import Taught
 

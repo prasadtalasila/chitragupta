@@ -10,16 +10,16 @@ from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._style import build_dossier_style
 from chitragupta.core.draft.dossier._style_sources import spelled
-from chitragupta.core.draft.style_actions import (
+from chitragupta.core.draft.style.actions import (
     build_style_dismiss,
     build_style_fix,
     build_style_restore,
     plan_style_fix,
 )
-from chitragupta.core.draft.style_edits import applied
-from chitragupta.core.draft.style_fix import Edit
-from chitragupta.core.draft.style_notes import build_style_notes_write, note_places
-from chitragupta.core.draft.style_occurrences import sentence_at
+from chitragupta.core.draft.style.edits import applied
+from chitragupta.core.draft.style.fix import Edit
+from chitragupta.core.draft.style.notes import build_style_notes_write, note_places
+from chitragupta.core.draft.style.occurrences import sentence_at
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import Some, Text
 from chitragupta.webapp._routes._writes import Body

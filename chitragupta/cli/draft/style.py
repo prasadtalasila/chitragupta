@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.core.draft.style_actions import (
+from chitragupta.core.draft.style.actions import (
     StyleDismissPayload,
     StyleFixPayload,
     StyleRestorePayload,
@@ -16,8 +16,8 @@ from chitragupta.core.draft.style_actions import (
     build_style_fix,
     build_style_restore,
 )
-from chitragupta.core.draft.style_check import StylePayload, build_style
-from chitragupta.core.draft.style_report import report
+from chitragupta.core.draft.style.check import StylePayload, build_style
+from chitragupta.core.draft.style.report import report
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, UsageRefused
 

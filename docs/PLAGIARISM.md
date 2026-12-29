@@ -501,7 +501,7 @@ against that ledger and against the corpus's own, with unshared
 ## 🧪 How the tiers were chosen
 
 The rest of this page is for someone changing
-`chitragupta/core/overlap/`, `chitragupta/core/review/overlap_embed.py` or `chitragupta/core/review/verbatim_check/`,
+`chitragupta/core/overlap/` or `chitragupta/core/review/verbatim_check/`,
 or deciding whether a fourth tier is worth building. Every figure comes
 from
 [bench/RESULTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/bench/RESULTS.md).
@@ -608,8 +608,8 @@ advise. That gives three cumulative tiers:
    `chitragupta/core/overlap/skipgram.py`. Advisory: over a real
    15-chapter book, 2 of 27 findings were reuse a reviewer would act on,
    and tier 1 had already reported both.
-3. **Embedding.** `chitragupta/core/review/overlap_embed.py` and its
-   helpers. Not whole-corpus k-NN and a threshold, which the DF result
+3. **Embedding.** `chitragupta/core/review/verbatim_check/_embed_match.py`
+   and its helpers. Not whole-corpus k-NN and a threshold, which the DF result
    argues against:
    - It compares each section only with the citekeys its dossier records.
    - It uses ~20-word overlapping windows, because at sentence level the

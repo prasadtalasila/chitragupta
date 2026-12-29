@@ -6,7 +6,7 @@ Status: **reference.** An element file of the
 Assumes the core, §1–9 of [WRITING-STANDARDS.md](../WRITING-STANDARDS.md).
 This file holds §12, under the number it had in the core, so a
 citation reads `docs/writing-standards/mathematics.md` §12.
-`chitragupta/core/draft/style_equations.py` reports its numbered-equation part
+`chitragupta/core/draft/style/_equations.py` reports its numbered-equation part
 and its delimiter rule as `draft style` findings, and `render` reports its
 `[math]` warnings.
 
