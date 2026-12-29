@@ -1,0 +1,17 @@
+{
+  "leaf": "config get",
+  "help": "one setting's value and what it does",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "table.key, such as parser.backend"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ ORDER = {
         "draft",
         "review",
         "enrich",
+        "config",
         "init",
         "doctor",
         "install",
@@ -60,6 +61,7 @@ ORDER = {
         "feedback",
     ],
     "figure": ["list", "sync", "new", "look", "check"],
+    "config": ["list", "get", "set", "wizard"],
 }
 
 

@@ -19,6 +19,7 @@ SHIMS = frozenset(
         "chitragupta/doctor.py",
         "chitragupta/draft.py",
         "chitragupta/enrich.py",
+        "chitragupta/config.py",
         "chitragupta/figure.py",
         "chitragupta/init.py",
         "chitragupta/install.py",
@@ -529,7 +530,7 @@ def test_core_calling_sys_exit_is_a_violation():
 
 
 def test_clean_core_is_not_a_violation():
-    source = "import sys\nfrom chitragupta import config\nfrom . import ledger\nsys.argv[0]\n"
+    source = "import sys\nfrom chitragupta.core import config\nfrom . import ledger\nsys.argv[0]\n"
     assert violations(source, CORE) == set()
 
 

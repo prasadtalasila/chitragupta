@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:config/get",
+  "title": "ConfigGetPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "config get",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "setting": {
+      "$ref": "#/$defs/SettingRow"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "setting",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "SettingRow": {
+      "title": "SettingRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "help": {
+          "type": "string"
+        },
+        "default": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "guided": {
+          "type": "boolean"
+        },
+        "override": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "table",
+        "key",
+        "kind",
+        "choices",
+        "help",
+        "default",
+        "value",
+        "guided",
+        "override"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

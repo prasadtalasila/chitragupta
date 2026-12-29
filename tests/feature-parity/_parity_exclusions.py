@@ -3,6 +3,14 @@ from _parity_cases import JobCase, NoRoute, Only
 NOT_IN_A_RUNNING_WEBAPP = "the server refuses to start outside a project, so there is none yet"
 
 NO_ROUTE: dict[int, NoRoute] = {
+    **{
+        number: NoRoute("SETUP_MODE", "`webapp --setup` shows every setting; the webapp does not")
+        for number in (166, 167)
+    },
+    **{
+        number: NoRoute("CLI_ONLY", "configuration is changed only by setup mode or a terminal")
+        for number in (168, 169)
+    },
     87: NoRoute("CLI_ONLY", f"it scaffolds a project, and {NOT_IN_A_RUNNING_WEBAPP}"),
     88: NoRoute("CLI_ONLY", f"its dry run shows a scaffold, and {NOT_IN_A_RUNNING_WEBAPP}"),
     90: NoRoute("CLI_ONLY", "it changes the interpreter the server itself runs in"),

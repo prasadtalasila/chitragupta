@@ -7,9 +7,11 @@ from chitragupta.core import results
 from chitragupta.core.invocation import Flag, Option, Positional
 from tests.cli._census import _parser, leaves
 
-NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configure_logging"})
+NOT_ARGUMENTS = frozenset({"envelope", "notes", "on_event", "as_json", "configure_logging", "ask", "confirm"})
 
-RUN_DIRECTORY = {"doctor": "root"}
+RUN_DIRECTORY = dict.fromkeys(
+    ["doctor", "config list", "config get", "config set", "config wizard"], "root"
+)
 
 READ_FROM_STDIN = {
     "draft tldr write": "summary",

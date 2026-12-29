@@ -1,0 +1,5 @@
+{
+  "leaf": "config list",
+  "help": "every setting, its value and its default",
+  "parameters": []
+}

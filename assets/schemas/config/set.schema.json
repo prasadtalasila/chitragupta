@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:config/set",
+  "title": "ConfigSavePayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "config set",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ChangeRow"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "saved": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "changes",
+    "warnings",
+    "saved",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "ChangeRow": {
+      "title": "ChangeRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "old": {
+          "type": "string"
+        },
+        "new": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "old",
+        "new"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

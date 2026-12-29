@@ -24,6 +24,7 @@ LAYERS = {
         "draft": "chitragupta.cli.draft",
         "review": "chitragupta.cli.review",
         "enrich": "chitragupta.cli.enrich",
+        "config": "chitragupta.cli.config",
     }.items()
 }
 

@@ -501,7 +501,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-149 of the 163 commands and modes have a route in the webapp; 14 do not,
+149 of the 167 commands and modes have a route in the webapp; 18 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -675,6 +675,10 @@ Book screen).
 | `figure list` | nothing | `GET /api/figure/list` |
 | `draft dossier upkeep` | nothing | `GET /api/draft/dossier/upkeep` |
 | `corpus pdf` | nothing | `GET /api/corpus/pdf` |
+| `config list` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
+| `config get` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
+| `config set` | -- | CLI only: configuration is changed only by setup mode or a terminal |
+| `config wizard` | -- | CLI only: configuration is changed only by setup mode or a terminal |
 
 ## ⌨ Every command and flag
 
