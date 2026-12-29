@@ -12,11 +12,12 @@ from chitragupta.core.review.verbatim_check._allowlist import (
     _mask_allowlisted,
 )
 from chitragupta.core.review.verbatim_check._citekeys import _known_citekeys
+from chitragupta.core.review.verbatim_check._context import ScanContext
 from chitragupta.core.review.verbatim_check._corpus import norm
 from chitragupta.core.review.verbatim_check._exact import _exact_tier_findings
 from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
 from chitragupta.core.review.verbatim_check._lexical_reach import not_run as reach_not_run
-from chitragupta.core.review.verbatim_check._masking import _DraftWord, _tokenize_draft
+from chitragupta.core.review.verbatim_check._masking import _tokenize_draft
 from chitragupta.core.review.verbatim_check._names import names_heavy
 from chitragupta.core.review.verbatim_check._shared import (
     _line_at,
@@ -30,13 +31,7 @@ from chitragupta.core.review.verbatim_check._skipgram import _skipgram_tier_find
 class Scanned:
     findings: list[dict]
     suppressed: int
-    words: list[_DraftWord]
-    word_strs: list[str]
-    paragraph_citekeys: list[set[str]]
-    newlines: list[int]
-    text: str
-    allowlist: list[tuple[str, ...]]
-    min_run: int
+    context: ScanContext
     # What these two tiers could not read (`_lexical_reach`), in `tiers_not_run`'s shape.
     not_run: list[dict]
 
@@ -72,22 +67,18 @@ def scan(draft: Path, min_run: int | None, gap: int, text: str | None = None) ->
     # reported (#1187).
     terms = (tuple(norm(term)) for term in style_exceptions.terms())
     allowlist = _load_allowlist_phrases() + [t for t in terms if t]
-    shared = (words, word_strs, paragraph_citekeys, newlines, text, min_run, gap, allowlist)
-    exact, exact_suppressed = _exact_tier_findings(*shared)
-    skipgram, skipgram_suppressed = _skipgram_tier_findings(*shared)
+    context = ScanContext(
+        words, word_strs, paragraph_citekeys, newlines, text, min_run, gap, allowlist
+    )
+    exact, exact_suppressed = _exact_tier_findings(context)
+    skipgram, skipgram_suppressed = _skipgram_tier_findings(context)
     findings = exact + _not_contained(skipgram, exact)
     for f in findings:
         f["names"] = names_heavy(f["draft_text"])
     return Scanned(
         findings,
         exact_suppressed + skipgram_suppressed,
-        words,
-        word_strs,
-        paragraph_citekeys,
-        newlines,
-        text,
-        allowlist,
-        min_run,
+        context,
         reach_not_run(text, bool(words)),
     )
 
@@ -129,11 +120,11 @@ def _occurrences(
 ) -> list[int]:
     """Starting and ending on a word."""
     found = []
-    at = scanned.text.find(text)
+    at = scanned.context.text.find(text)
     while at != -1:
         if at in firsts and at + len(text) in lasts:
             found.append(at)
-        at = scanned.text.find(text, at + 1)
+        at = scanned.context.text.find(text, at + 1)
     return found
 
 
@@ -187,7 +178,7 @@ def _places(
 
 
 def _cited(old: dict, paragraphs: set[int], scanned: Scanned) -> bool:
-    cited_by = set().union(*(scanned.paragraph_citekeys[p] for p in paragraphs))
+    cited_by = set().union(*(scanned.context.paragraph_citekeys[p] for p in paragraphs))
     aligned = old.get("aligned_citekeys")
     if aligned:
         return bool(cited_by & set(aligned))
@@ -196,14 +187,14 @@ def _cited(old: dict, paragraphs: set[int], scanned: Scanned) -> bool:
 
 def _moved(old: dict, scanned: Scanned, place: tuple[int, int, int]) -> dict:
     start, end, at = place
-    run = scanned.words[start:end]
+    run = scanned.context.words[start:end]
     paragraphs = {w.paragraph for w in run}
-    strs = scanned.word_strs
+    strs = scanned.context.word_strs
     return {
         **old,
         "start": start,
         "span_words": end - start,
-        "line": _line_at(scanned.newlines, at),
+        "line": _line_at(scanned.context.newlines, at),
         "char_start": at,
         "char_end": run[-1].char_end,
         "fragment": " ".join(strs[start:end]),
@@ -235,8 +226,8 @@ def kept_embedding(filed: list[dict], scanned: Scanned) -> tuple[list[dict], int
     One that a lexical finding for the same paper now overlaps is dropped, uncounted, as the scan
     does.
     """
-    firsts = {w.char: i for i, w in enumerate(scanned.words)}
-    lasts = {w.char_end: i for i, w in enumerate(scanned.words)}
+    firsts = {w.char: i for i, w in enumerate(scanned.context.words)}
+    lasts = {w.char_end: i for i, w in enumerate(scanned.context.words)}
     olds = [f for f in filed if f.get("tier") == "embedding"]
     kept, changed = [], 0
     for old, place in zip(olds, _places(olds, scanned, firsts, lasts)):
@@ -255,8 +246,8 @@ def not_allowlisted(kept: list[dict], scanned: Scanned) -> tuple[list[dict], int
     """
     left = []
     for found in kept:
-        words = scanned.word_strs[found["start"] : found["start"] + found["span_words"]]
-        covered = sum(_mask_allowlisted(words, scanned.allowlist))
-        if not covered or len(words) - covered >= scanned.min_run:
+        words = scanned.context.word_strs[found["start"] : found["start"] + found["span_words"]]
+        covered = sum(_mask_allowlisted(words, scanned.context.allowlist))
+        if not covered or len(words) - covered >= scanned.context.min_run:
             left.append(found)
     return left, len(kept) - len(left)

@@ -337,27 +337,29 @@ class TestRenderRefusesEscapingReferences:
             "x.tex",
         )
         with pytest.raises(render_output.OutsideContentDir, match="figures/x.tex"):
-            render_output.render(str(draft), output_format=output_format)
+            render_output.render(
+                render_output.RenderRequest(str(draft), output_format=output_format)
+            )
 
     def test_a_suffixless_input_is_checked_as_tex_finds_it(self, isolated_config, tmp_path):
         draft = self._draft(
             isolated_config, tmp_path, "ch.tex", "\\input{figures/x}\n", "figures/x.tex", "x.tex"
         )
         with pytest.raises(render_output.OutsideContentDir, match="figures/x"):
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
     def test_a_raw_latex_block_in_markdown_is_refused(self, isolated_config, tmp_path):
         text = "# T\n\n```{=latex}\n\\input{figures/x.tex}\n```\n"
         draft = self._draft(isolated_config, tmp_path, "s.md", text, "figures/x.tex", "x.tex")
         with pytest.raises(render_output.OutsideContentDir, match="figures/x.tex"):
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
     def test_an_image_symlinked_out_of_the_draft_is_refused(self, isolated_config, tmp_path):
         draft = self._draft(
             isolated_config, tmp_path, "s.md", "# T\n\n![c](img.png)\n", "img.png", "secret.png"
         )
         with pytest.raises(render_output.OutsideContentDir, match="img.png"):
-            render_output.render(str(draft), output_format="docx")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="docx"))
 
     def test_a_link_that_stays_inside_the_draft_is_not_refused(self, isolated_config):
         draft_dir = isolated_config.DRAFTS_DIR / "dt"

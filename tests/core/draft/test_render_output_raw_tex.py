@@ -61,7 +61,7 @@ def test_a_markdown_render_drops_raw_latex_and_keeps_code(isolated_config, monke
     draft.write_text(_DRAFT, encoding="utf-8")
     monkeypatch.setattr(shutil, "which", lambda _: None)
 
-    out_path = render_output.render(str(draft), output_format="md")
+    out_path = render_output.render(render_output.RenderRequest(str(draft), output_format="md"))
 
     assert out_path.read_text(encoding="utf-8") == _EXPECTED
 

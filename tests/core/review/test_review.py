@@ -150,9 +150,9 @@ class TestWrite:
 
         seen = {}
 
-        def fake_render(path, fmt, **kwargs):
-            seen["output_dir"] = kwargs.get("output_dir")
-            return kwargs["output_dir"] / f"survey.provenance.{fmt}"
+        def fake_render(request):
+            seen["output_dir"] = request.output_dir
+            return request.output_dir / f"survey.provenance.{request.output_format}"
 
         monkeypatch.setattr(render_output, "render", fake_render)
         draft = config.DRAFTS_DIR / "dt" / "survey.md"
@@ -196,12 +196,12 @@ class TestWrite:
     def test_a_skipped_format_removes_its_earlier_render(
         self, isolated_config, monkeypatch, emitted
     ):
-        def refuse_pdf(path, fmt, **kwargs):
-            if fmt == "pdf":
+        def refuse_pdf(request):
+            if request.output_format == "pdf":
                 raise subprocess.CalledProcessError(
                     1, ["pandoc"], stderr="Undefined control sequence"
                 )
-            out = kwargs["output_dir"] / f"survey.agenda.{fmt}"
+            out = request.output_dir / f"survey.agenda.{request.output_format}"
             out.write_text("fresh", encoding="utf-8")
             return out
 

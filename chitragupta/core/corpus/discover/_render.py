@@ -102,6 +102,21 @@ def build_topic(label: str, graph: dict, topic_set: dict, terms: dict) -> dict:
     }
 
 
+def _linked_lines(linked: dict) -> list[str]:
+    shared = [
+        f"  shared members: {edge['label']}  "
+        f"(jaccard {edge['jaccard']:.2f}, overlap {edge['overlap_coeff']:.2f}, "
+        f"via: {', '.join(edge['shared'])})"
+        for edge in linked["overlap"]
+    ]
+    near = [
+        f"  semantically near: {edge['label']}  "
+        f"({edge['similarity']:.2f}, bridge: {edge['bridge'][0]} <-> {edge['bridge'][1]})"
+        for edge in linked["semantic"]
+    ]
+    return shared + near or ["  none above the graph's floors"]
+
+
 def render_topic(data: dict) -> str:
     topic = data["topic"]
     lines = [
@@ -114,20 +129,7 @@ def render_topic(data: dict) -> str:
         lines.append(f"  [{member['score']:.2f}] {member['entry']}")
         if member["topics"]:
             lines.append(f"         also in: {', '.join(member['topics'])}")
-    lines += ["", "linked topics:"]
-    for edge in data["linked"]["overlap"]:
-        lines.append(
-            f"  shared members: {edge['label']}  "
-            f"(jaccard {edge['jaccard']:.2f}, overlap {edge['overlap_coeff']:.2f}, "
-            f"via: {', '.join(edge['shared'])})"
-        )
-    for edge in data["linked"]["semantic"]:
-        lines.append(
-            f"  semantically near: {edge['label']}  "
-            f"({edge['similarity']:.2f}, bridge: {edge['bridge'][0]} <-> {edge['bridge'][1]})"
-        )
-    if not data["linked"]["overlap"] and not data["linked"]["semantic"]:
-        lines.append("  none above the graph's floors")
+    lines += ["", "linked topics:", *_linked_lines(data["linked"])]
     if data.get("brokerage"):
         lines += ["", "brokerage (from the artefact):"]
         for family, title in (

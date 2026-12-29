@@ -16,13 +16,14 @@ class Renders:
         self.calls, self.refuse = [], set(refuse)
         monkeypatch.setattr(_formats, "render_draft", self)
 
-    def __call__(self, path, output_format, output_dir):
-        self.calls.append((Path(path).stem, output_format))
-        if (Path(path).stem, output_format) in self.refuse:
+    def __call__(self, request):
+        asked = Path(request.input_path).stem, request.output_format
+        self.calls.append(asked)
+        if asked in self.refuse:
             raise Refusal("pandoc failed: no good\nsecond line")
-        out = Path(output_dir)
+        out = Path(request.output_dir)
         out.mkdir(parents=True, exist_ok=True)
-        (out / f"{Path(path).stem}.{output_format}").write_text("x", encoding="utf-8")
+        (out / ".".join(asked)).write_text("x", encoding="utf-8")
 
 
 @pytest.fixture

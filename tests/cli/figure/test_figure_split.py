@@ -189,7 +189,7 @@ class TestStreams:
     ):
         loose = looked_draft.parent / "figures" / "loose.tex"
         loose.write_text(ONE_PICTURE, encoding="utf-8")
-        monkeypatch.setattr(_look_command, "_rendered", lambda asked: Path("survey.pdf"))
+        monkeypatch.setattr(_look_command, "render_draft", lambda asked: Path("survey.pdf"))
         refreshed = _look_draft.Refresh(skipped="pdftoppm not found on PATH")
         monkeypatch.setattr(_look_command, "refresh", lambda d, p, o: refreshed)
         monkeypatch.setattr(_look_command, "look", refusing(OSError("disk full")))

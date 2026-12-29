@@ -49,8 +49,8 @@ class TestTheRendersOffered:
     def test_a_run_leaves_its_own_renders_current(self, monkeypatch):
         from chitragupta.core.draft import render_output
 
-        def render(source, fmt, output_dir):
-            path = output_dir / f"survey.uncited.{fmt}"
+        def render(request):
+            path = request.output_dir / f"survey.uncited.{request.output_format}"
             path.write_bytes(b"x")
             return path
 

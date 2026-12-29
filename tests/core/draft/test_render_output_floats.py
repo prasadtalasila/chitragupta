@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft.render_output import RenderRequest
+from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core import tex_engine
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _floats
@@ -59,11 +61,11 @@ class TestPreambleArgs:
 
 class TestThePandocCommand:
     def _cmd(self, tmp_path, output_format, fragment=False):
-        names = ("in.md", "bib.bib", "ieee.csl", f"out.{output_format}", "in.md")
+        names = ("in.md", f"out.{output_format}", "in.md", "bib.bib", "ieee.csl")
         cmd, _ = render_output._pandoc_command(
-            *(tmp_path / name for name in names),
-            output_format, "article", "12pt", "a4", "1in", ["figures/a.tex"], fragment, False, [],
-        )  # fmt: skip
+            RenderRequest("in.md", output_format, fragment=fragment),
+            Prepared(*(tmp_path / name for name in names), figure_refs=["figures/a.tex"]),
+        )
         return [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--include-in-header"]
 
     @pytest.mark.parametrize("fmt", ["pdf", "tex"])
@@ -192,7 +194,7 @@ def test_a_pdf_render_reports_a_figure_alone_on_a_float_page(isolated_config, em
     draft = content_draft(isolated_config, "draft.md")
     tall = "```{=latex}\n" + _figure("0.9", "Tall") + "```\n\n"
     draft.write_text("---\ntitle: Kept\n---\n\n" + _TEXT + tall + _TEXT, encoding="utf-8")
-    out = render_output.render(str(draft), output_format="pdf")
+    out = render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
     err = reported(emitted, "note")
     assert re.search(r"^\[float-page\] p\. \d+ holds Figure 1 and no text", err, re.MULTILINE)
     info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True, check=True)

@@ -5,7 +5,6 @@ The render's refusal line and `wrote <pdf>` leave as events before the look is b
 it can still refuse.
 """
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 
@@ -30,6 +29,7 @@ from chitragupta.core.figure._look_draft import (
 from chitragupta.core.draft.render import REFUSED, render_draft
 from chitragupta.core.draft.render_output._errors import MissingBinary, _require
 from chitragupta.core.draft.render_output._figures import _require_tikz
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import ToolMissing
@@ -67,17 +67,6 @@ class FigureLookPayload(Envelope, results.Noted):
     render_refused: str | None  # what `draft render` refused with, as the text mode prints it
 
 
-@dataclass(frozen=True)
-class RenderAsked:
-    input: str
-    output_format: str = "pdf"
-    output_dir: str | None = None
-
-
-def _rendered(asked: RenderAsked) -> Path:
-    return render_draft(asked.input, asked.output_format, output_dir=asked.output_dir)
-
-
 def _payload(figure: Path, draft: Path | None = None, **fields) -> FigureLookPayload:
     return FigureLookPayload(
         figure=str(figure),
@@ -110,7 +99,7 @@ def _in_draft(figure: Path, draft: Path, output_dir: Path | None) -> FigureLookP
     events.emit(RenderingEvent(kind=RENDERING, draft=str(draft), output_dir=elsewhere))
     own = look_dir(draft, figure, output_dir)
     try:
-        pdf = _rendered(RenderAsked(str(draft), "pdf", elsewhere))
+        pdf = render_draft(RenderRequest(str(draft), "pdf", output_dir=elsewhere))
     except REFUSED as exc:
         events.emit(
             RenderRefusedEvent(

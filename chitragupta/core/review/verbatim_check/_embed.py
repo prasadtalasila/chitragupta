@@ -5,7 +5,7 @@ from pathlib import Path
 from chitragupta.core.overlap import chroma
 from chitragupta.core.review import overlap_embed, overlap_segments
 from chitragupta.core.review.verbatim_check._allowlist import _mask_allowlisted
-from chitragupta.core.review.verbatim_check._masking import _DraftWord
+from chitragupta.core.review.verbatim_check._context import ScanContext
 from chitragupta.core.review.verbatim_check._shared import (
     _aligned_citekeys,
     _cites_source,
@@ -16,15 +16,7 @@ from chitragupta.core.review.verbatim_check._shared import (
 
 
 def _embed_tier_findings(
-    draft: str | Path,
-    words: list[_DraftWord],
-    word_strs: list[str],
-    paragraph_citekeys: list[set[str]],
-    newlines: list[int],
-    text: str,
-    min_run: int,
-    allowlist: list[tuple[str, ...]],
-    lexical_findings: list[dict],
+    draft: str | Path, ctx: ScanContext, lexical_findings: list[dict]
 ) -> tuple[list[dict], int, list[dict]]:
     """The third return value is what this run does not cover, `[{"reason": str, "partial": bool},
     ...]`: `partial: False` when the tier could not run, `True` when part of the draft was left
@@ -35,36 +27,18 @@ def _embed_tier_findings(
     if scope is None:
         return [], 0, [{"reason": reason, "partial": False}]
     try:
-        return _findings_within(
-            scope,
-            words,
-            word_strs,
-            paragraph_citekeys,
-            newlines,
-            text,
-            min_run,
-            allowlist,
-            lexical_findings,
-        )
+        return _findings_within(scope, ctx, lexical_findings)
     finally:
         # Whoever acquired the scope releases it, on every path (#516).
         scope.close()
 
 
 def _findings_within(
-    scope,
-    words: list[_DraftWord],
-    word_strs: list[str],
-    paragraph_citekeys: list[set[str]],
-    newlines: list[int],
-    text: str,
-    min_run: int,
-    allowlist: list[tuple[str, ...]],
-    lexical_findings: list[dict],
+    scope: overlap_embed.Scope, ctx: ScanContext, lexical_findings: list[dict]
 ) -> tuple[list[dict], int, list[dict]]:
     """Split so the caller owns the scope."""
     sections, unmatched = overlap_segments.draft_sections(
-        text, [(w.char, w.char_end) for w in words], scope.citekeys_by_section
+        ctx.text, [(w.char, w.char_end) for w in ctx.words], scope.citekeys_by_section
     )
     if not sections:
         # The dossier's sections match no heading here: say so rather than report a clean scan.
@@ -111,27 +85,16 @@ def _findings_within(
     suppressed = 0
     for alignment in overlap_embed.report(alignments):
         span_words = alignment.word_end - alignment.word_start
-        if span_words < min_run:
+        if span_words < ctx.min_run:
             continue
-        if allowlist:
+        if ctx.allowlist:
             mask = _mask_allowlisted(
-                word_strs[alignment.word_start : alignment.word_end], allowlist
+                ctx.word_strs[alignment.word_start : alignment.word_end], ctx.allowlist
             )
-            if span_words - sum(mask) < min_run:
+            if span_words - sum(mask) < ctx.min_run:
                 suppressed += 1
                 continue
-        findings.append(
-            _embed_finding(
-                alignment,
-                span_words,
-                words,
-                word_strs,
-                newlines,
-                text,
-                paragraph_citekeys,
-                citekeys_at_position,
-            )
-        )
+        findings.append(_embed_finding(ctx, alignment, citekeys_at_position))
     return findings, suppressed, reasons
 
 
@@ -212,36 +175,31 @@ def _embed_citekeys_at_positions(
 
 
 def _embed_finding(
+    ctx: ScanContext,
     alignment: overlap_embed.SectionAlignment,
-    span_words: int,
-    words: list[_DraftWord],
-    word_strs: list[str],
-    newlines: list[int],
-    text: str,
-    paragraph_citekeys: list[set[str]],
     citekeys_at_position: dict[int, set[str]],
 ) -> dict:
     start, end = alignment.word_start, alignment.word_end
-    run_words = words[start:end]
+    run_words = ctx.words[start:end]
     char_start, char_end = run_words[0].char, run_words[-1].char_end
-    fragment = " ".join(word_strs[start:end])
+    fragment = " ".join(ctx.word_strs[start:end])
     run_paragraphs = {w.paragraph for w in run_words}
     return {
         "id": finding_id(alignment.citekey, alignment.page, fragment),
         "citekey": alignment.citekey,
         "page": alignment.page,
         "end_page": alignment.end_page,
-        "span_words": span_words,
+        "span_words": end - start,
         "matched_words": alignment.matched_words,
         "start": start,
-        "line": _line_at(newlines, char_start),
+        "line": _line_at(ctx.newlines, char_start),
         "char_start": char_start,
         "char_end": char_end,
-        "draft_text": text[char_start:char_end],
+        "draft_text": ctx.text[char_start:char_end],
         "fragment": fragment,
-        "context": " ".join(word_strs[max(0, start - 6) : min(len(word_strs), end + 6)]),
+        "context": " ".join(ctx.word_strs[max(0, start - 6) : min(len(ctx.word_strs), end + 6)]),
         "cites_source": _cites_source(
-            start, end, run_paragraphs, paragraph_citekeys, citekeys_at_position
+            start, end, run_paragraphs, ctx.paragraph_citekeys, citekeys_at_position
         ),
         "quoted": _run_is_quoted(run_words),
         "tier": "embedding",

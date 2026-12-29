@@ -24,18 +24,19 @@ _NO_CLASS_AIDS = ("synthesis", "figure")
 _QUOTATION_UNIVERSE_NOTES = {"no-dossier": "no dossier", "no-quotes": "no quote the draft cites"}
 
 
-def _aid_note(aid: str, label: str, source) -> str:
+def _unavailable(source) -> str:
     # An aid that raised during the refresh (#893) did run: not "not run", and with no earlier
     # findings to call stale.
-    if not source.available and source.refresh_error:
-        note = f"- {label}: **not refreshed** -- raised: {source.refresh_error}"
-        if source.reason:
-            note += f" (and the earlier report is unreadable: {source.reason})"
-        return note
+    if source.refresh_error:
+        unreadable = f" (and the earlier report is unreadable: {source.reason})"
+        raised = f"**not refreshed** -- raised: {source.refresh_error}"
+        return raised + (unreadable if source.reason else "")
+    return f"not run -- {source.reason}" if source.reason else "not run"
+
+
+def _aid_note(aid: str, label: str, source) -> str:
     if not source.available:
-        if source.reason:
-            return f"- {label}: not run -- {source.reason}"
-        return f"- {label}: not run"
+        return f"- {label}: {_unavailable(source)}"
     state = "read, no item class defined" if aid in _NO_CLASS_AIDS else "read"
     data = source.data or {}
     if universe := _QUOTATION_UNIVERSE_NOTES.get(data.get("universe")):

@@ -71,8 +71,8 @@ class TestKeptEmbeddingFindings:
         assert moved["id"] == old["id"]
         assert moved["line"] == 4
         assert moved["paragraph"] == 2 and moved["end_paragraph"] == 2
-        assert now.text[moved["char_start"] : moved["char_end"]] == RESTATED
-        assert now.word_strs[moved["start"]] == "quartz"
+        assert now.context.text[moved["char_start"] : moved["char_end"]] == RESTATED
+        assert now.context.word_strs[moved["start"]] == "quartz"
         assert moved["span_words"] == 12
         assert RESTATED.split()[0] in moved["context"]
         assert moved["fragment"] == RESTATED
@@ -435,7 +435,7 @@ class TestScanOfGivenText:
         now = _lexical.scan(draft, None, 1, text=f"[@{OVERVIEW}] {SOURCE} end.\n")
 
         assert [f["tier"] for f in now.findings] == ["exact"]
-        assert now.text.startswith("[@")
+        assert now.context.text.startswith("[@")
 
 
 class TestOlderReports:
@@ -563,7 +563,7 @@ class TestAnAllowlistThatGrewSinceTheFullScan:
     def test_a_restatement_under_the_floor_that_no_phrase_covers_is_kept(self, source):
         short = "quartz ember lantern"
         now = scanned(f"{short} done.\n")
-        kept, _ = _lexical.kept_embedding([filed(now.text, short)], now)
+        kept, _ = _lexical.kept_embedding([filed(now.context.text, short)], now)
 
         assert _lexical.not_allowlisted(kept, now) == (kept, 0)
         assert len(kept) == 1

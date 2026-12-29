@@ -212,7 +212,8 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
 
     for fmt in remaining:
         try:
-            written[fmt] = render_output.render(str(md_path), fmt, output_dir=md_path.parent)
+            request = render_output.RenderRequest(str(md_path), fmt, output_dir=md_path.parent)
+            written[fmt] = render_output.render(request)
         except subprocess.CalledProcessError as exc:
             # Source characters no font can set: a real render failure, not a bug in this report.
             _note(

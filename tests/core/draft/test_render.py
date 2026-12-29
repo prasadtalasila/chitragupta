@@ -1,15 +1,15 @@
-import inspect
 import shlex
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core import envelope, page, reference_entries
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render as core_render
 from chitragupta.core.draft import render_output
-from chitragupta.core.draft.render import RenderRefused, build_render, render_draft
+from chitragupta.core.draft.render import RenderRefused, build_render
 from chitragupta.core.draft.render_output._errors import MissingBinary
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
@@ -88,7 +88,7 @@ class TestBuildRender:
     def test_its_options_reach_render(self, plain_draft, monkeypatch):
         seen = []
         monkeypatch.setattr(
-            render_output, "render", lambda *a, **k: seen.append((a, k)) or Path("o.tex")
+            render_output, "render", lambda request: seen.append(request) or Path("o.tex")
         )
         build_render(
             str(plain_draft),
@@ -98,15 +98,21 @@ class TestBuildRender:
             index_terms="t.json",
             omit_solutions=True,
         )
-        args, kwargs = seen[0]
-        assert args[:2] == (str(plain_draft), "tex")
-        assert args[5] == "2cm"
-        assert kwargs == {"fragment": True, "index_terms": "t.json", "omit_solutions": True}
+        assert seen == [
+            RenderRequest(
+                str(plain_draft),
+                "tex",
+                margin="2cm",
+                fragment=True,
+                index_terms="t.json",
+                omit_solutions=True,
+            )
+        ]
 
     def test_its_defaults_are_the_article_page(self):
-        defaults = inspect.signature(render_draft).parameters
+        request = RenderRequest("d.md")
         for field in ("documentclass", "fontsize", "papersize", "margin"):
-            assert defaults[field].default == getattr(page.ARTICLE, field)
+            assert getattr(request, field) == getattr(page.ARTICLE, field)
 
 
 class TestAPathNamingNoFile:

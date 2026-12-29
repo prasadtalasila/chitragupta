@@ -19,6 +19,7 @@ from chitragupta.core.draft.render_output._errors import (
 from chitragupta.core.draft.render_output._figures import _figure_refs
 from chitragupta.core.draft.render_output._gate import UngatedDraft
 from chitragupta.core.draft.render_output._math import MathMappingError
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -82,45 +83,18 @@ def _unicode_repair_hint(stderr: str | None) -> str:
     )
 
 
-def render_draft(
-    input_path: str,
-    output_format: str = "pdf",
-    *,
-    documentclass: str = ARTICLE.documentclass,
-    fontsize: str = ARTICLE.fontsize,
-    papersize: str = ARTICLE.papersize,
-    margin: str = ARTICLE.margin,
-    csl: str | None = None,
-    collapse_citations: bool | None = None,
-    output_dir: str | None = None,
-    fragment: bool = False,
-    index_terms: str | None = None,
-    omit_solutions: bool = False,
-) -> Path:
+def render_draft(request: RenderRequest) -> Path:
     """Shared by `figure look --draft`."""
     try:
-        return render_output.render(
-            input_path,
-            output_format,
-            documentclass,
-            fontsize,
-            papersize,
-            margin,
-            csl,
-            collapse_citations,
-            output_dir,
-            fragment=fragment,
-            index_terms=index_terms,
-            omit_solutions=omit_solutions,
-        )
+        return render_output.render(request)
     except (MathMappingError, UngatedDraft) as exc:
         # Non-zero, deliberately: a marked equation must never render as verbatim.
         raise RenderRefused(str(exc)) from exc
     except subprocess.CalledProcessError as exc:  # pragma: no cover-windows
         raise RenderRefused(
             f"pandoc failed: {exc.stderr or exc}"
-            f"{_figure_repair_hint(input_path)}{_unicode_repair_hint(exc.stderr)}"
-            f"{undefined_command_hint(exc.stderr, input_path)}"
+            f"{_figure_repair_hint(str(request.input_path))}{_unicode_repair_hint(exc.stderr)}"
+            f"{undefined_command_hint(exc.stderr, str(request.input_path))}"
         ) from exc
     except reference_entries.MissingCitekey as exc:
         # Reached only if the ledger changes between the gate and the reference list; a bare
@@ -190,18 +164,20 @@ def build_render(
     """Raises `NotFound` with exit code 2 when `input_path` names no file."""
     require_files("render", [input_path])
     output = render_draft(
-        input_path,
-        output_format,
-        documentclass=documentclass,
-        fontsize=fontsize,
-        papersize=papersize,
-        margin=margin,
-        csl=csl,
-        collapse_citations=collapse_citations,
-        output_dir=output_dir,
-        fragment=fragment,
-        index_terms=index_terms,
-        omit_solutions=omit_solutions,
+        RenderRequest(
+            input_path,
+            output_format,
+            documentclass=documentclass,
+            fontsize=fontsize,
+            papersize=papersize,
+            margin=margin,
+            csl=csl,
+            collapse_citations=collapse_citations,
+            output_dir=output_dir,
+            fragment=fragment,
+            index_terms=index_terms,
+            omit_solutions=omit_solutions,
+        )
     )
     _note_skeleton(Path(input_path))
     looks = []

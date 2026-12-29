@@ -2,6 +2,7 @@
 finding shape both `scan` and `recheck` read.
 """
 
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, get_args
 
@@ -10,6 +11,16 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._embed import _embed_tier_findings
 from chitragupta.core.review.verbatim_check._names import names_heavy
+
+
+@dataclass(frozen=True)
+class ScanResult:
+    findings: list[dict]
+    min_run: int
+    gap: int = 1
+    limit: int | None = None
+    suppressed: int = 0
+    not_run: list[dict] = field(default_factory=list)
 
 
 def require_ledger() -> None:
@@ -36,15 +47,7 @@ def scan_findings(
 
     # This tier already filters against these spans before its cap (#499).
     embed_findings, embed_suppressed, embed_reasons = _embed_tier_findings(
-        draft,
-        lexical.words,
-        lexical.word_strs,
-        lexical.paragraph_citekeys,
-        lexical.newlines,
-        lexical.text,
-        min_run,
-        lexical.allowlist,
-        lexical.findings,
+        draft, lexical.context, lexical.findings
     )
 
     findings = lexical.findings + embed_findings

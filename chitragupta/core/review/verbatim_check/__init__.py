@@ -31,6 +31,7 @@ from chitragupta.core.review.verbatim_check._recheck import (
 )
 from chitragupta.core.review.verbatim_check._scan import (
     LONG_RUN_WORDS,
+    ScanResult,
     _PAYLOAD_FIELDS,
     _bucket,
     _bucket_title,

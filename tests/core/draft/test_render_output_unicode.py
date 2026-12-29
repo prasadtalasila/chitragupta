@@ -2,6 +2,8 @@ import subprocess
 
 import pytest
 
+from chitragupta.core.draft.render_output import RenderRequest
+from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.render_output import _floats, _unicode
 from tests.conftest import reported
@@ -109,7 +111,9 @@ class TestRenderReal:
         isolated_config.BIB_FILE_PATH.write_text("")
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text(self._DRAFT, encoding="utf-8")
-        text = pdf_text(render_output.render(str(draft), output_format="pdf"))
+        text = pdf_text(
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+        )
         assert "CO₂ budget" in text
         assert "R², 5 µm, ½, the 𝑡 statistic" in text
 
@@ -117,7 +121,9 @@ class TestRenderReal:
         isolated_config.BIB_FILE_PATH.write_text("")
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("CO₂ 𝑡 ℝ ≤ α 𝒶, తెలుగు, 王小明.\n", encoding="utf-8")
-        text = pdf_text(render_output.render(str(draft), output_format="pdf"))
+        text = pdf_text(
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+        )
         assert "CO₂ 𝑡 ℝ ≤ α 𝒶, తెలుగు, 王小明." in text
 
     def test_a_character_no_font_has_fails_naming_itself(self, isolated_config):
@@ -125,7 +131,7 @@ class TestRenderReal:
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("A gap \U0002fffd here.\n", encoding="utf-8")
         with pytest.raises(subprocess.CalledProcessError) as exc:
-            render_output.render(str(draft), output_format="pdf")
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
         assert "Missing character: There is no \U0002fffd (U+2FFFD)" in exc.value.stderr
         assert not (isolated_config.RENDERED_DIR / "draft.pdf").exists()
 
@@ -136,14 +142,16 @@ class TestRenderReal:
         extra.write_text("\\DeclareUnicodeCharacter{2FFFD}{[gap]}\n", encoding="utf-8")
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("A gap \U0002fffd here.\n", encoding="utf-8")
-        text = pdf_text(render_output.render(str(draft), output_format="pdf"))
+        text = pdf_text(
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+        )
         assert "A gap [gap] here." in text
 
     def test_a_tex_render_loads_the_sty_it_ships_beside_itself(self, isolated_config):
         isolated_config.BIB_FILE_PATH.write_text("")
         draft = content_draft(isolated_config, "draft.md")
         draft.write_text("CO₂\n", encoding="utf-8")
-        out = render_output.render(str(draft), output_format="tex")
+        out = render_output.render(render_output.RenderRequest(str(draft), output_format="tex"))
         assert "\\usepackage{chitragupta-unicode}" in out.read_text(encoding="utf-8")
         assert (out.parent / "chitragupta-unicode.sty").is_file()
 
@@ -153,15 +161,20 @@ def test_an_html_render_keeps_every_character_as_written(isolated_config):
     isolated_config.BIB_FILE_PATH.write_text("")
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("R² H₂O 5 µm 𝑡 Ⅳ ①\n", encoding="utf-8")
-    html = render_output.render(str(draft), output_format="html").read_text(encoding="utf-8")
+    html = render_output.render(
+        render_output.RenderRequest(str(draft), output_format="html")
+    ).read_text(encoding="utf-8")
     assert "R² H₂O 5 µm 𝑡 Ⅳ ①" in html
 
 
 def test_each_preamble_file_becomes_an_include_in_header(tmp_path):
     header, extra = tmp_path / "header.tex", tmp_path / "unicode-extra.tex"
     cmd, _ = render_output._pandoc_command(
-        *(tmp_path / name for name in ("in.md", "bib.bib", "ieee.csl", "out.tex", "in.md")),
-        "tex", "article", "12pt", "a4", "1in", [], False, False, [header, extra],
-    )  # fmt: skip
+        RenderRequest("in.md", "tex"),
+        Prepared(
+            *(tmp_path / name for name in ("in.md", "out.tex", "in.md", "bib.bib", "ieee.csl")),
+            preamble_files=[header, extra],
+        ),
+    )
     flagged = [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "--include-in-header"]
     assert flagged == [str(header), str(extra), str(_floats.path())]

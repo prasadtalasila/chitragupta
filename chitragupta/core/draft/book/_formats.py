@@ -12,6 +12,7 @@ from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.core.draft.book._context import Context, Outcome
 from chitragupta.core.draft.book._plan import Entry
 from chitragupta.core.draft.render import render_draft
+from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.draft.render_output._assets import _local_image_refs
 from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling
 from chitragupta.core.draft.render_output._math import mapping_text
@@ -83,7 +84,7 @@ def _render(ctx: Context, entry: Entry) -> list[str]:
     problems = []
     for fmt in FORMATS:
         try:
-            render_draft(str(draft), fmt, output_dir=str(ctx.folder / FOLDER))
+            render_draft(RenderRequest(str(draft), fmt, output_dir=str(ctx.folder / FOLDER)))
             ctx.chapters[entry.unit][fmt] = f"{FOLDER}/{entry.unit}.{fmt}"
         except Refusal as exc:
             problems.append(f"{entry.unit}.{fmt}: {str(exc).splitlines()[0]}")

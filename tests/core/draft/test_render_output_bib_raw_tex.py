@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft.render_output import RenderRequest
+from chitragupta.core.draft.render_output._request import Prepared
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
@@ -43,9 +45,15 @@ def _cited_draft(isolated_config, title: str) -> Path:
 class TestArgv:
     def _cmd(self, fragment):
         cmd, _ = render_output._pandoc_command(
-            Path("in.md"), Path("bib.bib"), Path("ieee.csl"), Path("out.pdf"), Path("in.md"),
-            "pdf", "article", "12pt", "a4", "1in", [], fragment, False,
-        )  # fmt: skip
+            RenderRequest(Path("in.md"), "pdf", fragment=fragment),
+            Prepared(
+                input_path=Path("in.md"),
+                out_path=Path("out.pdf"),
+                safe_md=Path("in.md"),
+                safe_bib=Path("bib.bib"),
+                csl_path=Path("ieee.csl"),
+            ),
+        )
         return cmd
 
     def test_the_filter_runs_before_citeproc_and_before_breakable_code(self):
@@ -159,7 +167,9 @@ _IGNORED = "[bibliography] the draft's `references:` block was ignored"
 def test_a_render_prints_the_bibliographys_record_and_says_the_block_was_ignored(
     isolated_config, emitted
 ):
-    out = render_output.render(str(_draft_with_its_own_record(isolated_config)), "tex")
+    out = render_output.render(
+        render_output.RenderRequest(str(_draft_with_its_own_record(isolated_config)), "tex")
+    )
     latex = out.read_text(encoding="utf-8")
     assert "an example paper" in latex.lower()
     assert "A Title Only The Draft States" not in latex
@@ -169,7 +179,9 @@ def test_a_render_prints_the_bibliographys_record_and_says_the_block_was_ignored
 
 
 def test_a_markdown_render_says_the_references_block_was_ignored(isolated_config, emitted):
-    render_output.render(str(_draft_with_its_own_record(isolated_config)), "md")
+    render_output.render(
+        render_output.RenderRequest(str(_draft_with_its_own_record(isolated_config)), "md")
+    )
     assert _IGNORED in reported(emitted, "note")
 
 
@@ -181,7 +193,9 @@ def test_a_markdown_render_writes_no_references_or_bibliography_metadata(isolate
             "---\nreferences:", "---\ntitle: Kept\nbibliography: other.bib\nreferences:", 1
         )
     )
-    written = render_output.render(str(draft), "md").read_text(encoding="utf-8")
+    written = render_output.render(render_output.RenderRequest(str(draft), "md")).read_text(
+        encoding="utf-8"
+    )
     assert written.startswith("---\ntitle: Kept\n---\n")
     assert "references:" not in written and "bibliography:" not in written
     assert "A Title Only The Draft States" not in written
@@ -190,28 +204,28 @@ def test_a_markdown_render_writes_no_references_or_bibliography_metadata(isolate
 def test_a_references_block_shown_in_a_fenced_example_is_not_reported(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\n```yaml\n---\nreferences:\n- id: x\n---\n```\n", encoding="utf-8")
-    render_output.render(str(draft), "md")
+    render_output.render(render_output.RenderRequest(str(draft), "md"))
     assert _IGNORED not in reported(emitted, "note")
 
 
 def test_a_heading_underlined_with_dashes_is_not_a_references_block(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("Title\n---\nreferences: see below.\n\n---\n", encoding="utf-8")
-    render_output.render(str(draft), "md")
+    render_output.render(render_output.RenderRequest(str(draft), "md"))
     assert _IGNORED not in reported(emitted, "note")
 
 
 def test_a_references_block_after_the_first_paragraph_is_reported(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\n---\nreferences:\n- id: x\n...\n", encoding="utf-8")
-    render_output.render(str(draft), "md")
+    render_output.render(render_output.RenderRequest(str(draft), "md"))
     assert _IGNORED in reported(emitted, "note")
 
 
 def test_a_paragraph_between_two_rules_is_not_a_references_block(isolated_config, emitted):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\n---\n\nreferences: see below.\n\n---\n", encoding="utf-8")
-    render_output.render(str(draft), "md")
+    render_output.render(render_output.RenderRequest(str(draft), "md"))
     assert _IGNORED not in reported(emitted, "note")
 
 
@@ -242,7 +256,7 @@ class TestRenderReal:
             f'See \\directlua{{tex.print(io.open("{secret}"):read("*l"))}} here',
         )
 
-        pdf = render_output.render(str(draft), output_format="pdf")
+        pdf = render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
         assert not _leaked(pdf)
         assert "\\directlua{tex.print(io.open(" in pdf_text(pdf)
@@ -255,7 +269,9 @@ class TestRenderReal:
             f'See \\directlua{{local f=io.open("{target}","w") f:write("x") f:close()}} here',
         )
 
-        text = pdf_text(render_output.render(str(draft), output_format="pdf"))
+        text = pdf_text(
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+        )
 
         assert not target.exists()
         assert "\\directlua{local f=io.open(" in text
@@ -277,7 +293,9 @@ class TestRenderReal:
         secret.parent.mkdir()
         secret.write_text(_SECRET + "\n")
         draft = _cited_draft(isolated_config, spell % secret)
-        assert not _leaked(render_output.render(str(draft), output_format="pdf"))
+        assert not _leaked(
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+        )
 
     def test_a_lua_read_inside_math_in_a_bib_title_prints_as_text(self, isolated_config, tmp_path):
         secret = tmp_path / "outside" / "secret.txt"
@@ -288,7 +306,7 @@ class TestRenderReal:
             f'Flow $\\directlua{{tex.print(io.open("{secret}"):read("*l"))}}$ end',
         )
 
-        pdf = render_output.render(str(draft), output_format="pdf")
+        pdf = render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
 
         assert not _leaked(pdf)
         assert "directlua" in pdf_text(pdf)

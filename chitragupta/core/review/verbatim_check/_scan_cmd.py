@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import NotRequired
 
@@ -15,6 +16,7 @@ from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _filed_reports, _verbatim_cards, _verbatim_run
 from chitragupta.core.review.verbatim_check import _lexical
 from chitragupta.core.review.verbatim_check._scan import (
+    ScanResult,
     TierNotRun,
     VerbatimFinding,
     published,
@@ -51,16 +53,7 @@ class VerbatimScanPayload(VerbatimScanShown, results.Noted):
 NOT_YET_PRINTED = ("allowlist",)
 
 
-def scan_payload(
-    draft: str | Path,
-    findings: list[dict],
-    min_run: int,
-    gap: int,
-    limit: int | None,
-    suppressed: int,
-    command: str,
-    not_run: list[dict] | None = None,
-) -> dict:
+def scan_payload(draft: str | Path, result: ScanResult, command: str) -> dict:
     """A serialisation of `scan_findings`' list, never a second computation. `start`, `fragment` and
     `context` index the normalised word stream, for a *reader*; `line`, `char_start`, `char_end` and
     `draft_text` index the draft as written, for an *editor*: `draft[char_start:char_end] ==
@@ -69,16 +62,16 @@ def scan_payload(
     payload = review.envelope(Path(draft), "verbatim", command)
     payload.update(
         {
-            "min_run": min_run,
-            "gap": gap,
-            "limit": limit,
-            "suppressed": suppressed,
+            "min_run": result.min_run,
+            "gap": result.gap,
+            "limit": result.limit,
+            "suppressed": result.suppressed,
             # So a checked draft is distinguishable from an unchecked one.
-            "tiers_not_run": not_run or [],
+            "tiers_not_run": result.not_run,
             # Recorded even when the embedding tier did not run, so `recheck` can warn of a model
             # rebuild (#500).
             "corpus_key": chroma.corpus_key(),
-            "findings": [published(f) for f in findings],
+            "findings": [published(f) for f in result.findings],
         }
     )
     return payload
@@ -142,18 +135,16 @@ def _not_run(filed: dict | None, changed: int) -> list[dict]:
     return entries + [earlier if cap is None else earlier | {"capped": cap}]
 
 
-# Findings, `min_run`, `gap`, suppressed, `not_run` and formats.
-_Ran = tuple[list[dict], int, int, int, list[dict], Sequence[str]]
-
-
-def _full(path: str, min_run: int | None, gap: int | None, formats: Sequence[str] | None) -> _Ran:
+def _full(
+    path: str, min_run: int | None, gap: int | None, formats: Sequence[str] | None
+) -> tuple[ScanResult, Sequence[str]]:
     gap = 1 if gap is None else gap
     findings, min_run, suppressed, not_run = scan_findings(path, min_run, gap)
-    formats = review.FORMATS if formats is None else formats
-    return findings, min_run, gap, suppressed, not_run, formats
+    result = ScanResult(findings, min_run, gap, suppressed=suppressed, not_run=not_run)
+    return result, review.FORMATS if formats is None else formats
 
 
-def _refiled(path: str) -> _Ran:
+def _refiled(path: str) -> tuple[ScanResult, Sequence[str]]:
     """At the filed report's floor; never loads the embedder."""
     filed = _filed_reports.filed(Path(path), "verbatim")
     min_run = _lexical.filed_int(filed, "min_run", overlap.DEFAULT_N)
@@ -166,19 +157,18 @@ def _refiled(path: str) -> _Ran:
     findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
     formats = review.filed_formats(Path(path), "verbatim")
     not_run = _not_run(filed, changed) + scanned.not_run
-    return findings, min_run, gap, scanned.suppressed + allowed, not_run, formats
+    suppressed = scanned.suppressed + allowed
+    return ScanResult(findings, min_run, gap, suppressed=suppressed, not_run=not_run), formats
 
 
-def _shown_at(
-    path: str, findings: list[dict], floor: tuple[int, int], line: int, filing: dict | None
-) -> dict:
+def _shown_at(path: str, result: ScanResult, line: int, filing: dict | None) -> dict:
     """`agenda --accept` reads the report this run is filing, else the one already filed."""
     note = _verbatim_cards.standing_note(Path(path))
     if note is not None:
         return {"note": note, "cards": [], "line": line}
     filed = filing or _filed_reports.filed(Path(path), "verbatim")
-    scanned = _lexical.scan(Path(path), *floor)
-    shown = [published(finding) for finding in findings]
+    scanned = _lexical.scan(Path(path), result.min_run, result.gap)
+    shown = [published(finding) for finding in result.findings]
     cards = _verbatim_cards.line_cards(Path(path), scanned, shown, filed, line)
     return {"cards": cards, "line": line}
 
@@ -207,24 +197,22 @@ def build_verbatim_scan(
     require_ledger()
     started = time.monotonic()
     try:
-        ran = _refiled(path) if lexical else _full(path, min_run, gap, formats)
+        every, formats = _refiled(path) if lexical else _full(path, min_run, gap, formats)
     except ValueError as exc:
         # Unscannable as asked: a usage error, not a finding.
         raise UsageRefused(str(exc)) from exc
-    every, min_run, gap, suppressed, not_run, formats = ran
-    findings, command = every[:limit], envelope["command"]
-    report = review.placed(
-        envelope, scan_payload(path, findings, min_run, gap, limit, suppressed, command, not_run)
-    )
+    result = replace(every, findings=every.findings[:limit], limit=limit)
+    command = envelope["command"]
+    report = review.placed(envelope, scan_payload(path, result, command))
     shown = VerbatimScanShown(**report, allowlist=config.VERBATIM_ALLOWLIST_PATH.name)
     if line is not None:
-        at_line = _shown_at(path, every, (min_run, gap), line, report if write else None)
+        at_line = _shown_at(path, every, line, report if write else None)
         shown = VerbatimScanShown(**{**shown, **at_line})
     review.show(shown)
     written = {}
     if write:
-        body = render_scan_markdown(path, findings, min_run, limit, command, suppressed, not_run)
+        body = render_scan_markdown(path, result, command)
         written = review.file_report(Path(path), "verbatim", report, body, formats, notes)
-        if not lexical and all(entry["partial"] for entry in not_run):
+        if not lexical and all(entry["partial"] for entry in result.not_run):
             _verbatim_run.record(Path(path), time.monotonic() - started)
     return VerbatimScanPayload(**shown, written=written)

@@ -112,9 +112,10 @@ def renders(monkeypatch):
 
     made = []
 
-    def render(md_path, fmt, output_dir):
+    def render(request):
+        fmt = request.output_format
         made.append(fmt)
-        out = Path(output_dir) / Path(md_path).with_suffix(f".{fmt}").name
+        out = Path(request.output_dir) / Path(request.input_path).with_suffix(f".{fmt}").name
         out.write_text(fmt, encoding="utf-8")
         return out
 

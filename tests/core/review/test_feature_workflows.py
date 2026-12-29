@@ -86,7 +86,9 @@ class TestFullPipelineNoMocks:
         assert references.build_references(str(draft))["citekeys"] == ["smith_realpaper_2024"]
         assert "smith_realpaper_2024" in draft.read_text()
 
-        out_path = render_output.render(str(draft), output_format="tex")
+        out_path = render_output.render(
+            render_output.RenderRequest(str(draft), output_format="tex")
+        )
         assert out_path.exists()
         assert out_path.read_text().strip()
 

@@ -105,7 +105,9 @@ def _words(pdf) -> str:
 class TestRealRender:
     def test_each_mark_names_the_page_its_figure_printed_on(self, isolated_config):
         names = ["one", "two", "three", "four"]
-        out = render_output.render(str(_draft(isolated_config, names, 4)), output_format="pdf")
+        out = render_output.render(
+            render_output.RenderRequest(str(_draft(isolated_config, names, 4)), output_format="pdf")
+        )
         dests = subprocess.run(
             ["pdfinfo", "-dests", str(out)], capture_output=True, text=True, check=True
         ).stdout
@@ -118,9 +120,16 @@ class TestRealRender:
     @pytest.mark.parametrize("between", [3, 4, 5])
     def test_the_marks_move_no_word_on_any_page(self, isolated_config, monkeypatch, between):
         draft = _draft(isolated_config, ["one", "two", "three", "four"], between)
-        marked = _words(render_output.render(str(draft), output_format="pdf"))
+        marked = _words(
+            render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+        )
         unmarked = _figure_anchor.figure_block
         monkeypatch.setattr(
             _figures, "figure_block", lambda ref, base, _: unmarked(ref, base, False)
         )
-        assert _words(render_output.render(str(draft), output_format="pdf")) == marked
+        assert (
+            _words(
+                render_output.render(render_output.RenderRequest(str(draft), output_format="pdf"))
+            )
+            == marked
+        )

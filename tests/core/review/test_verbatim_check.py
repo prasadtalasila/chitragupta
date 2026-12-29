@@ -924,7 +924,7 @@ class TestEveryRenderedSurfaceCarriesTheLocators:
 
     def test_the_markdown_report(self):
         rendered = vc.render_scan_markdown(
-            Path("content/drafts/t/survey.md"), [self._finding()], 8, None, "cmd"
+            Path("content/drafts/t/survey.md"), vc.ScanResult([self._finding()], 8), "cmd"
         )
         assert "p.7" in rendered
         assert "At draft line 35, paragraph 9." in rendered
@@ -985,7 +985,9 @@ class TestWordsNote:
 class TestBothSidesOfAnEmbeddingFinding:
     def test_a_deterministic_tier_prints_one_unlabelled_block(self):
         rendered = vc.render_scan_markdown(
-            Path("content/drafts/t/survey.md"), [_rendered_finding("exact")], 8, None, "cmd"
+            Path("content/drafts/t/survey.md"),
+            vc.ScanResult([_rendered_finding("exact")], 8),
+            "cmd",
         )
         assert "> the draft s own words flattened" in rendered
         assert "\nDraft:\n" not in rendered
@@ -993,7 +995,9 @@ class TestBothSidesOfAnEmbeddingFinding:
 
     def test_an_embedding_finding_prints_both_sides_labelled(self):
         rendered = vc.render_scan_markdown(
-            Path("content/drafts/t/survey.md"), [_rendered_finding("embedding")], 8, None, "cmd"
+            Path("content/drafts/t/survey.md"),
+            vc.ScanResult([_rendered_finding("embedding")], 8),
+            "cmd",
         )
         assert "\nDraft:\n" in rendered
         assert "\nSource:\n" in rendered
@@ -1007,7 +1011,7 @@ class TestBothSidesOfAnEmbeddingFinding:
         )
 
         rendered = vc.render_scan_markdown(
-            Path("content/drafts/t/survey.md"), [finding], 8, None, "cmd"
+            Path("content/drafts/t/survey.md"), vc.ScanResult([finding], 8), "cmd"
         )
 
         lines = rendered.splitlines()
@@ -1205,13 +1209,15 @@ class TestRecheck:
         command = SCAN.command({"draft": str(draft), **kwargs, "min_run": min_run})
         payload = vc.scan_payload(
             str(draft),
-            findings,
-            min_run,
-            kwargs.get("gap", 1),
-            kwargs.get("limit"),
-            suppressed,
+            vc.ScanResult(
+                findings,
+                min_run,
+                gap=kwargs.get("gap", 1),
+                limit=kwargs.get("limit"),
+                suppressed=suppressed,
+                not_run=not_run,
+            ),
             command,
-            not_run,
         )
         path = tmp_path / "baseline.json"
         path.write_text(json.dumps(payload, indent=2))
@@ -2315,21 +2321,11 @@ class TestReportingWhatDidNotRun:
     def test_the_written_report_distinguishes_never_ran_from_found_nothing(self):
         incomplete = vc.render_scan_markdown(
             Path("content/drafts/d.md"),
-            [],
-            8,
-            None,
+            vc.ScanResult([], 8, not_run=[{"tier": "embedding", "reason": "no dossier"}]),
             "cmd",
-            0,
-            [{"tier": "embedding", "reason": "no dossier"}],
         )
         complete = vc.render_scan_markdown(
-            Path("content/drafts/d.md"),
-            [],
-            8,
-            None,
-            "cmd",
-            0,
-            [],
+            Path("content/drafts/d.md"), vc.ScanResult([], 8, not_run=[]), "cmd"
         )
         assert "this run was" in incomplete and "not complete" in incomplete
         assert "The tier that can see one did" in incomplete
@@ -2339,12 +2335,18 @@ class TestReportingWhatDidNotRun:
     def test_a_partial_gap_reads_differently_from_a_tier_that_never_ran(self):
         partial = vc.render_scan_markdown(
             Path("content/drafts/d.md"),
-            [],
-            8,
-            None,
+            vc.ScanResult(
+                [],
+                8,
+                not_run=[
+                    {
+                        "tier": "embedding",
+                        "reason": "1 of 2 section(s) ... renamed",
+                        "partial": True,
+                    }
+                ],
+            ),
             "cmd",
-            0,
-            [{"tier": "embedding", "reason": "1 of 2 section(s) ... renamed", "partial": True}],
         )
         assert "this run was" in partial and "not complete" in partial
         assert "The tier that can see one did" not in partial
@@ -2506,12 +2508,10 @@ class TestLexicalReach:
         entry = {"reason": "none of the ledger's 3 parsed sources has text", "partial": False}
         body = vc.render_scan_markdown(
             Path("content/drafts/d.md"),
-            [],
-            8,
-            None,
+            vc.ScanResult(
+                [], 8, not_run=[{"tier": "exact", **entry}, {"tier": "skip-gram", **entry}]
+            ),
             "cmd",
-            0,
-            [{"tier": "exact", **entry}, {"tier": "skip-gram", **entry}],
         )
         assert "The exact and skip-gram tiers did not compare" in body
         assert body.count("none of the ledger's 3 parsed sources has text") == 1

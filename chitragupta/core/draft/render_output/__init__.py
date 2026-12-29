@@ -13,7 +13,6 @@ from pathlib import Path
 
 from chitragupta.core import config, events
 from chitragupta.core.draft import apparatus, references
-from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._assets import (
     _MD_IMAGE_RE,
     _URI_SCHEME_RE,
@@ -85,11 +84,12 @@ from chitragupta.core.draft.render_output._pandoc import _require_pdf_toolchain,
 from chitragupta.core.draft.render_output._pandoc import _run_pandoc
 from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES, _output_dir, _target_dir
 from chitragupta.core.draft.render_output._gate import gated_warnings
+from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
 from chitragupta.core.draft.render_output._substitution import _checked_math_mapping, _substituted
 
 # Re-exported deliberately: callers and tests reach these, private helpers included, as
 # `render_output._X`.
-__all__ = ["MissingBinary", "OutsideContentDir", "render"]
+__all__ = ["MissingBinary", "OutsideContentDir", "RenderRequest", "render"]
 
 
 def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False) -> None:
@@ -106,30 +106,27 @@ def _copy_local_assets(input_path: Path, dest_dir: Path, deferred: bool = False)
 _PLAIN_FORMAT_RE = re.compile(r"[a-z0-9]{1,16}")
 
 
-def _refuse_miscalled(
-    output_format: str, fragment: bool, defer_citations: bool, omit_solutions: bool = False
-) -> None:
-    if not _PLAIN_FORMAT_RE.fullmatch(output_format):
+def _refuse_miscalled(request: RenderRequest) -> None:
+    if not _PLAIN_FORMAT_RE.fullmatch(request.output_format):
         raise ConversionError(
-            f"{output_format!r} is not an output format, so nothing was rendered. Use one "
+            f"{request.output_format!r} is not an output format, so nothing was rendered. Use one "
             "extension pandoc writes, in lower case, such as pdf, tex, docx, md or html."
         )
-    _refuse_misdeferred(output_format, fragment, defer_citations, omit_solutions)
+    _refuse_misdeferred(request)
 
 
-def _refuse_misdeferred(
-    output_format: str, fragment: bool, defer_citations: bool, omit_solutions: bool = False
-) -> None:
+def _refuse_misdeferred(request: RenderRequest) -> None:
     """Raises `ValueError` for a deferred render that is not a standalone `tex`: a caller's mistake,
     outside `RENDER_FAILURES`.
     """
-    if defer_citations and (fragment or output_format != "tex"):
+    output_format, fragment = request.output_format, request.fragment
+    if request.defer_citations and (fragment or output_format != "tex"):
         raise ValueError(
             "defer_citations renders a standalone tex document; it takes "
             f"output_format='tex' and no fragment (got {output_format!r}, "
             f"fragment={fragment})"
         )
-    if omit_solutions and not (fragment and output_format == "tex"):
+    if request.omit_solutions and not (fragment and output_format == "tex"):
         raise ValueError(
             "omit_solutions applies to a book's tex fragment; pass fragment=True and "
             f"output_format='tex' (got {output_format!r}, fragment={fragment})"
@@ -177,32 +174,11 @@ def _split_solutions(out_path: Path) -> None:
     _side_path(out_path).write_text(body.strip("\n") + "\n", encoding="utf-8")
 
 
-def render(
-    input_path: str,
-    output_format: str = "pdf",
-    documentclass: str = ARTICLE.documentclass,
-    fontsize: str = ARTICLE.fontsize,
-    papersize: str = ARTICLE.papersize,
-    margin: str = ARTICLE.margin,
-    csl: str | Path | None = None,
-    collapse_citations: bool | None = None,
-    output_dir: str | Path | None = None,
-    fragment: bool = False,
-    index_terms: str | Path | None = None,
-    defer_citations: bool = False,
-    # For a copy of a draft rendered from outside `content/drafts/`, where no `math.md` mirrors.
-    math_mapping_path: str | Path | None = None,
-    omit_solutions: bool = False,
-) -> Path:
-    """Renders `input_path` (Pandoc markdown) to `output_format` (pdf/tex/docx/...). `output_dir` is
-    confined to `content/` and not mirrored into.
-    `fragment=True` is for a unit read into a book: no preamble, and the top heading becomes a
-    chapter. `defer_citations=True` keeps the standalone article but leaves citations to bibtex; the
-    gate runs as for any render.
-    """
-    _refuse_miscalled(output_format, fragment, defer_citations, omit_solutions)
-    input_path = config.require_inside_content(Path(input_path))
-    out_dir = _target_dir(input_path, output_dir)
+def render(request: RenderRequest) -> Path:
+    _refuse_miscalled(request)
+    output_format, fragment = request.output_format, request.fragment
+    input_path = config.require_inside_content(Path(request.input_path))
+    out_dir = _target_dir(input_path, request.output_dir)
     # Read once and threaded through: separate reads could disagree.
     draft_text = input_path.read_text(encoding="utf-8")
     # Before the early return, so an md-to-md render still reports figure problems.
@@ -215,7 +191,7 @@ def render(
             input_path, out_dir, _substituted(draft_text, input_path, output_format, {})
         )
 
-    math_mapping = _checked_math_mapping(draft_text, input_path, math_mapping_path)
+    math_mapping = _checked_math_mapping(draft_text, input_path, request.math_mapping_path)
     _refuse_escaping_refs(input_path, draft_text)
 
     # From here on needs the real pandoc/LuaLaTeX toolchain.
@@ -225,7 +201,7 @@ def render(
         _require_tikz()
 
     out_dir.mkdir(parents=True, exist_ok=True)  # pragma: no cover-windows
-    _copy_local_assets(input_path, out_dir, fragment or defer_citations)  # pragma: no cover-windows
+    _copy_local_assets(input_path, out_dir, request.deferred)  # pragma: no cover-windows
     out_path = out_dir / f"{input_path.stem}.{output_format}"  # pragma: no cover-windows
 
     with tempfile.TemporaryDirectory() as tmp:  # pragma: no cover-windows
@@ -235,33 +211,32 @@ def render(
             Path(tmp),
             _with_solution_marks(
                 _substituted(
-                    draft_text, input_path, output_format, math_mapping, fragment, defer_citations
+                    draft_text,
+                    input_path,
+                    output_format,
+                    math_mapping,
+                    fragment,
+                    request.defer_citations,
                 ),
                 input_path,
                 out_path,
-                omit_solutions,
+                request.omit_solutions,
             ),
         )
-        cmd, env = _pandoc_command(
-            safe_md,
-            safe_bib,
-            _render_csl(csl, collapse_citations, Path(tmp)),
-            out_path,
-            input_path,
-            output_format,
-            documentclass,
-            fontsize,
-            papersize,
-            margin,
-            figure_refs,
-            fragment,
-            _has_code_block(draft_text),
-            _unicode.preamble_files(draft_text, output_format, fragment, Path(tmp), out_dir),
-            index_terms,
-            defer_citations,
-            _check_blocks.has_check_block(draft_text),
+        prepared = Prepared(
+            input_path=input_path,
+            out_path=out_path,
+            safe_md=safe_md,
+            safe_bib=safe_bib,
+            csl_path=_render_csl(request.csl, request.collapse_citations, Path(tmp)),
+            figure_refs=figure_refs,
+            preamble_files=_unicode.preamble_files(
+                draft_text, output_format, fragment, Path(tmp), out_dir
+            ),
+            has_code_block=_has_code_block(draft_text),
+            has_check_block=_check_blocks.has_check_block(draft_text),
         )
-        _run_pandoc(cmd, env)
+        _run_pandoc(*_pandoc_command(request, prepared))
     _split_solutions(out_path)  # pragma: no cover-windows
 
     return out_path  # pragma: no cover-windows

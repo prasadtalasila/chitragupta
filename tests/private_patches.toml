@@ -7,9 +7,9 @@
 "tests/cli/draft/test_spec_matter.py" = 2
 "tests/cli/figure/test_figure_check.py" = 3
 "tests/cli/figure/test_figure_look.py" = 7
-"tests/cli/figure/test_figure_look_draft.py" = 11
+"tests/cli/figure/test_figure_look_draft.py" = 4
 "tests/cli/figure/test_figure_new.py" = 1
-"tests/cli/figure/test_figure_split.py" = 6
+"tests/cli/figure/test_figure_split.py" = 5
 "tests/cli/test_doctor.py" = 1
 "tests/cli/test_entry.py" = 2
 "tests/cli/test_exit_codes.py" = 1
@@ -50,7 +50,7 @@
 "tests/core/draft/test_render_output_markdown_to_latex.py" = 4
 "tests/core/draft/test_render_output_math.py" = 1
 "tests/core/draft/test_writes_refused_in_flight.py" = 1
-"tests/core/figure/test_figure_builders.py" = 8
+"tests/core/figure/test_figure_builders.py" = 5
 "tests/core/figure/test_figure_look.py" = 6
 "tests/core/figure/test_figure_look_draft.py" = 3
 "tests/core/journal/test_journal_recovery.py" = 2

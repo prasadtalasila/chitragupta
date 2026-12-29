@@ -11,6 +11,7 @@ import os
 import re
 import shlex
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import chitragupta
@@ -38,16 +39,9 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
         events = json.loads(Path(settings_path).read_text(encoding="utf-8"))["hooks"]
     except (OSError, ValueError, KeyError, TypeError):
         return []
-    found, launchers = [], []
-    for entries in _items(events):
-        for entry in _items(entries):
-            for hook in _items(entry.get("hooks") if isinstance(entry, dict) else None):
-                if not isinstance(hook, dict):
-                    continue
-                found.extend(_launcher_fault(hook))
-                program = _program_name(hook)
-                if program and program not in launchers:
-                    launchers.append(program)
+    hooks = list(_registered(events))
+    found = [fault for hook in hooks for fault in _launcher_fault(hook)]
+    launchers = dict.fromkeys(name for name in map(_program_name, hooks) if name)
     env = import_probe.probe_env(settings_path)
     # Only a checkout's own root: an installed project's root was found by walking cwd and is not
     # trusted.
@@ -62,6 +56,13 @@ def faults(settings_path: Path = SETTINGS) -> list[str]:
                     import_probe.version_faults(program, root, import_probe.probed_version())
                 )
     return list(dict.fromkeys(found))
+
+
+def _registered(events) -> Iterator[dict]:
+    for entries in _items(events):
+        for entry in _items(entries):
+            hooks = _items(entry.get("hooks") if isinstance(entry, dict) else None)
+            yield from (hook for hook in hooks if isinstance(hook, dict))
 
 
 def _items(value) -> list:
