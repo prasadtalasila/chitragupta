@@ -58,7 +58,7 @@ in what retrieval can find.
 Not a check, on its own -- but two checks now read it. Vale's
 `assets/vale/styles/chitragupta/Acronyms.yml` *verifies* an acronym was
 expanded at first use and not re-expanded later, against the
-draft's text and unaware this file exists. `chitragupta/core/draft/style_acronym_drift.py`
+draft's text and unaware this file exists. `chitragupta/core/draft/style/_acronym_drift.py`
 is the other one: it compares a draft's own recorded glossary against
 `load_vocabulary()`'s current merge of this file and the user's, and
 reports when they've drifted apart. Neither check is this file's own

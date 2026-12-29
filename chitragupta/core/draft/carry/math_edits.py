@@ -10,7 +10,7 @@ from chitragupta.core.draft.carry.math_rows import Table
 from chitragupta.core.draft.carry.selection import newline
 from chitragupta.core.draft.render_output._math_findings import findings
 from chitragupta.core.draft.render_output._math_symbols import glossary_spans
-from chitragupta.core.draft.style_latex import MATH
+from chitragupta.core.draft.style.latex import MATH
 
 _GAPS = ("gap", "symbol")
 

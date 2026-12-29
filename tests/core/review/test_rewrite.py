@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from chitragupta.core.draft._preference_store import Unreadable
+from chitragupta.core.draft.style._preference_store import Unreadable
 from chitragupta.core.review import rewrite
 from chitragupta.core.review._rewrite_evidence import MAX_EVIDENCE
 from chitragupta.core.review._rewrite_place import CannotRewrite, Selected

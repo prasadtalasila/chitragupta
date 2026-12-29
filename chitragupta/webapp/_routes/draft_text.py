@@ -23,7 +23,7 @@ from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._stage import Stage, stage_of_draft
 from chitragupta.core.draft.dossier._versions_figures import _as_read_text
 from chitragupta.core.draft.draft_title import draft_title
-from chitragupta.core.draft.style_fixed import SavedFix, record_saved
+from chitragupta.core.draft.style.fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.text_digest import file_digest

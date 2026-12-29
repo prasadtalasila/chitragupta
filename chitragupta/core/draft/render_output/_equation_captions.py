@@ -45,7 +45,7 @@ class Equation(NamedTuple):
 
 
 def equations(text: str, latex: "bool | None" = None) -> "list[Equation]":
-    """In document order. Matches the shape before substitution, shared by `style_equations.py` and
+    """In document order. Matches the shape before substitution, shared by `style/_equations.py` and
     the `md` path. `latex` is `_markers.live`'s: `None` filters nothing.
     """
     return [

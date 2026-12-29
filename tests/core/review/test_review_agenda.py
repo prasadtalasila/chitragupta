@@ -10,7 +10,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft import style_check
+from chitragupta.core.draft.style import check as style_check
 from chitragupta.core import events, review
 from chitragupta.core.corpus.ledger import NoLedger
 from chitragupta.core.draft.dossier import _retrieval, _sections
@@ -865,7 +865,7 @@ class TestProseRepairMode:
             },
         ]
         monkeypatch.setattr(
-            style_check.style_profile_check, "profile_findings", lambda d: (profiled, [])
+            style_check._profile_check, "profile_findings", lambda d: (profiled, [])
         )
         assert self._unattended(draft) == {
             "profile.HeadingCase": True,

@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft.authorship import Run, _files, _store, drain, finish, start
-from chitragupta.core.draft import style_fixed
+from chitragupta.core.draft.style import fixed as style_fixed
 from chitragupta.core.draft.dossier import _versions, dossier_dir
-from chitragupta.core.draft.style_occurrences import group_id, occurrence_id
+from chitragupta.core.draft.style.occurrences import group_id, occurrence_id
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare

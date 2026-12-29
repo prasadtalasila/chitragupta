@@ -5,7 +5,7 @@ import re
 import pytest
 
 from chitragupta.core import config, security_log
-from chitragupta.core.draft._preference_store import Unreadable
+from chitragupta.core.draft.style._preference_store import Unreadable
 from chitragupta.core.draft.authorship import _store
 from chitragupta.core.draft.authorship import run_now
 from chitragupta.core.policy.actions import Tool, WriteFile

@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from chitragupta.core.markup import quote_spans
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier._evidence_check import normalise_quote
-from chitragupta.core.draft.style_quotes import LATEX_QUOTED
+from chitragupta.core.draft.style.quotes import LATEX_QUOTED
 from chitragupta.core.review._quotation_match import Checked
 
 WORDS = 4

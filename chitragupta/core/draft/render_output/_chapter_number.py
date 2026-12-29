@@ -10,7 +10,7 @@ import re
 
 from chitragupta.core.markup import structure
 
-# Unanchored: shared with `style_headings.py`, so a heading this drops is one that check reports
+# Unanchored: shared with `style/_headings.py`, so a heading this drops is one that check reports
 # and vice versa.
 SELF_NUMBERED_TITLE = re.compile(r"(?:Chapter\s+\d+|Appendix\s+[A-Z])\s*(?::|\.|--|[–—])\s*")
 

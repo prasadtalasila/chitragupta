@@ -7,11 +7,11 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft import style
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft import style_check, style_dismissed
+from chitragupta.core.draft.style import _dismissed, check as style_check
 
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._same_dict import assert_same_dict
-from tests.core.draft.test_style_check import fake_run, finding
+from tests.core.draft.style.test_style_check import fake_run, finding
 from tests.substitutes import vale_run
 
 
@@ -341,7 +341,7 @@ class TestVerbs:
         )
         assert style.main(["dismiss", str(vale_draft), ident]) == 2
         assert style.main(["dismiss", str(vale_draft), ident, "--language", "en-US"]) == 0
-        assert list(style_dismissed.read(vale_draft)) == [ident]
+        assert list(_dismissed.read(vale_draft)) == [ident]
 
     def test_dismiss_text_is_rendered_from_its_document(self, vale_draft, capsys):
         _, occurrences = ids(vale_draft)
@@ -349,7 +349,7 @@ class TestVerbs:
             "draft style dismiss",
             [str(vale_draft), occurrences[0]],
             capsys,
-            between=lambda: style_dismissed.restore(vale_draft, occurrences[0]),
+            between=lambda: _dismissed.restore(vale_draft, occurrences[0]),
         )
         assert document["dismissed"]["id"] == occurrences[0]
 

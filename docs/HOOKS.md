@@ -209,7 +209,7 @@ Three layers, with a rule about what may live in each.
 
 chitragupta/core/
 ├── draft/citation_gate.py      what the gate hook shells out to
-├── draft/style_check.py        what the style hook shells out to
+├── draft/style/check.py        what the style hook shells out to
 ├── launcher_configs.py         which harness configs hold launchers
 ├── hook_launchers.py           can the registered launchers start?
 └── import_probe.py             ...can each import chitragupta, and which version?

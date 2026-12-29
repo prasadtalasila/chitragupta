@@ -15,7 +15,11 @@ from typing import TypedDict
 from chitragupta.core import programs, results
 from chitragupta.core.journal import refuse_in_flight, write_draft_file
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import style_check, style_notes, style_profile
+from chitragupta.core.draft.style import (
+    check as style_check,
+    notes as style_notes,
+    profile as style_profile,
+)
 from chitragupta.core.draft.dossier_files import SCOPE_MD, STYLE_MD, dossier_dir
 from chitragupta.core.draft.dossier._style_doc import (
     Row,
@@ -44,7 +48,7 @@ from chitragupta.core.draft.dossier._style_sources import (
     chosen_of,
     resolve_papers,
 )
-from chitragupta.core.draft.style_profile import Measures
+from chitragupta.core.draft.style.profile import Measures
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 

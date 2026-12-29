@@ -3,20 +3,16 @@ import types
 from pathlib import Path
 
 from chitragupta.core import acronyms
-from chitragupta.core.draft import (
-    apparatus,
-    dossier,
-    draft_title,
-    references_section,
-    registry,
-    style_acronym_case,
-    style_argument,
-    style_check_blocks,
-    style_elements,
-    style_headings,
-    style_key_terms,
-    style_profile,
-    style_typeset,
+from chitragupta.core.draft import apparatus, dossier, draft_title, references_section, registry
+from chitragupta.core.draft.style import (
+    _acronym_case as style_acronym_case,
+    _argument,
+    _elements as style_elements,
+    _headings,
+    _key_terms,
+    _typeset,
+    check_blocks as style_check_blocks,
+    profile as style_profile,
 )
 from chitragupta.core.draft.authorship._units import CODE, units
 from chitragupta.core.draft.carry import selection
@@ -54,7 +50,7 @@ def patched(monkeypatch) -> None:
     monkeypatch.setattr(style_check_blocks.apparatus, "is_textbook", lambda _: True)
     monkeypatch.setattr(style_check_blocks.dossier, "glossary_terms", lambda _: {"body": "b"})
     fields = types.SimpleNamespace(key_terms=("qqqq",))
-    monkeypatch.setattr(style_key_terms, "argument_fields", lambda _: fields)
+    monkeypatch.setattr(_key_terms, "argument_fields", lambda _: fields)
     monkeypatch.setattr(acronyms, "load_vocabulary", lambda: {"DT": "digital twin"})
 
 
@@ -76,11 +72,9 @@ def _elements(draft):
 
 
 def _weak_ending(draft):
-    prose = style_argument._prose(draft.path, draft.text)
+    prose = _argument._prose(draft.path, draft.text)
     line = (
-        prose[style_argument._last_section_start(draft.path, draft.text, prose) :]
-        .split("\n")[0]
-        .strip()
+        prose[_argument._last_section_start(draft.path, draft.text, prose) :].split("\n")[0].strip()
     )
     return TITLE in line and line.startswith(("##", "\\section"))
 
@@ -110,7 +104,7 @@ HEADINGS = {
     "draft_title": lambda d: (
         TITLE in draft_title.draft_title((d if d.latex else d.as_chapter()).path)
     ),
-    "key_terms": lambda d: _matches(style_key_terms.findings(d.path)),
+    "key_terms": lambda d: _matches(_key_terms.findings(d.path)),
     "profile": lambda d: _any(
         block.text for block in style_profile.draft_blocks(d.path) if block.kind == "heading"
     ),
@@ -131,7 +125,7 @@ MARKDOWN_HEADINGS = {
     "check_blocks": lambda d: _matches(style_check_blocks.findings(d.path)),
     "elements": _elements,
 }
-LATEX_HEADINGS = {"self_numbered": lambda d: bool(style_headings.findings(d.as_chapter().path))}
+LATEX_HEADINGS = {"self_numbered": lambda d: bool(_headings.findings(d.as_chapter().path))}
 
 LISTED = "listed entry"
 LIST_TITLE = re.compile("references|bibliography|works cited|reading", re.IGNORECASE)
@@ -148,7 +142,7 @@ def _start(draft):
 
 REFERENCES = {
     "verbatim": lambda d: LISTED not in _masking._mask_for_scan(d.text, latex=d.latex),
-    "argument": lambda d: LISTED not in style_argument._prose(d.path, d.text),
+    "argument": lambda d: LISTED not in _argument._prose(d.path, d.text),
     "bare_citekeys": lambda d: LISTED not in without_references(d.text),
     "claims": lambda d: (
         not any(LISTED in b for _, _, b in _claims.claim_blocks(d.text, latex=d.latex))
@@ -164,7 +158,7 @@ REFERENCES = {
 MARKDOWN_REFERENCES = {
     "section_start": lambda d: _start(d) is not None,
     "fragment": lambda d: LISTED not in drop_manual_refs(d.text),
-    "bare_url": lambda d: not style_typeset.findings(d.path),
+    "bare_url": lambda d: not _typeset.findings(d.path),
     "outline": lambda d: not LIST_TITLE.search(skeleton_text(d.path)),
     "coverage": lambda d: _coverage_titles(d) == ["One", "Appendix"],
 }
@@ -187,7 +181,7 @@ def _point_code(draft):
 
 FENCES = {
     "wide_code": lambda d: bool(
-        [f for f in style_typeset.findings(d.path) if f["rule"].endswith("WideCodeLine")]
+        [f for f in _typeset.findings(d.path) if f["rule"].endswith("WideCodeLine")]
     ),
     "diff": lambda d: any(CODE_LINE in line for line in _code_lines(d.text)),
     "profile": lambda d: not any(CODE_LINE in b.text for b in style_profile.draft_blocks(d.path)),

@@ -2,7 +2,8 @@
 
 import pytest
 
-from chitragupta.core.draft import references, style_typeset
+from chitragupta.core.draft import references
+from chitragupta.core.draft.style import _typeset
 from chitragupta.core.draft.dossier import _skeleton
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._steps_facts import references_state, sections_state
@@ -70,7 +71,7 @@ def test_the_outline_leaves_it_out(heading, tmp_path):
 @marked
 def test_the_style_checks_leave_its_entries_alone(heading):
     listed = f"[1] The entry, https://example.org/a. `{KEY}`"
-    assert style_typeset._bare_urls(*[_text(heading, listed)] * 2) == []
+    assert _typeset._bare_urls(*[_text(heading, listed)] * 2) == []
     kept = without_references(_text(heading, "`sample_dt_sync_2023`"))
     assert "sample_dt_sync_2023" not in kept and "Kept." in kept
     assert is_reference_title(sections(_text(heading))[-2].title)

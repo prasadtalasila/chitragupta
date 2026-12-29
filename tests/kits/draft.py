@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft.style_language import rule_filter
+from chitragupta.core.draft.style.language import rule_filter
 from tests._ledger_items import parsed_file
 from tests.conftest import add_citable, content_draft, make_reference, REPO_ROOT
 

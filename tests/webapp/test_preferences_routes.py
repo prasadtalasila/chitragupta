@@ -3,7 +3,7 @@ import json
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.preferences import build_preferences_list
+from chitragupta.core.draft.style.preferences import build_preferences_list
 from tests.core.draft._chosen import dismissed_often
 from tests.document_schemas import mismatch
 from tests.webapp.authored import HEADERS

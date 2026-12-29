@@ -3,7 +3,7 @@ import re
 import pytest
 
 from chitragupta.core.draft import references_section
-from chitragupta.core.draft import style_typeset
+from chitragupta.core.draft.style import _typeset
 from chitragupta.core.review import _claims
 from tests.conftest import REPO_ROOT
 from tests.kits.draft import draft_with
@@ -41,7 +41,7 @@ def claims_reader(heading: str) -> bool:
 
 def typeset_reader(heading: str, tmp_path) -> bool:
     body = f"# D\n\nProse.\n\n{heading}\n\n[1] A. Author, {URL}\n"
-    return style_typeset.findings(draft_with(body, tmp_path)) == []
+    return _typeset.findings(draft_with(body, tmp_path)) == []
 
 
 @pytest.mark.parametrize(("heading", "is_bibliography"), HEADINGS)
@@ -101,6 +101,6 @@ STEP_SAMPLES = [
 @pytest.mark.parametrize("text", STEP_SAMPLES)
 def test_the_vale_ignore_and_the_typeset_check_skip_the_same_lines(text):
     vale = _ignored_lines(_vale_references_pattern(), text)
-    kept = style_typeset._without_lists(text, text).splitlines()
+    kept = _typeset._without_lists(text, text).splitlines()
     typeset = {row for row, line in enumerate(text.splitlines()) if line and not kept[row].strip()}
     assert {row for row in vale if text.splitlines()[row]} == typeset

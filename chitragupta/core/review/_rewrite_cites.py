@@ -2,7 +2,7 @@
 
 import re
 
-from chitragupta.core.draft.style_edits import citation_spans
+from chitragupta.core.draft.style.edits import citation_spans
 
 _CLOSING = re.compile(r"[\s.,;:!?)\]}\"'”’]*")
 

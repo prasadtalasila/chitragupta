@@ -5,9 +5,10 @@ from unittest.mock import patch
 import pytest
 
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft import dossier, style_actions, style_dismissed
+from chitragupta.core.draft import dossier
+from chitragupta.core.draft.style import _dismissed, actions as style_actions
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.style_notes import build_style_notes_show
+from chitragupta.core.draft.style.notes import build_style_notes_show
 from chitragupta.webapp._routes import style_authored
 from tests.webapp._papers import FACTORY, OVERVIEW, SYNC
 from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
@@ -207,7 +208,7 @@ def test_a_dismissal_on_the_page_is_the_persons_even_when_an_agent_started_the_s
     monkeypatch.setenv(name, "s1")
     answer = confirmed(client, "/api/draft/style/dismiss", _styled_draft(project, client))
     assert answer.status_code == 200, answer.text
-    (row,) = style_dismissed.read(project / STYLED).values()
+    (row,) = _dismissed.read(project / STYLED).values()
     assert row["by"] == "person"
 
 

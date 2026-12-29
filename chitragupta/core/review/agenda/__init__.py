@@ -1,4 +1,4 @@
-"""One ranked, deduplicated worklist merged across the other review aids, `style_check.py`'s prose
+"""One ranked, deduplicated worklist merged across the other review aids, `style/check.py`'s prose
 findings, the dossier's drift report, and its recorded-but-uncited citekeys. Deterministic,
 stdlib-only, no lock, exits 0 whatever it finds.
 

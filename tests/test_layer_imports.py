@@ -50,7 +50,8 @@ def test_no_module_outside_enrich_imports_a_private_enrich_module():
 
 
 @pytest.mark.parametrize(
-    "package", ["draft.dossier.archive", "draft.dossier.discover", "journal", "overlap"]
+    "package",
+    ["draft.dossier.archive", "draft.dossier.discover", "draft.style", "journal", "overlap"],
 )
 def test_no_module_outside_a_core_package_imports_its_private_modules(package):
     root = PACKAGE.joinpath("core", *package.split("."))

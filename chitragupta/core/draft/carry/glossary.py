@@ -10,7 +10,7 @@ from chitragupta.core.draft.carry.dossier_edits import read
 from chitragupta.core.draft.carry.selection import inserted, lf, lines_of, newline
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._glossary import _bullets, glossary_entries
-from chitragupta.core.draft.style_check_blocks import _pattern
+from chitragupta.core.draft.style.check_blocks import _pattern
 from chitragupta.core.wording import one_line
 
 _HEADING = "## Glossary"
