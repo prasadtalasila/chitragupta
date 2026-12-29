@@ -114,6 +114,8 @@ function ringPlace(index: number, count: number): { x: number; y: number } {
 }
 
 function draw(): void {
+  // A pane behind a tab cannot fit it now, and is to do so when it shows again.
+  fitted = true;
   const before = empty();
   core()!.add(elements.value);
   if (topics.settings.grouped) {

@@ -171,6 +171,29 @@ describe("the topic graph", () => {
     expect([last().zoom(), last().pan()]).toEqual([zoom, pan]);
   });
 
+  it("is fitted when its pane shows again if other topics came behind a tab, and left as it was moved if none did", async () => {
+    const { topics } = await graph();
+    const tab = (width: number) => {
+      pane.width = width;
+      last().emit("resize");
+    };
+    last().panBy({ x: 5000, y: 0 });
+    last().emit("dragpan");
+    const moved = { ...last().pan() };
+    tab(0);
+    topics.select(ANOMALY);
+    await settled();
+    topics.select(null);
+    await settled();
+    tab(900);
+    expect([last().pan(), outside()]).toEqual([moved, 5]);
+    tab(0);
+    topics.togglePin(STANDARDS);
+    await settled();
+    tab(900);
+    expect([element(`t:${STANDARDS}`).hasClass("chosen"), outside()]).toEqual([true, 0]);
+  });
+
   it("repaints from the tokens when the theme changes, and lets cytoscape go on leaving the view", async () => {
     await graph();
     const cy = last();
