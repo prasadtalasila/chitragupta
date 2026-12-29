@@ -131,6 +131,17 @@ Every review is advice. Only `draft gate` can stop a draft.
 | Check terms and cross-references | `chitragupta draft registry check <book>` |
 | Assemble the book | `chitragupta draft book assemble <book>` |
 
+## 🪪 Reader cards
+
+| To | Type |
+| --- | --- |
+| List the cards | `chitragupta profile card list` |
+| Read one | `chitragupta profile card show ece-me` |
+| Check one for problems | `chitragupta profile card check my-ece-me` |
+| Make a sample your own | `chitragupta profile card copy ece-me my-ece-me` |
+| Say the reader knows terms | `chitragupta profile card knows my-ece-me broker "message queue"` |
+| Delete a card of yours | `chitragupta profile card delete my-ece-me` |
+
 ## 🧾 Look up
 
 ### Flags most commands share

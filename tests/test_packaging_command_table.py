@@ -7,10 +7,22 @@ PACKAGING_TEXT = (REPO_ROOT / "docs" / "PACKAGING.md").read_text(encoding="utf-8
 
 CHOICES_RE = re.compile(r"\(one of: ([a-z0-9, _-]+)\)")
 
-TOP_LEVEL = {"corpus", "draft", "review", "enrich", "init", "doctor", "install", "figure", "webapp"}
+TOP_LEVEL = {
+    "corpus",
+    "draft",
+    "review",
+    "profile",
+    "enrich",
+    "init",
+    "doctor",
+    "install",
+    "figure",
+    "webapp",
+}
 
 PACKAGE_COMMANDS = {"init", "doctor", "install", "figure"}
 FIGURE_VERBS = {"list", "sync", "check", "new", "look"}
+PROFILE_CARD_VERBS = {"list", "show", "check", "copy", "knows", "delete"}
 
 DRAFT_SUBCOMMANDS = {
     "retrieve": {"search", "evidence"},
@@ -112,6 +124,7 @@ def _verb_terms() -> tuple[int, ...]:
         len(CORPUS_VERBS),
         len(DRAFT_FLAT_VERBS) + len(DRAFT_SUBCOMMANDS),
         len(REVIEW_FLAT_AIDS) + len(REVIEW_SUBCOMMANDS),
+        1,  # profile, whose one verb is `card`
         1,  # enrich, a single command with no verbs of its own
     )
 
@@ -124,6 +137,7 @@ def _leaf_terms() -> tuple[int, ...]:
         sum(len(v) for v in DRAFT_SUBCOMMANDS.values()),
         len(REVIEW_FLAT_AIDS),
         sum(len(v) for v in REVIEW_SUBCOMMANDS.values()),
+        len(PROFILE_CARD_VERBS),
         1,  # enrich
     )
 
@@ -213,6 +227,15 @@ class TestFigure:
 
     def test_every_verb_is_documented(self):
         _documented(*(f"chitragupta figure {verb}" for verb in FIGURE_VERBS))
+
+
+class TestProfile:
+    def test_matches_the_live_choices(self):
+        assert _choices(_help("profile")) == {"card"}
+        assert _choices(_help("profile", "card")) == PROFILE_CARD_VERBS
+
+    def test_every_verb_is_documented(self):
+        _documented("profile", *PROFILE_CARD_VERBS)
 
 
 class TestStatedCounts:

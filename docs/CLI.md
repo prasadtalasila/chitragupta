@@ -2151,6 +2151,37 @@ proposal has the sentences shown for it (`says`, `asks`, `done`), its
 can be lower than the number of places. A preference has `applies`, which
 is false for one with no effect.
 
+### 🪪 `chitragupta profile card`
+
+Reader cards: who a draft is written for, and what that reader already
+knows. Six samples ship with the package and are read-only. Your own live in
+`content/profiles/readers/cards/<name>.md`, one file each, and a card of
+yours hides a sample of the same name. A name is lower-case letters, digits
+and single hyphens, at most 40 characters.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `list` | every card, the samples and yours, with its reader and its problems | 0 |
+| `show <name>` | the card's text | 1 when there is no such card |
+| `check <name>` | each problem in the card, with its line | 1 when there is one |
+| `copy <name> <new-name>` | copy a card, a sample too, under a name no card has | 1 when the name is taken |
+| `knows <name> <term>...` | move each term to *Use freely*, or add it there | 2 for a sample |
+| `delete <name>` | delete one of your cards | 2 for a sample |
+
+```text
+$ chitragupta profile card copy ece-me my-ece-me
+Copied to my-ece-me: content/profiles/readers/cards/my-ece-me.md
+$ chitragupta profile card knows my-ece-me broker "message queue"
+Updated my-ece-me: content/profiles/readers/cards/my-ece-me.md
+$ chitragupta profile card check my-ece-me
+The card my-ece-me has no problems.
+```
+
+`knows`, `copy` and `delete` are a person's to run: an agent is asked
+first, every time. A write goes to a real file inside `content/` and never
+through a symlink. A card with problems can still be listed, shown and
+mended, but nothing uses it until `check` passes.
+
 ### 🔀 `chitragupta draft diff`
 
 What changed in a draft since a snapshot of it. The output is a review

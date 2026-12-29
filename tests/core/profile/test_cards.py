@@ -1,0 +1,197 @@
+import os
+
+import pytest
+
+from chitragupta.core import config
+from chitragupta.core.profile.cards import (
+    MAX_NAME,
+    build_card_check,
+    build_card_copy,
+    build_card_delete,
+    build_card_knows,
+    build_card_list,
+    build_card_show,
+    held,
+    save,
+    usable,
+)
+from chitragupta.core.refusals import Conflict, NotFound, OutsideProject, UsageRefused
+from chitragupta.core.text_digest import file_digest
+from tests.kits.cards import CARD
+
+BROKEN = "# Mine\n\n## Use freely\n- calculus\n"
+SAMPLES = ["cs", "ece", "ece-cs", "ece-me", "ece-me-cs", "me"]
+
+
+def _own(cards, name="mine", text=CARD):
+    path = cards / f"{name}.md"
+    path.write_bytes(text.encode("utf-8"))
+    return path
+
+
+def test_a_copy_needs_a_new_name(cards):
+    for taken in ("ece-me", "ece"):
+        with pytest.raises(Conflict, match="is already the name of a card"):
+            build_card_copy("ece-me", taken)
+    written = build_card_copy("ece-me", "my-ece-me")
+    assert written["name"] == "my-ece-me"
+    assert held("my-ece-me").text == held("ece-me").text
+    assert not held("my-ece-me").sample
+
+
+@pytest.mark.parametrize("bad", ["", "Mine", "a b", "../x", "a--b", "x" * (MAX_NAME + 1)])
+def test_a_name_is_letters_digits_and_hyphens(cards, bad):
+    with pytest.raises(UsageRefused, match="cannot name a card"):
+        held(bad)
+    with pytest.raises(UsageRefused, match="cannot name a card"):
+        build_card_copy("ece", bad)
+
+
+def test_a_card_that_is_not_there_is_not_found(cards):
+    with pytest.raises(NotFound, match="no card named `nope`"):
+        held("nope")
+
+
+def test_a_sample_is_never_written(cards):
+    for write in (
+        lambda: build_card_knows("ece", ["broker"]),
+        lambda: build_card_delete("ece"),
+        lambda: save("ece", CARD, None),
+    ):
+        with pytest.raises(UsageRefused, match="copy it first"):
+            write()
+
+
+def test_the_authors_card_hides_a_sample_of_its_name(cards):
+    _own(cards, "ece")
+    rows = {row["name"]: row for row in build_card_list()["cards"]}
+    assert rows["ece"]["hides_sample"] is True
+    assert rows["ece"]["sample"] is False
+    assert rows["me"]["hides_sample"] is False
+    assert held("ece").text == CARD
+    build_card_delete("ece")
+    assert held("ece").sample
+
+
+def test_no_cards_folder_lists_the_six_samples(isolated_config):
+    rows = build_card_list()["cards"]
+    assert [row["name"] for row in rows] == SAMPLES
+    assert all(row["sample"] and row["problems"] == 0 for row in rows)
+
+
+def test_a_file_with_a_name_a_card_cannot_have_is_not_listed(cards):
+    _own(cards, "Bad Name")
+    _own(cards, "x" * (MAX_NAME + 1))
+    assert [row["name"] for row in build_card_list()["cards"]] == SAMPLES
+
+
+def test_a_card_with_problems_is_listed_shown_and_checked_but_not_usable(cards):
+    _own(cards, "broken", BROKEN)
+    row = next(r for r in build_card_list()["cards"] if r["name"] == "broken")
+    assert row["problems"] == 1
+    assert build_card_show("broken")["text"] == BROKEN
+    assert build_card_check("broken")["problems"] == [{"line": 1, "text": "the card has no Reader"}]
+    with pytest.raises(UsageRefused, match="the card has no Reader"):
+        usable("broken")
+
+
+def test_a_good_card_is_usable_and_a_check_finds_nothing(cards):
+    _own(cards)
+    found, card = usable("mine")
+    assert found.name == "mine" and card.reader == "A reader."
+    assert build_card_check("mine")["problems"] == []
+
+
+def test_show_gives_the_path_and_the_digest_a_save_expects(cards):
+    path = _own(cards)
+    shown = build_card_show("mine")
+    assert shown["path"] == str(path)
+    assert shown["expect"] == file_digest(path)
+    assert shown["row"]["title"] == "Mine"
+
+
+def test_knows_moves_terms_and_keeps_crlf_and_a_bom(cards):
+    raw = "﻿" + CARD.replace("\n", "\r\n")
+    path = _own(cards, text=raw)
+    build_card_knows("mine", ["broker", "message queue"])
+    after = path.read_bytes().decode("utf-8")
+    assert after.startswith("﻿")
+    assert "\r\n" in after and "\n" not in after.replace("\r\n", "")
+    assert "- message queue" in after
+    assert "## Explain at first use\r\n- broker" not in after
+
+
+def test_a_save_creates_then_updates_with_the_digest(cards):
+    first = save("mine", CARD, None)
+    assert first["expect"] == file_digest(cards / "mine.md")
+    second = save("mine", CARD + "\n## Start from\n- x\n", first["expect"])
+    assert second["expect"] != first["expect"]
+    assert "## Start from" in held("mine").text
+
+
+def test_a_save_keeps_crlf_and_a_bom(cards):
+    raw = "﻿" + CARD.replace("\n", "\r\n")
+    save("mine", raw, None)
+    assert (cards / "mine.md").read_bytes() == raw.encode("utf-8")
+
+
+def test_a_save_over_a_changed_file_is_refused(cards):
+    path = _own(cards)
+    stale = file_digest(path)
+    path.write_bytes(path.read_bytes() + b"\n")
+    before = path.read_bytes()
+    with pytest.raises(Conflict, match="changed since"):
+        save("mine", CARD, stale)
+    assert path.read_bytes() == before
+
+
+def test_a_save_that_expects_a_card_that_is_gone_is_refused(cards):
+    with pytest.raises(Conflict, match="no card `mine`"):
+        save("mine", CARD, "abc")
+
+
+def test_a_save_without_expect_over_a_card_is_refused(cards):
+    _own(cards)
+    with pytest.raises(Conflict, match="already the name of a card"):
+        save("mine", CARD, None)
+
+
+def test_a_save_with_problems_is_refused_and_names_them(cards):
+    with pytest.raises(UsageRefused, match="line 1: the card has no Reader"):
+        save("mine", BROKEN, None)
+    assert not (cards / "mine.md").exists()
+
+
+def test_delete_removes_the_file(cards):
+    path = _own(cards)
+    written = build_card_delete("mine")
+    assert not path.exists()
+    assert written["expect"] == file_digest(_own(cards))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_a_symlinked_card_or_folder_is_never_written(cards, tmp_path):
+    outside = tmp_path / "outside.md"
+    outside.write_text(CARD, encoding="utf-8")
+    (cards / "linked.md").symlink_to(outside)
+    with pytest.raises(OutsideProject):
+        save("linked", CARD, file_digest(outside))
+    assert outside.read_text(encoding="utf-8") == CARD
+    with pytest.raises(OutsideProject):
+        build_card_knows("linked", ["broker"])
+    with pytest.raises(OutsideProject):
+        build_card_delete("linked")
+    assert outside.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
+def test_a_cards_folder_that_leaves_content_is_never_written(isolated_config, tmp_path):
+    away = tmp_path / "away"
+    away.mkdir()
+    config.READER_CARDS_DIR.parent.mkdir(parents=True)
+    config.READER_CARDS_DIR.symlink_to(away, target_is_directory=True)
+    with pytest.raises(OutsideProject):
+        save("mine", CARD, None)
+    with pytest.raises(OutsideProject):
+        build_card_copy("ece", "mine")
+    assert not list(away.iterdir())

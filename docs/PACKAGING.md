@@ -104,14 +104,19 @@ filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
 and `verbatim-cards`), and `feedback`, which checks an agent's comments on
 one section.
 
+### 🪪 `profile` -- the cards that say who a draft is for
+
+`chitragupta profile card` takes `list`, `show`, `check`, `copy`, `knows` and
+`delete`.
+
 ### 🧠 `enrich` -- optional, whole-corpus
 
 `chitragupta enrich` runs all seven stages, or the ones `--stages`
 names.
 
-That is 4 layers and 47 verbs and aids (6 + 21 + 19 + 1), plus 4
+That is 5 layers and 48 verbs and aids (6 + 21 + 19 + 1 + 1), plus 4
 package-level commands beside `webapp`, giving
-**113 invocable leaf commands**: 8 + 6 + (9 + 67) + (18 + 4) + 1. A test
+**119 invocable leaf commands**: 8 + 6 + (9 + 67) + (18 + 4) + 6 + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 

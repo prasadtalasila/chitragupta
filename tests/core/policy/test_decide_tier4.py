@@ -55,6 +55,9 @@ LINES = {
     155: f"{PY}.draft dossier stage {{d}} expanding",
     156: f"{PY}.draft dossier init {{d}} --genre survey --skeleton",
     158: f"{PY}.draft dossier rename-heading {{d}} --from Old --to New --apply",
+    169: f"{PY}.profile card copy ece my-ece",
+    170: f"{PY}.profile card knows my-ece broker",
+    171: f"{PY}.profile card delete my-ece",
     160: f"{PY}.draft dossier drop-pick {{d}} --heading Gaps --citekey sample_dt_sync_2023"
     " --digest 0a1b2c3d4e5f --apply",
     137: f"{PY}.draft dossier declare-author {{d}} --author agents",
@@ -96,6 +99,9 @@ HUMAN = {
     152,
     158,
     160,
+    169,
+    170,
+    171,
 }
 SIGN_OFF = {43, 49}
 SKELETON = [
@@ -132,7 +138,7 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 51
+    assert len(OURS) == 54
     assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
 
 

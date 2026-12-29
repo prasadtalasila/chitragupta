@@ -1,0 +1,17 @@
+{
+  "leaf": "profile card check",
+  "help": "Report each problem in one card, with its line; exits 1 when there is one",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A card, as `list` prints it"
+    }
+  ]
+}

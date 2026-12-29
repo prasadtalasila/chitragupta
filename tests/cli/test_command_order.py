@@ -7,6 +7,7 @@ ORDER = {
         "corpus",
         "draft",
         "review",
+        "profile",
         "enrich",
         "init",
         "doctor",
@@ -59,6 +60,7 @@ ORDER = {
         "verbatim-cards",
         "feedback",
     ],
+    "profile": ["card"],
     "figure": ["list", "sync", "new", "look", "check"],
 }
 

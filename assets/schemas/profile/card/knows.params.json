@@ -1,0 +1,28 @@
+{
+  "leaf": "profile card knows",
+  "help": "Move terms to Use freely on one of your cards, or add them there",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A card, as `list` prints it"
+    },
+    {
+      "dest": "terms",
+      "flag": null,
+      "kind": "str",
+      "many": true,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Each term, quoted when it has spaces"
+    }
+  ]
+}

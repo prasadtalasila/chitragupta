@@ -254,6 +254,12 @@ ROWS = (
     Row(163, "figure list", 1, **_RD),
     Row(164, "draft dossier upkeep", 1, **_RD),
     Row(165, "corpus pdf", 1, **_RD),
+    Row(166, "profile card list", 1, **_RD),
+    Row(167, "profile card show", 1, **_RD),
+    Row(168, "profile card check", 1, **_RD),
+    Row(169, "profile card copy", 4, **_HUMAN),
+    Row(170, "profile card knows", 4, **_HUMAN),
+    Row(171, "profile card delete", 4, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

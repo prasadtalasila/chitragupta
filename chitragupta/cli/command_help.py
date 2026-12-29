@@ -89,6 +89,12 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "feedback": "an agent's comments on one section, checked, printed and kept nowhere",
         },
     ),
+    "profile": (
+        "the reader cards that say who a draft is written for",
+        {
+            "card": "list, show, check, copy, mark terms known, delete",
+        },
+    ),
     "enrich": (
         "Docling -> embeddings/Chroma -> BERTopic -> topic graph: seven stages, whole corpus",
         {},

@@ -1,0 +1,232 @@
+"""The author's reader cards beside the shipped samples: list, show, check, copy, edit, delete."""
+
+import re
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import NamedTuple, TypedDict
+
+from chitragupta.core import config, results
+from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.envelope import Envelope
+from chitragupta.core.failures import decoded
+from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.profile._card import Card, Problem, parse, with_known
+from chitragupta.core.refusals import Conflict, NotFound, OutsideProject, UsageRefused
+from chitragupta.core.text_digest import file_digest
+
+NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+MAX_NAME = 40
+
+
+class Held(NamedTuple):
+    name: str
+    sample: bool
+    path: Path
+    text: str
+
+
+class CardRow(TypedDict):
+    name: str
+    title: str
+    reader: str
+    sample: bool
+    hides_sample: bool
+    problems: int
+
+
+class ProblemRow(TypedDict):
+    line: int
+    text: str
+
+
+class CardListPayload(Envelope, results.Noted):
+    cards: list[CardRow]
+
+
+class CardShowPayload(Envelope, results.Noted):
+    row: CardRow
+    text: str
+    path: str
+    expect: str
+
+
+class CardCheckPayload(Envelope, results.Noted):
+    name: str
+    problems: list[ProblemRow]
+
+
+class CardWritten(Envelope, results.Noted):
+    name: str
+    path: str
+    expect: str
+
+
+def _named(name: str) -> str:
+    if len(name) > MAX_NAME or not NAME.fullmatch(name):
+        raise UsageRefused(
+            f"`{name}` cannot name a card: use lower-case letters, digits and single hyphens, "
+            f"at most {MAX_NAME} characters."
+        )
+    return name
+
+
+def _read(path: Path, name: str, sample: bool) -> Held:
+    return Held(name, sample, path, decoded(path.read_bytes(), path))
+
+
+def held(name: str) -> Held:
+    _named(name)
+    own = config.READER_CARDS_DIR / f"{name}.md"
+    if own.is_file():
+        return _read(own, name, False)
+    sample = config.SAMPLE_CARDS_DIR / f"{name}.md"
+    if sample.is_file():
+        return _read(sample, name, True)
+    raise NotFound(f"There is no card named `{name}`.")
+
+
+def _said(problems: Sequence[Problem]) -> str:
+    return "; ".join(f"line {each.line}: {each.text}" for each in problems)
+
+
+def usable(name: str) -> tuple[Held, Card]:
+    found = held(name)
+    card, problems = parse(found.text)
+    if problems:
+        raise UsageRefused(
+            f"The card `{name}` has {len(problems)} problem(s) and cannot be used: "
+            f"{_said(problems)}. Mend it, then run `profile card check {name}`."
+        )
+    return found, card
+
+
+def _names(folder: Path) -> set[str]:
+    if not folder.is_dir():
+        return set()
+    return {
+        path.stem
+        for path in folder.glob("*.md")
+        if path.is_file() and len(path.stem) <= MAX_NAME and NAME.fullmatch(path.stem)
+    }
+
+
+def _row(found: Held) -> CardRow:
+    card, problems = parse(found.text)
+    hides = not found.sample and (config.SAMPLE_CARDS_DIR / f"{found.name}.md").is_file()
+    return CardRow(
+        name=found.name,
+        title=card.title or found.name,
+        reader=card.reader,
+        sample=found.sample,
+        hides_sample=hides,
+        problems=len(problems),
+    )
+
+
+@results.command(Invocation("profile card list"))
+def build_card_list() -> CardListPayload:
+    names = sorted(_names(config.READER_CARDS_DIR) | _names(config.SAMPLE_CARDS_DIR))
+    return CardListPayload(cards=[_row(held(name)) for name in names])
+
+
+@results.command(Invocation("profile card show", Positional("name")))
+def build_card_show(name: str) -> CardShowPayload:
+    found = held(name)
+    return CardShowPayload(
+        row=_row(found), text=found.text, path=str(found.path), expect=file_digest(found.path)
+    )
+
+
+def card_check_verdict(payload: Mapping[str, object]) -> int:
+    return int(bool(payload["problems"]))
+
+
+@results.command(Invocation("profile card check", Positional("name")))
+def build_card_check(name: str) -> CardCheckPayload:
+    problems = parse(held(name).text)[1]
+    return CardCheckPayload(
+        name=name, problems=[ProblemRow(line=each.line, text=each.text) for each in problems]
+    )
+
+
+def _own(name: str) -> Held:
+    found = held(name)
+    if found.sample:
+        raise UsageRefused(
+            f"`{name}` is a sample and is never changed; copy it first: "
+            f"`profile card copy {name} <new-name>`."
+        )
+    return found
+
+
+def _place(name: str) -> Path:
+    path = config.READER_CARDS_DIR / f"{name}.md"
+    if path.is_symlink() or not config.resolves_inside(path, config.CONTENT_DIR):
+        raise OutsideProject(
+            f"{path} is a symlink or lies outside the content folder; a card is written only "
+            "as a real file there."
+        )
+    return path
+
+
+def _put(name: str, text: str) -> CardWritten:
+    path = _place(name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_atomically(path, text.encode("utf-8"))
+    return CardWritten(name=name, path=str(path), expect=file_digest(path))
+
+
+def _free(name: str) -> str:
+    try:
+        held(_named(name))
+    except NotFound:
+        return name
+    raise Conflict(f"`{name}` is already the name of a card. Choose another name.")
+
+
+@results.command(Invocation("profile card copy", Positional("name"), Positional("new_name")))
+def build_card_copy(name: str, new_name: str) -> CardWritten:
+    source = held(name)
+    return _put(_free(new_name), source.text)
+
+
+@results.command(Invocation("profile card knows", Positional("name"), Positional("terms")))
+def build_card_knows(name: str, terms: Sequence[str]) -> CardWritten:
+    text = _own(name).text
+    for term in terms:
+        text = with_known(text, term)
+    return _put(name, text)
+
+
+@results.command(Invocation("profile card delete", Positional("name")))
+def build_card_delete(name: str) -> CardWritten:
+    path = _place(_own(name).name)
+    expect = file_digest(path)
+    path.unlink()
+    return CardWritten(name=name, path=str(path), expect=expect)
+
+
+def _current(name: str, expect: str | None) -> None:
+    try:
+        found = held(name)
+    except NotFound:
+        found = None
+    if found is not None and found.sample:
+        _own(name)
+    if found is None and expect is not None:
+        raise Conflict(f"There is no card `{name}` to save over; it was moved or deleted.")
+    if found is not None and expect is None:
+        raise Conflict(f"`{name}` is already the name of a card. Choose another name.")
+    if found is not None and file_digest(found.path) != expect:
+        raise Conflict(
+            f"The card `{name}` changed since it was opened. Reload it, then save again."
+        )
+
+
+def save(name: str, text: str, expect: str | None) -> CardWritten:
+    _named(name)
+    _current(name, expect)
+    problems = parse(text)[1]
+    if problems:
+        raise UsageRefused(f"The card `{name}` has problems and was not saved: {_said(problems)}.")
+    return _put(name, text)
