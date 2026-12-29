@@ -195,3 +195,65 @@ def test_a_cards_folder_that_leaves_content_is_never_written(isolated_config, tm
     with pytest.raises(OutsideProject):
         build_card_copy("ece", "mine")
     assert not list(away.iterdir())
+
+
+BAD = b"# Bad\n\n## Reader\nCaf\xe9 reader\n\n## Use freely\n- calculus\n"
+
+
+def _bad(cards):
+    path = cards / "bad.md"
+    path.write_bytes(BAD)
+    return path
+
+
+def test_a_card_that_is_not_utf8_is_listed_and_shown_with_a_problem(cards):
+    _bad(cards)
+    rows = {row["name"]: row for row in build_card_list()["cards"]}
+    assert rows["bad"]["problems"] >= 1
+    assert "Caf� reader" in build_card_show("bad")["text"]
+
+
+def test_check_says_the_file_is_not_utf8(cards):
+    _bad(cards)
+    problems = build_card_check("bad")["problems"]
+    assert any(
+        "not UTF-8" in each["text"] and "save it as UTF-8" in each["text"] for each in problems
+    )
+
+
+def test_a_card_that_is_not_utf8_can_be_deleted_and_its_name_is_taken(cards):
+    path = _bad(cards)
+    with pytest.raises(Conflict, match="already the name of a card"):
+        build_card_copy("ece", "bad")
+    build_card_delete("bad")
+    assert not path.exists()
+
+
+def test_a_card_that_is_not_utf8_is_never_copied_used_or_changed(cards):
+    path = _bad(cards)
+    for act in (
+        lambda: build_card_copy("bad", "other"),
+        lambda: usable("bad"),
+        lambda: build_card_knows("bad", ["broker"]),
+    ):
+        with pytest.raises(UsageRefused, match="not UTF-8"):
+            act()
+    assert path.read_bytes() == BAD
+    assert not (cards / "other.md").exists()
+
+
+def test_a_save_repairs_a_card_that_is_not_utf8(cards):
+    path = _bad(cards)
+    fixed = BAD.decode("latin-1")
+    written = save("bad", fixed, file_digest(path))
+    assert written["expect"] == file_digest(path)
+    assert path.read_bytes() == fixed.encode("utf-8")
+    assert build_card_check("bad")["problems"] == []
+
+
+def test_a_save_of_the_lossy_text_is_refused_and_keeps_the_bytes(cards):
+    path = _bad(cards)
+    shown = build_card_show("bad")
+    with pytest.raises(UsageRefused, match="replacement characters"):
+        save("bad", shown["text"], shown["expect"])
+    assert path.read_bytes() == BAD

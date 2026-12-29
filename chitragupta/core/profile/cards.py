@@ -16,6 +16,7 @@ from chitragupta.core.text_digest import file_digest
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 MAX_NAME = 40
+NOT_UTF8 = "is not UTF-8 text; save it as UTF-8."
 
 
 class Held(NamedTuple):
@@ -23,6 +24,7 @@ class Held(NamedTuple):
     sample: bool
     path: Path
     text: str
+    lossy: bool = False
 
 
 class CardRow(TypedDict):
@@ -71,7 +73,11 @@ def _named(name: str) -> str:
 
 
 def _read(path: Path, name: str, sample: bool) -> Held:
-    return Held(name, sample, path, decoded(path.read_bytes(), path))
+    raw = path.read_bytes()
+    try:
+        return Held(name, sample, path, decoded(raw, path))
+    except UnicodeDecodeError:
+        return Held(name, sample, path, raw.decode("utf-8", errors="replace"), True)
 
 
 def held(name: str) -> Held:
@@ -89,9 +95,25 @@ def _said(problems: Sequence[Problem]) -> str:
     return "; ".join(f"line {each.line}: {each.text}" for each in problems)
 
 
+def _problems(found: Held) -> tuple[Card, list[Problem]]:
+    card, problems = parse(found.text)
+    if found.lossy:
+        problems = sorted([*problems, Problem(1, NOT_UTF8)])
+    return card, problems
+
+
+def _exact(found: Held) -> Held:
+    if found.lossy:
+        raise UsageRefused(
+            f"The card `{found.name}` {NOT_UTF8} Its text here has replacement characters, "
+            "so nothing is copied or changed from it."
+        )
+    return found
+
+
 def usable(name: str) -> tuple[Held, Card]:
     found = held(name)
-    card, problems = parse(found.text)
+    card, problems = _problems(found)
     if problems:
         raise UsageRefused(
             f"The card `{name}` has {len(problems)} problem(s) and cannot be used: "
@@ -111,7 +133,7 @@ def _names(folder: Path) -> set[str]:
 
 
 def _row(found: Held) -> CardRow:
-    card, problems = parse(found.text)
+    card, problems = _problems(found)
     hides = not found.sample and (config.SAMPLE_CARDS_DIR / f"{found.name}.md").is_file()
     return CardRow(
         name=found.name,
@@ -143,7 +165,7 @@ def card_check_verdict(payload: Mapping[str, object]) -> int:
 
 @results.command(Invocation("profile card check", Positional("name")))
 def build_card_check(name: str) -> CardCheckPayload:
-    problems = parse(held(name).text)[1]
+    problems = _problems(held(name))[1]
     return CardCheckPayload(
         name=name, problems=[ProblemRow(line=each.line, text=each.text) for each in problems]
     )
@@ -186,13 +208,13 @@ def _free(name: str) -> str:
 
 @results.command(Invocation("profile card copy", Positional("name"), Positional("new_name")))
 def build_card_copy(name: str, new_name: str) -> CardWritten:
-    source = held(name)
+    source = _exact(held(name))
     return _put(_free(new_name), source.text)
 
 
 @results.command(Invocation("profile card knows", Positional("name"), Positional("terms")))
 def build_card_knows(name: str, terms: Sequence[str]) -> CardWritten:
-    text = _own(name).text
+    text = _exact(_own(name)).text
     for term in terms:
         text = with_known(text, term)
     return _put(name, text)
@@ -206,7 +228,7 @@ def build_card_delete(name: str) -> CardWritten:
     return CardWritten(name=name, path=str(path), expect=expect)
 
 
-def _current(name: str, expect: str | None) -> None:
+def _current(name: str, expect: str | None) -> Held | None:
     try:
         found = held(name)
     except NotFound:
@@ -221,11 +243,17 @@ def _current(name: str, expect: str | None) -> None:
         raise Conflict(
             f"The card `{name}` changed since it was opened. Reload it, then save again."
         )
+    return found
 
 
 def save(name: str, text: str, expect: str | None) -> CardWritten:
     _named(name)
-    _current(name, expect)
+    found = _current(name, expect)
+    if found is not None and found.lossy and "\ufffd" in text:
+        raise UsageRefused(
+            f"The card `{name}` {NOT_UTF8} The text still holds replacement characters, "
+            "which would destroy what the file holds: put the lost characters back, then save."
+        )
     problems = parse(text)[1]
     if problems:
         raise UsageRefused(f"The card `{name}` has problems and was not saved: {_said(problems)}.")
