@@ -47,6 +47,7 @@ SETUP = "the setup server has no core executor and loads no configuration; saves
 STARTS = "before the setup server listens, or as it stops"
 
 REGISTER = {
+    ("setup/app.py", "chitragupta.core.settings.doctor_report.run"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.checks.review"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.commands.change_rows"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.commands.row"): SETUP,

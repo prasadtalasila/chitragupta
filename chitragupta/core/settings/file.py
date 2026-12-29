@@ -54,12 +54,7 @@ def _value(setting: Setting, document: dict) -> object:
     table = document.get(setting.table)
     if not isinstance(table, dict) or setting.key not in table:
         return setting.default
-    raw = table[setting.key]
-    try:
-        return values.parse(setting, values.to_text(raw))
-    except Refusal:
-        # Kept as written, so the review flags it.
-        return raw
+    return values.from_file(setting, table[setting.key])
 
 
 def read(root: Path) -> Current:

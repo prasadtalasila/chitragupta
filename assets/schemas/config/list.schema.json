@@ -86,6 +86,16 @@
               "type": "null"
             }
           ]
+        },
+        "requires": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -98,7 +108,8 @@
         "default",
         "value",
         "guided",
-        "override"
+        "override",
+        "requires"
       ],
       "additionalProperties": false
     }

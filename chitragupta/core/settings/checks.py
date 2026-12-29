@@ -1,15 +1,11 @@
 """What a set of edits would change, what blocks saving it, and what to warn of."""
 
 import os
-import subprocess
-import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.project_root import PACKAGE_ROOT
 from chitragupta.core.refusals import Refusal
-from chitragupta.core.settings import SETTINGS, by_name, file, values
+from chitragupta.core.settings import SETTINGS, available, by_name, child, file, values
 
 # The loader itself, so a save can never produce a file it refuses.
 LOAD = "import chitragupta.core.config"
@@ -36,6 +32,8 @@ def _unsafe(root: Path, value: str) -> str | None:
         return 'content.dir: "~" is not expanded here; write the full path'
     root = root.resolve()
     folder = (root / value).resolve()
+    if folder == Path(folder.anchor):
+        return "content.dir must not be the root of a drive"
     home = Path.home().resolve()
     if root.is_relative_to(folder) or home.is_relative_to(folder):
         return "content.dir must not be the project, your home folder, or a folder above either"
@@ -49,6 +47,9 @@ def _apply(current: file.Current, edits: dict[str, str]) -> tuple[dict, dict[str
     found, errors = dict(current.values), {}
     for setting in SETTINGS:
         name = setting.name
+        if name not in edits and isinstance(found[name], values.Wrong):
+            errors[name] = f"{name} holds {found[name]}, which is not a value it takes"
+            continue
         try:
             text = edits[name] if name in edits else values.to_text(found[name])
             found[name] = values.parse(setting, text)
@@ -60,22 +61,8 @@ def _apply(current: file.Current, edits: dict[str, str]) -> tuple[dict, dict[str
 def _load_error(root: Path, text: str) -> str | None:
     overrides = {setting.env for setting in SETTINGS} | {"CONFIG_PATH"}
     env = {key: value for key, value in os.environ.items() if key not in overrides}
-    paths = [str(PACKAGE_ROOT.parent), env.get("PYTHONPATH")]
-    env["PYTHONPATH"] = os.pathsep.join(path for path in paths if path)
-    env["CHITRAGUPTA_PROJECT"] = str(root)
-    with tempfile.TemporaryDirectory() as scratch:
-        candidate = Path(scratch) / "config.toml"
-        candidate.write_text(text, encoding="utf-8")
-        env["CONFIG_PATH"] = str(candidate)
-        # Run from the scratch folder, so nothing in the project can shadow the package.
-        result = subprocess.run(
-            [sys.executable, "-c", LOAD],
-            cwd=scratch,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+    env["CONFIG_PATH"] = "{scratch}/config.toml"
+    result = child.run(root, ("-c", LOAD), env, {"config.toml": text})
     if result.returncode == 0:
         return None
     last = result.stderr.strip().splitlines()
@@ -99,11 +86,26 @@ def _warnings(root: Path, current: file.Current, changes: tuple[Change, ...]) ->
     return tuple(found)
 
 
+def _not_installed(current: file.Current, found: dict) -> dict[str, str]:
+    """Only a changed value: one the file already holds stays, and blocks nothing."""
+    absent = available.missing()
+    reasons = {
+        s.name: available.unusable(s, found[s.name], absent)
+        for s in SETTINGS
+        if found[s.name] != current.values[s.name]
+    }
+    return {name: reason for name, reason in reasons.items() if reason}
+
+
 def review(root: Path, current: file.Current, edits: dict[str, str]) -> Review:
     for name in edits:
         by_name(name)
     found, errors = _apply(current, edits)
-    unsafe = None if "content.dir" in errors else _unsafe(root, str(found["content.dir"]))
+    errors = _not_installed(current, found) | errors
+    # Only a change: a folder already in use must not block every other save.
+    moved = found["content.dir"] != current.values["content.dir"]
+    check = moved and "content.dir" not in errors
+    unsafe = _unsafe(root, str(found["content.dir"])) if check else None
     if unsafe:
         errors["content.dir"] = unsafe
     changes = tuple(

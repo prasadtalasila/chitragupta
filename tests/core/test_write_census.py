@@ -199,7 +199,7 @@ REGISTER = {
     "figure/_new.py::_copy": (93,),
     "figure/_new.py::new_figure": (93,),
     "init.py::_copy": (87,),
-    "settings/checks.py::_load_error": (168, 169),
+    "settings/child.py::run": (168, 169),
     "init.py::_write_one": (87,),
     "init.py::_write_empty_dir": (87,),
     "init.py::_settle": (87,),

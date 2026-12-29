@@ -6,7 +6,7 @@ import SetupApp from "@/setup/SetupApp.vue";
 
 function row(name: string, extra: Record<string, unknown> = {}) {
   const [table, key] = name.split(".") as [string, string];
-  return { name, table, key, kind: "text", choices: [], help: `help of ${name}`, default: "d", value: "d", guided: false, override: null, ...extra };
+  return { name, table, key, kind: "text", choices: [], help: `help of ${name}`, default: "d", value: "d", guided: false, override: null, requires: null, ...extra };
 }
 
 const STATE = {
@@ -143,5 +143,51 @@ describe("the setup page", () => {
     vi.spyOn(client, "getPayload").mockResolvedValue({ ...STATE, settings: [row("style.language", { default: "", value: "", guided: true })] });
     const wrapper = await page();
     expect(wrapper.text()).toContain("Default: unset");
+  });
+
+  it("names the product at the top", async () => {
+    const wrapper = await page();
+    expect(wrapper.find("header").text().startsWith("Chitragupta")).toBe(true);
+  });
+
+  it("leaves out what the installation cannot use, and says where to look", async () => {
+    const rows = [row("parser.backend", { guided: true }), row("parser.ocr", { requires: "docling" }), row("enrich.rerank", { requires: "enrich" })];
+    vi.spyOn(client, "getPayload").mockResolvedValue({ ...STATE, settings: rows });
+    const wrapper = await page();
+    expect(wrapper.text()).toContain("Some settings are not shown");
+    await press(wrapper, "Advanced");
+    expect(field(wrapper, "parser.ocr").exists()).toBe(false);
+    expect(wrapper.findAll("summary").map((found) => found.text())).toEqual(["[parser]"]);
+  });
+
+  it("says nothing about hidden settings when none are", async () => {
+    const wrapper = await page();
+    expect(wrapper.text()).not.toContain("Some settings are not shown");
+  });
+
+  it("shows doctor's checks under Installation, problems first, read once", async () => {
+    const checks = [{ tag: "ok", message: "pandoc found" }, { tag: "missing", message: "no enrich extra" }];
+    const read = vi.spyOn(client, "getPayload").mockImplementation(async (path) => (path === "/api/setup" ? STATE : { checks }) as never);
+    const wrapper = await page();
+    await press(wrapper, "Installation");
+    expect(wrapper.find('[aria-label="Needs attention"]').text()).toContain("[missing]no enrich extra");
+    expect(wrapper.find("details summary").text()).toBe("1 check passed");
+    expect(button(wrapper, "Save")).toBeUndefined();
+    await press(wrapper, "Guided");
+    await press(wrapper, "Installation");
+    expect(read.mock.calls.filter(([path]) => path === "/api/setup/doctor")).toHaveLength(1);
+  });
+
+  it("waits for doctor, and says when nothing needs attention", async () => {
+    const checks = [{ tag: "ok", message: "a" }, { tag: "ok", message: "b" }];
+    let answer: (value: unknown) => void = () => {};
+    vi.spyOn(client, "getPayload").mockImplementation((path) => (path === "/api/setup" ? Promise.resolve(STATE) : new Promise((done) => (answer = done))) as never);
+    const wrapper = await page();
+    await press(wrapper, "Installation");
+    expect(wrapper.text()).toContain("Running chitragupta doctor");
+    answer({ checks });
+    await flushPromises();
+    expect(wrapper.text()).toContain("Nothing needs attention");
+    expect(wrapper.find("details summary").text()).toBe("2 checks passed");
   });
 });

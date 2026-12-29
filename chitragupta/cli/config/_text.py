@@ -12,4 +12,7 @@ def review_text(review: checks.Review) -> str:
 def saved_text(payload: ConfigSavePayload) -> str:
     if not payload["changes"]:
         return "Nothing changed.\n"
-    return "Saved config.toml.\n" if payload["saved"] else "Nothing was written.\n"
+    if not payload["saved"]:
+        return "Nothing was written.\n"
+    warned = "".join(f"warning: {warning}\n" for warning in payload["warnings"])
+    return f"{warned}Saved config.toml.\n"

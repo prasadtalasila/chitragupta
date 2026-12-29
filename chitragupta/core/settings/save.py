@@ -1,5 +1,6 @@
 """The one write of `config.toml`."""
 
+import stat
 from pathlib import Path
 
 from chitragupta.core import security_log
@@ -16,7 +17,11 @@ def save(root: Path, edits: dict[str, str], stamp: str) -> checks.Review:
     if review.errors:
         raise Refusal("not saved: " + "; ".join(review.errors.values()))
     # Resolved, so a linked config.toml stays a link.
-    write_atomically(current.path.resolve(), file.render(review.found))
+    target = current.path.resolve()
+    mode = stat.S_IMODE(target.stat().st_mode) if target.is_file() else None
+    write_atomically(target, file.render(review.found))
+    if mode is not None:
+        target.chmod(mode)
     changed = [change.name for change in review.changes]
     security_log.write(root, {"event": "config_saved", "changed": changed})
     return review

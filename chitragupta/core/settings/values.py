@@ -7,6 +7,39 @@ from chitragupta.core.refusals import Refusal
 from chitragupta.core.settings.spec import Setting
 
 _OFF = ("", "off", "none", "false")
+# The TOML types `core/config_load.py` takes for each kind; `bool` is never a number.
+_TAKES = {
+    "bool": (bool,),
+    "int": (int, str),
+    "float": (int, float),
+    "workers": (int, str),
+    "seconds_or_off": (int, float, str),
+    "int_or_off": (int, str),
+}
+
+
+class Wrong(str):
+    """What the file holds where the loader would refuse it: named, a table's contents never."""
+
+
+def _shown(raw: object) -> Wrong:
+    if isinstance(raw, dict):
+        return Wrong("a table")
+    return Wrong("an array" if isinstance(raw, list) else repr(raw))
+
+
+def from_file(setting: Setting, raw: object) -> object:
+    takes = _TAKES.get(setting.kind, (str,))
+    whole = isinstance(raw, float) and raw.is_integer()
+    # As the loader: its plain integer getter takes 200.0, its positive one does not.
+    if setting.kind == "int" and whole and not setting.minimum:
+        raw = int(raw)
+    if not isinstance(raw, takes) or (isinstance(raw, bool) and bool not in takes):
+        return _shown(raw)
+    try:
+        return parse(setting, to_text(raw))
+    except Refusal:
+        return _shown(raw)
 
 
 def to_text(value: object) -> str:
@@ -26,6 +59,8 @@ def _text(setting: Setting, text: str) -> str:
         text.encode("utf-8")
     except UnicodeEncodeError:
         raise _refuse(setting, "UTF-8 text") from None
+    if "\0" in text:
+        raise _refuse(setting, "without a NUL character")
     # An empty default means "use the shipped one".
     if setting.default and not text.strip():
         raise _refuse(setting, "given")

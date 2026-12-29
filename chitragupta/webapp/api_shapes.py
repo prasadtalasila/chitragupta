@@ -22,7 +22,7 @@ from chitragupta.webapp._routes.review_files import ReviewFiles, ReviewIndex
 from chitragupta.webapp._routes.skeleton_keep import SkeletonKept
 from chitragupta.webapp._status import StatusPayload
 from chitragupta.webapp.agent import replies
-from chitragupta.webapp.setup.app import SetupReview, SetupState
+from chitragupta.webapp.setup.app import SetupDoctor, SetupReview, SetupState
 
 STATUS = "api/status"
 
@@ -36,6 +36,7 @@ SHAPES: dict[str, Any] = {
     "api/paper": PaperPayload,
     "api/refusal": results.RouteRefusal,
     "api/setup": SetupState,
+    "api/setup-doctor": SetupDoctor,
     "api/setup-review": SetupReview,
     "api/confirm": ConfirmPayload,
     "api/pick-targets": PickTargetsAnswer,

@@ -68,5 +68,5 @@ def run(args: argparse.Namespace) -> int:
             as_json=args.json,
         )
     except _Stopped:
-        print("\nNothing was written.")
+        _say("\nNothing was written.")
         return 0

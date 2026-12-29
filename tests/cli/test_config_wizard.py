@@ -5,6 +5,7 @@ import pytest
 from chitragupta.cli import config as entry
 from chitragupta.cli.config import wizard
 from chitragupta.core import settings
+from chitragupta.core.settings import available
 from tests.cli._same_dict import assert_same_dict
 
 
@@ -19,6 +20,7 @@ def fixture_project(tmp_path, monkeypatch):
     monkeypatch.setenv("CHITRAGUPTA_PROJECT", str(root))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(wizard, "interactive", lambda: True)
+    monkeypatch.setattr(available, "missing", frozenset)
     return root
 
 
@@ -74,7 +76,7 @@ def test_stopping_writes_nothing(project, monkeypatch, capsys, stop):
     answers(monkeypatch, "mine.bib", stop)
     assert entry.main(["wizard"]) == 0
     assert text(project) == ""
-    assert "Nothing was written" in capsys.readouterr().out
+    assert "Nothing was written" in capsys.readouterr().err
 
 
 def test_without_a_terminal_it_names_config_set(project, monkeypatch, capsys):
@@ -86,3 +88,12 @@ def test_without_a_terminal_it_names_config_set(project, monkeypatch, capsys):
 def test_the_wizard_text_is_rendered_from_its_document(project, monkeypatch, capsys):
     answers(monkeypatch, *[""] * 10)
     assert_same_dict("config wizard", [], capsys)
+
+
+def test_the_wizard_does_not_offer_what_is_not_installed(project, monkeypatch, capsys):
+    monkeypatch.setattr(available, "missing", lambda: frozenset({"docling"}))
+    answers(monkeypatch, "", "", "", "", "docling", "")
+    assert entry.main(["wizard"]) == 0
+    said = capsys.readouterr().err
+    assert "one of: pdftotext\n" in said and "not installed" in said
+    assert text(project) == ""

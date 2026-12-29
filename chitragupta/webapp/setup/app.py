@@ -11,8 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
 from chitragupta.core.refusals import Refusal
+from chitragupta.core.doctor import DoctorCheck
 from chitragupta.core.results import RefusalBody, RouteRefusal
-from chitragupta.core.settings import SETTINGS, checks, file, save
+from chitragupta.core.settings import SETTINGS, checks, doctor_report, file, save
 from chitragupta.core.settings.commands import ChangeRow, SettingRow, change_rows, row
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 
@@ -24,6 +25,10 @@ class SetupState(TypedDict):
     stamp: str
     settings: list[SettingRow]
     unknown: list[str]
+
+
+class SetupDoctor(TypedDict):
+    checks: list[DoctorCheck]
 
 
 class SetupReview(TypedDict):
@@ -68,6 +73,9 @@ def _routes(app: FastAPI, root: Path, done: Callable[[], None]) -> None:
             unknown=list(current.unknown),
         )
 
+    def doctor() -> SetupDoctor:
+        return SetupDoctor(checks=doctor_report.run(root))
+
     def review(body: Edits) -> SetupReview:
         return _answer(checks.review(root, file.read(root), body.edits), False)
 
@@ -78,6 +86,7 @@ def _routes(app: FastAPI, root: Path, done: Callable[[], None]) -> None:
         return _answer(written, True)
 
     app.add_api_route("/api/setup", state, methods=["GET"], response_model=None)
+    app.add_api_route("/api/setup/doctor", doctor, methods=["GET"], response_model=None)
     app.add_api_route("/api/setup/review", review, methods=["POST"], response_model=None)
     app.add_api_route("/api/setup/save", write, methods=["POST"], response_model=None)
 

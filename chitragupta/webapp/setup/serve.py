@@ -41,6 +41,8 @@ def _problem(root: Path, reconfigure: bool) -> str | None:
         return webapp_build.missing_build_message(webapp_build.APP_DIR) or (
             "the built webapp has no setup page; it must be built again"
         )
+    # Read whether or not it is needed below: an unreadable file is refused either way.
+    file.read(root)
     if not reconfigure and _set_up_before(root):
         return "this project is already set up; add --reconfigure to change it"
     return None

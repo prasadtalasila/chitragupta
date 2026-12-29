@@ -124,3 +124,9 @@ def test_setup_never_loads_the_configuration(tmp_path):
         "print('chitragupta.core.config' in sys.modules)"
     )
     assert run_python("-c", script, check=True).stdout.strip() == "False"
+
+
+def test_reconfigure_still_refuses_invalid_toml(project, served, capsys):
+    (project / "config.toml").write_text("[bib]\npath = \n", encoding="utf-8")
+    refused(capsys, "line 2", reconfigure=True)
+    assert served == []

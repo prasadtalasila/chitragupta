@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import TypedDict
 
@@ -10,7 +11,16 @@ from chitragupta.core.config_load import NoProjectError
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.project_root import PROJECT_MARKER, SETUP_MARKERS
 from chitragupta.core.refusals import Refusal
-from chitragupta.core.settings import SETTINGS, Setting, by_name, checks, file, save, values
+from chitragupta.core.settings import (
+    SETTINGS,
+    Setting,
+    available,
+    by_name,
+    checks,
+    file,
+    save,
+    values,
+)
 
 LIST = Invocation("config list")
 GET = Invocation("config get", Positional("name"))
@@ -29,6 +39,8 @@ class SettingRow(TypedDict):
     value: str
     guided: bool
     override: str | None
+    # "docling" or "enrich" when this installation lacks what the setting needs.
+    requires: str | None
 
 
 class ConfigListPayload(envelope.Envelope, results.Noted):
@@ -58,17 +70,20 @@ Ask = Callable[[Setting, str, str], str]
 
 
 def row(setting: Setting, current: file.Current) -> SettingRow:
+    absent = available.missing()
+    need = available.needs(setting)
     return SettingRow(
         name=setting.name,
         table=setting.table,
         key=setting.key,
         kind=setting.kind,
-        choices=list(setting.choices),
+        choices=list(available.choices(setting, absent)),
         help=setting.help,
         default=values.to_text(setting.default),
         value=values.to_text(current.values[setting.name]),
         guided=setting.guided,
         override=setting.env if setting.env in os.environ else None,
+        requires=need if need in absent else None,
     )
 
 
@@ -130,17 +145,21 @@ def build_config_set(
 
 
 def _answer(setting: Setting, value: str, ask: Ask) -> str | None:
+    absent = available.missing()
+    offered = replace(setting, choices=available.choices(setting, absent))
     problem = ""
     while True:
-        text = ask(setting, value, problem)
+        text = ask(offered, value, problem)
         if not text:
             return None
         try:
-            values.parse(setting, text)
+            parsed = values.parse(setting, text)
         except Refusal as exc:
             problem = str(exc)
             continue
-        return text
+        problem = available.unusable(setting, parsed, absent) or ""
+        if text == value or not problem:
+            return text
 
 
 @results.command(WIZARD)

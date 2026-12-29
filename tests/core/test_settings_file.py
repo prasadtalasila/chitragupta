@@ -5,7 +5,7 @@ import pytest
 
 from chitragupta.core import security_log, settings
 from chitragupta.core.refusals import Refusal
-from chitragupta.core.settings import checks, file, save
+from chitragupta.core.settings import available, checks, file, save
 
 TEXT = ['a "b"', "C:\\papers\\x.bib", "two\nlines", "bibliografía.bib", "a\x7fb"]
 
@@ -14,6 +14,7 @@ TEXT = ['a "b"', "C:\\papers\\x.bib", "two\nlines", "bibliografía.bib", "a\x7fb
 def fixture_project(tmp_path, monkeypatch):
     for setting in settings.SETTINGS:
         monkeypatch.delenv(setting.env, raising=False)
+    monkeypatch.setattr(available, "missing", frozenset)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))

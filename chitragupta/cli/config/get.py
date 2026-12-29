@@ -20,6 +20,8 @@ def render_text(payload: ConfigGetPayload) -> str:
     lines.append(f"  Default: {found['default'] or 'unset'}")
     if found["choices"]:
         lines.append(f"  Choices: {', '.join(found['choices'])}")
+    if found["requires"]:
+        lines.append(f"  Needs {found['requires']}, which is not installed.")
     if found["override"]:
         lines.append(f"  {found['override']} is set in the environment and overrides this.")
     return "\n".join([*lines, ""])

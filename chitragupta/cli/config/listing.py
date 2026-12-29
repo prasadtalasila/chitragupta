@@ -16,6 +16,7 @@ def add_parser(verbs) -> None:
 def render_text(payload: ConfigListPayload) -> str:
     lines = [
         f"{s['name']} = {s['value'] or 'unset'}  (default {s['default'] or 'unset'})"
+        + (f"  [needs {s['requires']}, not installed]" if s["requires"] else "")
         for s in payload["settings"]
     ]
     lines += [f"unknown key, dropped by the next save: {name}" for name in payload["unknown"]]

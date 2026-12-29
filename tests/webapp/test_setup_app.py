@@ -5,6 +5,7 @@ from fastapi.routing import APIRoute
 from starlette.testclient import TestClient
 
 from chitragupta.core import settings
+from chitragupta.core.settings import available, doctor_report
 from chitragupta.webapp.setup import app as setup_app
 
 PORT = 8765
@@ -16,6 +17,7 @@ AUTH = {"Authorization": "Bearer secret", "Origin": ORIGIN}
 def fixture_made(tmp_path, monkeypatch):
     for setting in settings.SETTINGS:
         monkeypatch.delenv(setting.env, raising=False)
+    monkeypatch.setattr(available, "missing", frozenset)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     root, static = tmp_path / "project", tmp_path / "static"
     root.mkdir()
@@ -31,7 +33,7 @@ def fixture_made(tmp_path, monkeypatch):
 def test_only_the_page_and_the_setup_routes_exist(made):
     _, app, _, _ = made
     paths = {route.path for route in app.app.routes if isinstance(route, APIRoute)}
-    assert paths == {"/api/setup", "/api/setup/review", "/api/setup/save"}
+    assert paths == {"/api/setup", "/api/setup/doctor", "/api/setup/review", "/api/setup/save"}
 
 
 def test_the_page_carries_a_fresh_nonce(made):
@@ -92,3 +94,19 @@ def test_an_unknown_body_key_is_refused(made):
     client, *_ = made
     body = {"edits": {}, "stamp": "", "extra": 1}
     assert client.post("/api/setup/save", json=body, headers=AUTH).status_code == 422
+
+
+def test_a_row_says_whether_the_installation_can_use_it(made, monkeypatch):
+    monkeypatch.setattr(available, "missing", lambda: frozenset({"docling", "enrich"}))
+    client, *_ = made
+    rows = {r["name"]: r for r in client.get("/api/setup", headers=AUTH).json()["settings"]}
+    assert rows["parser.ocr"]["requires"] == "docling" and rows["bib.path"]["requires"] is None
+    assert rows["parser.backend"]["choices"] == ["pdftotext"]
+
+
+def test_the_installation_route_gives_doctors_checks(made, monkeypatch):
+    monkeypatch.setattr(doctor_report, "run", lambda root: [{"tag": "ok", "message": "fine"}])
+    client, *_ = made
+    answer = client.get("/api/setup/doctor", headers=AUTH).json()
+    assert answer == {"checks": [{"tag": "ok", "message": "fine"}]}
+    assert client.get("/api/setup/doctor", headers={"Origin": ORIGIN}).status_code == 401

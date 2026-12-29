@@ -45,13 +45,16 @@ def discover_project_root(
 
 
 def discover_setup_root() -> "Path | None":
-    """Also finds a project whose config.toml is gone but whose example is still there."""
-    found = discover_project_root()
-    if found is not None and any((found / name).is_file() for name in SETUP_MARKERS):
-        return found
-    if "CHITRAGUPTA_PROJECT" not in os.environ:
-        start = Path.cwd().resolve()
-        for folder in (start, *start.parents):
-            if (folder / SETUP_MARKERS[1]).is_file():
-                return folder
-    return None
+    """The project `config` and setup write to. A folder above you wins over the checkout beside
+    the package, so a command run in one project never rewrites another's file.
+    """
+    explicit = os.environ.get("CHITRAGUPTA_PROJECT")
+    if explicit:
+        named = (Path.cwd() / explicit).resolve()
+        return named if any((named / name).is_file() for name in SETUP_MARKERS) else None
+    start = Path.cwd().resolve()
+    for folder in (start, *start.parents):
+        if any((folder / name).is_file() for name in SETUP_MARKERS):
+            return folder
+    beside = PACKAGE_ROOT.parent
+    return beside if (beside / PROJECT_MARKER).is_file() else None

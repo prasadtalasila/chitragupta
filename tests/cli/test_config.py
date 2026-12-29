@@ -63,18 +63,17 @@ def test_get_refuses_an_unknown_name(project):
 
 
 def test_set_saves_every_pair_or_none(project):
-    result = run(project, "set", "parser.backend", "docling", "retrieval.b", "9", "--yes")
+    result = run(project, "set", "logging.level", "DEBUG", "retrieval.b", "9", "--yes")
     assert result.returncode == 1 and "retrieval.b" in result.stderr
     assert (project / "config.toml").read_text(encoding="utf-8") == ""
     assert (
-        run(project, "set", "parser.backend", "docling", "retrieval.b", "0.5", "--yes").returncode
-        == 0
+        run(project, "set", "logging.level", "DEBUG", "retrieval.b", "0.5", "--yes").returncode == 0
     )
-    assert saved(project) == {"parser": {"backend": "docling"}, "retrieval": {"b": 0.5}}
+    assert saved(project) == {"logging": {"level": "DEBUG"}, "retrieval": {"b": 0.5}}
 
 
 def test_set_without_a_terminal_needs_yes(project):
-    result = run(project, "set", "parser.backend", "docling", stdin="y\n")
+    result = run(project, "set", "logging.level", "DEBUG", stdin="y\n")
     assert result.returncode == 1 and "--yes" in result.stderr
     assert saved(project) == {}
 
@@ -84,7 +83,9 @@ def test_an_odd_number_of_words_is_a_usage_error(project):
 
 
 def test_set_refuses_with_config_path_set(project):
-    result = run(project, "set", "parser.ocr", "true", "--yes", CONFIG_PATH="x.toml")
+    result = run(
+        project, "set", "retrieval.spelling_correction", "true", "--yes", CONFIG_PATH="x.toml"
+    )
     assert result.returncode == 1 and "CONFIG_PATH" in result.stderr
 
 
@@ -92,7 +93,7 @@ def test_set_refuses_while_the_webapp_runs(project):
     folder = webapp_runtime.folder(project, {"XDG_STATE_HOME": str(project.parent / "state")})
     folder.mkdir(parents=True)
     with runlock.pipeline_lock(folder / webapp_runtime.LOCK_FILE):
-        result = run(project, "set", "parser.ocr", "true", "--yes")
+        result = run(project, "set", "retrieval.spelling_correction", "true", "--yes")
     assert result.returncode == 1 and "webapp is running" in result.stderr
 
 
@@ -140,4 +141,12 @@ def test_set_text_is_rendered_from_the_document(here, capsys):
     def reset():
         (here / "config.toml").write_text("", encoding="utf-8")
 
-    assert_same_dict("config set", ["parser.ocr", "true", "--yes"], capsys, between=reset)
+    assert_same_dict(
+        "config set", ["retrieval.spelling_correction", "true", "--yes"], capsys, between=reset
+    )
+
+
+def test_set_with_yes_still_says_what_it_drops(project):
+    (project / "config.toml").write_text("[mytable]\nfoo = 1\n", encoding="utf-8")
+    result = run(project, "set", "logging.level", "DEBUG", "--yes")
+    assert "mytable.foo" in result.stdout
