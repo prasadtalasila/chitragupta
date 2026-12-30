@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getSources, recheckSources, runSupport } from "@/api/sources";
-import { POLL } from "@/cards/sources/runs";
+import { POLL } from "@/cards/runs";
 
 import { settle } from "./landing-dom";
 import { sources } from "./sources-data";

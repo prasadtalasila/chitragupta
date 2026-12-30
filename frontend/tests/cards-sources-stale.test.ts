@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import { getSources, recheckSources } from "@/api/sources";
-import { EVERY } from "@/cards/sources/outside";
+import { EVERY } from "@/cards/outside";
 
 import { settle } from "./landing-dom";
 import { OPENED, SAVED, sources } from "./sources-data";

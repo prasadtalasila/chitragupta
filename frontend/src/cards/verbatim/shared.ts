@@ -5,9 +5,10 @@ import type { VerbatimCard, VerbatimCardsPayload } from "@/api/generated/review/
 import { writeProblem } from "@/api/problems";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { refileVerbatim } from "@/api/verbatim";
+import { type Accepted, SHOWN } from "@/cards/accepting";
 import { perDraft } from "@/cards/perDraft";
-import { useOutsideChanges } from "@/cards/sources/outside";
-import { busy } from "@/cards/sources/runs";
+import { useOutsideChanges } from "@/cards/outside";
+import { busy } from "@/cards/runs";
 import { useConsoleStore } from "@/stores/console";
 
 import { keyOf, verbatimReads, type VerbatimSource } from "./reads";
@@ -15,15 +16,9 @@ import { HELD, useVerbatimRuns } from "./runs";
 
 export { keyOf, VERBATIM_NAME, type VerbatimSource } from "./reads";
 
-export interface Accepted {
-  line: number;
-  ids: string[];
-}
-
 export const CHANGED = "The passage changed; nothing was accepted.";
 export const BEHIND = "The filed report is behind the draft; nothing was accepted. Accept again.";
 const ENDED = "Another check of this draft has just ended; accept again.";
-const SHOWN = 5000;
 // How often one accept re-files the report.
 const FILES = 3;
 

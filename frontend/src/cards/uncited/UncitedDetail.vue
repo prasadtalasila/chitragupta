@@ -35,7 +35,7 @@ const where = computed(() => {
         <Button v-if="uncited.failed && !uncited.ready" size="xs" variant="outline" @click="uncited.retry()">Retry</Button>
         <Button v-else size="xs" variant="outline" :disabled="uncited.busy || !uncited.ready" @click="uncited.accept(card)">{{ uncited.ready ? "Accept" : "re-checking…" }}</Button>
       </template>
-      <Button v-else size="xs" variant="outline" :disabled="uncited.busy" @click="uncited.unaccept(card.id)">Unaccept</Button>
+      <Button v-else size="xs" variant="outline" :disabled="uncited.busy" @click="uncited.unaccept([card.id])">Unaccept</Button>
       <EditorButton size="xs" @press="uncited.editHere(card)">Edit here</EditorButton>
     </div>
     <FindSource v-if="row.state !== 'accepted'" :finder="uncited.finder" :of="keyOf(card)" />

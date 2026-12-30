@@ -1,12 +1,13 @@
-import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
+import { type InjectionKey, reactive, toRefs, watch } from "vue";
 
 import type { SourceCard } from "@/api/generated/review/sources";
+import { useClaims } from "@/cards/claimed";
 import { EDITED } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
 import { keyOf, SOURCES_NAME, type SourcesSource, useSharedSources } from "./shared";
 
-export { keyOf, SOURCES_NAME, type Seeing, type SourcesSource, type Spans } from "./shared";
+export { keyOf, SOURCES_NAME, type Seeing, type SourcesSource } from "./shared";
 
 export type SourceState = SourceCard["state"];
 
@@ -55,19 +56,7 @@ export function sourcesContext(source: SourcesSource) {
   function rephrase(card: SourceCard): void {
     if (source.editor!.selectClaim(SOURCES_NAME, keyOf(card)) === false) shared.state.trouble = GONE;
   }
-  // Selected once the editor holds the file and the flush that shows Edit view is done: a hidden editor cannot take
-  // focus. Another type's claim is that type's to take.
-  watch(
-    () => source.claim?.type === SOURCES_NAME && source.reads && shared.state.payload,
-    (ready) => {
-      if (!ready) return;
-      const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
-      source.claimed!();
-      if (!card) shared.state.trouble = ELSEWHERE;
-      else if (!edited(card)) void nextTick(() => rephrase(card));
-    },
-    { flush: "post" },
-  );
+  useClaims(source, { owner: SOURCES_NAME, keyOf, payload: () => shared.state.payload, edited, take: rephrase, lost: () => void (shared.state.trouble = ELSEWHERE) });
   const { checking, running, problem, accept, unaccept, undo, dismiss, want } = shared;
   return reactive({ ...toRefs(shared.state), ...toRefs(own), source, view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase, want });
 }

@@ -82,6 +82,8 @@ export async function overlay(shown: SourceCard = card(), other = false, before:
   opener.focus();
   open.value = true;
   await settled();
+  await vi.dynamicImportSettled();
+  await settled();
   await vi.waitFor(() => expect(document.body.textContent).not.toContain("Finding the passage…"));
   return { ...mounted, opener, closed };
 }

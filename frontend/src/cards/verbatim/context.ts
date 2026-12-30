@@ -1,6 +1,7 @@
-import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
+import { type InjectionKey, reactive, toRefs, watch } from "vue";
 
 import type { VerbatimCard } from "@/api/generated/review/verbatim-cards";
+import { useClaims } from "@/cards/claimed";
 import { settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
 
@@ -60,18 +61,7 @@ export function verbatimContext(source: VerbatimSource) {
     if (now) source.editor!.selectClaim(VERBATIM_NAME, keyOf(now));
     else shared.state.trouble = GONE;
   }
-  // Read view's Rephrase, taken once the editor holds the file and is shown; another type's claim is its own.
-  watch(
-    () => source.claim?.type === VERBATIM_NAME && source.reads && shared.state.payload,
-    (ready) => {
-      if (!ready) return;
-      const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
-      source.claimed!();
-      if (!card) shared.state.trouble = ELSEWHERE;
-      else if (!edited(card)) void nextTick(() => rephrase(card));
-    },
-    { flush: "post" },
-  );
+  useClaims(source, { owner: VERBATIM_NAME, keyOf, payload: () => shared.state.payload, edited, take: rephrase, lost: () => void (shared.state.trouble = ELSEWHERE) });
   const { running, problem, accept, unaccept, undo, dismiss } = shared;
   return reactive({ ...toRefs(shared.state), ...toRefs(own), running, problem, rows, quotes, quote, says, accept, unaccept, undo, dismiss, run, rephrase });
 }

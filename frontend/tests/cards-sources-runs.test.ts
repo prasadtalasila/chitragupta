@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
 import { getSources, recheckSources, runSupport } from "@/api/sources";
-import { POLL, TRIES, WAITED } from "@/cards/sources/runs";
-import { EVERY } from "@/cards/sources/outside";
+import { POLL, TRIES } from "@/cards/runs";
+import { WAITED } from "@/cards/sources/runs";
+import { EVERY } from "@/cards/outside";
 import { useAgentStore } from "@/stores/agent";
 
 import { answer } from "./corpus-data";
