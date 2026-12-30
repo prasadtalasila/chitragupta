@@ -97,6 +97,20 @@ class TestScaffold:
         init.scaffold(dest, force=True)
         assert mine.read_text(encoding="utf-8") == "# mine"
 
+    def test_an_upgrade_leaves_the_authors_cards_and_their_reports_alone(self, source, tmp_path):
+        dest = tmp_path / "project"
+        init.scaffold(dest)
+        mine = [
+            dest / "content" / "profiles" / "readers" / "cards" / "mine.md",
+            dest / "content" / "review" / "book" / "ch-one.reader.json",
+        ]
+        for path in mine:
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"# Mine\r\n")
+        report = init.scaffold(dest, force=True)
+        assert [path.read_bytes() for path in mine] == [b"# Mine\r\n"] * 2
+        assert not any(path.name in line for path in mine for line in report)
+
     def test_dry_run_writes_nothing(self, source, tmp_path):
         dest = tmp_path / "project"
         report = init.scaffold(dest, dry_run=True)

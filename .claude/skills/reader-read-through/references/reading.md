@@ -71,14 +71,23 @@ you write the hand-over:
 One line looks for all the terms in all the chapters:
 
 ```bash
-grep -n -i -e "broker" -e "event log" <chapter> <chapter>
+grep -n -i -F -e "broker" -e "event log" <chapter> <chapter>
 ```
 
 Give each term an `-e` of its own, the bare word and no phrase around it
 (`HTTP`, not `HTTP is`), and each chapter's path as `--brief` printed it. Add
 nothing else: the approval policy lets no `cd`, pipe, `-E` or `*` through, nor
-the `Grep` tool. Read the chapter around a line that may explain a term. If the
-search is refused, read the chapters whole instead.
+the `Grep` tool.
+
+One term the policy refuses stops the whole line. Of each term, search only
+what stands before one of these: `'`, `"`, `$`, `*`, `?`, `[`, `{`, `~`, `\`,
+`` ` ``, a `/` between spaces, a sign that is not on an English keyboard, or
+the word `tree` or `find`, which are search programs. So `Bayes`, not `Bayes'
+theorem`, and `fault`, not `fault tree`. When that leaves less than a word,
+look for the term by reading the chapters.
+
+Read the chapter around a line that may explain a term. If the search is
+refused, read the chapters whole instead.
 
 ## Hand them over
 

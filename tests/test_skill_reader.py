@@ -1,5 +1,9 @@
 import json
 import re
+import shlex
+import shutil
+import string
+import subprocess
 
 import pytest
 
@@ -126,15 +130,93 @@ def test_the_reader_is_told_to_ask_for_no_agent_and_to_brief_first():
     assert f"at most {MAX_WORDING} items" in said
 
 
-@pytest.mark.parametrize("scope", [READ, TERMINAL])
-def test_one_allowed_search_covers_every_term_and_every_chapter(draft, scope):
+def search_line():
     said = READING.read_text(encoding="utf-8")
     (search,) = [body.strip() for body in fences(said, "bash") if body.startswith("grep")]
-    assert search.count(" -e ") == search.count("<chapter>") == 2
+    return search
+
+
+def searching(words, chapter):
+    options = search_line().split(" -e ")[0]
+    path = chapter.relative_to(config.CONTENT_DIR.parent).as_posix()
+    return " ".join([options, *(f'-e "{word}"' for word in words), path])
+
+
+def allowed(line):
     root = config.CONTENT_DIR.parent
-    line = search.replace("<chapter>", draft.relative_to(root).as_posix())
-    assert decide(Command(line), scope, terminal_layout(root)).verdict == "allow"
+    found = [decide(Command(line), each, terminal_layout(root)) for each in (READ, TERMINAL)]
+    return all(each.verdict == "allow" for each in found)
+
+
+def marks():
+    said = collapsed(READING.read_text(encoding="utf-8"))
+    listed = said.split("what stands before one of these: ")[1].split(", a `/` between spaces")[0]
+    return {two or one for two, one in re.findall(r"`` (.) ``|`(.)`", listed)}
+
+
+def search_programs():
+    said = collapsed(READING.read_text(encoding="utf-8"))
+    return re.search(r"or the word `(\w+)` or `(\w+)`, which are search programs", said).groups()
+
+
+def before_a_mark(term):
+    stops = "".join(re.escape(mark) for mark in sorted(marks()))
+    words = "|".join(search_programs())
+    return re.split(rf"[{stops}]| / |[^\x00-\x7f]|\b(?:{words})\b", term)[0].strip()
+
+
+def test_one_allowed_search_covers_every_term_and_every_chapter(draft):
+    said, search = READING.read_text(encoding="utf-8"), search_line()
+    assert search.count(" -e ") == search.count("<chapter>") == 2
+    chapter = draft.relative_to(config.CONTENT_DIR.parent).as_posix()
+    assert allowed(search.replace("<chapter>", chapter))
     assert said.index(search) < said.index("Write `reader.json`")
+
+
+@pytest.mark.skipif(shutil.which("grep") is None, reason="grep is not installed")
+def test_the_search_finds_each_term_as_it_is_written(draft):
+    draft.write_text(
+        "Bayes' theorem\nC++ code\nThe Moment of Inertia\nan eagle\n", encoding="utf-8"
+    )
+    line = searching(["Bayes", "C++", "moment of inertia", "e.g."], draft)
+    assert allowed(line)
+    root = config.CONTENT_DIR.parent
+    found = subprocess.run(shlex.split(line), cwd=root, capture_output=True, text=True, check=True)
+    assert [hit.split(":")[0] for hit in found.stdout.splitlines()] == ["1", "2", "3"]
+
+
+def test_what_a_search_stops_at_is_what_the_policy_refuses(draft):
+    # Beside a bracketed term, where the policy is strictest about a wildcard.
+    def refused(*placed):
+        return {
+            mark
+            for mark in string.punctuation
+            if not all(allowed(searching(["f(x)", each.format(mark)], draft)) for each in placed)
+        }
+
+    assert refused("x{0}", "{0}x", "x{0}y", "{0}x]") == marks()
+    assert refused("x {0} y") == marks() | {"/"}
+    assert not allowed(searching(["Itô"], draft))
+    assert [word for word in search_programs() if allowed(searching([f"a {word}"], draft))] == []
+    assert allowed(
+        searching(["f(x)", "C++", "x+y", "e.g.", "CI/CD", before_a_mark("fault tree")], draft)
+    )
+
+
+def test_every_term_of_the_samples_can_be_searched_for(draft):
+    cards = [parse(path.read_text(encoding="utf-8"))[0] for path in sorted(CARDS.glob("*.md"))]
+    terms = {
+        name
+        for card in cards
+        for name in (
+            *(term.term for term in (*card.free, *card.remind, *card.explain)),
+            *(meaning.split(":")[0] for meaning in card.meanings),
+        )
+    }
+    words = sorted(before_a_mark(term) for term in terms)
+    assert "Bayes" in words
+    assert [word for word in words if len(word) < 2] == []
+    assert allowed(searching(words, draft))
 
 
 def test_the_json_example_passes_the_checks(ledger_con, isolated_config):
