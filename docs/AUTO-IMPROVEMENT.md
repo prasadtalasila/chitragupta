@@ -253,7 +253,7 @@ is built but not registered is dead code.
 
 | Piece | How it is found | Consequence of omitting it |
 | --- | --- | --- |
-| The `agenda` aid | a key in `review.AIDS` (`chitragupta/core/review/__init__.py`) **and** in `cli/review/_registry.py`'s `AIDS`, whose help line `chitragupta/cli/command_help.py` holds | `_registry.py` raises `RuntimeError` if the two dicts disagree, so a half-registered aid fails loudly at import |
+| The `agenda` aid | a key in `review.AIDS` (`chitragupta/core/report_kinds.py`) **and** in `cli/review/_registry.py`'s `AIDS`, whose help line `chitragupta/cli/command_help.py` holds | `_registry.py` raises `RuntimeError` if the two dicts disagree, so a half-registered aid fails loudly at import |
 | The `agenda-reviser` skill | its `SKILL.md` frontmatter `name` and `description` | This is the *only* trigger mechanism. A skill whose description does not match how a user phrases the request is never invoked, however correct its body |
 | Both, for an agent working on a draft | [AGENTS.md](https://github.com/prasadtalasila/chitragupta/blob/main/AGENTS.md)'s layer bullets, which enumerate the aids (Layer 4) and the skills (Layer 2) | An agent following AGENTS.md would not know either exists |
 | Both, for a human | [CLI.md](CLI.md) for the command and its flags; [GENRE.md](GENRE.md) for which reviser handles what; README's review-aid block | Undiscoverable outside the source |

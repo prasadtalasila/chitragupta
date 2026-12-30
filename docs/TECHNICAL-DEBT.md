@@ -129,7 +129,7 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
 cycle, on load or through an import inside a function, two in `cli/`
 excepted, and that no new pair of packages does.
 
-- **R34.** **Twelve pairs of packages still import each other,** so neither
+- **R34.** **Eleven pairs of packages still import each other,** so neither
   side of a pair can be moved or read alone. No module is in a cycle. The
   test lists them in `tests/import_cycles.toml`, which only shrinks. A
   module counts towards every package that holds it. The numbers are how
@@ -138,22 +138,19 @@ excepted, and that no new pair of packages does.
   | Packages | Imports | Imports back |
   | --- | --- | --- |
   | `core/draft/dossier/` and `core/draft/style/` | 4 | 14 |
-  | `core/draft/dossier/` and `core/review/` | 2 | 45 |
   | `core/draft/book/` and `core/draft/spec/` | 11 | 3 |
   | `core/draft/book/` and `core/review/` | 1 | 1 |
   | `core/draft/spec/` and `core/draft/unit/` | 4 | 5 |
   | `core/draft/render_output/` and `core/figure/` | 1 | 8 |
   | `core/draft/` and `core/figure/` | 2 | 12 |
-  | `core/draft/` and `core/review/` | 3 | 113 |
-  | `core/draft/` and `core/review/verbatim_check/` | 1 | 7 |
+  | `core/draft/` and `core/review/` | 1 | 113 |
+  | `core/draft/` and `core/review/verbatim_check/` | 1 | 8 |
   | `core/draft/` and `core/tokens/` | 11 | 1 |
   | `core/corpus/` and `core/overlap/` | 3 | 2 |
   | `core/corpus/enrich/` and `core/overlap/` | 2 | 1 |
 
-  *Refactor:* take `dossier/` first. It reads the review layer in two
-  modules, `_steps_facts.py` and `archive/_match.py`, so what they read
-  can move below both. Then take the pairs whose smaller number is
-  lowest, and delete each line from the list.
+  *Refactor:* take the pairs whose smaller number is lowest, move what
+  they share below both, and delete each line from the list.
 
 ## 🩹 Tier 3: faults left in place
 
