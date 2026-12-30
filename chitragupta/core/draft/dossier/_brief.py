@@ -20,7 +20,6 @@ from chitragupta.core.draft.dossier_files import (
     dossier_name,
     draft_relpath,
 )
-from chitragupta.core.draft.dossier._sections import RecordedSection
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
@@ -35,6 +34,12 @@ class Brief:
     blocks: list[tuple[str, str]] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
     known_sections: list[str] = field(default_factory=list)
+
+
+class RecordedSection(TypedDict):
+    title: str
+    # What `brief --section` cannot give of it; null when it gives all.
+    note: str | None
 
 
 def _normalised(title: str) -> str:

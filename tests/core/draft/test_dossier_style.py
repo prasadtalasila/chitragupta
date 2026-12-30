@@ -13,6 +13,7 @@ from chitragupta.core.draft.style import (
     notes as style_notes,
     profile as style_profile,
 )
+from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier import (
     _style,
     _style_doc,
@@ -416,12 +417,12 @@ def scope_of(draft):
 
 def test_a_digest_with_style_from_refuses_before_writing_anything(draft, init_fake):
     with pytest.raises(dossier.DossierError, match="digest"):
-        dossier.init(draft, "digest", style_from=SPEC)
+        init_styled(draft, "digest", False, SPEC)
     assert not dossier.dossier_dir(draft).exists()
 
 
 def test_init_style_from_writes_style_md_the_scope_line_and_the_dialect(draft, init_fake):
-    written_files = dossier.init(draft, "survey", style_from=SPEC)
+    written_files = init_styled(draft, "survey", False, SPEC)[0]
     assert "style.md" in [path.name for path in written_files]
     assert parse(written(draft)).papers == sorted(KEYS)
     scope = scope_of(draft)
@@ -440,7 +441,7 @@ def test_init_style_from_a_collection_names_it_in_the_scope_line(draft, init_fak
     )
     con.commit()
     con.close()
-    dossier.init(draft, "survey", style_from='collection "My SE papers"')
+    init_styled(draft, "survey", False, 'collection "My SE papers"')
     assert '- style: collection "My SE papers" (3 papers)\n' in scope_of(draft)
 
 
@@ -462,7 +463,7 @@ def test_a_dialect_tie_leaves_the_language_unset(draft, init_fake, monkeypatch):
 
 
 def test_init_twice_keeps_style_md_and_the_single_scope_line(draft, init_fake, monkeypatch):
-    dossier.init(draft, "survey", style_from=SPEC)
+    init_styled(draft, "survey", False, SPEC)
     path = dossier.dossier_dir(draft) / "style.md"
     path.write_text(
         path.read_text(encoding="utf-8").replace("## Observed\n", "## Observed\n\nhand note\n", 1),
@@ -477,7 +478,7 @@ def test_init_twice_keeps_style_md_and_the_single_scope_line(draft, init_fake, m
 
 
 def test_init_style_from_other_papers_records_the_kept_files_source(draft, init_fake):
-    dossier.init(draft, "survey", style_from=SPEC)
+    init_styled(draft, "survey", False, SPEC)
     payload = build_dossier_init(str(draft), "survey", style_from=KEYS[0])
     assert payload["style"] == "citekeys (5 papers)"
     assert "- style: citekeys (5 papers)" in scope_of(draft)
@@ -508,19 +509,19 @@ def test_init_style_from_with_vale_missing_at_the_dialect_step_refuses(
 
     monkeypatch.setattr(style_check, "dialect_counts", missing)
     with pytest.raises(StyleError, match="vale is not on PATH"):
-        dossier.init(draft, "survey", style_from=SPEC)
+        init_styled(draft, "survey", False, SPEC)
     assert not dossier.dossier_dir(draft).exists()
 
 
 def test_init_style_from_an_unknown_key_refuses(draft, init_fake):
     with pytest.raises(StyleError, match="not_a_paper_2020 is not in the ledger"):
-        dossier.init(draft, "survey", style_from="not_a_paper_2020")
+        init_styled(draft, "survey", False, "not_a_paper_2020")
     assert not dossier.dossier_dir(draft).exists()
 
 
 def test_init_style_from_an_unsafe_key_refuses_before_writing(draft, init_fake):
     with pytest.raises(StyleError, match="bad/key"):
-        dossier.init(draft, "survey", style_from=f"{KEYS[0]}, bad/key")
+        init_styled(draft, "survey", False, f"{KEYS[0]}, bad/key")
     assert not dossier.dossier_dir(draft).exists()
 
 
@@ -633,7 +634,7 @@ def test_from_and_check_together_refuse(draft):
 
 
 def test_dossier_style_from_replaces_the_scope_style_line(draft, init_fake):
-    dossier.init(draft, "survey", style_from=KEYS[0])
+    init_styled(draft, "survey", False, KEYS[0])
     assert "- style: citekeys (1 papers)" in scope_of(draft)
     build_dossier_style(str(draft), from_spec=SPEC)
     scope = scope_of(draft)
