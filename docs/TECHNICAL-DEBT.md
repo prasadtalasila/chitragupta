@@ -166,15 +166,15 @@ the code, and left because its fix was not part of that change.
   the confirmation and about four times for the write, and does the write on
   the lane every quick read waits for: 33 s for a backup of 96,000 files.
   A look at that backup held the lane for 5 to 10 s, and one at a crafted
-  file 27 s. `unpack` (`core/draft/dossier/archive/_authorship.py:181`)
+  file 27 s. `unpack` (`core/draft/dossier/archive/_authorship.py:167`)
   extracts in place, so a full disk leaves some files restored and some not.
   *Fix:* read the backup once, unpack beside `content/`, then move the
   files in through the journal that a rollback uses.
 - **F2.** **A restore can lose part of the record of who wrote what,** in two
   ways, both in `core/draft/dossier/archive/_authorship.py`. Where a `.md`
-  and a `.tex` draft share a dossier, `_in_turn` (`:128`) records the second
+  and a `.tex` draft share a dossier, `_in_turn` (`:116`) records the second
   only after its file is overwritten, so words no journal knew yet are never
-  recorded. And `_join` (`:92`) unpacks a damaged journal beside a good one,
+  recorded. And `_join` (`:80`) unpacks a damaged journal beside a good one,
   after which `review authorship` refuses the draft. *Fix:* record the second
   draft before the write, and read each new journal before unpacking it.
 - **F3.** **A restore of a dossier alone is not refused while the agent works
@@ -199,7 +199,7 @@ the code, and left because its fix was not part of that change.
   the rows.
 - **F8.** **Commands to copy are quoted for a POSIX shell only.** They are
   joined with `shlex.join`, whose single quotes the Windows command prompt
-  does not read. Seen in `core/draft/dossier/_versions_commands.py:124`
+  does not read. Seen in `core/draft/dossier/_versions_commands.py:117`
   (`mark-revision`, offered after a failed write),
   `cli/draft/_dossier_headings.py:20` (`rename-heading`) and
   `core/invocation.py:111`, the `command` of every `--json` payload.
@@ -208,7 +208,7 @@ the code, and left because its fix was not part of that change.
   radio buttons are drawn 44 px square (`frontend/src/styles/base.css:81`);
   the other four set their own size. A label of digits only is refused with
   the words `--against`, which the snapshot dialog does not have
-  (`core/draft/dossier/_versions.py:133`). A paper opened again starts at a
+  (`core/draft/dossier/_versions.py:54`). A paper opened again starts at a
   guessed height, some lines off (`frontend/src/paper/PassageFeed.vue:35`).
   After a restore, **Try again** on Home lists the drafts but leaves their
   groups closed (`frontend/src/landing/homeRestore.ts:30`). A coverage report
