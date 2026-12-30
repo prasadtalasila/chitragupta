@@ -129,7 +129,7 @@ flowchart TB
 
   subgraph PKG["<b>PACKAGE COMMANDS</b>: beside the layers"]
     direction TB
-    P["<code>init</code> · <code>doctor</code> · <code>install</code> · <code>figure</code><br/>bare python · no lock"]
+    P["<code>init</code> · <code>doctor</code> · <code>install</code> · <code>config</code> · <code>figure</code> · <code>profile</code><br/>bare python · no lock"]
     W["<code>chitragupta webapp</code><br/>venv · the same builders, in a browser"]
     P ~~~ W
   end
@@ -190,11 +190,13 @@ Two properties carry the safety argument:
 
 ### 📦 Package commands beside the layers
 
-`chitragupta init`, `doctor`, `install <stage>` and `figure
-sync|check|new|look` sit on the package rather than in a layer. None of
-them reads or writes the ledger or takes the write lock. `figure` works on
-one figure file rather than a draft, so it is not a `draft` verb
-([figure-checks/README.md](figure-checks/README.md)). The webapp is
+`chitragupta init`, `doctor`, `install <stage>`, `config`, `figure
+sync|check|new|look` and `profile card` sit on the package rather than in a
+layer. None of them reads or writes the ledger or takes the write lock.
+`figure` works on one figure file rather than a draft, so it is not a
+`draft` verb ([figure-checks/README.md](figure-checks/README.md)).
+`profile` works on the reader cards, which belong to no draft
+([PROFILES.md](PROFILES.md)). The webapp is
 beside the layers too: it runs the same builders as the command line
 ([below](#-where-the-code-lives)), and starts `sync`, `enrich` and a book
 assembly only as the child commands a person could type.
@@ -269,15 +271,16 @@ A module's own docstring says what it does. This table says where to look:
 
 | Path under `chitragupta/` | What it holds |
 | --- | --- |
-| `__main__.py`, `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py`, `doctor.py`, `init.py`, `install.py`, `terminal_hook.py` | Shims: each only delegates to its front end in `cli/`. `sync.py` only refuses (exit 64) |
+| `__main__.py`, `corpus.py`, `sync.py`, `draft.py`, `review.py`, `enrich.py`, `figure.py`, `profile.py`, `config.py`, `doctor.py`, `init.py`, `install.py`, `terminal_hook.py` | Shims: each only delegates to its front end in `cli/`. `sync.py` only refuses (exit 64) |
 | `cli/main.py`, `cli/entry.py`, `cli/_run.py` | The command tree; the guard that turns a missing project or a refused setting into one line and an exit code; and the end every command shares: call the builder, print text or JSON, exit with the verdict |
-| `cli/corpus/`, `cli/draft/`, `cli/review/`, `cli/figure/` | One dispatcher per layer (`__init__.py`) and one module per verb. `cli/review/_registry.py` maps each aid to its module |
+| `cli/corpus/`, `cli/draft/`, `cli/review/`, `cli/figure/`, `cli/profile/`, `cli/config/` | One dispatcher per command group (`__init__.py`) and one module per verb. `cli/review/_registry.py` maps each aid to its module |
 | `cli/enrich.py`, `cli/webapp.py`, `cli/doctor.py`, `cli/init.py`, `cli/install.py` | The parsers and printers of the commands outside the four layers, over `core/corpus/enrich/`, `webapp/`, `core/doctor.py`, `core/init.py` and `core/install.py` |
 | `cli/command_help.py`, `cli/help_format.py`, `cli/param_spec.py` | Every one-line help in one table, read without importing a layer; the click-style `--help`; and each leaf command's parameters as its parser declares them, which the webapp's forms are drawn from |
 | `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), the passages of each source and which may be quoted (`passages/`), keyword retrieval (`retrieval/`), the splitting of long PDFs (`pdf_split/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
 | `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check (`style/`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
 | `core/review/` | The review layer, with a package each for the agenda, the verbatim scan, the verbatim digest, the figure layout check, the citation coverage and the results view; `feedback/`, with its `rewrite.py`, checks what an agent hands back about one section or one selection; `reader/` takes in and merges what an agent found reading as a card's reader, while the modules the agenda reads (`_reader_filed.py`, `_reader_report.py` and what they import) stay beside it, since the package imports the agenda |
 | `core/figure/` | The `figure` commands and every figure rule |
+| `core/profile/` | The reader cards: reading and checking one, and listing, copying, saving and deleting them. It imports neither the drafting nor the review layer; `core/review/reader/` imports it |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
 | `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |

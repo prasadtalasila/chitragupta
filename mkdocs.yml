@@ -182,6 +182,7 @@ nav:
   - Review drafts:
       - The review layer: docs/REVIEW.md
       - Agenda: docs/AGENDA.md
+      - Reader cards: docs/PROFILES.md
       - Citation provenance: docs/CITATION-PROVENANCE.md
       - Plagiarism / verbatim reuse: docs/PLAGIARISM.md
       - Writing standards:
@@ -229,6 +230,7 @@ nav:
           - Back up a draft: docs/web/BACKUP.md
       - Review:
           - Review a draft: docs/web/REVIEW.md
+          - Reader cards: docs/web/PROFILES.md
       - Discovery:
           - Query your papers: docs/web/QUERY.md
           - Explore the graph: docs/web/EXPLORE.md

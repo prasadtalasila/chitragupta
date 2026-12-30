@@ -226,7 +226,9 @@ found. The `reader-read-through` skill starts a separate agent for the
 reading, which knows nothing of the conversation that asked, and
 `reader-card-writer` writes a card. Every finding is a model's judgement.
 On each run it says which parts were read before the draft, the card or an
-earlier chapter changed ([CLI.md](CLI.md#-chitragupta-review-reader)).
+earlier chapter changed. [PROFILES.md](PROFILES.md) goes from a card to
+answering a finding, with the limits; [CLI.md](CLI.md#-chitragupta-review-reader)
+has the flags and the JSON.
 
 **`review digest`: how much of a verbatim digest is not the sources'
 own words?** A digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) is

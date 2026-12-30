@@ -1,0 +1,235 @@
+# 🪪 Reader cards and the read-through
+
+**Webapp twin:** [Reader cards in the webapp](web/PROFILES.md).
+
+Status: **how-to.**
+
+A **reader card** describes one kind of reader. A **read-through** has an
+agent read a draft as that reader, and report what they could not follow
+and what looks wrong. It never changes the draft, and no finding blocks
+anything.
+
+You need a draft ([WRITING-PROCESS.md](WRITING-PROCESS.md)). The
+[sample project](examples/README.md) has a card, `my-engineers`, and the
+report of one real reading made with it. The outputs below come from there.
+
+## 🧾 What a card is
+
+One Markdown file with fixed headings:
+
+| Heading | Holds |
+| --- | --- |
+| `# Title` | the card's name on screen |
+| `## Reader` | who they are, what they want, what loses them |
+| `## Use freely` | terms they work with |
+| `## Remind in one clause` | terms they have met and may have forgotten |
+| `## Explain at first use` | terms new to them |
+| `## Say which meaning is intended` | words they could take wrongly |
+| `## Start from` | familiar cases an explanation can begin with |
+| `## Wrong beliefs` | what such readers often have wrong |
+| `## By chapter` | notes for one book, with a `###` heading for each chapter |
+
+*Reader* and at least one of the three term lists are required. The rest
+may be left out. Each term is a bullet of its own and stands in one of the
+three lists only. `###` may group the terms of a list.
+
+Six **samples** come with chitragupta. They were written for a book on
+digital twins, and they are read-only:
+
+```console
+$ chitragupta profile card list
+cs  sample  CS
+ece  sample  ECE
+ece-cs  sample  ECE + CS
+ece-me  sample  ECE + ME
+ece-me-cs  sample  ECE + ME + CS
+me  sample  ME
+my-engineers  yours  ECE + ME
+```
+
+[Where the samples come
+from](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md)
+says how they were made, and which have been tried.
+
+## ✍ Step 1: make a card
+
+Copy the sample nearest to your reader, under a name no card has:
+
+```bash
+chitragupta profile card copy ece-me my-ece-me
+```
+
+Or ask your coding agent for one, in your own words: "make a reader card
+for second-year physics students who have never programmed". You can point
+it at a syllabus or at a draft. The `reader-card-writer` skill starts from
+the nearest sample, checks what it wrote, and names the terms it was least
+sure of. Move those yourself.
+
+## 🔧 Step 2: edit it
+
+Your cards are in `content/profiles/readers/cards/`, one file each. Open
+`my-ece-me.md` in any editor, save it as UTF-8, then check it:
+
+```console
+$ chitragupta profile card check my-ece-me
+The card my-ece-me has no problems.
+```
+
+A problem is printed with its line. A card with problems can still be
+shown and mended, but no draft is read with it until `check` passes. The
+title is what the webapp shows, so change it in a copy.
+
+## 📖 Step 3: ask for a reading
+
+Ask your agent, and name the draft and the card: "read
+content/drafts/dt-overview/staleness-chapter.md as my-engineers". You can
+name one section only. No command starts a reading by itself: an agent has
+to do it.
+
+**A separate agent does the reading.** The conversation you ask may have
+written the draft, so the `reader-read-through` skill starts a new agent and
+tells it only the draft, the card and the part to read. If your coding agent
+cannot start one, the skill gives you a message to send in a new
+conversation.
+
+The reader hands over two kinds of finding:
+
+- **wording**: a term or sentence this reader cannot follow, with the words
+  to put instead. At most 20 in one reading, the worst first.
+- **correction**: a number, count, reference or statement that looks wrong,
+  with the working and the right value.
+
+`review reader` checks each one before it is filed. It leaves out a finding
+whose quote is not in the draft exactly once, and one that names a citekey
+your corpus does not hold, and says so. To see how a filed report stands
+now:
+
+```console
+$ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md
+Reader read-through: content/drafts/dt-overview/staleness-chapter.md
+  my-engineers: 7 wording, 1 correction
+```
+
+It then prints the path of the report, which has every finding in full.
+Read a draft with several cards and the one report holds a part for each.
+
+## 📚 What earlier chapters teach
+
+The reader of Chapter 5 has read Chapters 1 to 4. For a chapter of a
+[book](WRITE-A-BOOK.md), chitragupta collects the terms that the earlier
+chapters define, and the reader treats them as known.
+
+They come from the `## Glossary` in each earlier chapter's
+[`scope.md`](DOSSIER.md#scopemd-the-boundary), in the order of the book's
+outline. A chapter counts whether or not you have accepted it. To see what
+the reader starts from, print the card with these terms after it:
+
+```bash
+chitragupta review reader content/drafts/twin-basics/ch-staleness.md --card my-engineers --brief
+```
+
+For a term in no glossary, the reader searches the text of the earlier
+chapters. When one of them explains the term, the report suggests a line for
+that chapter's glossary, and nothing writes it unasked. When they only use
+the term, it is reported.
+
+To read a chapter as if it stood by itself, for people who dip into a book,
+ask the agent to read it alone. With `--brief`, add `--alone`.
+
+## ✅ Step 4: answer the findings
+
+| You decide that | Do this |
+| --- | --- |
+| the text should change | tell your agent "fix 2", by the number in its list. The `draft-reviser` skill makes that one change |
+| this reader knows the term | `chitragupta profile card knows my-ece-me broker` |
+| the finding should not be shown again | `chitragupta review agenda <draft> --accept <id>` |
+| it should come back after all | `chitragupta review agenda <draft> --unaccept <id>` |
+
+- `knows` moves the term to *Use freely*, so it settles that term in every
+  draft read with the card. To undo it, move the term back in the file.
+- `--accept` dismisses a finding in this draft. The id is in the report. A
+  wording is dismissed for its card, and a correction for every card. It
+  stays so after a new reading, until its sentence changes.
+- A finding whose sentence changed is no longer shown, whether the error is
+  gone or not. Only a new reading can tell.
+
+Open findings also stand in the draft's [agenda](AGENDA.md), once you file
+it again. They are always left to you: `agenda-reviser` repairs none of
+them.
+
+**Findings made with a sample.** A sample cannot learn a term. Copy it, then
+give this draft's findings and what you dismissed to the copy:
+
+```bash
+chitragupta profile card copy ece-me my-ece-me
+chitragupta review reader <draft> --card ece-me --move-to my-ece-me
+```
+
+The findings of your other drafts stay with the sample.
+
+## 🕰 When a report is out of date
+
+A card's part of the report is **stale** when, since it was read:
+
+- the draft changed;
+- the card changed, or is gone. A term added to *Use freely* does not count;
+- an earlier chapter's definition that the reading used changed, or is gone.
+
+The command says which:
+
+```console
+$ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md
+Reader read-through: content/drafts/dt-overview/staleness-chapter.md
+  my-ece-me: 7 wording, 1 correction; stale: the card changed since
+```
+
+Findings whose sentences are still there are shown all the same. Ask for a
+new reading to bring the report up to date.
+
+## 📁 Where the files are
+
+| File | Holds |
+| --- | --- |
+| `content/profiles/readers/cards/<name>.md` | your cards |
+| `content/review/<topic>/<stem>.reader.md` | the report, with `.json`, `.tex` and `.pdf` beside it |
+
+An upgrade never touches your cards. If it brings a sample with the name of
+one of yours, yours is used and `profile card list` says so. `draft dossier
+export` packs the reports and not the cards, so keep the cards with a [full
+backup](MIGRATION.md#-a-full-backup).
+
+## 🚧 Limits
+
+- **A finding is a model's judgement.** Check a correction before you use
+  it. In our trial, a model made eight readings: seven of a chapter, or a
+  section of one, in one book, and one of the sample chapter. They used one
+  card, whose copy read the sample, and the instructions were mended between
+  them. The model that ran the trial then judged the findings, once; no
+  person did. An error found by two readings counts twice.
+
+    | | Right | Wrong | Not worth saying |
+    | --- | --- | --- | --- |
+    | 38 corrections | 23 | 6 | 9 |
+    | 135 wordings | 110 | 3 | 22 |
+
+    Two of the right corrections were errors planted for the test. The six
+    wrong ones were two mistakes, each made in every reading of its chapter.
+- **The glossaries decide what counts as taught.** A term that an earlier
+  chapter explains and its glossary lacks depends on the reader finding the
+  explanation. In three readings of the trial it did not, and reported the
+  term.
+- **A second reading shows partly other terms.** Every whole chapter of the
+  book reached the limit of 20 wordings, so a term the report does not name
+  may still need an explanation.
+- **A report with no findings is no proof** that this reader can follow the
+  draft. No real reader has checked the cards or the findings.
+- **Only Claude Code has been tried.** The skill is written for Codex and
+  OpenCode too.
+
+## ⏭ Next steps
+
+- [CLI.md](CLI.md#-chitragupta-profile-card) has every command for cards, and
+  [`review reader`](CLI.md#-chitragupta-review-reader) its flags and JSON.
+- [REVIEW.md](REVIEW.md) has the other checks.
+- [`review feedback`](REVIEW.md#-feedback-on-one-section-review-feedback) is
+  for an opinion on one section, with no card.

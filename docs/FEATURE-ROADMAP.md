@@ -63,7 +63,10 @@ one from it, when the item is picked up.
 | An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
 | **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
 | The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
-| **CW-8**: a read-through of a finished draft by a model of the dossier's reader, optionally with the `peer-reviewer` roles, for any genre ([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)) | Co-writing | One PR | None |
+| Reader and subject graphs: what each kind of reader knows, kept as a graph with shared ids, and combined by code ([#1757](https://github.com/prasadtalasila/chitragupta/issues/1757)) | Reader cards | Not costed | None |
+| Chapter graphs: the ideas in a chapter, proposed by a model and accepted by the author region by region ([#1758](https://github.com/prasadtalasila/chitragupta/issues/1758)) | Reader cards | Not costed | [#1757](https://github.com/prasadtalasila/chitragupta/issues/1757), for the graphs and their ids |
+| Reader cards worked out from the graphs, so that no term is missed ([#1759](https://github.com/prasadtalasila/chitragupta/issues/1759)) | Reader cards | Not costed | [#1757](https://github.com/prasadtalasila/chitragupta/issues/1757) and [#1758](https://github.com/prasadtalasila/chitragupta/issues/1758) |
+| A draft planned and written for the reader on its card, rather than only read with it ([#1760](https://github.com/prasadtalasila/chitragupta/issues/1760)) | Reader cards | Not costed | None |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
 | Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
 | A count of the carries into a draft beside its **Draft › Carries** step, as the Tokens step shows a total; the step model has marks, not counts | Carry | One PR | `draft carry` (shipped) |
@@ -82,26 +85,36 @@ The Carry rows are what
 [#1470](https://github.com/prasadtalasila/chitragupta/issues/1470) left
 for later; `plans/carry-between-drafts.md` has the reasoning behind each.
 
-The Co-writing rows are what remains open of the co-writing support epic,
-[#1482](https://github.com/prasadtalasila/chitragupta/issues/1482). Every
-item comes from one study of trained writers co-writing with an LLM
-(Chakrabarty, Padmakumar, Brahman and Muresan, C&C '24,
-<https://doi.org/10.1145/3635636.3656201>). The model helped most when
-it rewrote a passage the writer selected or critiqued the draft, and
-least as a source of ideas. Writers kept little of its first drafts, and
-they asked for feedback on one section rather than the whole. The `draft
-style` cards the epic builds on, CW-1, CW-2 (rewriting selected words,
+The Reader cards rows are what remains open of
+[#1746](https://github.com/prasadtalasila/chitragupta/issues/1746), which
+holds their design. Its first part is built: reader cards, and a
+read-through of a draft as the reader on one
+([PROFILES.md](PROFILES.md)). A card is still written by a person or a
+model, so it can miss terms.
+
+No row is left open of the co-writing support epic,
+[#1482](https://github.com/prasadtalasila/chitragupta/issues/1482). Every item
+comes from one study of trained writers co-writing with an LLM (Chakrabarty,
+Padmakumar, Brahman and Muresan, C&C '24,
+<https://doi.org/10.1145/3635636.3656201>). The model helped most when it
+rewrote a passage the writer selected or critiqued the draft, and least as a
+source of ideas. Writers kept little of its first drafts, and they asked for
+feedback on one section rather than the whole. The `draft style` cards the
+epic builds on, CW-1, CW-2 (rewriting selected words,
 [#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)), CW-4,
 CW-5, CW-7 (style preferences,
 [#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) and CW-9
 shipped, and CW-3 and CW-6 are below under closed without building. CW-9
-([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491))
-was to be built only if authors kept little of a first draft. That share
-was never measured on this project's drafts. It shipped for another
-reason, as a stop where the author cuts and reorders a skeleton of points
-before the prose ([GENRE.md](GENRE.md#-a-skeleton-first)). CW-8 is what
-is left. Each ships in the webapp and the
-CLI over one core, and each new check is a review aid, never a gate.
+([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) was to be
+built only if authors kept little of a first draft. That share was never
+measured on this project's drafts. It shipped for another reason, as a stop
+where the author cuts and reorders a skeleton of points before the prose
+([GENRE.md](GENRE.md#-a-skeleton-first)). CW-8, a read-through by a model of
+the dossier's reader
+([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)), was
+built as the reader cards above, without its option of `peer-reviewer` roles.
+Each ships in the webapp and the CLI over one core, and each new check is a
+review aid, never a gate.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in

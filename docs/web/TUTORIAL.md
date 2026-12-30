@@ -156,8 +156,9 @@ The line above the text says "All 4 citations are in your corpus."
 Saving checks the citations for you. The webapp also took a snapshot of
 its own, because the file was last written outside it.
 
-The **cards** beside the text are suggestions: a source worth checking, or
-a word worth changing. None of them stops you. Press **Read** to see your
+The **cards** beside the text are suggestions: a source worth checking, a
+word worth changing, or a term one kind of reader may not know. None of
+them stops you. Press **Read** to see your
 sentence in place.
 
 ## ⏪ 8. Undo it

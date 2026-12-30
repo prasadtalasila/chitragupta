@@ -93,6 +93,11 @@ you first meet them.
 - **Review aid**: one of the thirteen read-only reports you can run over a
   finished draft. Every aid is **advisory**: it reports and never blocks
   ([REVIEW.md](REVIEW.md)).
+- **Reader card**: a one-page file that describes one kind of reader: the
+  terms they use freely, need a reminder of, or need explained
+  ([PROFILES.md](PROFILES.md)). It is no *card* in the sense below.
+- **Read-through**: a separate agent reading a draft as the reader on a
+  reader card. Its findings are the `reader` aid's report.
 - **Card**: one finding shown beside the text it is about, in the webapp
   or the terminal, with the action it allows
   ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
@@ -114,7 +119,8 @@ You need these only when reading the deeper pages.
 - **Layer**: one of the four parts of the pipeline, each with its own
   command: corpus (deterministic), drafting (generative, reviewed by
   you), enrichment (optional depth), review (advisory). `init`,
-  `install`, `doctor`, `figure` and `webapp` sit outside the layers
+  `install`, `doctor`, `figure`, `profile` and `webapp` sit outside the
+  layers
   ([FEATURES.md](FEATURES.md#-the-four-layers)).
 - **Stage**: one step of the enrichment layer (`docling`, `embed`,
   `bertopic`, `extract-keywords`, `seed-topics`, `converge`,

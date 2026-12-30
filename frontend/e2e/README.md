@@ -172,10 +172,10 @@ still a failure, and `app.test.ts` checks both cases.
 `docs-screenshots.test.ts`, `docs-new-draft-screenshots.test.ts`,
 `docs-authorship-screenshots.test.ts`, `docs-topics-screenshots.test.ts`,
 `docs-citations-screenshots.test.ts`, `docs-query-screenshots.test.ts`,
-`docs-citekey-screenshots.test.ts`, `docs-guides-screenshots.test.ts`
-and `docs-skeleton-screenshots.test.ts`
+`docs-citekey-screenshots.test.ts`, `docs-guides-screenshots.test.ts`,
+`docs-skeleton-screenshots.test.ts` and `docs-profiles-screenshots.test.ts`
 retake the documentation's screenshots, `docs/images/web/` and
-`docs/images/discovery/`, on copies of the sample project. All nine are
+`docs/images/discovery/`, on copies of the sample project. All ten are
 skipped unless `E2E_DOCS_SHOTS` is set:
 
 ```sh

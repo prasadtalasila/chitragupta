@@ -67,10 +67,11 @@ that switch.
 | --- | --- |
 | [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md) | What does the provenance report say, and how do I read it? |
 | [PLAGIARISM.md](PLAGIARISM.md) | How much of a draft's wording came from its sources? What the verbatim `overlap`/`scan` checks catch, and (just as important) what they cannot see, since these drafts are LLM-written and the tier that catches a genuine restatement does not run everywhere |
+| [PROFILES.md](PROFILES.md) | Could one kind of reader follow my draft? How to describe a reader on a card, have an agent read the draft as that reader, and answer what it found |
 | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
-| [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, not built: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
+| [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, built only in part: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
 | [technical-repertoire/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/technical-repertoire/README.md) | How do good books explain technical subjects? A catalogue of writing techniques, each with a check, and the twelve books it was drawn from |
-| [reader/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md) | What does a reader already know, and how do I have a language model read a draft as that reader? Sample reader profiles and one-page reader cards for engineering and software graduates |
+| [reader/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md) | Where do the sample reader cards come from? How they were made, two sample profiles behind them, and which have been tried |
 
 ## ↔ Terminal and webapp, side by side
 
@@ -91,6 +92,7 @@ names its twin in its first line, and this table lists both.
 | Revise or hand-edit a draft | [DRAFT-ITERATION.md](DRAFT-ITERATION.md), [USER-EDITS.md](USER-EDITS.md), [CARRY-TEXT.md](CARRY-TEXT.md) | [web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md) |
 | Summaries and figures | [TLDR.md](TLDR.md), [FIGURE-DRAWER.md](FIGURE-DRAWER.md), [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | [web/FIGURES-AND-TLDR.md](web/FIGURES-AND-TLDR.md) |
 | Review a draft | [REVIEW.md](REVIEW.md), [AGENDA.md](AGENDA.md), [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md), [PLAGIARISM.md](PLAGIARISM.md) | [web/REVIEW.md](web/REVIEW.md) |
+| Have a draft read as one kind of reader | [PROFILES.md](PROFILES.md) | [web/PROFILES.md](web/PROFILES.md) |
 | Snapshot, compare, back up and move | [REVIEWER-COPY.md](REVIEWER-COPY.md), [MIGRATION.md](MIGRATION.md) | [web/BACKUP.md](web/BACKUP.md) |
 | Change the project's settings | [CLI.md](CLI.md#-chitragupta-config) | [web/SETUP.md](web/SETUP.md) |
 | Explore the topic graph and the citations | [EXPLORE-CLI.md](EXPLORE-CLI.md) | [web/EXPLORE.md](web/EXPLORE.md) |

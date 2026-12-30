@@ -2186,11 +2186,11 @@ is false for one with no effect.
 
 ### 🪪 `chitragupta profile card`
 
-Reader cards: who a draft is written for, and what that reader already
-knows. Six samples ship with the package and are read-only. Your own live in
-`content/profiles/readers/cards/<name>.md`, one file each, and a card of
-yours hides a sample of the same name. A name is lower-case letters, digits
-and single hyphens, at most 40 characters.
+Reader cards: who a draft is written for, and what that reader already knows
+([PROFILES.md](PROFILES.md)). Six samples ship with the package and are
+read-only. Your own live in `content/profiles/readers/cards/<name>.md`, one
+file each, and a card of yours hides a sample of the same name. A name is
+lower-case letters, digits and single hyphens, at most 40 characters.
 
 | Command | Does | Exit |
 | --- | --- | --- |
@@ -2203,9 +2203,9 @@ and single hyphens, at most 40 characters.
 
 ```text
 $ chitragupta profile card copy ece-me my-ece-me
-Copied to my-ece-me: content/profiles/readers/cards/my-ece-me.md
+Copied to my-ece-me: /home/you/thesis/content/profiles/readers/cards/my-ece-me.md
 $ chitragupta profile card knows my-ece-me broker "message queue"
-Updated my-ece-me: content/profiles/readers/cards/my-ece-me.md
+Updated my-ece-me: /home/you/thesis/content/profiles/readers/cards/my-ece-me.md
 $ chitragupta profile card check my-ece-me
 The card my-ece-me has no problems.
 ```
@@ -2478,11 +2478,12 @@ dry run, the carries and Undos left unfinished on either draft.
 
 ### 🗓 `chitragupta review activity`
 
-One row per draft: last change, workflow step, gate, open agenda items,
-and each filed review report, marked stale when the draft changed since,
-or for a `reader` report its card or an earlier chapter. Not an aid: it files nothing and takes no lock.
-[REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity)
-says what each column means.
+One row per draft: last change, workflow step, gate, open agenda items, and
+each filed review report, marked stale when the draft changed since, or for a
+`reader` report its card or an earlier chapter. Not an aid: it files nothing
+and takes no lock.
+[REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity) says what
+each column means.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -2756,7 +2757,8 @@ stay where they are.
 What an agent found reading a draft as the reader on a card. The command
 starts no model and never changes the draft: it checks what the agent
 hands over, files it, and shows how the filed report stands now. The
-`reader-read-through` skill has a separate agent do the reading.
+`reader-read-through` skill has a separate agent do the reading
+([PROFILES.md](PROFILES.md)).
 
 | Flag | Default | What it does |
 | --- | --- | --- |

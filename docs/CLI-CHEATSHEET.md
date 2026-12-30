@@ -137,6 +137,9 @@ Every review is advice. Only `draft gate` can stop a draft.
 
 ## 🪪 Reader cards
 
+An agent does the reading: ask it to "read `<draft>` as my-ece-me"
+([PROFILES.md](PROFILES.md)).
+
 | To | Type |
 | --- | --- |
 | List the cards | `chitragupta profile card list` |
@@ -145,6 +148,9 @@ Every review is advice. Only `draft gate` can stop a draft.
 | Make a sample your own | `chitragupta profile card copy ece-me my-ece-me` |
 | Say the reader knows terms | `chitragupta profile card knows my-ece-me broker "message queue"` |
 | Delete a card of yours | `chitragupta profile card delete my-ece-me` |
+| See what the readers found | `chitragupta review reader <draft>` |
+| See what earlier chapters teach | `chitragupta review reader <draft> --card my-ece-me --brief` |
+| Dismiss a finding | `chitragupta review agenda <draft> --accept <id>` |
 
 ## 🧾 Look up
 
@@ -178,4 +184,5 @@ Every review is advice. Only `draft gate` can stop a draft.
 | `content/dossiers/` | each draft's scope, evidence and versions |
 | `content/rendered/` | the PDFs and other renders |
 | `content/review/` | the filed review reports |
+| `content/profiles/readers/cards/` | your reader cards |
 | `config.toml` | the project's settings ([CONFIG.md](CONFIG.md)) |

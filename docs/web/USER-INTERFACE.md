@@ -33,7 +33,7 @@ From left to right:
   on a wide window, and in its tooltip on any.
 - **Home**, **Corpus**, **Profiles** and **Activity** are the four
   places. The number beside Activity counts the drafts with a review
-  older than the draft.
+  that is out of date.
 - **The breadcrumb** says where you are. Its earlier parts are links.
 - **The search box** (`Ctrl+K`) has a switch. **Find**, the default,
   offers citekeys, authors and titles as you type, and `Enter` shows
@@ -62,17 +62,16 @@ the Agent pane at its usual width, Continue takes the whole width and
 drafts back from a [backup
 file](BACKUP.md#restore-from-a-backup-file).
 
-The **Continue** tree lists each draft once, by genre and folder, and
-each book. A draft's row opens a dialog with [**Agent**, **Read** and
-**Edit**](WRITING-A-DRAFT.md#-step-5-while-it-works); a book's row opens
-the [Book screen](WRITING-A-BOOK.md). The row's ⋯
-menu opens the draft, its
-[**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and
-its [**Checks**](REVIEW.md#-the-checks-page). Beside it, *drift* marks
-a drifted dossier and opens it, *N stale* counts the reports older than
-the draft and opens them, and *current* says that none is. Below 900px a tap
-on the row opens a sheet with the same choices. A dossier folder whose
-draft is not on disk is under **Show folders without a draft**.
+The **Continue** tree lists each draft once, by genre and folder, and each
+book. A draft's row opens a dialog with [**Agent**, **Read** and
+**Edit**](WRITING-A-DRAFT.md#-step-5-while-it-works); a book's row opens the
+[Book screen](WRITING-A-BOOK.md). The row's ⋯ menu opens the draft, its
+[**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and its
+[**Checks**](REVIEW.md#-the-checks-page). Beside it, *drift* marks a drifted
+dossier and opens it, *N stale* counts the reports that are out of date and
+opens them, and *current* says that none is. Below 900px a tap on the row
+opens a sheet with the same choices. A dossier folder whose draft is not on
+disk is under **Show folders without a draft**.
 
 | Address | Opens |
 | --- | --- |
@@ -222,24 +221,11 @@ before a start line, and what came after the turn of the last mark.
 
 ## 👥 Profiles
 
-**Profiles**, `#/profiles/readers/cards`, lists the reader cards. A card
-describes one kind of reader: which terms they use freely, which need a
-reminder and which an explanation. A **sample** comes with chitragupta
-and is never changed; press **Copy to edit** and name the copy to make
-one of your own. **New card…** asks who the reader is and fills the
-agent's box, for you to send.
-
-Your own card opens in an editor with two views of the same text:
-
-- **Sections** has a box for each part of the card. Type a term and press
-  `Enter` to add it to a list; the × beside a term takes it out.
-- **Markdown** is the file itself. While it has a problem, the page lists
-  each one with its line, and Sections is off until they are mended.
-
-**Save** checks the card first. If the file changed on disk since you
-opened it, nothing is written over: you compare the two texts and choose.
-**Ask agent to revise…** fills the agent's box, and **Delete…** asks
-first.
+**Profiles**, `#/profiles/readers/cards`, lists the reader cards, the
+samples that come with chitragupta and yours. A card describes one kind of
+reader, and an agent can read a draft as that reader. Your own card opens in
+an editor with two views of one text, **Sections** and **Markdown**. [Reader
+cards](PROFILES.md) goes through all of it.
 
 ## 🗓 Activity
 
@@ -340,8 +326,8 @@ waits for your answer opens the pane.
 
 On narrower windows the layout folds:
 
-- **900 to 1199px:** the steps, the Corpus menu and a book's pipeline
-  become the icon strip. The arrow opens all of it in a drawer, and an
+- **900 to 1199px:** the steps, the Corpus and Profiles menus and a book's
+  pipeline become the icon strip. The arrow opens all of it in a drawer, and an
   icon of the steps or the menu only its group. The place switcher
   becomes one button that names the place.
 - **Below 900px:** each screen becomes a row of tabs, the Agent always
