@@ -142,7 +142,7 @@ card: the chapter with the card was kept. Go on to phase 2.
   `chitragupta/core/profile/_catalogue.py`; `scripts/render_repertoire.py`
 - Modify: the eight pages under
   `docs/communication-model/technical-repertoire/catalogue/`
-- Tests: 92 selectable techniques, 5 aliases, 37 entries that cannot be selected
+- Tests: 94 selectable techniques, 5 aliases, 37 entries that cannot be selected
   and 18 shapes; every rule number resolves; every entry and note of today's
   pages survives; the pages are up to date; an `X-` id of the author's own loads,
   and one without the prefix is refused.

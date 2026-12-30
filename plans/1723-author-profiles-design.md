@@ -34,10 +34,17 @@ no profile chosen, every command and skill behaves as today.
 3. The catalogue is TOML, and its docs pages are generated from it (2026-12-29).
 4. A profile is TOML, and the author card is generated from it (2026-12-29).
 5. Its entries are **choices**, not rules (2026-12-29).
-6. Each choice has a place, and about six are core (2026-12-29).
+6. Each choice has a place, and about three are core, at most five (2026-12-30;
+   six before the trial).
 7. A shape that does not suit the genre is refused, not trimmed (2026-12-29).
 8. The card is never edited; the profile is (2026-12-29).
 9. A trial comes first (2026-12-29).
+10. The trial's result is to go on (2026-12-30).
+11. Every card opens by forbidding its method's words as labels in the text
+    (2026-12-30).
+12. Two techniques join the catalogue (2026-12-30): *set the options side by
+    side, in the same terms*, and *a plain definition, with its limit, before
+    the term is used*. They take the next free WE ids.
 
 The rest is the designer's proposal.
 
@@ -100,14 +107,7 @@ the owner's own answer in the first round. It is one topic, one reader and one
 chapter for each side. It shows that a card can carry a preference into a
 chapter, and that a badly made card does harm.
 
-**Proposed from the trial, for the owner to decide:**
-
-1. About three core choices, at most five, in place of decision 6's six.
-2. Every card opens by forbidding its method's words as labels in the text.
-3. Two techniques to add. The catalogue has neither: *set the options side by
-   side in the same terms*, which decided the second round, and *a plain
-   definition, with its limit, before the term is used*. The nearest are WE4,
-   for two things that are confused, WE9, and rule §2.2.
+**Decided from it by the owner, 2026-12-30:** decisions 10 to 12 above.
 
 ## The catalogue
 
@@ -136,7 +136,7 @@ costs = "..."
 unsuited = { }             # genre = "reason", beyond what its steps forbid
 ```
 
-- **92 techniques** are selectable. The five section beats that point to another
+- **94 techniques** are selectable: today's 92 and the two of decision 12. The five section beats that point to another
   technique (SA3, SA4, SA7, SA8, SA9) are aliases, and a profile may use either
   id. A shape may hold another shape. Of the 18, a profile may name the seven for
   a chapter (CS) and the nine for a section (SS). The two for a whole work (WS)
@@ -175,6 +175,7 @@ title   = "Build and repair"
 summary = "Start with the plainest version, break it, and mend it."
 genres  = ["textbook-chapter", "thesis-chapter"]
 basis   = "Selected from the catalogue."
+never_say = ["repair", "mend", "fault", "price"]
 
 [shape.textbook-chapter]   # optional, for each genre
 chapter  = "CS1"
@@ -196,7 +197,7 @@ with the id or key:
 - an unknown key, id, genre or place, and an id listed twice or on both sides;
 - a preferred technique, or a shape, that one of the profile's genres forbids;
 - an avoided technique that one of its genres requires;
-- more than eight core choices, or more than 25 in all;
+- more than five core choices, or more than 25 in all;
 - a chapter shape given as a section shape, or the reverse;
 - `TH3`, which every genre forbids;
 - the genres `digest`, whose body is the sources' own words, and
@@ -215,7 +216,7 @@ same text. It is printed, never stored.
    between. A survey, a thesis chapter and a deep-research report open in four
    moves and end on the opening's problem and a next question. The card prints
    those first and last, so there is one order and not two.
-2. **Core choices**, by place: what to do, the note, and the check.
+2. **Core choices**, about three, by place: what to do, the note, and the check.
 3. **Where they fit**: the other choices, with the line "use one only where the
    passage needs it".
 4. **Avoid.**
@@ -226,7 +227,8 @@ same text. It is printed, never stored.
    standing.
 
 It opens with the order of precedence: standards and genre, then the reader,
-then this card. A draft in a genre the profile does not list gets no card, and
+then this card. It then names the method words that must not appear as labels,
+which the profile lists under `never_say`. A draft in a genre the profile does not list gets no card, and
 the message names the genres it suits.
 
 **What genres allow today.** In a survey every shape loses a step, so a profile
