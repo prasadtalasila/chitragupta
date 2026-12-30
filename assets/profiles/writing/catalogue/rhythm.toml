@@ -1,0 +1,58 @@
+[RH1]
+name = "A short sentence after a long one"
+does = "Put a very short sentence after a long one, as a verdict or a turn"
+check = "The short sentence says something new, and does not repeat the long one"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+strains = [{ rule = "§4.13", when = "it only repeats" }]
+
+[RH2]
+name = "Questions in runs"
+does = "Ask several questions in a row where a choice has to be made"
+check = "Each question is answered later, or is a real item on a checklist"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+
+[RH3]
+name = "Questions moved out of the text"
+does = "Keep the running text in statements, and put the questions in exercises or question boxes"
+check = "Count both places before you say that a text asks little"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+rules = ["T6"]
+
+[RH4]
+name = "\"You\" more in exercises than in the text"
+does = "Turn to the reader where the reader has to work"
+check = "\"You\" is commoner per 1,000 words in the tasks than in the text"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+
+[RH5]
+name = "Weight without exclamation marks"
+does = "Let word order and length give the stress"
+check = "Search for \"!\" outside code, mathematics and quotation"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+rules = ["§4.32"]
+because = "all: §4.32; in a digest it binds the drafter's own sentences"
+[RH5.fit]
+survey = "must"
+thesis-chapter = "must"
+textbook-chapter = "must"
+tutorial = "must"
+deep-research = "must"
+digest = "must"
+
+[RH6]
+name = "Change the rhythm when the job changes"
+does = "Let solutions, dialogue, boxes and exposition each have their own pace"
+check = "Count each kind of text apart; the difference has a reason"
+tier = "validator"
+reader = "any"
+needs = "nothing"

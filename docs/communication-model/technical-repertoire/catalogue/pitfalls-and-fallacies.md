@@ -39,6 +39,8 @@ The marks of the books are kept apart, for
 
 ## Part A: techniques for warning the reader
 
+<!-- catalogue: techniques PF -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="pf1"></a>PF1 | **Voice the reader's question or objection.** Ask the question a real reader would ask at this point, and answer it there | You can name a reader who holds it, and the answer is not already on the page |
@@ -49,7 +51,11 @@ The marks of the books are kept apart, for
 | <a id="pf6"></a>PF6 | **The yes-or-no question of a doubtful reader.** Ask whether something must always be so, and answer yes or no with a reason | The answers do not all go the same way, and each adds a case |
 | <a id="pf7"></a>PF7 | **End a warning on what to do.** Say what goes wrong, why, and what to do in its place | The last sentence of the warning is an action |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules PF -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -61,7 +67,11 @@ The marks of the books are kept apart, for
 | PF6 | The yes-or-no question of a doubtful reader | §4.15, T6 | sensor | one they know of | nothing |
 | PF7 | End a warning on what to do | none | sensor | new to them | nothing |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres PF -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -72,6 +82,8 @@ The marks of the books are kept apart, for
 | PF5 | may | may | may | may | may | may | no rule speaks |
 | PF6 | may | may | may | may | may | may | no rule speaks |
 | PF7 | may | may | may | may | may | may | no rule speaks |
+
+<!-- end catalogue -->
 
 ## Notes for use
 
@@ -96,6 +108,8 @@ A validator among them needs something declared to compare with: a list of
 openings, promises, terms or exercises. Without the list its result is
 unverifiable.
 
+<!-- catalogue: mistakes PF -->
+
 | ID | Check | What is compared | "Unmet" means | Tier | What chitragupta checks today |
 | --- | --- | --- | --- | --- | --- |
 | <a id="pf11"></a>PF11 | The opening scene is dropped | Every scene or question in an opening against the later text | An opening that no later passage answers by name | validator | Nothing. `WeakEnding` looks at the last section only |
@@ -118,6 +132,8 @@ unverifiable.
 | <a id="pf28"></a>PF28 | The joke at somebody's expense | Each joke against the question who would not laugh | A joke whose target is a group of people | sensor | Nothing |
 | <a id="pf29"></a>PF29 | The word used before its meaning is fixed | The first use of each term against its definition | A use before the definition | validator | In part: `Acronyms` for an acronym with no expansion. A plain term is not checked |
 | <a id="pf30"></a>PF30 | The device used where nothing needs it | Each box, list or label against one plain sentence | A device that one sentence could replace | sensor | Nothing |
+
+<!-- end catalogue -->
 
 The names in the last column are described in [the writing
 standards](../../../WRITING-STANDARDS.md), [the command reference](../../../CLI.md)

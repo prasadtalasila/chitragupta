@@ -1,0 +1,250 @@
+[EX1]
+name = "State aims and serve each one"
+does = "Say what the reader will be able to do, and give each aim an example and a task"
+check = "Each aim has a verb that can be tested, an example and an exercise"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["T3", "T12", "T18"]
+because = "T3, T12, T18; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX1.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+deep-research = "must not"
+digest = "must not"
+
+[EX2]
+name = "Something to try while reading"
+does = "Set a small task in the text, before the end of the section"
+check = "It needs only what is on the page, the desk or the screen"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["T6", "T17"]
+because = "T6; tutorial file: the learner acts at every step; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX2.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+tutorial = "must"
+deep-research = "must not"
+digest = "must not"
+
+[EX3]
+name = "Alter the chapter's own example"
+does = "Ask what happens when one thing in a studied example changes"
+check = "The change fits in one sentence, and the example is in the text"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T17", "T18"]
+because = "§5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX3.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX4]
+name = "Name the passage an exercise rests on"
+does = "Tell the student which section, figure or example to go back to"
+check = "A stuck student can find the page without the index"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+because = "§5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX4.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX5]
+name = "Leave a step open and collect it"
+does = "Stop before one step, say so, and set that step as an exercise"
+check = "Every promise in the text has a numbered exercise, and it is there"
+tier = "validator"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T17"]
+because = "tutorial file: no step that needs a judgement call; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX5.fit]
+survey = "must not"
+thesis-chapter = "must not"
+tutorial = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX6]
+name = "Fade the support"
+does = "Go from a full example, to one with a step missing, to a problem"
+check = "Between the full example and the bare problem stands at least one half-finished case"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["T17"]
+because = "T17, where the chapter has room for more than one example; tutorial file: no step that needs a judgement call; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX6.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+tutorial = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX7]
+name = "Damage a working design"
+does = "Remove one part, drop one stated assumption or attack one repair, and ask what breaks"
+check = "The answer is a sequence of events that fails, or a case that defeats the repair"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+rules = ["T18"]
+because = "§5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX7.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX8]
+name = "Make a series, not a heap"
+does = "Solve a case, then alter one number or assumption so that new thinking is needed, and again"
+check = "The next answer cannot be had by putting new numbers into the last one"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T17", "T18"]
+because = "§5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX8.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX9]
+name = "Ask the student to doubt the text"
+does = "Ask whether a claim is a law or luck, a promise or a tendency, a good choice or a habit"
+check = "The claim is in the text, and so are the reasons to test it"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+rules = ["T18"]
+because = "tutorial file: no step that needs a judgement call; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX9.fit]
+survey = "must not"
+thesis-chapter = "must not"
+tutorial = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX10]
+name = "Keep recall in a short set of its own"
+does = "Put quick recall under section headings, apart from the problems"
+check = "No later problem is answered by a printed sentence"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+strains = [{ rule = "T18" }]
+because = "T18: exercises are not recall of the reading (a Check yourself block may be); §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX10.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX11]
+name = "Answer at once, with the reason"
+does = "Put the answer straight after a check question, and let it say why"
+check = "The answer adds a case or a wrong solution, and is more than one word"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["T6", "T7", "T19"]
+because = "T6; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX11.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+deep-research = "must not"
+digest = "must not"
+
+[EX12]
+name = "Give hints or solutions, and say which"
+does = "Say where help is, and how far it goes"
+check = "The promise about answers matches what is in the book"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["T19"]
+because = "T19; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX12.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+deep-research = "must not"
+digest = "must not"
+
+[EX13]
+name = "Label each exercise"
+does = "Give a number, the aim it serves and a grade of difficulty"
+check = "A reader short of time can choose from the labels alone"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+rules = ["§2.5"]
+because = "§2.5; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX13.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+deep-research = "must not"
+digest = "must not"
+
+[EX14]
+name = "Set the task straight after the example"
+does = "Follow each worked example at once with a task of the same kind"
+check = "The task stands on the same page, and differs in one respect"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["T6", "T17"]
+because = "§5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX14.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[EX15]
+name = "End with something to build"
+does = "Close with a project, a lab or an extension of the book's own program"
+check = "The starting point is named, and the result can be tested"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+rules_note = "nearest T18"
+because = "tutorial file: a working result the learner can see; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX15.fit]
+survey = "must not"
+thesis-chapter = "must not"
+tutorial = "must"
+deep-research = "must not"
+digest = "must not"
+
+[EX16]
+name = "Cover every section, the new ones first"
+does = "Check that each aim and each section has a task"
+check = "A table of sections against exercises has no empty row"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+rules_note = "the reverse of T12 and T18"
+because = "§5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[EX16.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+digest = "must not"

@@ -1,0 +1,183 @@
+[WE1]
+name = "Let a plausible attempt fail, then repair it"
+does = "Show the first idea a sensible person would have, the case that breaks it, and the smallest repair"
+check = "The failed attempt is on the page, and the repair changes only what failed"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T5", "T13"]
+
+[WE2]
+name = "State the cost and the limit"
+does = "Say what each solution costs, or where a rule stops working"
+check = "Each remedy has a price beside it, and each rule has a case where it fails"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+rules = ["§4.15", "§7.1"]
+because = "survey file: weighing alternatives is the deliverable; thesis file: limitations are stated early; tutorial file: explanation is kept minimal and deferred to the end"
+[WE2.fit]
+survey = "must"
+thesis-chapter = "must"
+tutorial = "must not"
+
+[WE3]
+name = "Say where a comparison breaks down"
+does = "Offer a comparison, then name the point where it misleads"
+check = "Each comparison that carries weight has a sentence that limits it"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules_note = "nearest §7.1"
+
+[WE4]
+name = "Pull apart two things that people confuse"
+does = "Set two look-alikes side by side, with a case in which only one applies"
+check = "The case that separates them is on the page"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["§2.2"]
+
+[WE5]
+name = "Make a number mean something"
+does = "Turn a number into a small sum, a physical amount or a consequence"
+check = "The reader can say what would change if the number were ten times larger"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules_note = "nearest §4.24"
+
+[WE6]
+name = "Explain a design by its history"
+does = "Tell the event, limit or quarrel that gave a design its odd shape"
+check = "Take the story away, and the design looks arbitrary again"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules_note = "T1 allows it"
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[WE6.fit]
+tutorial = "must not"
+
+[WE7]
+name = "Build only on what has been taught"
+does = "Order the parts so that each uses only what earlier parts gave"
+check = "List what each part needs; every item was taught earlier, or the text says where it comes"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["T4"]
+because = "textbook file and T4: each section uses only what came earlier; tutorial file: each step needs only an earlier step; deep-research file: no claim that only a later section establishes"
+[WE7.fit]
+textbook-chapter = "must"
+tutorial = "must"
+deep-research = "must"
+
+[WE8]
+name = "Take a familiar word apart"
+does = "Start from a word the reader thinks they know, and show where it stops being simple"
+check = "Two uses of the word are set side by side, and the text says which one it will keep"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["§2.2"]
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[WE8.fit]
+tutorial = "must not"
+
+[WE9]
+name = "Plain words before the formal statement"
+does = "Put the idea in ordinary words, then in symbols or a formal term"
+check = "Cover the formula: the paragraph above it still says what it means"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["§4.8", "T9"]
+
+[WE10]
+name = "Explain by something ordinary"
+does = "Compare the new thing with one the reader can see, hold or remember"
+check = "The text says what stands for what"
+tier = "sensor"
+reader = "new to them"
+needs = "open fiction allowed"
+rules = ["§4.8", "T8"]
+
+[WE11]
+name = "Own up to a simplification, and build on it"
+does = "Finish an explanation, admit what it hid, and make that the next need"
+check = "The next step starts from the omission just admitted"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["§7.1", "T13"]
+
+[WE12]
+name = "Show the fault that the repair creates"
+does = "Follow a repair to the new trouble it brings, and go round again until it is good enough"
+check = "Each round names one fault and one repair, and the last says why it can stop"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules_note = "nearest §7.1"
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[WE12.fit]
+tutorial = "must not"
+
+[WE13]
+name = "Run the test yourself and report the misfit"
+does = "Try the thing, print the result, and explain the part that does not agree with theory"
+check = "The result, its date and its odd part are all in the text"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules = ["§4.11", "§7.1"]
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[WE13.fit]
+digest = "must not"
+
+[WE14]
+name = "Derive once, then hand over the tool"
+does = "Take the reader through one hard derivation, say why it is worth it, then use the table or result"
+check = "One real entry of the table is read aloud and used in a choice"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T15", "§12.11"]
+because = "tutorial file: its job is the keyboard, not the derivation"
+[WE14.fit]
+tutorial = "must not"
+
+[WE15]
+name = "Give a rule of thumb its reason and its exception"
+does = "State the number to start from, why it is that number, and when to distrust it"
+check = "Each number has a \"because\" and a case where it fails; the legal minimum is kept apart from good practice"
+tier = "sensor"
+reader = "new to them"
+needs = "standing"
+rules = ["§4.11", "§7.1"]
+
+[WE16]
+name = "Move side matter out of the main line"
+does = "Put history, tools, rival terms and extra theory into boxes, margins or footnotes"
+check = "The main text reads without the boxes, and no box corrects it"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+rules_note = "nearest §5"
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[WE16.fit]
+tutorial = "must"
+
+[WE17]
+name = "Follow one premise to its end"
+does = "Take a rule or a \"suppose\", and work out step by step what must follow"
+check = "Each step follows from the one before, and the end is a result the reader must judge"
+tier = "sensor"
+reader = "one they work with"
+needs = "open fiction allowed"
+rules = ["T1", "T15"]
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[WE17.fit]
+tutorial = "must not"

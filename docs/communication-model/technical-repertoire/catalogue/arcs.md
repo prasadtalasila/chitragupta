@@ -42,6 +42,8 @@ The marks of the books are kept apart. For chapters see
 
 The numbers follow the usual order. A chapter may skip a beat.
 
+<!-- catalogue: techniques CA -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="ca1"></a>CA1 | **Open on a scene, a voice or history.** Open on a scene, an episode, a quotation or a piece of history | The opening could not stand at the head of any other chapter |
@@ -54,6 +56,10 @@ The numbers follow the usual order. A chapter may skip a beat.
 | <a id="ca8"></a>CA8 | **Close with a summary.** Look back over the chapter, and add nothing new | Every sentence of the summary can be matched to a passage |
 | <a id="ca9"></a>CA9 | **Hand the work to the reader.** End on problems, tasks, tests or a project | Each task can be done from what the chapter has taught |
 | <a id="ca10"></a>CA10 | **Hand over to the next chapter.** Close by naming the question that the next chapter takes up | The next chapter opens on that question |
+
+<!-- end catalogue -->
+
+<!-- catalogue: rules CA -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -68,6 +74,10 @@ The numbers follow the usual order. A chapter may skip a beat.
 | CA9 | Hand the work to the reader | §2.5, T18, T19 | validator | new to them | nothing |
 | CA10 | Hand over to the next chapter | §7.4 | sensor | any | nothing |
 
+<!-- end catalogue -->
+
+<!-- catalogue: genres CA -->
+
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
 | CA1 | must not | must not | may | may | must not | may | survey, thesis and deep-research files: open in four moves |
@@ -81,10 +91,14 @@ The numbers follow the usual order. A chapter may skip a beat.
 | CA9 | must not | must not | must | may | must not | must not | T18, T19; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define |
 | CA10 | must | must | may | may | must | may | §7.4; survey, thesis and deep-research files: name a concrete next question |
 
+<!-- end catalogue -->
+
 ## Beats of a section
 
 Five of the ten beats are techniques that another family owns. They keep an SA
 number for their place in the order.
+
+<!-- catalogue: techniques SA -->
 
 | ID | Technique | How to check it |
 | --- | --- | --- |
@@ -99,13 +113,21 @@ number for their place in the order.
 | <a id="sa9"></a>SA9 | **Something to try.** As a beat of a section; defined as [EX2](exercises.md#ex2) | See [EX2](exercises.md#ex2) |
 | <a id="sa10"></a>SA10 | **End on a verdict or an event.** End on a verdict, a dry remark or an event instead of a summary | The last line changes what the reader thinks of the section |
 
+<!-- end catalogue -->
+
+<!-- catalogue: rules SA -->
+
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
 | SA1 | Link to the neighbour | §6.3, T4 | sensor | any | nothing |
 | SA2 | Open on a need, a scene or a question | T13 | sensor | new to them | nothing |
 | SA5 | Gather the case into a rule | §4.8, T8 | sensor | new to them | nothing |
 | SA6 | Work one case through | T9, T15 | sensor | new to them | nothing |
-| SA10 | End on a verdict or an event | strains §4.13 | sensor | one they work with | true material |
+| SA10 | End on a verdict or an event | none; strains §4.13 | sensor | one they work with | true material |
+
+<!-- end catalogue -->
+
+<!-- catalogue: genres SA -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -115,10 +137,14 @@ number for their place in the order.
 | SA6 | may | may | must | must | may | may | T9, and the textbook file: most of a chapter is worked examples; tutorial file: a lesson to a working result |
 | SA10 | must not | may | may | may | may | must not | survey file: no advocacy; digest file: the drafter's own sentences only compare, contrast or define |
 
+<!-- end catalogue -->
+
 ## Shapes of a chapter
 
 Each shape is written in words and as an ordered list of IDs, so that it can be
 named and compared. A shape inside another shape stands for a run of sections.
+
+<!-- catalogue: shapes CS -->
 
 <a id="cs1"></a>**CS1, The climb.** Raise a need. Announce the route. Give the
 simplest version. Name what it cannot do, and add only that, as often as needed.
@@ -195,7 +221,11 @@ what follows for law, money, privacy or safety. Look back.
 - **Use it when** a citizen has to choose or act, and will not practise.
 - **It costs:** The summary tends to go on arguing. Keep new matter out of it.
 
+<!-- end catalogue -->
+
 ## Shapes of a section
+
+<!-- catalogue: shapes SS -->
 
 <a id="ss1"></a>**SS1, Break and repair.** State a need as if it were easy. Give
 the obvious answer a fair hearing. Break it with one case. Make the smallest
@@ -297,7 +327,11 @@ Report the harsh detail in an even tone. Announce the next subject.
 - **Use it when** a strange system has to be described from inside.
 - **It costs:** An even tone can be taken for approval.
 
+<!-- end catalogue -->
+
 ## Shapes of a whole work
+
+<!-- catalogue: shapes WS -->
 
 <a id="ws1"></a>**WS1, Confession, case, verdict.** Admit why you are the one to
 write this. Split the question, and answer the easier half first. Show two
@@ -325,6 +359,8 @@ fail where it would really fail. Stop on an event.
 - **Use it when** readers must feel a limit of their own that they cannot see.
 - **It costs:** It is fiction, and no evidence can rest on it. The subject stays
   hidden for a long time.
+
+<!-- end catalogue -->
 
 ## Notes for use
 

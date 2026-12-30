@@ -38,6 +38,8 @@ The marks of the books are kept apart, for
 
 ## The techniques
 
+<!-- catalogue: techniques WE -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="we1"></a>WE1 | **Let a plausible attempt fail, then repair it.** Show the first idea a sensible person would have, the case that breaks it, and the smallest repair | The failed attempt is on the page, and the repair changes only what failed |
@@ -58,7 +60,11 @@ The marks of the books are kept apart, for
 | <a id="we16"></a>WE16 | **Move side matter out of the main line.** Put history, tools, rival terms and extra theory into boxes, margins or footnotes | The main text reads without the boxes, and no box corrects it |
 | <a id="we17"></a>WE17 | **Follow one premise to its end.** Take a rule or a "suppose", and work out step by step what must follow | Each step follows from the one before, and the end is a result the reader must judge |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules WE -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -80,7 +86,11 @@ The marks of the books are kept apart, for
 | WE16 | Move side matter out of the main line | none (nearest §5) | sensor | one they work with | nothing |
 | WE17 | Follow one premise to its end | T1, T15 | sensor | one they work with | open fiction allowed |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres WE -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -101,6 +111,8 @@ The marks of the books are kept apart, for
 | WE15 | may | may | may | may | may | may | no rule speaks |
 | WE16 | may | may | may | must | may | may | tutorial file: explanation is kept minimal and deferred to the end |
 | WE17 | may | may | may | must not | may | may | tutorial file: explanation is kept minimal and deferred to the end |
+
+<!-- end catalogue -->
 
 ## Notes for use
 

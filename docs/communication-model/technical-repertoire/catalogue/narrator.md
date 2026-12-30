@@ -36,6 +36,8 @@ The marks of the books are kept apart, for
 
 ## The techniques
 
+<!-- catalogue: techniques NA -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="na1"></a>NA1 | **Admit what is left out.** Say what is left out, simplified or unsettled, at the point where it matters | Each simplification is named beside the text it affects, with where the rest can be found |
@@ -53,7 +55,11 @@ The marks of the books are kept apart, for
 | <a id="na13"></a>NA13 | **Name the point where an expert must take over.** Say what the reader should not do alone, and whom to ask | The sentence names the point and the profession |
 | <a id="na14"></a>NA14 | **Invent a narrator who knows less than the reader.** Let a plainly fictional speaker miss what the reader can see | A reader can tell at once that the narrator is a character, and no evidence rests on their word |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules NA -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -72,7 +78,11 @@ The marks of the books are kept apart, for
 | NA13 | Name the point where an expert must take over | none (nearest §7.1) | sensor | new to them | standing |
 | NA14 | Invent a narrator who knows less than the reader | none; strains §4.17 | sensor | any | open fiction allowed |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres NA -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -90,6 +100,8 @@ The marks of the books are kept apart, for
 | NA12 | may | may | may | must not | may | may | tutorial file: one path, no options |
 | NA13 | may | may | may | may | may | may | no rule speaks |
 | NA14 | may | may | may | may | may | must not | digest file: the drafter's own sentences only compare, contrast or define |
+
+<!-- end catalogue -->
 
 ## Notes for use
 

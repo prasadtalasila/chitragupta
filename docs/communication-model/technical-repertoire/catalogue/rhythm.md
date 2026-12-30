@@ -36,6 +36,8 @@ The marks of the books are kept apart, for
 
 ## The techniques
 
+<!-- catalogue: techniques RH -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="rh1"></a>RH1 | **A short sentence after a long one.** Put a very short sentence after a long one, as a verdict or a turn | The short sentence says something new, and does not repeat the long one |
@@ -45,7 +47,11 @@ The marks of the books are kept apart, for
 | <a id="rh5"></a>RH5 | **Weight without exclamation marks.** Let word order and length give the stress | Search for "!" outside code, mathematics and quotation |
 | <a id="rh6"></a>RH6 | **Change the rhythm when the job changes.** Let solutions, dialogue, boxes and exposition each have their own pace | Count each kind of text apart; the difference has a reason |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules RH -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -56,7 +62,11 @@ The marks of the books are kept apart, for
 | RH5 | Weight without exclamation marks | §4.32 | validator | any | nothing |
 | RH6 | Change the rhythm when the job changes | none | validator | any | nothing |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres RH -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -66,6 +76,8 @@ The marks of the books are kept apart, for
 | RH4 | may | may | may | may | may | may | no rule speaks |
 | RH5 | must | must | must | must | must | must | all: §4.32; in a digest it binds the drafter's own sentences |
 | RH6 | may | may | may | may | may | may | no rule speaks |
+
+<!-- end catalogue -->
 
 ## Notes for use
 

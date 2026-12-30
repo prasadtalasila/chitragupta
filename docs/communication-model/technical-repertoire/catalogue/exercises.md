@@ -37,6 +37,8 @@ The marks of the books are kept apart, for
 
 ## The techniques
 
+<!-- catalogue: techniques EX -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="ex1"></a>EX1 | **State aims and serve each one.** Say what the reader will be able to do, and give each aim an example and a task | Each aim has a verb that can be tested, an example and an exercise |
@@ -56,7 +58,11 @@ The marks of the books are kept apart, for
 | <a id="ex15"></a>EX15 | **End with something to build.** Close with a project, a lab or an extension of the book's own program | The starting point is named, and the result can be tested |
 | <a id="ex16"></a>EX16 | **Cover every section, the new ones first.** Check that each aim and each section has a task | A table of sections against exercises has no empty row |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules EX -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -69,7 +75,7 @@ The marks of the books are kept apart, for
 | EX7 | Damage a working design | T18 | sensor | one they work with | nothing |
 | EX8 | Make a series, not a heap | T17, T18 | sensor | one they know of | nothing |
 | EX9 | Ask the student to doubt the text | T18 | sensor | one they work with | nothing |
-| EX10 | Keep recall in a short set of its own | strains T18 | sensor | new to them | nothing |
+| EX10 | Keep recall in a short set of its own | none; strains T18 | sensor | new to them | nothing |
 | EX11 | Answer at once, with the reason | T6, T7, T19 | validator | new to them | nothing |
 | EX12 | Give hints or solutions, and say which | T19 | validator | new to them | nothing |
 | EX13 | Label each exercise | §2.5 | validator | any | nothing |
@@ -77,7 +83,11 @@ The marks of the books are kept apart, for
 | EX15 | End with something to build | none (nearest T18) | sensor | one they work with | nothing |
 | EX16 | Cover every section, the new ones first | none (the reverse of T12 and T18) | validator | any | nothing |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres EX -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -97,6 +107,8 @@ The marks of the books are kept apart, for
 | EX14 | must not | must not | may | may | must not | must not | §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define |
 | EX15 | must not | must not | may | must | must not | must not | tutorial file: a working result the learner can see; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define |
 | EX16 | must not | must not | may | may | must not | must not | §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define |
+
+<!-- end catalogue -->
 
 ## Notes for use
 

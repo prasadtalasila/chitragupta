@@ -1,0 +1,206 @@
+[CA1]
+name = "Open on a scene, a voice or history"
+does = "Open on a scene, an episode, a quotation or a piece of history"
+check = "The opening could not stand at the head of any other chapter"
+tier = "sensor"
+reader = "new to them"
+needs = "open fiction allowed"
+rules = ["§4.8"]
+because = "survey, thesis and deep-research files: open in four moves"
+[CA1.fit]
+survey = "must not"
+thesis-chapter = "must not"
+deep-research = "must not"
+
+[CA2]
+name = "Raise the need"
+does = "Raise the need, difficulty or question that the chapter will meet"
+check = "The question can be underlined, and the last page answers it"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["T13"]
+because = "T13; survey, thesis and deep-research files: open in four moves, one of which states the problem"
+[CA2.fit]
+survey = "must"
+thesis-chapter = "must"
+textbook-chapter = "must"
+deep-research = "must"
+
+[CA3]
+name = "Announce the route and keep to it"
+does = "Say what comes, in what order and why, and then follow it"
+check = "Compare the announced list with the headings"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+rules = ["§3"]
+strains = [{ rule = "§4.25", when = "it opens \"this chapter discusses\"" }]
+
+[CA4]
+name = "Climb by repair"
+does = "Begin with the simplest or oldest version, and let each step mend a lack in the last"
+check = "Each step names what the last one could not do"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T4"]
+
+[CA5]
+name = "Principle, then the real system"
+does = "Give the idea first, then the real systems, cases or scale"
+check = "The principle is stated without the name of a product"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["T4"]
+strains = [{ rule = "§4.8" }]
+
+[CA6]
+name = "Turn outwards late"
+does = "Close the lesson on policy, consequences, history or where the subject is going"
+check = "The turn uses something the chapter has just taught"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules = ["T1"]
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[CA6.fit]
+tutorial = "must not"
+
+[CA7]
+name = "Take a position, with its limits"
+does = "Say what you think of the thing taught, and how far that holds"
+check = "The verdict and its limit stand close together"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules = ["§6.4", "§7.2"]
+strains = [{ rule = "§4.26" }]
+because = "survey file: no advocacy; thesis file: it takes a position; tutorial file: explanation is kept minimal and deferred to the end; digest file: the drafter's own sentences only compare, contrast or define"
+[CA7.fit]
+survey = "must not"
+thesis-chapter = "must"
+tutorial = "must not"
+digest = "must not"
+
+[CA8]
+name = "Close with a summary"
+does = "Look back over the chapter, and add nothing new"
+check = "Every sentence of the summary can be matched to a passage"
+tier = "sensor"
+reader = "any"
+needs = "nothing"
+rules = ["§4.13"]
+
+[CA9]
+name = "Hand the work to the reader"
+does = "End on problems, tasks, tests or a project"
+check = "Each task can be done from what the chapter has taught"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+rules = ["§2.5", "T18", "T19"]
+because = "T18, T19; §5: a document does one job; survey file: not a textbook chapter; digest file: the drafter's own sentences only compare, contrast or define"
+[CA9.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must"
+deep-research = "must not"
+digest = "must not"
+
+[CA10]
+name = "Hand over to the next chapter"
+does = "Close by naming the question that the next chapter takes up"
+check = "The next chapter opens on that question"
+tier = "sensor"
+reader = "any"
+needs = "nothing"
+rules = ["§7.4"]
+because = "§7.4; survey, thesis and deep-research files: name a concrete next question"
+[CA10.fit]
+survey = "must"
+thesis-chapter = "must"
+deep-research = "must"
+
+[SA1]
+name = "Link to the neighbour"
+does = "Link each part to the one before or after it"
+check = "The first lines use a result, a term or a problem from the last part"
+tier = "sensor"
+reader = "any"
+needs = "nothing"
+rules = ["§6.3", "T4"]
+
+[SA2]
+name = "Open on a need, a scene or a question"
+does = "Raise a need, a scene or a question at the start"
+check = "The end of the section answers it"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["T13"]
+because = "T13: the need before the mechanism"
+[SA2.fit]
+textbook-chapter = "must"
+
+[SA3]
+name = "A concrete case before the rule"
+alias = "EG1"
+
+[SA4]
+name = "An attempt that fails, and its repair"
+alias = "WE1"
+
+[SA5]
+name = "Gather the case into a rule"
+does = "Turn the case into a stated rule, formula or term"
+check = "The rule is one sentence, and the case above it is an instance"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["§4.8", "T8"]
+because = "§4.8 (prefer the case, then generalise); T8 holds it more strictly"
+[SA5.fit]
+survey = "must"
+thesis-chapter = "must"
+textbook-chapter = "must"
+deep-research = "must"
+
+[SA6]
+name = "Work one case through"
+does = "Follow one sum, figure, building, proof or scene to its end"
+check = "The reader could repeat it with the book closed"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["T9", "T15"]
+because = "T9, and the textbook file: most of a chapter is worked examples; tutorial file: a lesson to a working result"
+[SA6.fit]
+textbook-chapter = "must"
+tutorial = "must"
+
+[SA7]
+name = "The cost, or where the rule stops"
+alias = "WE2"
+
+[SA8]
+name = "The reader's question or objection"
+alias = "PF1"
+
+[SA9]
+name = "Something to try"
+alias = "EX2"
+
+[SA10]
+name = "End on a verdict or an event"
+does = "End on a verdict, a dry remark or an event instead of a summary"
+check = "The last line changes what the reader thinks of the section"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+strains = [{ rule = "§4.13" }]
+because = "survey file: no advocacy; digest file: the drafter's own sentences only compare, contrast or define"
+[SA10.fit]
+survey = "must not"
+digest = "must not"

@@ -36,6 +36,8 @@ The marks of the books are kept apart, for
 
 ## The techniques
 
+<!-- catalogue: techniques TH -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="th1"></a>TH1 | **Bring one example back, changed.** Return to one example in later parts, with something new in it each time | A list of its returns names a new idea for each visit |
@@ -46,7 +48,11 @@ The marks of the books are kept apart, for
 | <a id="th6"></a>TH6 | **Give the second case the plan of the first.** Teach a second thing of the same kind, or replay a scene, in the same order | The two sets of headings match, and only the content differs |
 | <a id="th7"></a>TH7 | **Bring a problem back at another scale.** Let a solved problem return in a larger setting where the old cure fails | The text says what has changed since the last time |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules TH -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -58,7 +64,11 @@ The marks of the books are kept apart, for
 | TH6 | Give the second case the plan of the first | none; strains §4.16 if the sentences repeat too | validator | one they know of | nothing |
 | TH7 | Bring a problem back at another scale | none (nearest T4) | sensor | one they know of | nothing |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres TH -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -69,6 +79,8 @@ The marks of the books are kept apart, for
 | TH5 | must | must | may | may | must | may | survey, thesis and deep-research files: end on the opening's problem |
 | TH6 | may | may | may | may | may | may | no rule speaks |
 | TH7 | may | may | may | may | may | may | no rule speaks |
+
+<!-- end catalogue -->
 
 ## Notes for use
 

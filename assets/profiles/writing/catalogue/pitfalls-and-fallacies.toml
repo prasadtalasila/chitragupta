@@ -1,0 +1,70 @@
+[PF1]
+name = "Voice the reader's question or objection"
+does = "Ask the question a real reader would ask at this point, and answer it there"
+check = "You can name a reader who holds it, and the answer is not already on the page"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["§4.15"]
+strains = [{ rule = "§4.15", when = "no reader holds it" }]
+because = "§4.15: the strongest real objection is answered; thesis file: where it arises"
+[PF1.fit]
+survey = "must"
+thesis-chapter = "must"
+textbook-chapter = "must"
+deep-research = "must"
+
+[PF2]
+name = "A false belief as a heading, then refuted"
+does = "State the belief as if it were true, grant why it tempts, and argue it down"
+check = "A sensible person could hold it, and the first lines say why"
+tier = "sensor"
+reader = "one they know of"
+needs = "true material"
+rules = ["§4.15", "T7"]
+because = "tutorial file: explanation is kept minimal and deferred to the end"
+[PF2.fit]
+tutorial = "must not"
+
+[PF3]
+name = "Correct a common belief in passing"
+does = "Name the wrong idea where it would do harm, and give the better one"
+check = "The wrong idea and the right one stand in the same paragraph"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["§4.12", "§4.15"]
+
+[PF4]
+name = "Pair a warning with its opposite"
+does = "Warn against too much and too little of the same thing"
+check = "Neither extreme looks safe"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+
+[PF5]
+name = "Show the wrong version, labelled"
+does = "Put the wrong version beside the right one, say that it is wrong, and say why"
+check = "The label is visible without reading the text"
+tier = "validator"
+reader = "one they know of"
+needs = "open fiction allowed"
+rules = ["T15"]
+
+[PF6]
+name = "The yes-or-no question of a doubtful reader"
+does = "Ask whether something must always be so, and answer yes or no with a reason"
+check = "The answers do not all go the same way, and each adds a case"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules = ["§4.15", "T6"]
+
+[PF7]
+name = "End a warning on what to do"
+does = "Say what goes wrong, why, and what to do in its place"
+check = "The last sentence of the warning is an action"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"

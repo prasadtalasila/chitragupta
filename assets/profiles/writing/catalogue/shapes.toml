@@ -1,0 +1,133 @@
+[CS1]
+name = "The climb"
+says = "Raise a need. Announce the route. Give the simplest version. Name what it cannot do, and add only that, as often as needed. Look back. Hand over the work."
+steps = ["CA2", "CA3", "CA4", "WE12", "CA8", "CA9"]
+when = "a design has to be justified, and its parts make sense only as answers to faults"
+costs = "It is slow, and it hides the finished design until late. A reader who wants to look something up will not find it."
+
+[CS2]
+name = "Principle, then product"
+says = "Say why the subject matters. Announce the route. State the general account with no product in it. Then show the real system. Then the newest work or the policy. Look back, and hand over the work."
+steps = ["CA2", "CA3", "CA5", "CA6", "CA8", "CA9"]
+when = "products change faster than the idea behind them"
+costs = "The principle comes before the case, which strains the rule on concrete cases. Put a small case inside the principle."
+
+[CS3]
+name = "The hearing"
+says = "Open on a voice from the field. Raise the need. Teach in sections that each end on a check. Then let the rival school speak. Then name the false beliefs and the traps. Then say where the idea came from and where it may go."
+steps = ["CA1", "CA2", "SS3", "NA12", "PF2", "PF4", "CA6"]
+when = "a method has to be taught and also weighed, and readers may become its zealots"
+costs = "The rival must get room and a fair tone. A cool or grudging section does more harm than none."
+
+[CS4]
+name = "The frame"
+says = "Open on a scene. Then let the chapter hold its sections, each with its own aims, and close on a summary and a test."
+steps = ["CA1", "EX1", "SS2", "CA8", "CA9"]
+when = "sections must be taught, skipped or reordered one by one"
+costs = "The chapter tells no story of its own. A great idea and a small trick get the same boxes."
+
+[CS5]
+name = "The inquiry"
+says = "Open on something that happened. Find the odd question in it. Bring in two thinkers who disagree. Explain the mechanism by its effect, and name it last. Take a position. Limit it. Hand its open question to the next chapter."
+steps = ["CA1", "CA2", "NA11", "WE9", "CA7", "NA1", "CA10"]
+when = "the subject is a question more than a skill"
+costs = "The claim comes late. A survey, a thesis chapter and a report want it in the opening."
+[CS5.unsuited]
+survey = "it holds the claim back"
+thesis-chapter = "it holds the claim back"
+deep-research = "it holds the claim back"
+
+[CS6]
+name = "The claim first"
+says = "State the chapter's claims in a short abstract. Enter through a thinker or a problem. Pull apart two things that people confuse. Quote those who disagree. Build the idea in layers. Restate the position, and say whether it is proof or belief. Point forward."
+steps = ["CA3", "NA10", "WE4", "NA11", "CA4", "CA7", "CA10"]
+when = "a thesis is defended across a whole book"
+costs = "The abstract spoils the surprise, and must not turn into an announcement of topics."
+
+[CS7]
+name = "The briefing"
+says = "Open on a short quotation. Orient the reader. Say what can be skipped. Explain, from comparison to real scale. Say what follows for law, money, privacy or safety. Look back."
+steps = ["CA1", "CA3", "NA4", "CA5", "CA6", "CA8"]
+when = "a citizen has to choose or act, and will not practise"
+costs = "The summary tends to go on arguing. Keep new matter out of it."
+
+[SS1]
+name = "Break and repair"
+says = "State a need as if it were easy. Give the obvious answer a fair hearing. Break it with one case. Make the smallest repair. Say what that costs, and go round again. Stop where the result is good enough, and say why."
+steps = ["SA2", "WE1", "WE12", "WE2", "SA10"]
+when = "a design or a protocol has to be justified"
+costs = "It does not suit a list of fields or options. Each round must be a fault that somebody would meet."
+
+[SS2]
+name = "Rule and practice"
+says = "State what the reader will be able to do. Open on a scene with a question. Do a small case. State the rule, and why it holds. Work one example in full. Set a task of the same kind at once. Ask the doubtful reader's question. Go back to the scene and answer it."
+steps = ["EX1", "SA2", "EG1", "SA5", "SA6", "EX14", "PF6", "TH5"]
+when = "a skill has to be trained"
+costs = "It flattens the story. A third of the opening scenes were never answered in the book that uses it."
+
+[SS3]
+name = "Lesson and check"
+says = "Pick up the thread of the last section. Give the account, with a figure or a listing. Gather it into a rule. Restate it in a box. Offer optional depth. End on one question with its reasoned answer."
+steps = ["SA1", "SA6", "SA5", "CA8", "NA4", "EX11"]
+when = "readers study alone and need to know at once whether to reread"
+costs = "Text, summary, question and closing remarks can say one thing four times."
+
+[SS4]
+name = "Rule of thumb"
+says = "Say what the topic decides in the reader's own work. Show the principle in ordinary words. Take the parts one at a time. Give the number to start from, its reason and its exception. Show it in a real thing. Answer a beginner's questions. Close on a judgement."
+steps = ["SA2", "WE9", "SA5", "WE15", "EG5", "PF1", "SA10"]
+when = "practitioners must judge quickly and know when to call an expert"
+costs = "The numbers need long practice behind them. Without the principle the section turns into a catalogue."
+
+[SS5]
+name = "The walk-through"
+says = "Recall the last step. Ask the reader's likely question. Let a trip, a letter or a phone call stand in for the mechanism. Try a simple design and repair it. Walk through a drawing with small numbers. Gather the cases into a formula. Leave the next step to a named exercise."
+steps = ["SA1", "SA2", "WE10", "WE1", "SA6", "SA5", "EX5"]
+when = "a mechanism is easy to draw and hard to imagine"
+costs = "Long comparisons need their limits stated, and each open step needs its exercise."
+
+[SS6]
+name = "Claim and cases"
+says = "Take up the last point, or open on a flat claim. Say what is difficult or vague about it. Separate two things that people confuse. Line up named cases. Reject the common belief. Close on a cool verdict."
+steps = ["SA1", "NA1", "WE4", "SA6", "PF3", "SA10"]
+when = "a judgement has to be argued in little room"
+costs = "The verdict rests on the narrator's standing."
+
+[SS7]
+name = "Riddle"
+says = "Give the section a title that puzzles. Take one object. Look at it again and again, until it means something else. End on an image or a consequence that unsettles."
+steps = ["SA2", "TH1", "WE10", "SA10"]
+when = "readers must see a familiar thing as strange"
+costs = "The title tells a browsing reader nothing."
+[SS7.unsuited]
+survey = "it holds the claim back"
+thesis-chapter = "it holds the claim back"
+deep-research = "it holds the claim back"
+
+[SS8]
+name = "Contest"
+says = "One speaker claims something. The other demands to be shown. Words fail. A deed replaces the argument. Somebody loses patience. The scene breaks off on an event."
+steps = ["SA2", "PF1", "WE1", "SA6", "SA10"]
+when = "readers have to feel why an argument does not convince"
+costs = "It is dialogue, and slow. Nothing in it is evidence."
+
+[SS9]
+name = "Guidebook entry"
+says = "Name the subject at once. Set the local custom beside the reader's own. Voice a doubt and answer it. Show a case. Report the harsh detail in an even tone. Announce the next subject."
+steps = ["WE10", "PF1", "SA6", "SA10", "SA1"]
+when = "a strange system has to be described from inside"
+costs = "An even tone can be taken for approval."
+
+[WS1]
+name = "Confession, case, verdict"
+says = "Admit why you are the one to write this. Split the question, and answer the easier half first. Show two excellent specimens, and only then say what makes them so. Separate the words that people confuse. Answer your critics. Let one key word change its value. End by applying the case to yourself."
+steps = ["NA7", "CA3", "EG1", "WE4", "PF1", "TH3", "TH5"]
+when = "a long essay defends one judgement"
+costs = "Nearly all of it needs the author's own standing. Only the order can be borrowed."
+
+[WS2]
+name = "Guidebook, then adventure"
+says = "Let an invented speaker describe a world by its rules, and follow each rule to its end. Answer the visitor's doubts. Then show a smaller world make a mistake, and let the speaker make the same one. Replay the scene with the roles changed. Let the argument fail where it would really fail. Stop on an event."
+steps = ["NA14", "WE17", "PF1", "TH7", "TH6", "WE1", "SA10"]
+when = "readers must feel a limit of their own that they cannot see"
+costs = "It is fiction, and no evidence can rest on it. The subject stays hidden for a long time."

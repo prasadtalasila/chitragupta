@@ -1,0 +1,175 @@
+[NA1]
+name = "Admit what is left out"
+does = "Say what is left out, simplified or unsettled, at the point where it matters"
+check = "Each simplification is named beside the text it affects, with where the rest can be found"
+tier = "sensor"
+reader = "any"
+needs = "nothing"
+rules = ["§3", "§7.1"]
+because = "all: §7.1; survey, thesis and deep-research files put the limits early"
+[NA1.fit]
+survey = "must"
+thesis-chapter = "must"
+textbook-chapter = "must"
+tutorial = "must"
+deep-research = "must"
+digest = "must"
+
+[NA2]
+name = "Both sides before judging"
+does = "Give each side of a dispute its best case before you judge between them"
+check = "A supporter of the losing side would accept the account of their view"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+rules_note = "nearest §4.15"
+because = "survey file: weighing alternatives is the deliverable; deep-research file: it reports the disagreement; digest file: both sides are shown; tutorial file: one path, no options"
+[NA2.fit]
+survey = "must"
+tutorial = "must not"
+deep-research = "must"
+digest = "must"
+
+[NA3]
+name = "Mark an opinion as an opinion"
+does = "Say whose view it is, and give the reason for it"
+check = "Each judgement has an owner, and a date or a reason"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules = ["§6.4"]
+strains = [{ rule = "§4.26", when = "it opens \"I think that\"" }]
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[NA3.fit]
+digest = "must not"
+
+[NA4]
+name = "Say which hard parts can wait"
+does = "Tell the reader what can be skipped or postponed, and what it will cost them"
+check = "The permission stands before the hard passage and names where the main line resumes"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+because = "tutorial file: the learner never has to decide anything"
+[NA4.fit]
+tutorial = "must not"
+
+[NA5]
+name = "Dry humour in small amounts"
+does = "Let a dry remark relieve a hard stretch, at nobody's expense"
+check = "Remove the joke: the explanation still stands, and no group of people is its target"
+tier = "sensor"
+reader = "any"
+needs = "open fiction allowed"
+strains = [{ rule = "§4.32", when = "it needs \"!\"" }]
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[NA5.fit]
+digest = "must not"
+
+[NA6]
+name = "Speak to \"you\", with a job to do"
+does = "Address the reader as \"you\" where they have a task, a choice or a risk"
+check = "Each run of \"you\" comes with something for the reader to do or decide"
+tier = "validator"
+reader = "new to them"
+needs = "nothing"
+because = "tutorial file: every step starts with a verb the learner performs; digest file: the drafter's own sentences only compare, contrast or define"
+[NA6.fit]
+tutorial = "must"
+digest = "must not"
+
+[NA7]
+name = "Tell a true experience of your own"
+does = "Offer something you did, saw or got wrong as evidence"
+check = "The author confirms that it happened, with place and rough date"
+tier = "sensor"
+reader = "any"
+needs = "true material"
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[NA7.fit]
+digest = "must not"
+
+[NA8]
+name = "Joke at your own expense"
+does = "Make the narrator the one who is slow, stubborn or wrong"
+check = "The joke costs the narrator something, and is true of them"
+tier = "sensor"
+reader = "new to them"
+needs = "true material"
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[NA8.fit]
+digest = "must not"
+
+[NA9]
+name = "Blame the tool, never the learner"
+does = "Put trouble down to a method, a tool or a habit, and not to the reader"
+check = "In every sentence about a difficulty, the grammatical culprit is not \"you\""
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["§2.4"]
+because = "tutorial file: a learner who meets an error must not conclude that they are the problem"
+[NA9.fit]
+tutorial = "must"
+
+[NA10]
+name = "Let named people speak in their own words"
+does = "Quote or interview people who built, tested or opposed the thing taught"
+check = "Each quotation has a name, a source and a reason for being there"
+tier = "validator"
+reader = "one they work with"
+needs = "true material"
+rules = ["§4.17"]
+strains = [{ rule = "§11.4" }]
+because = "tutorial file: no citation inside a step; digest file: the body is in the sources' own words"
+[NA10.fit]
+tutorial = "must not"
+digest = "must"
+
+[NA11]
+name = "Set named thinkers against each other"
+does = "Stage two real people who disagree, then take a side"
+check = "Each speaker has a credential, a work and a fair quotation; the narrator's side is stated"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules_note = "nearest §4.15"
+strains = [{ rule = "§11.4" }]
+because = "survey file: picking a winner is another genre's job; tutorial file: one path, no options; digest file: a disagreement is never resolved silently, and the drafter's own sentences only compare, contrast or define"
+[NA11.fit]
+survey = "must not"
+tutorial = "must not"
+digest = "must not"
+
+[NA12]
+name = "Give the rival a section of its own"
+does = "Keep a standing place for the other school, and open it on what that school does well"
+check = "The section exists in each chapter where a rival exists, and its first claim is a strength"
+tier = "validator"
+reader = "one they work with"
+needs = "nothing"
+rules_note = "nearest §4.15"
+because = "tutorial file: one path, no options"
+[NA12.fit]
+tutorial = "must not"
+
+[NA13]
+name = "Name the point where an expert must take over"
+does = "Say what the reader should not do alone, and whom to ask"
+check = "The sentence names the point and the profession"
+tier = "sensor"
+reader = "new to them"
+needs = "standing"
+rules_note = "nearest §7.1"
+
+[NA14]
+name = "Invent a narrator who knows less than the reader"
+does = "Let a plainly fictional speaker miss what the reader can see"
+check = "A reader can tell at once that the narrator is a character, and no evidence rests on their word"
+tier = "sensor"
+reader = "any"
+needs = "open fiction allowed"
+strains = [{ rule = "§4.17" }]
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[NA14.fit]
+digest = "must not"

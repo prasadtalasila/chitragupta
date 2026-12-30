@@ -1,0 +1,112 @@
+[EG1]
+name = "A concrete case before the rule"
+does = "Show one case before you state the general rule or name the term"
+check = "The first general sentence comes after the first case"
+tier = "sensor"
+reader = "new to them"
+needs = "open fiction allowed"
+rules = ["§4.8", "T8"]
+because = "§4.8 (\"prefer\"); T8 holds it more strictly; tutorial file: all values are concrete"
+[EG1.fit]
+survey = "must"
+thesis-chapter = "must"
+textbook-chapter = "must"
+tutorial = "must"
+deep-research = "must"
+
+[EG2]
+name = "Keep one bad specimen and mend it"
+does = "Carry one faulty case through several parts, and use a new idea on it each time"
+check = "Each visit names the fault it removes and the fault that is left"
+tier = "sensor"
+reader = "one they know of"
+needs = "open fiction allowed"
+rules = ["T5"]
+
+[EG3]
+name = "Keep the data and change one thing"
+does = "Use the same numbers, scene or system again, so that only the new idea is new"
+check = "Two neighbouring cases differ in one respect, and the text says which"
+tier = "sensor"
+reader = "new to them"
+needs = "open fiction allowed"
+rules = ["T4", "T5"]
+
+[EG4]
+name = "Solve one problem by two methods"
+does = "Work the same problem twice, compare, and say when each method is the better choice"
+check = "The answers agree, and the text says when to choose which"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+because = "tutorial file: one path, no options"
+[EG4.fit]
+tutorial = "must not"
+
+[EG5]
+name = "A true case, with place, date and cause"
+does = "Use something that happened, and say where, when and why"
+check = "The source is named, and cause and remedy are both in the text"
+tier = "sensor"
+reader = "any"
+needs = "true material"
+rules = ["§4.17", "§11.5"]
+
+[EG6]
+name = "An invented case that says it is invented"
+does = "Put an actor with a motive into a small plot, so that the flaw has a consequence"
+check = "Nobody could take it for a report, and no evidence rests on it"
+tier = "sensor"
+reader = "new to them"
+needs = "open fiction allowed"
+rules_note = "nearest T16"
+because = "digest file: the drafter's own sentences only compare, contrast or define"
+[EG6.fit]
+digest = "must not"
+
+[EG7]
+name = "Give the reason for each step"
+does = "In a worked example, say why this move and not another"
+check = "Cover the sum: the reasons alone still tell the method"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["T15"]
+because = "T15; tutorial file: explanation is kept minimal and deferred to the end"
+[EG7.fit]
+textbook-chapter = "must"
+tutorial = "must not"
+
+[EG8]
+name = "Test the answer against the situation"
+does = "Read the result back in words and units, and throw out what cannot be"
+check = "At least one impossible value is rejected aloud"
+tier = "sensor"
+reader = "any"
+needs = "nothing"
+rules_note = "nearest §4.11"
+
+[EG9]
+name = "Both systems of units, each in round figures"
+does = "If readers use two systems, work the sum in both with numbers a person would really pick"
+check = "Both columns have been recomputed, each by itself"
+tier = "validator"
+reader = "one they work with"
+needs = "nothing"
+rules_note = "nearest §4.11"
+because = "tutorial file: one path, no options"
+[EG9.fit]
+tutorial = "must not"
+
+[EG10]
+name = "A caption that says what to look at"
+does = "Name the part of the picture that matters"
+check = "Cover the text: the reader still knows where to look"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["§10.9"]
+strains = [{ rule = "§10.9", when = "the caption concludes" }]
+because = "deep-research file: no figures"
+[EG10.fit]
+deep-research = "must not"

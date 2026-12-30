@@ -1,0 +1,77 @@
+[TH1]
+name = "Bring one example back, changed"
+does = "Return to one example in later parts, with something new in it each time"
+check = "A list of its returns names a new idea for each visit"
+tier = "validator"
+reader = "one they know of"
+needs = "open fiction allowed"
+
+[TH2]
+name = "One claim under the whole work"
+does = "Let one idea run beneath every chapter, and test it again each time"
+check = "Each chapter can be summed up in one sentence that names the idea"
+tier = "sensor"
+reader = "one they work with"
+needs = "true material"
+rules_note = "nearest §3"
+because = "survey, thesis and deep-research files: the opening, the turn and the ending carry the key point"
+[TH2.fit]
+survey = "must"
+thesis-chapter = "must"
+deep-research = "must"
+
+[TH3]
+name = "Let one key word change its value"
+does = "Bring one word back until it means more, or the opposite, of what it did"
+check = "A list of its uses shows at least three steps, and the last answers the first"
+tier = "sensor"
+reader = "one they work with"
+needs = "nothing"
+strains = [{ rule = "§2.2" }]
+because = "all: §2.2, never one name for two concepts; free only for a word that is not a term"
+[TH3.fit]
+survey = "must not"
+thesis-chapter = "must not"
+textbook-chapter = "must not"
+tutorial = "must not"
+deep-research = "must not"
+digest = "must not"
+
+[TH4]
+name = "Keep to one family of comparisons"
+does = "Return to the same everyday scene or metaphor, so that it gathers meaning"
+check = "The scene is met in at least three places, and its parts always stand for the same things"
+tier = "validator"
+reader = "new to them"
+needs = "open fiction allowed"
+
+[TH5]
+name = "Answer the opening question"
+does = "Go back to the scene or question you opened on, and answer it by name"
+check = "The answer is on the page, and says that it is the answer to that question"
+tier = "validator"
+reader = "any"
+needs = "nothing"
+because = "survey, thesis and deep-research files: end on the opening's problem"
+[TH5.fit]
+survey = "must"
+thesis-chapter = "must"
+deep-research = "must"
+
+[TH6]
+name = "Give the second case the plan of the first"
+does = "Teach a second thing of the same kind, or replay a scene, in the same order"
+check = "The two sets of headings match, and only the content differs"
+tier = "validator"
+reader = "one they know of"
+needs = "nothing"
+strains = [{ rule = "§4.16", when = "the sentences repeat too" }]
+
+[TH7]
+name = "Bring a problem back at another scale"
+does = "Let a solved problem return in a larger setting where the old cure fails"
+check = "The text says what has changed since the last time"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+rules_note = "nearest T4"

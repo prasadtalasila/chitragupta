@@ -1,0 +1,139 @@
+[PF11]
+name = "The opening scene is dropped"
+compared = "Every scene or question in an opening against the later text"
+unmet = "An opening that no later passage answers by name"
+tier = "validator"
+today = "Nothing. `WeakEnding` looks at the last section only"
+
+[PF12]
+name = "The stale pointer"
+compared = "Every internal pointer against its target"
+unmet = "A target that does not exist, or is about something else"
+tier = "validator"
+today = "In part: `TableUnknownRef`, `FigureUnknownRef`, `EquationUnknownRef` for marked references, and `draft registry check` for cross-references in a book. A section number typed by hand is not checked"
+
+[PF13]
+name = "The promise that nobody keeps"
+compared = "Every promise of a later treatment against the place that keeps it"
+unmet = "A promise with no place"
+tier = "validator"
+today = "Nothing"
+
+[PF14]
+name = "The worked example with a wrong sum"
+compared = "Every printed result of a worked example against the same sum done by a program"
+unmet = "A result that differs"
+tier = "validator"
+today = "Nothing"
+
+[PF15]
+name = "The listing or test that nobody ran"
+compared = "Every listing, as printed, against its real output"
+unmet = "A listing that fails, or prints something else"
+tier = "validator"
+today = "In part: the tutorial skill runs its lesson end to end before it presents it. No command does it for other genres"
+
+[PF16]
+name = "The caption that contradicts the text"
+compared = "Every claim in a caption against the sentence that refers to the figure or table"
+unmet = "Two claims that disagree"
+tier = "sensor"
+today = "In part: `CaptionInterprets` finds six interpreting phrases. `figure check` compares the two forms of a figure, and not the text"
+
+[PF17]
+name = "Two terms swapped"
+compared = "Each definition against a source outside the draft"
+unmet = "A definition that no source supports, or that a source reverses"
+tier = "sensor"
+today = "In part: `review provenance` and `review support` set a cited claim beside its source. An uncited definition is not checked"
+
+[PF18]
+name = "Two names left by a rename"
+compared = "Every name of a thing against the draft's glossary"
+unmet = "Two names for one thing, or one name for two"
+tier = "validator"
+today = "In part: `AcronymDrift`, `AcronymRepeat` and `AcronymCase` for acronyms; `draft registry check` for terms and symbols across a book. A plain term within one draft is not checked"
+
+[PF19]
+name = "Two values for one fact"
+compared = "Every number with its subject against every other number on that subject"
+unmet = "Two values for one fact"
+tier = "validator"
+today = "In part: `TableNumberAbsent` compares a sentence with the table it names. Answers and captions are not compared with the text"
+
+[PF20]
+name = "The comparison without its limit"
+compared = "Each comparison that carries weight against a sentence that limits it"
+unmet = "A comparison with no limit, where the difference matters"
+tier = "sensor"
+today = "Nothing"
+
+[PF21]
+name = "The summary with new matter, or of the last edition"
+compared = "Each sentence of the summary against the body, and each section against the summary"
+unmet = "A sentence with no passage, or a section with no sentence"
+tier = "sensor"
+today = "Nothing"
+
+[PF22]
+name = "The question whose answer is \"True\""
+compared = "Each printed answer against the need to teach"
+unmet = "An answer of one word, or a set of answers that all lean one way"
+tier = "validator"
+today = "Nothing. `SectionNoCheck` asks only whether the block is there"
+
+[PF23]
+name = "The exercise that rests on missing matter"
+compared = "Each exercise against the passage and the data it needs"
+unmet = "A term, a figure or a number that the draft does not hold"
+tier = "sensor"
+today = "Nothing"
+
+[PF24]
+name = "The new section without an exercise"
+compared = "The list of sections and aims against the list of exercises"
+unmet = "A section or an aim with no exercise"
+tier = "validator"
+today = "In part: `SectionNoCheck` for a section with a new glossary term; `draft registry check` for a textbook chapter with no exercises at all"
+
+[PF25]
+name = "The claim that its evidence does not carry"
+compared = "Each verdict against its evidence, and against another explanation"
+unmet = "A verdict with no source, or one that its source does not carry"
+tier = "sensor"
+today = "In part: `BorrowedAuthority`, `AttributedMetadiscourse` and `Prove` for fixed words; `review uncited` and `review support` as evidence for a person"
+
+[PF26]
+name = "Saying it again"
+compared = "Each long run of words against the rest of the draft"
+unmet = "A run that returns without a reason"
+tier = "validator"
+today = "In part: `draft registry check` finds the same cited claim in two chapters of a book. Within one draft, nothing"
+
+[PF27]
+name = "The voice that changes without a reason"
+compared = "The pronoun counts of each section against those of the draft, or of a profile"
+unmet = "A jump with no change of job"
+tier = "validator"
+today = "In part: a learnt style compares \"we\" per paragraph with a measured range. Nothing compares one section with another"
+
+[PF28]
+name = "The joke at somebody's expense"
+compared = "Each joke against the question who would not laugh"
+unmet = "A joke whose target is a group of people"
+tier = "sensor"
+today = "Nothing"
+
+[PF29]
+name = "The word used before its meaning is fixed"
+compared = "The first use of each term against its definition"
+unmet = "A use before the definition"
+tier = "validator"
+today = "In part: `Acronyms` for an acronym with no expansion. A plain term is not checked"
+
+[PF30]
+name = "The device used where nothing needs it"
+compared = "Each box, list or label against one plain sentence"
+unmet = "A device that one sentence could replace"
+tier = "sensor"
+today = "Nothing"

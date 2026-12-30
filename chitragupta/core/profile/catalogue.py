@@ -10,8 +10,24 @@ from chitragupta.core import config
 from chitragupta.core.profile._fields import Fault
 from chitragupta.core.profile._mistake import Mistake, mistakes
 from chitragupta.core.profile._shape import Shape, shapes
-from chitragupta.core.profile._technique import Alias, Technique, techniques
+from chitragupta.core.profile._technique import Alias, Strain, Technique, techniques
 from chitragupta.core.refusals import EnvironmentRefused
+
+__all__ = [
+    "Alias",
+    "Catalogue",
+    "CatalogueError",
+    "Fault",
+    "Mistake",
+    "Shape",
+    "Strain",
+    "Technique",
+    "load",
+    "steps",
+    "technique",
+    "unsuited",
+    "with_own",
+]
 
 SHAPES = "shapes"
 MISTAKES = "mistakes"

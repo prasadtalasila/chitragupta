@@ -37,6 +37,8 @@ and [general-audience](../examples/general.md) books.
 
 ## The techniques
 
+<!-- catalogue: techniques EG -->
+
 | ID | Technique | How to check it |
 | --- | --- | --- |
 | <a id="eg1"></a>EG1 | **A concrete case before the rule.** Show one case before you state the general rule or name the term | The first general sentence comes after the first case |
@@ -50,7 +52,11 @@ and [general-audience](../examples/general.md) books.
 | <a id="eg9"></a>EG9 | **Both systems of units, each in round figures.** If readers use two systems, work the sum in both with numbers a person would really pick | Both columns have been recomputed, each by itself |
 | <a id="eg10"></a>EG10 | **A caption that says what to look at.** Name the part of the picture that matters | Cover the text: the reader still knows where to look |
 
+<!-- end catalogue -->
+
 ## Rules, tier, reader and author
+
+<!-- catalogue: rules EG -->
 
 | ID | Technique | Project rules | Check tier | Reader effect | Needs the author |
 | --- | --- | --- | --- | --- | --- |
@@ -65,7 +71,11 @@ and [general-audience](../examples/general.md) books.
 | EG9 | Both systems of units, each in round figures | none (nearest §4.11) | validator | one they work with | nothing |
 | EG10 | A caption that says what to look at | §10.9; strains it if the caption concludes | sensor | new to them | nothing |
 
+<!-- end catalogue -->
+
 ## Genre fit
+
+<!-- catalogue: genres EG -->
 
 | ID | Survey | Thesis chapter | Textbook chapter | Tutorial | Deep-research report | Digest | Rule behind each "must" and "must not" |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | --- |
@@ -79,6 +89,8 @@ and [general-audience](../examples/general.md) books.
 | EG8 | may | may | may | may | may | may | no rule speaks |
 | EG9 | may | may | may | must not | may | may | tutorial file: one path, no options |
 | EG10 | may | may | may | may | must not | may | deep-research file: no figures |
+
+<!-- end catalogue -->
 
 ## Notes for use
 
