@@ -30,6 +30,7 @@ export const SCREEN_HELP: Readonly<Record<Exclude<Screen, "corpus" | "draft">, H
   reader: outline("-picking-from-the-reader"),
   book: book("-the-steps-at-a-glance"),
   dossier: iterating("-step-2-leave-the-dossier-alone"),
+  profiles: ui("-profiles"),
   activity: review("-activity-every-draft-at-once"),
 };
 

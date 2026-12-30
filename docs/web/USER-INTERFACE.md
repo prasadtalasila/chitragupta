@@ -31,8 +31,9 @@ From left to right:
 
 - **chitragupta** goes Home. The version is beside it
   on a wide window, and in its tooltip on any.
-- **Home**, **Corpus** and **Activity** are the three places. The number
-  beside Activity counts the drafts with a review older than the draft.
+- **Home**, **Corpus**, **Profiles** and **Activity** are the four
+  places. The number beside Activity counts the drafts with a review
+  older than the draft.
 - **The breadcrumb** says where you are. Its earlier parts are links.
 - **The search box** (`Ctrl+K`) has a switch. **Find**, the default,
   offers citekeys, authors and titles as you type, and `Enter` shows
@@ -218,6 +219,27 @@ narrows the table to one draft. A draft's name opens its Tokens step.
 Session work that no skill or bound draft marked is **unattributed**,
 shown as "not tied to a draft": a session that never marked, what came
 before a start line, and what came after the turn of the last mark.
+
+## 👥 Profiles
+
+**Profiles**, `#/profiles/readers/cards`, lists the reader cards. A card
+describes one kind of reader: which terms they use freely, which need a
+reminder and which an explanation. A **sample** comes with chitragupta
+and is never changed; press **Copy to edit** and name the copy to make
+one of your own. **New card…** asks who the reader is and fills the
+agent's box, for you to send.
+
+Your own card opens in an editor with two views of the same text:
+
+- **Sections** has a box for each part of the card. Type a term and press
+  `Enter` to add it to a list; the × beside a term takes it out.
+- **Markdown** is the file itself. While it has a problem, the page lists
+  each one with its line, and Sections is off until they are mended.
+
+**Save** checks the card first. If the file changed on disk since you
+opened it, nothing is written over: you compare the two texts and choose.
+**Ask agent to revise…** fills the agent's box, and **Delete…** asks
+first.
 
 ## 🗓 Activity
 

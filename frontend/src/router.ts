@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw, type Router, t
 
 import { CORPUS_VIEWS, SYNC_PATH } from "@/corpus/views";
 import { draftLocation, reportAt } from "@/lib/draftUrls";
+import { CARDS_PATH } from "@/profiles/views";
 
 // Every screen loads on first visit, to keep it out of the initial JS (the 170 KB budget).
 const LandingScreen = () => import("@/screens/LandingScreen.vue");
@@ -10,6 +11,7 @@ const ReaderScreen = () => import("@/screens/ReaderScreen.vue");
 const DraftWorkspace = () => import("@/screens/DraftWorkspace.vue");
 const BookScreen = () => import("@/screens/BookScreen.vue");
 const DossierScreen = () => import("@/screens/DossierScreen.vue");
+const ProfilesScreen = () => import("@/screens/ProfilesScreen.vue");
 const ActivityScreen = () => import("@/screens/ActivityScreen.vue");
 
 const CORPUS: RouteRecordRaw[] = CORPUS_VIEWS.map((view) => ({ path: view.path, name: view.id, component: CorpusScreen, meta: { screen: "corpus", view: view.id } }));
@@ -46,6 +48,10 @@ export function createAppRouter(): Router {
       { path: "/", name: "landing", component: LandingScreen, meta: { screen: "landing" } },
       { path: "/activity", name: "activity", component: ActivityScreen, meta: { screen: "activity" } },
       ...CORPUS,
+      { path: "/profiles", redirect: CARDS_PATH },
+      { path: CARDS_PATH, name: "cards", component: ProfilesScreen, meta: { screen: "profiles" } },
+      // Any name reaches the core, whose check is the one that refuses.
+      { path: `${CARDS_PATH}/:name`, name: "card", component: ProfilesScreen, meta: { screen: "profiles" } },
       ...MOVED,
       // Any text after /paper/ reaches the core, whose citekey check is the one that refuses.
       { path: "/paper/:citekey(.*)", name: "paper", component: ReaderScreen, meta: { screen: "reader" } },

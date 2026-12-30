@@ -195,7 +195,7 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("POST", "/api/profile/card/problems"): Only(
         "SUPPORT",
-        "the parse of card text not saved yet, which the Sections editor shows; "
+        "the problems of card text not saved yet, which the card editor lists; "
         "`profile card check` reads a saved card",
         CARD_PROBLEMS_PROOF,
     ),

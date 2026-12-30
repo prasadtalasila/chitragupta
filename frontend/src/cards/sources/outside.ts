@@ -1,17 +1,12 @@
-import { useEventListener } from "@vueuse/core";
-import { computed, watch } from "vue";
-
 import { getReviewFiles } from "@/api/reviewFiles";
-import { useAgentStore } from "@/stores/agent";
+import { useLookAgain } from "@/composables/useLookAgain";
 
-export const EVERY = 30_000;
+export { EVERY } from "@/composables/useLookAgain";
 
-// The draft or its `kinds` of report changed without this page: the agent, another editor, the CLI. Asked of this draft's
-// review index (#1452's staleness, by modification time) when the window comes back, every 30 s while the page is
-// shown, and at the end of each agent turn; a change from the last answer reads the cards again. Run in the cards'
-// own scope, which stops the listeners; the returned function stops the timer.
+// The draft or its `kinds` of report changed without this page: asked of this draft's review index (staleness
+// by modification time) each time useLookAgain looks; a change from the last answer reads the cards again. Run in the
+// cards' own scope; the returned function stops the timer.
 export function useOutsideChanges(source: { draft: string; enabled: boolean }, kinds: readonly string[], changed: () => void): () => void {
-  const agent = useAgentStore();
   let seen: string | null = null;
 
   async function look(): Promise<void> {
@@ -24,11 +19,5 @@ export function useOutsideChanges(source: { draft: string; enabled: boolean }, k
   }
 
   void look();
-  useEventListener(window, "focus", () => void look());
-  // Not vueuse's useIntervalFn: every vueuse function the app uses ships in the initial bundle.
-  const timer = setInterval(() => document.visibilityState === "visible" && void look(), EVERY);
-
-  const ends = computed(() => agent.items.filter((item) => item.kind === "end").length);
-  watch(ends, () => void look());
-  return () => clearInterval(timer);
+  return useLookAgain(look);
 }

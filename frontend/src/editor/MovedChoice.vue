@@ -27,7 +27,7 @@ function keep(): void {
     </template>
   </div>
   <div v-if="comparing" class="grid grid-cols-2 gap-2 text-xs" aria-label="Compare">
-    <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
-    <pre class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs }}</pre>
+    <pre tabindex="0" class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
+    <pre tabindex="0" class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs }}</pre>
   </div>
 </template>

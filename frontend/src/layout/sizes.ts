@@ -1,25 +1,26 @@
-export type SidePane = "list" | "rail" | "subway" | "menu" | "files" | "agent";
+export type SidePane = "list" | "rail" | "subway" | "menu" | "profiles" | "files" | "agent";
 
 export const PANE_NAMES: Readonly<Record<SidePane, string>> = {
   list: "results list",
   rail: "draft steps",
   subway: "book pipeline",
   menu: "corpus menu",
+  profiles: "profiles menu",
   files: "files",
   agent: "Agent pane",
 };
 
 // The name a collapsed pane's strip shows down its length.
-export const STRIP_NAMES: Readonly<Record<SidePane, string>> = { list: "Results", rail: "Steps", subway: "Pipeline", menu: "Corpus", files: "Files", agent: "Agent" };
+export const STRIP_NAMES: Readonly<Record<SidePane, string>> = { list: "Results", rail: "Steps", subway: "Pipeline", menu: "Corpus", profiles: "Profiles", files: "Files", agent: "Agent" };
 
-export const DEFAULTS: Readonly<Record<SidePane, number>> = { list: 260, rail: 280, subway: 260, menu: 240, files: 260, agent: 380 };
-export const MINIMUMS: Readonly<Record<SidePane, number>> = { list: 200, rail: 200, subway: 200, menu: 200, files: 200, agent: 280 };
+export const DEFAULTS: Readonly<Record<SidePane, number>> = { list: 260, rail: 280, subway: 260, menu: 240, profiles: 240, files: 260, agent: 380 };
+export const MINIMUMS: Readonly<Record<SidePane, number>> = { list: 200, rail: 200, subway: 200, menu: 200, profiles: 200, files: 200, agent: 280 };
 export const STRIP = 40;
-// The rail's, the subway's and the corpus menu's collapsed form is their 56px icon form, not the plain strip.
+// The rail's, the subway's and both menus' collapsed form is their 56px icon form, not the plain strip.
 export const ICON = 56;
 
 export function foldedWidth(pane: SidePane): number {
-  return pane === "rail" || pane === "subway" || pane === "menu" ? ICON : STRIP;
+  return ["rail", "subway", "menu", "profiles"].includes(pane) ? ICON : STRIP;
 }
 
 export function parseWidth(text: string | null, fallback: number): number {

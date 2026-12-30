@@ -7,6 +7,7 @@ import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
 import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, mergedOf, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
+import { PROFILE_RUNS } from "@/profiles/views";
 import { FILLED_MARK } from "@/steps/marks";
 import { stepsEntry } from "./steps-data";
 
@@ -20,12 +21,7 @@ const NEW_DRAFT: readonly Run[] = [
   "POST /api/draft/spec/init",
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
-  "GET /api/profile/card/list": "The Profiles screen lists the cards; no step does.",
-  "GET /api/profile/card/show": "The card editor opens a card; no step does.",
-  "GET /api/profile/card/check": "The card editor lists a card's problems; no step does.",
-  "POST /api/profile/card/copy": "The Profiles screen copies a sample to edit; no step does.",
   "POST /api/profile/card/knows": "The Reader card on a draft marks a term known; no step does.",
-  "POST /api/profile/card/delete": "The card editor deletes a card; no step does.",
   "GET /api/review/reader": "The Reader card and the Checks page read the report; they come with those screens.",
   "GET /api/review/reader/brief": "Read as... asks for the card's brief; it comes with that dialog.",
   "POST /api/review/reader/move": "Reader knows this moves a draft's findings to a copy; it comes with that card.",
@@ -52,6 +48,7 @@ function homes(): Map<string, string[]> {
   for (const run of CHAPTER_VIEWS) add(run, "book chapters");
   for (const run of TOOLBAR) add(run, "toolbar");
   for (const view of CORPUS_VIEWS) for (const run of view.runs) add(run, `corpus ${view.id}`);
+  for (const [page, runs] of Object.entries(PROFILE_RUNS)) for (const run of runs) add(run, `profiles ${page}`);
   for (const run of NEW_DRAFT) add(run, "new draft");
   for (const run of Object.keys(EXCLUDED)) add(run, "excluded");
   return found;

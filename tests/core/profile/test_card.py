@@ -1,3 +1,4 @@
+import json
 import time
 
 import pytest
@@ -14,6 +15,9 @@ from chitragupta.core.profile import (
     term_key,
     with_known,
 )
+from tests.conftest import REPO_ROOT
+
+CASES = json.loads((REPO_ROOT / "tests/fixtures/reader_card_cases.json").read_text("utf-8"))
 
 CARD = """# ECE + ME
 
@@ -238,3 +242,9 @@ def test_a_normal_cards_problems_are_all_listed():
     problems = parse(text)[1]
     assert len(problems) == 32
     assert not any("not listed" in each.text for each in problems)
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
+def test_the_webapps_editor_and_the_core_put_a_term_in_the_same_place(case):
+    assert with_known(case["text"], case["term"]) == case["after"]
+    assert [list(each) for each in sections(case["text"])] == case["sections"]
