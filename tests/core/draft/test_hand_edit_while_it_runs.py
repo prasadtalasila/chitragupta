@@ -17,9 +17,9 @@ from chitragupta.core.draft.dossier import (
     _stage,
     _stage_command,
     _stage_cuts,
-    _style_scope,
     dossier_dir,
 )
+from chitragupta.core.draft.style import style_line
 from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.draft.query import _send
 from chitragupta.core.draft.spec import _seed
@@ -185,7 +185,7 @@ class TestScope:
         ("module", "name", "call"),
         [
             (_language, "with_line", lambda d: _language.set_language(d, "en-GB")),
-            (_style_scope, "with_line", lambda d: _style_scope.record_style(d, "- style: plain")),
+            (style_line, "with_line", lambda d: style_line.record_style(d, "- style: plain")),
             (
                 _figure_conventions,
                 "with_line",

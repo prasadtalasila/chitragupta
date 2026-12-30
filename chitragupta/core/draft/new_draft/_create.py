@@ -10,13 +10,13 @@ from chitragupta.core.draft.latex_escape import escape_latex
 from chitragupta.core.draft.dossier_files import STEERING_MD, STYLE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
-from chitragupta.core.draft.dossier._init_styled import init_styled
+from chitragupta.core.draft.new_draft._styled import init_styled
 from chitragupta.core.draft.dossier._language import set_language
-from chitragupta.core.draft.dossier._outline_write import NewSection, checked_outline
+from chitragupta.core.draft.dossier.outline_write import NewSection, checked_outline
 from chitragupta.core.draft.dossier._stage import set_stage
-from chitragupta.core.draft.dossier._scope_fill import NewScope, check_scope, fill_scope
-from chitragupta.core.draft.dossier._style import learnt_from, read_doc
-from chitragupta.core.draft.dossier._style_sources import Specs
+from chitragupta.core.draft.dossier.scope_fill import NewScope, check_scope, fill_scope
+from chitragupta.core.draft.style.learnt import learnt_from, read_doc
+from chitragupta.core.draft.style.example_papers import Specs
 from chitragupta.core.refusals import Conflict, UsageRefused
 
 __all__ = ["NewScope", "NewSection", "create", "style_spec_of"]

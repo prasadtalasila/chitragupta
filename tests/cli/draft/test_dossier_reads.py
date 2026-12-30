@@ -10,7 +10,7 @@ from chitragupta.core import config
 from chitragupta.core import acronyms
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _upkeep, _versions
-from chitragupta.core.draft.dossier._scope_fill import fill_scope
+from chitragupta.core.draft.dossier.scope_fill import fill_scope
 from chitragupta.core.refusals import NotFound
 from tests.cli._purity import assert_renders_from_its_payload
 from tests.cli._refusal import refusal_in

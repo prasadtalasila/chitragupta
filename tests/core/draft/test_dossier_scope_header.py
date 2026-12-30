@@ -4,7 +4,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _draft_fingerprint, _figure_conventions
 from chitragupta.core.draft.dossier._argument import argument_fields
 from chitragupta.core.draft.dossier._language import set_language
-from chitragupta.core.draft.dossier._style_scope import record_style
+from chitragupta.core.draft.style.style_line import record_style
 
 HEADER = (
     "# Scope\n\n- genre: survey\n- draft: content/drafts/survey.md\n"

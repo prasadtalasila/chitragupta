@@ -17,7 +17,8 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import authorship, dossier
 from chitragupta.core.draft.style import profile as style_profile
 from chitragupta.core.draft.authorship import _store
-from chitragupta.core.draft.dossier import _rollback, _style, _versions
+from chitragupta.core.draft.dossier import _rollback, _versions
+from chitragupta.core.draft.style import learnt
 from chitragupta.core.draft.spec._commands import build_spec_sign
 from tests.cli._authored import Written, assert_refusal_twin
 from tests.cli._same_dict import assert_same_dict
@@ -274,7 +275,7 @@ class TestDossier:
             "measure",
             lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
         )
-        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        monkeypatch.setattr(learnt, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
         argv = [str(dossier_draft), "--from", "sample_dt_sync_2023"]
         dossier.init(dossier_draft, "survey")
         assert dossier_cli.main(["style", *argv]) == 0
@@ -310,7 +311,7 @@ class TestDossier:
             "measure",
             lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
         )
-        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        monkeypatch.setattr(learnt, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
         dossier.init(dossier_draft, "survey")
         assert dossier_cli.main(["style", str(dossier_draft), "--from", key]) == 0
         style = dossier.dossier_dir(dossier_draft) / "style.md"
@@ -345,7 +346,7 @@ class TestDossier:
             "measure",
             lambda blocks: style_profile.Measures(20.0, 0.1, 30, 1, "sentence", {}, {}),
         )
-        monkeypatch.setattr(_style, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
+        monkeypatch.setattr(learnt, "_vale_version", lambda: "Vale 3.26.0, vendored detectors")
         dossier.init(dossier_draft, "survey")
         assert dossier_cli.main(["style", str(dossier_draft), "--from", key]) == 0
         argv = [str(dossier_draft), "--check"]

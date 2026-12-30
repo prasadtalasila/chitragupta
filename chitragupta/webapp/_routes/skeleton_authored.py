@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, StringConstraints
 
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.draft.dossier._outline_drop import build_dossier_drop_pick, plan_drop
 from chitragupta.core.draft.dossier._outline_rename import build_dossier_rename_heading, plan_rename
 from chitragupta.core.draft.dossier._points_command import build_dossier_points

@@ -13,15 +13,10 @@ from chitragupta.core.draft.style import (
     notes as style_notes,
     profile as style_profile,
 )
-from chitragupta.core.draft.dossier._init_styled import init_styled
-from chitragupta.core.draft.dossier import (
-    _style,
-    _style_doc,
-    _style_scope,
-    _style_sources,
-    recorded_style,
-)
-from chitragupta.core.draft.dossier._style import (
+from chitragupta.core.draft.new_draft._styled import init_styled
+from chitragupta.core.draft.dossier import recorded_style
+from chitragupta.core.draft.style import example_papers, learnt, style_line, style_md
+from chitragupta.core.draft.style.learnt import (
     Row,
     StyleDoc,
     StyleError,
@@ -31,9 +26,9 @@ from chitragupta.core.draft.dossier._style import (
     resolve_papers,
     table_conflicts,
 )
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
-from chitragupta.core.draft.dossier._style_observed import conflicts_of, observed_patterns
-from chitragupta.core.draft.dossier._style_scope import source_line
+from chitragupta.core.draft.new_draft.command import build_dossier_init
+from chitragupta.core.draft.style._observed import conflicts_of, observed_patterns
+from chitragupta.core.draft.style.style_line import source_line
 from chitragupta.core.draft.style.profile import FEATURES, Block, Measures, ProfileValeMissing
 from chitragupta.core.refusals import UsageRefused
 from tests._ledger_items import add_item
@@ -69,12 +64,12 @@ def scoped(draft):
 
 def remeasure(draft, spec):
     scoped(draft)
-    return _style.remeasure(draft, spec)
+    return learnt.remeasure(draft, spec)
 
 
 def build_dossier_style(draft, **kwargs):
     scoped(Path(draft))
-    return _style.build_dossier_style(draft, **kwargs)
+    return learnt.build_dossier_style(draft, **kwargs)
 
 
 @pytest.fixture
@@ -83,7 +78,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(style_profile, "measure", lambda key: MEASURES[key])
     monkeypatch.setattr(programs, "resolve_program", lambda name: "/bin/vale")
     monkeypatch.setattr(
-        _style,
+        learnt,
         "_run",
         lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "vale version 3.26.0\n", ""),
     )
@@ -283,7 +278,7 @@ def test_vale_vanishing_before_the_version_is_read_refuses(draft, fake, monkeypa
 
 def test_an_unreadable_version_is_written_as_unknown(draft, fake, monkeypatch):
     monkeypatch.setattr(
-        _style, "_run", lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "garbled", "")
+        learnt, "_run", lambda argv, **kw: subprocess.CompletedProcess(argv, 0, "garbled", "")
     )
     remeasure(draft, SPEC)
     assert "- measured-with: Vale unknown, vendored detectors" in written(draft)
@@ -365,9 +360,9 @@ def test_a_style_md_that_no_longer_parses_stops_a_remeasure(draft, fake):
 
 def test_an_unreadable_old_value_is_ignored_when_judging_a_hand_edit():
     row_ = Row("avg-sentence-words", "-", "-", 3, "18.7, abc, 19.2", "guidance")
-    assert _style_doc.derived_bounds(row_) == ("-", "-")
+    assert style_md.derived_bounds(row_) == ("-", "-")
     many = Row("heading-case", "-", "-", 4, "sentence x2, title x2", "edit")
-    assert _style_doc.derived_bounds(many) == ("-", "-")
+    assert style_md.derived_bounds(many) == ("-", "-")
 
 
 def test_build_dossier_style_reports_what_it_wrote(draft, fake):
@@ -469,7 +464,7 @@ def test_init_twice_keeps_style_md_and_the_single_scope_line(draft, init_fake, m
         path.read_text(encoding="utf-8").replace("## Observed\n", "## Observed\n\nhand note\n", 1),
         encoding="utf-8",
     )
-    monkeypatch.setattr(_style, "remeasure", pytest.fail)
+    monkeypatch.setattr(learnt, "remeasure", pytest.fail)
     payload = build_dossier_init(str(draft), "survey", style_from=SPEC)
     assert payload["created"] == []
     assert payload["style"] == "citekeys (5 papers)"
@@ -568,7 +563,7 @@ def test_check_reports_a_planted_run_and_each_note_state(checked):
         style_notes.write(con, KEYS[1], "Hedged claims.")
     config.PARSED_DIR.joinpath(f"{KEYS[1]}.txt").write_text("changed", encoding="utf-8")
     before = target.read_bytes()
-    result = _style.check(draft)
+    result = learnt.check(draft)
     assert result["notes"][KEYS[0]] == "fresh"
     assert result["notes"][KEYS[1]] == "stale"
     assert {result["notes"][key] for key in KEYS[2:]} == {"missing"}
@@ -584,7 +579,7 @@ def test_check_reports_a_note_in_the_old_folder_as_fresh(checked):
     old = config.CONTENT_DIR / "style-notes" / path.name
     old.parent.mkdir()
     path.rename(old)
-    states = _style.check(draft)["notes"]
+    states = learnt.check(draft)["notes"]
     assert states[KEYS[0]] == "fresh"
     assert {states[key] for key in KEYS[1:]} == {"missing"}
 
@@ -596,19 +591,19 @@ def test_a_new_style_md_names_the_notes_folder_and_an_old_comment_still_parses(d
     assert "from `content/style/citekeys/`. " in text
     older = text.replace("content/style/citekeys/", "content/style-notes/")
     path.write_text(older, encoding="utf-8")
-    assert _style_doc.read_doc(path)[1].papers == parse(text).papers == sorted(KEYS)
+    assert style_md.read_doc(path)[1].papers == parse(text).papers == sorted(KEYS)
     remeasure(draft, SPEC)
     assert "content/style-notes/" in path.read_text(encoding="utf-8")
 
 
 def test_check_with_nothing_copied_finds_no_runs(checked):
     draft, _ = checked
-    assert _style.check(draft)["copied"] == {}
+    assert learnt.check(draft)["copied"] == {}
 
 
 def test_check_without_a_style_md_refuses(draft):
     with pytest.raises(StyleError, match="does not exist"):
-        _style.check(draft)
+        learnt.check(draft)
 
 
 def test_the_builder_in_check_mode_reports_and_writes_nothing(checked):
@@ -663,13 +658,13 @@ def test_record_style_replaces_inserts_or_appends(draft, before, after):
     folder = dossier.dossier_dir(draft)
     folder.mkdir(parents=True)
     (folder / "scope.md").write_text(f"# Scope\n\n{before}", encoding="utf-8")
-    _style_scope.record_style(draft, "- style: L")
+    style_line.record_style(draft, "- style: L")
     assert (folder / "scope.md").read_text(encoding="utf-8") == f"# Scope\n\n{after}"
 
 
 def test_remeasure_without_a_scope_md_refuses_and_writes_nothing(draft, fake):
     with pytest.raises(StyleError, match="dossier init"):
-        _style.remeasure(draft, SPEC)
+        learnt.remeasure(draft, SPEC)
     assert not dossier.dossier_dir(draft).exists()
 
 
@@ -680,7 +675,7 @@ def test_a_style_md_that_no_longer_parses_says_how_to_recover(draft, fake):
     with pytest.raises(StyleError, match="delete style.md and re-run `dossier style --from`"):
         remeasure(draft, SPEC)
     with pytest.raises(StyleError, match="delete style.md"):
-        _style.check(draft)
+        learnt.check(draft)
 
 
 def test_a_style_md_that_is_not_utf8_says_so_and_how_to_recover(draft, fake):
@@ -734,7 +729,7 @@ def resolved(specs):
 
 def from_specs(draft, specs):
     scoped(Path(draft))
-    return _style.build_dossier_style(str(draft), from_spec=specs)
+    return learnt.build_dossier_style(str(draft), from_spec=specs)
 
 
 def test_two_collections_and_a_paper_are_measured_once_each(shelves):
@@ -835,22 +830,22 @@ NAMES = [
 @pytest.mark.parametrize("others", [[], ["Field studies"]])
 @pytest.mark.parametrize("count", [0, 1, 4])
 def test_the_source_line_is_read_back(shelves, name, others, count):
-    label = _style_sources.label_of([name, *others], count)
+    label = example_papers.label_of([name, *others], count)
     doc = StyleDoc(label, ["a", "b"], [], "o", [], "m")
     scoped(shelves)
-    _style.record_style(shelves, f"- style: {source_line(doc)}")
+    learnt.record_style(shelves, f"- style: {source_line(doc)}")
     assert parse(render(doc)).source == label
     assert recorded_style(dossier.dossier_dir(shelves)) == f"{label} (2 papers)"
-    assert _style_sources.read_back(label) == ([name, *others], count)
+    assert example_papers.read_back(label) == ([name, *others], count)
 
 
 def test_one_collection_is_escaped_only_when_its_label_would_read_as_a_mix():
-    assert _style_sources.label_of([ODD], 0) == f'collection "{ODD}"'
-    assert _style_sources.label_of(['A", collection "B'], 0) == r'collection "A\", collection \"B"'
+    assert example_papers.label_of([ODD], 0) == f'collection "{ODD}"'
+    assert example_papers.label_of(['A", collection "B'], 0) == r'collection "A\", collection \"B"'
 
 
 def test_a_line_break_in_a_collection_name_never_breaks_style_md():
-    assert _style_sources.label_of(["a b"], 0) == 'collection "a b"'
+    assert example_papers.label_of(["a b"], 0) == 'collection "a b"'
 
 
 def test_the_payload_says_what_was_chosen(shelves, fake):
@@ -864,7 +859,7 @@ def test_the_payload_says_what_was_chosen(shelves, fake):
         "papers": [KEYS[0], PAPER],
     }
     assert f"- chosen-singly: {KEYS[0]}, {PAPER}\n" in written(shelves)
-    assert _style.build_dossier_style(str(shelves), check=True)["chosen"] == payload["chosen"]
+    assert learnt.build_dossier_style(str(shelves), check=True)["chosen"] == payload["chosen"]
 
 
 def test_the_payload_of_one_choice(shelves, fake):
@@ -886,7 +881,7 @@ def edited(draft, old, new):
 def test_a_file_that_does_not_say_which_papers_were_single_says_so(shelves, fake, line):
     from_specs(shelves, [TWINS, PAPER])
     edited(shelves, f"- chosen-singly: {PAPER}\n", line)
-    chosen = _style.build_dossier_style(str(shelves), check=True)["chosen"]
+    chosen = learnt.build_dossier_style(str(shelves), check=True)["chosen"]
     assert chosen["papers"] is None
     assert [c["name"] for c in chosen["collections"]] == ["Digital twins"]
 
@@ -897,16 +892,16 @@ def test_a_source_of_another_shape_and_a_collection_that_went_are_not_guessed(
 ):
     from_specs(shelves, TWINS)
     edited(shelves, "Digital twins", "Gone")
-    chosen = _style.build_dossier_style(str(shelves), check=True)["chosen"]
+    chosen = learnt.build_dossier_style(str(shelves), check=True)["chosen"]
     assert chosen == {"collections": [{"name": "Gone", "slug": None}], "papers": []}
     edited(shelves, 'collection "Gone"', "my favourites")
-    chosen = _style.build_dossier_style(str(shelves), check=True)["chosen"]
+    chosen = learnt.build_dossier_style(str(shelves), check=True)["chosen"]
     assert chosen == {"collections": [], "papers": None}
 
 
 def test_check_reads_the_agents_patterns_and_the_conflicts(shelves, fake):
     from_specs(shelves, SPEC)
-    assert _style.build_dossier_style(str(shelves), check=True)["observed"] == []
+    assert learnt.build_dossier_style(str(shelves), check=True)["observed"] == []
     edited(
         shelves,
         "## Observed\n",
@@ -917,7 +912,7 @@ def test_check_reads_the_agents_patterns_and_the_conflicts(shelves, fake):
     path = dossier.dossier_dir(shelves) / "style.md"
     with path.open("a", encoding="utf-8") as handle:
         handle.write("- pattern: Dates first\n  standard: §11, by theme\n  found-by: skill\n")
-    payload = _style.build_dossier_style(str(shelves), check=True)
+    payload = learnt.build_dossier_style(str(shelves), check=True)
     assert payload["observed"] == [
         {"pattern": "Opens each section with the problem", "seen_in": KEYS[:2]},
         {"pattern": "Defines a term where it is first used", "seen_in": [KEYS[2], KEYS[1]]},
@@ -1025,7 +1020,7 @@ def test_check_gives_the_rest_and_the_conflict_lines_it_cannot_read(shelves, fak
         "- pattern: Dates\n  in order\n  standard: §11\n"
         "- other: x\n  standard: not that one's\nstray\n" + SKILLS,
     )
-    payload = _style.build_dossier_style(str(shelves), check=True)
+    payload = learnt.build_dossier_style(str(shelves), check=True)
     first = written(shelves).splitlines().index("  in order") + 1
     assert payload["unreadable"] == [
         f"style.md line {number}: expected a conflict field, got {line!r}."
@@ -1044,7 +1039,7 @@ def test_check_gives_the_rest_and_the_conflict_lines_it_cannot_read(shelves, fak
 
 def test_a_readable_style_md_has_nothing_unreadable(shelves, fake):
     assert from_specs(shelves, SPEC)["unreadable"] == []
-    assert _style.build_dossier_style(str(shelves), check=True)["unreadable"] == []
+    assert learnt.build_dossier_style(str(shelves), check=True)["unreadable"] == []
 
 
 def test_an_unreadable_conflict_line_still_stops_a_remeasure_and_a_new_dossier(shelves, init_fake):
@@ -1065,7 +1060,7 @@ def test_check_still_refuses_a_broken_table_or_header(shelves, fake, old, new):
     from_specs(shelves, SPEC)
     edited(shelves, old, new)
     with pytest.raises(StyleError, match="cannot be read"):
-        _style.build_dossier_style(str(shelves), check=True)
+        learnt.build_dossier_style(str(shelves), check=True)
 
 
 def test_measuring_another_mix_keeps_what_was_edited_and_seen(shelves, fake):

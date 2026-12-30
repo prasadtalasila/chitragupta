@@ -3,8 +3,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError
-from chitragupta.core.draft.dossier import _init_create
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft import _create
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.draft.dossier._stage import SKELETON_GENRES, stage_of
 from chitragupta.core.draft.dossier._status import build_dossier_status
 from chitragupta.core.draft.dossier._steps import steps_entry
@@ -49,7 +49,7 @@ def test_with_a_title_a_failure_leaves_nothing(path, monkeypatch):
     def fails(*args):
         raise OSError("full")
 
-    monkeypatch.setattr(_init_create, "set_stage", fails)
+    monkeypatch.setattr(_create, "set_stage", fails)
     with pytest.raises(OSError):
         build_dossier_init(str(path), "survey", title="Twins", skeleton=True)
     assert not path.exists() and not dossier.dossier_dir(path).exists()

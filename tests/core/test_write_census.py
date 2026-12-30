@@ -150,27 +150,27 @@ REGISTER = {
         "draft dossier restore --force",
     ),
     "draft/dossier/_create.py::init": ("draft dossier init", "draft dossier init --outline"),
-    "draft/dossier/_init_create.py::_claim": (
+    "draft/new_draft/_create.py::_claim": (
         "draft dossier init --title",
         "draft dossier init --style-like",
     ),
-    "draft/dossier/_init_create.py::_claim_dossier": (
+    "draft/new_draft/_create.py::_claim_dossier": (
         "draft dossier init --title",
         "draft dossier init --style-like",
     ),
-    "draft/dossier/_init_create.py::_claim_draft": (
+    "draft/new_draft/_create.py::_claim_draft": (
         "draft dossier init --title",
         "draft dossier init --style-like",
     ),
-    "draft/dossier/_init_create.py::_note_topic": (
+    "draft/new_draft/_create.py::_note_topic": (
         "draft dossier init --title",
         "draft dossier init --style-like",
     ),
-    "draft/dossier/_init_create.py::_undo": (
+    "draft/new_draft/_create.py::_undo": (
         "draft dossier init --title",
         "draft dossier init --style-like",
     ),
-    "draft/dossier/_init_create.py::create": (
+    "draft/new_draft/_create.py::create": (
         "draft dossier init --title",
         "draft dossier init --style-like",
     ),
@@ -343,7 +343,7 @@ GUARDED = frozenset(
         "draft/dossier/_skeleton.py::write_skeleton",
         "draft/dossier/_stage_command.py::build_dossier_stage",
         "draft/dossier/_stage_cuts.py::record_cuts",
-        "draft/dossier/_style.py::remeasure",
+        "draft/style/learnt.py::remeasure",
         "draft/dossier/_versions_commands.py::build_dossier_snapshot",
         "draft/query/_send.py::send",
         "draft/references.py::build_references",
@@ -358,7 +358,7 @@ GUARDED = frozenset(
     }
 )
 UNGUARDED = {
-    "draft/dossier/_init_create.py::_note_topic": "a new draft: create refuses an existing one",
+    "draft/new_draft/_create.py::_note_topic": "a new draft: create refuses an existing one",
     "draft/dossier/_renames.py::_log": "its one caller, apply_renames, refuses first",
     "draft/dossier/_retrieval.py::append_revision": (
         "its two callers refuse first, before they take a version"

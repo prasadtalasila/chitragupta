@@ -48,7 +48,7 @@ class TestEveryReviewAidIsListed:
     def test_it_is_named(self, aid):
         assert f"review {aid}" in FEATURES_TEXT, (
             f"docs/FEATURES.md does not mention `review {aid}`. It is in "
-            "chitragupta/core/review/__init__.py's AIDS, so the features document "
+            "chitragupta/core/report_kinds.py's AIDS, so the features document "
             "is now incomplete -- the drift #345 was filed for, one file over."
         )
 

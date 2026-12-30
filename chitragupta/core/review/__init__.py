@@ -7,7 +7,6 @@ with a not-a-verdict banner.
 """
 
 import json
-import re
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
@@ -17,23 +16,8 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core import events, results
 from chitragupta.core.envelope import Envelope, version
 from chitragupta.core.refusals import Conflict
+from chitragupta.core.report_kinds import AIDS, filed_for, recorded_name
 from chitragupta.core.review._paths import report_dir, report_name, require_reviewable, reviewable
-
-# Value is the suffix between the draft's stem and the extension (survey.provenance.md).
-AIDS = {
-    "provenance": "Citation provenance",
-    "verbatim": "Verbatim scan",
-    "coverage": "Citation coverage",
-    "synthesis": "Multi-source synthesis",
-    "figure": "TikZ layout check",
-    "uncited": "Uncited prose",
-    "quotation": "Quotation integrity",
-    "agenda": "Agenda",
-    "support": "Claim support",
-    "union": "Citekey union",
-    "digest": "Verbatim digest",
-    "authorship": "Authorship",
-}
 
 # Names its sources rather than linking them: report depth under content/review/ varies, so a
 # relative link would break.
@@ -121,20 +105,6 @@ def write_json(draft: Path, aid: str, payload: dict) -> Path:
     # Whole or not at all: a torn sidecar would be read back by `agenda` and every later recheck.
     write_atomically(path, json.dumps(payload, indent=2) + "\n")
     return path
-
-
-def recorded_name(payload: Mapping[str, object]) -> str | None:
-    """The file name a filed payload says it is of, in either path style; None if it names none."""
-    recorded = payload.get("draft")
-    return re.split(r"[\\/]", recorded)[-1] if isinstance(recorded, str) else None
-
-
-def filed_for(draft: Path, payload: Mapping[str, object]) -> bool:
-    """By file name alone, never by path: a moved or restored project still reads its own reports.
-    `a.md` and `a.tex` share one report file, so the name is what tells their reports apart.
-    """
-    name = recorded_name(payload)
-    return name is None or name == Path(draft).name
 
 
 def filed_elsewhere(draft: Path, path: Path) -> str | None:

@@ -8,7 +8,16 @@ from chitragupta.core.invocation import Flag, Option, Positional
 from tests.cli._census import _parser, leaves
 
 NOT_ARGUMENTS = frozenset(
-    {"envelope", "notes", "on_event", "as_json", "configure_logging", "ask", "confirm"}
+    {
+        "envelope",
+        "notes",
+        "on_event",
+        "as_json",
+        "configure_logging",
+        "ask",
+        "confirm",
+        "scan_verbatim",  # a review builder, which core/draft may not import
+    }
 )
 
 RUN_DIRECTORY = dict.fromkeys(

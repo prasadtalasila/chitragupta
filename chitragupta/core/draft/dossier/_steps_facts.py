@@ -5,7 +5,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from chitragupta.core import config, events, review
+from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import draft_relpath
@@ -21,6 +21,7 @@ from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.ledger_citable import citability
 from chitragupta.core.draft.references_section import own_heading
 from chitragupta.core.markup.structure import is_reference_title
+from chitragupta.core.report_kinds import filed_for
 
 
 def agenda_path(draft: Path) -> Path:
@@ -52,7 +53,7 @@ def read_agenda(draft: Path) -> AgendaEntry | None:
         document = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         document = None
-    if isinstance(document, dict) and not review.filed_for(draft, document):
+    if isinstance(document, dict) and not filed_for(draft, document):
         return None
     items = _items(document)
     if items is None:

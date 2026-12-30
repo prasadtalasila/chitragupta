@@ -21,7 +21,7 @@ from chitragupta.core.draft.style import (
     profile as style_profile,
 )
 from chitragupta.core.draft.dossier_files import SCOPE_MD, STYLE_MD, dossier_dir
-from chitragupta.core.draft.dossier._style_doc import (
+from chitragupta.core.draft.style.style_md import (
     Row,
     StyleDoc,
     StyleError,
@@ -33,14 +33,14 @@ from chitragupta.core.draft.dossier._style_doc import (
     render,
     table_conflicts,
 )
-from chitragupta.core.draft.dossier._style_observed import (
+from chitragupta.core.draft.style._observed import (
     ObservedPattern,
     StyleConflict,
     conflicts_of,
     observed_patterns,
 )
-from chitragupta.core.draft.dossier._style_scope import record_style, source_line
-from chitragupta.core.draft.dossier._style_sources import (
+from chitragupta.core.draft.style.style_line import record_style, source_line
+from chitragupta.core.draft.style.example_papers import (
     Specs,
     StyleChosen,
     as_list,

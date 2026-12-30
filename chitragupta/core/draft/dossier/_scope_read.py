@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from chitragupta.core.draft.dossier._argument import _items
-from chitragupta.core.draft.dossier._scope_fill import _FIELDS, _SECTIONS
+from chitragupta.core.draft.dossier.scope_fill import _FIELDS, _SECTIONS
 from chitragupta.core.draft.scope_md import fields, language_of, section_text
 
 

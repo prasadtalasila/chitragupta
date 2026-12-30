@@ -10,7 +10,7 @@ from chitragupta.core import config
 from chitragupta.core.draft.dossier import GENRES
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._acronyms import build_dossier_acronyms_suggest
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.draft.dossier._language import build_dossier_set_language
 from chitragupta.core.draft.dossier._prune import build_dossier_prune
 from chitragupta.core.draft.dossier._renames import build_dossier_apply_renames

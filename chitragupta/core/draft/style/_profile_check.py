@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.style import profile as style_profile
 from chitragupta.core.draft.dossier import STYLE_MD, DossierError, dossier_dir
-from chitragupta.core.draft.dossier._style_doc import Row, StyleDoc, StyleError, parse
+from chitragupta.core.draft.style.style_md import Row, StyleDoc, StyleError, parse
 
 _CASES = ("sentence", "title")
 _ACTIONABLE = ("edit", "review")
