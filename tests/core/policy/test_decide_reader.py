@@ -13,6 +13,7 @@ DRAFT = "content/drafts/rag/survey.md"
 OTHER = "content/drafts/rag/other.md"
 HANDOFF = "content/dossiers/rag/survey/reader.json"
 THEIRS = "content/dossiers/rag/other/reader.json"
+FOLLOWED = Scope(readings=((DRAFT, "ece"),))
 READS = f"{PY}.review reader {DRAFT} --card ece"
 
 
@@ -35,18 +36,45 @@ def project(layout):
         HANDOFF,
         f"./{HANDOFF}",
         "content/dossiers/rag/../rag/survey/reader.json",
-        THEIRS,
-        "content/dossiers/rag/thesis/reader.json",
     ],
 )
-def test_a_conversation_that_only_reads_may_hand_a_reading_over(project, path):
-    assert shape(decide(WriteFile(path), READ, project)) == ("allow", "listed")
-    assert decide(WriteFile(str(project.root / path)), READ, project).verdict == "allow"
+def test_a_followed_reading_may_be_handed_over(project, path):
+    assert shape(decide(WriteFile(path), FOLLOWED, project)) == ("allow", "listed")
+    assert decide(WriteFile(str(project.root / path)), FOLLOWED, project).verdict == "allow"
+
+
+def test_a_tex_drafts_reading_is_followed_by_its_own_name(project):
+    path = WriteFile("content/dossiers/rag/thesis/reader.json")
+    followed = Scope(readings=(("content/drafts/rag/thesis.tex", "ece"),))
+    assert decide(path, followed, project).verdict == "allow"
+
+
+@pytest.mark.parametrize(
+    ("scope_", "path", "text", "named"),
+    [
+        (READ, HANDOFF, None, [DRAFT]),
+        (READ, HANDOFF, '{"card": "ece"}', [DRAFT, "`ece`"]),
+        (FOLLOWED, THEIRS, None, [OTHER]),
+        (FOLLOWED, HANDOFF, '{"card": "mine"}', [DRAFT, "`mine`"]),
+    ],
+)
+def test_a_hand_over_of_no_followed_reading_asks_naming_the_draft_and_its_card(
+    project, scope_, path, text, named
+):
+    decided = decide(WriteFile(path, text), scope_, project)
+    assert shape(decided) == ("ask", "reading")
+    assert decided.answers == ("once", "deny")
+    assert all(each in decided.card for each in named)
+
+
+@pytest.mark.parametrize("text", ['{"card": "ece"}', '{"findings": []}', "{", "[]", '{"card": 3}'])
+def test_a_hand_over_that_names_no_other_card_is_the_followed_readings(project, text):
+    assert decide(WriteFile(HANDOFF, text), FOLLOWED, project).verdict == "allow"
 
 
 def test_a_hand_over_written_again_is_allowed(project):
     (project.root / HANDOFF).write_text("{}", encoding="utf-8")
-    assert decide(WriteFile(HANDOFF), READ, project).verdict == "allow"
+    assert decide(WriteFile(HANDOFF), FOLLOWED, project).verdict == "allow"
 
 
 @pytest.mark.parametrize(
@@ -72,8 +100,8 @@ def test_a_hand_over_written_again_is_allowed(project):
         "../reader.json",
     ],
 )
-def test_nothing_else_is_written_unasked_by_a_conversation_that_only_reads(project, path):
-    assert decide(WriteFile(path), READ, project).verdict == "ask"
+def test_nothing_else_is_written_unasked_while_a_reading_is_followed(project, path):
+    assert decide(WriteFile(path), FOLLOWED, project).verdict == "ask"
 
 
 def test_a_conversation_that_holds_a_draft_asks_for_another_drafts_hand_over(project):
@@ -85,14 +113,14 @@ def test_a_conversation_that_holds_a_draft_asks_for_another_drafts_hand_over(pro
 @pytest.mark.parametrize("target", [DRAFT, "content/dossiers/rag/survey/evidence.md"])
 def test_a_hand_over_that_is_a_link_is_judged_as_what_it_leads_to(project, target):
     linked(project.root / HANDOFF, project.root / target)
-    assert decide(WriteFile(HANDOFF), READ, project).verdict == "ask"
+    assert decide(WriteFile(HANDOFF), FOLLOWED, project).verdict == "ask"
 
 
 def test_a_dossier_linked_out_of_the_dossiers_is_asked_about(project, tmp_path):
     (tmp_path / "elsewhere").mkdir()
     (project.dossiers / "rag" / "survey").rmdir()
     linked(project.dossiers / "rag" / "survey", tmp_path / "elsewhere")
-    assert decide(WriteFile(HANDOFF), READ, project).verdict == "ask"
+    assert decide(WriteFile(HANDOFF), FOLLOWED, project).verdict == "ask"
 
 
 def test_a_patch_with_the_hand_over_and_the_draft_asks_and_the_hand_over_alone_does_not(project):
@@ -100,17 +128,48 @@ def test_a_patch_with_the_hand_over_and_the_draft_asks_and_the_hand_over_alone_d
         "apply_patch", {"command": f"*** Begin Patch\n*** Add File: {HANDOFF}\n+{{}}\n"}
     )
     both = (*alone, WriteFile(DRAFT))
-    assert decide_all(alone, READ, project).verdict == "allow"
-    assert decide_all(both, READ, project).verdict == "ask"
+    assert decide_all(alone, FOLLOWED, project).verdict == "allow"
+    assert decide_all(both, FOLLOWED, project).verdict == "ask"
 
 
 def test_opencodes_write_is_judged_the_same(project):
     found = opencode_calls.actions("write", {"filePath": HANDOFF}, project.root)
-    assert decide_all(found, READ, project).verdict == "allow"
+    assert decide_all(found, FOLLOWED, project).verdict == "allow"
 
 
-@pytest.mark.parametrize("line", [READS, f"{READS} --alone", f"{READS} 2>&1", f"{READS} --brief"])
-def test_the_command_that_files_the_reading_is_allowed(project, line):
+CHAINED = f"ls content; {PY}.draft gate {DRAFT} && {READS}"
+
+
+@pytest.mark.parametrize("line", [READS, f"{READS} --alone", f"{READS} 2>&1", CHAINED])
+def test_the_command_that_files_a_followed_reading_is_allowed(project, line):
+    assert decide_all([Command(line)], FOLLOWED, project).verdict == "allow"
+    assert decide_all([Command(line)], READ, project).verdict == "ask"
+
+
+@pytest.mark.parametrize(
+    ("line", "card"),
+    [
+        (READS, "ece"),
+        (f"{PY}.review reader {OTHER} --card ece", "ece"),
+        (f"{PY}.review reader {DRAFT} --card=mine", "mine"),
+    ],
+)
+def test_filing_a_reading_nobody_follows_asks_naming_the_draft_and_the_card(project, line, card):
+    decided = decide(Command(line), READ if line == READS else FOLLOWED, project)
+    assert shape(decided) == ("ask", "reading")
+    assert decided.answers == ("once", "deny")
+    assert (OTHER if OTHER in line else DRAFT) in decided.card and f"`{card}`" in decided.card
+
+
+@pytest.mark.parametrize("rest", ["notes.md --card ece", f"{DRAFT} --card ece --what", "--card"])
+def test_a_filing_command_that_cannot_be_read_asks(project, rest):
+    decided = decide(Command(f"{PY}.review reader {rest}"), FOLLOWED, project)
+    assert shape(decided) == ("ask", "reading")
+
+
+@pytest.mark.parametrize("rest", ["", "--card ece --brief", "--alone --card=mine --bri", "--json"])
+def test_what_only_prints_is_allowed_with_no_reading(project, rest):
+    line = f"{PY}.review reader {DRAFT} {rest}"
     assert decide(Command(line), READ, project).verdict == "allow"
 
 
@@ -127,7 +186,7 @@ def test_the_command_that_files_the_reading_is_allowed(project, line):
     ],
 )
 def test_what_stands_beside_it_still_asks(project, line, reason):
-    assert shape(decide(Command(line), READ, project)) == ("ask", reason)
+    assert shape(decide(Command(line), FOLLOWED, project)) == ("ask", reason)
 
 
 def test_filing_counts_as_a_write_under_every_scope(project):
@@ -140,24 +199,24 @@ def test_filing_counts_as_a_write_under_every_scope(project):
 @pytest.mark.parametrize(
     ("current", "draft", "files"),
     [
-        (READ, DRAFT, True),
-        (READ, OTHER, True),
-        (READ, "content/dossiers/rag/survey", False),
-        (READ, "content/notes.md", False),
-        (READ, "../survey.md", False),
-        (READ, None, False),
+        (READ, DRAFT, False),
+        (FOLLOWED, DRAFT, True),
+        (FOLLOWED, OTHER, False),
+        (Scope(readings=((DRAFT, "mine"),)), DRAFT, False),
+        (FOLLOWED, "content/dossiers/rag/survey", False),
+        (FOLLOWED, "content/notes.md", False),
+        (FOLLOWED, "../survey.md", False),
+        (FOLLOWED, None, False),
         (Scope(DRAFT), DRAFT, True),
         (Scope(DRAFT), OTHER, False),
     ],
 )
-def test_the_guard_lets_the_reading_be_filed_for_a_draft_alone(
-    project, monkeypatch, current, draft, files
-):
+def test_the_guard_files_a_followed_reading_alone(project, monkeypatch, current, draft, files):
     monkeypatch.chdir(project.root)
     with scope.override(current):
-        with guard.admit("review reader", {"draft": draft}, lambda: project.roots):
+        with guard.admit("review reader", {"draft": draft, "card": "ece"}, lambda: project.roots):
             assert guard.files() is files
-        with guard.admit("review reader", {"draft": draft}):
+        with guard.admit("review reader", {"draft": draft, "card": "ece"}):
             assert not guard.files()
 
 
@@ -177,3 +236,33 @@ def test_the_other_reports_file_nothing_for_a_conversation_that_only_reads(
     monkeypatch.chdir(project.root)
     with scope.override(READ), guard.admit(verb, {"draft": DRAFT}, lambda: project.roots):
         assert not guard.files()
+
+
+def test_the_person_may_have_one_filed_that_nobody_follows(project, monkeypatch, tmp_path):
+    monkeypatch.chdir(project.root)
+    words = ("-m", "chitragupta.review", "reader", DRAFT, "--card", "ece")
+    monkeypatch.setattr("sys.orig_argv", ["python", *words])
+    entry = scope.Once("7f3c9a2e41d0b6e8", words)
+    approved = Scope(once=(entry,), file=str(tmp_path / "scope-file"))
+    given = {"draft": DRAFT, "card": "ece"}
+    for files in (True, False):
+        with scope.override(approved):
+            with guard.admit("review reader", given, lambda: project.roots):
+                assert guard.files() is files
+
+
+@pytest.mark.parametrize(
+    ("line", "readings"),
+    [
+        (f'reading ["{DRAFT}", "ece"]', ((DRAFT, "ece"),)),
+        ('reading ["../x.md", "ece"]', None),
+        (f'reading ["{DRAFT}"]', None),
+        (f'reading ["{DRAFT}", 3]', None),
+        ("reading [", None),
+        ("reading {}", None),
+    ],
+)
+def test_the_scope_file_names_the_readings_followed(line, readings):
+    found = scope.parse(f'read\nonce 7f3c9a2e41d0b6e8 ["-m"]\n{line}\n')
+    assert found.readings == (readings or ())
+    assert bool(found.once) is (readings is not None)

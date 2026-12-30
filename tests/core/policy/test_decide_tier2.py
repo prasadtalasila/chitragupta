@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from chitragupta.core.policy import rows
@@ -70,7 +72,8 @@ def test_every_tier_2_row_has_a_sample_line_and_its_line_selects_it():
 @pytest.mark.parametrize("number", sorted(UNFILED))
 def test_the_four_always_filing_aids_allow_under_every_scope_on_any_draft(layout, scope, number):
     for draft in (BOUND, OTHER):
-        assert _shape(_decided(layout, number, draft, scope)) == ("allow", "listed")
+        followed = replace(scope, readings=((draft, "ece-me"),))
+        assert _shape(_decided(layout, number, draft, followed)) == ("allow", "listed")
 
 
 @pytest.mark.parametrize("number", sorted(TIER_2 - UNFILED))

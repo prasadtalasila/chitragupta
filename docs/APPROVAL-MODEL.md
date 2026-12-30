@@ -43,7 +43,8 @@ For you, that means:
   project but its secret files (`config.toml`, `.env` files, `.git`);
   the tier table's 62 read commands and modes,
   such as `draft gate` and `review support`, and any command's
-  `--help`; a [reader report](PROFILES.md), which leaves the draft alone;
+  `--help`; a [reader report](PROFILES.md), while a line in the webapp says
+  that its reading runs;
   and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
@@ -148,7 +149,8 @@ data in `core/policy/rows.py`.
 ### The scope file
 
 - **The agent sees** only a path, in `CHITRAGUPTA_WRITE_SCOPE_FILE`.
-  The file's first line is `read` or `draft:<path>`; one-shot entries
+  The file's first line is `read` or `draft:<path>`. The readings
+  followed, `reading ["<path>", "<card>"]`, and the one-shot entries
   follow.
 - **It lives** outside every path the agent may write: a file named
   `scope-<16 hex digits>` in a private directory named
@@ -204,10 +206,13 @@ variable is set.
   typed refusal before it writes. Three of the four always-filing aids
   (`review provenance`, `review agenda`, `review digest`) print their
   payload and file nothing. The fourth, `review reader`, **files its
-  report** for whichever draft under `content/drafts/` it names, so that a
-  reading need not take the draft from you (owner's decision). It writes
-  only `<stem>.reader.*` and its run record under `content/review/`, and
-  takes in `reader.json`. `review reader --move-to` refuses.
+  report** for a draft and card that the scope file names, so that a
+  reading need not take the draft from you (owner's decision). The webapp
+  names them only while it follows that reading and a page can show its
+  line. Any other run files nothing, unless you approved exactly that
+  command. It writes only `<stem>.reader.*` and its run record under
+  `content/review/`, and takes in `reader.json`. `review reader --move-to`
+  refuses.
 - **Under `draft:<path>`**, only the draft scope's rows may write, and
   only to the bound draft's paths. `core/policy/binding.py` names, per
   row, the arguments that say where it writes. Each must resolve, links
@@ -512,9 +517,11 @@ shared by every draft there; its mirrors are its directory under
 `revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md`,
 `figure-conventions.md`, and `feedback.json` and `reader.json`, which
 `review feedback` and `review reader` delete; and a `.tex` or `.txt`
-directly in `figures/`. Under `read` it may write one file:
-`reader.json` in the dossier of a draft that is there, whose findings
-`review reader` checks and files. `feedback.json` still asks there, since
+directly in `figures/`. Under `read` it may write one file
+unasked, and only while the webapp follows a reading of that draft:
+`reader.json` in its dossier, whose findings `review reader` checks and
+files. Where the call gives the file's text, a card it names must be the one
+followed too; Codex's patch does not, and its command is held to the card. `feedback.json` still asks there, since
 `review feedback` runs only for a bound draft. In the webapp `scope.md` asks,
 as `set-language` and `stamp` write it; in the terminal a file tool may write
 it like the others (owner's decision). Only commands write `outline.md` (the
@@ -533,10 +540,19 @@ words the parse holds.
 one, asks with the reason `first_write` under `read` or `other_draft`
 under `draft:`, and offers *For this draft* for it.
 
+**A reading nobody follows.** `review reader <draft> --card <name>` without
+`--brief`, and a write of `reader.json`, ask with the reason `reading`, and
+the card names the draft and the card. Only *Once* and *Deny* are offered. The
+webapp follows a reading from the moment its agent runs `review reader
+--brief`, so an agent that skips it is asked about.
+
 **Cancel, on the line about a running reading,** interrupts the whole turn.
 Until the turn and its subagents have ended, every tool call of the agent
 that reads is refused, with the reason `cancelled`, and the server then
-deletes the `reader.json` that agent wrote, so that no later run files it.
+deletes the `reader.json` that agent wrote, so that no later run files it. A
+file written for another card stays, and so does one that names no card
+unless the server heard that agent write it. A new conversation and a crash
+of the agent do the same.
 Cancel is refused once `review reader` runs, whose answer takes seconds.
 
 **Two kinds of button start a turn by themselves.** The server writes the

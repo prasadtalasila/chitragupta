@@ -30,7 +30,8 @@ def action(tool: str, tool_input: Mapping[str, object]) -> Action:
     if tool in READS:
         return ReadFile(as_text(tool_input.get(READS[tool])))
     if tool in WRITES:
-        return WriteFile(as_text(tool_input.get(WRITES[tool])))
+        text = as_text(tool_input.get("content")) if tool == "Write" else None
+        return WriteFile(as_text(tool_input.get(WRITES[tool])), text)
     if tool in NETWORK:
         return Network(tool)
     return Tool(tool)

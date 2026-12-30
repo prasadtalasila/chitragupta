@@ -142,7 +142,8 @@ def _from_input(tool: str, args: object, root: Path) -> tuple[Action, ...] | Ref
         case "glob" | "grep":
             return _search(tool, args, root)
         case "write" | "edit":
-            return (WriteFile(_text(args, "filePath")),)
+            text = _text(args, "content") if tool == "write" else None
+            return (WriteFile(_text(args, "filePath"), text),)
         case "apply_patch":
             return _patch(_text(args, "patchText"))
         case "skill":

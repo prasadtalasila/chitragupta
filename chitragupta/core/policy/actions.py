@@ -2,7 +2,7 @@
 judged against, and the decision.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -31,6 +31,8 @@ class Search:
 @dataclass(frozen=True)
 class WriteFile:
     path: str
+    # The whole text to be written, where the call gives it.
+    text: str | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)

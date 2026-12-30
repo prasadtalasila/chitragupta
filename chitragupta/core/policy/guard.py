@@ -120,10 +120,11 @@ def _use_once(current: scope.Scope) -> bool:
     return False
 
 
-def _names_draft(value: object, roots: Roots | None) -> bool:
-    if not value or roots is None:
-        return False
-    return draft_paths.draft_named(roots(), draft_paths.real(str(value))) is not None
+def _draft_of(arguments: Mapping[str, object], roots: Roots | None) -> str | None:
+    named = arguments.get("draft")
+    if not named or roots is None:
+        return None
+    return draft_paths.draft_named(roots(), draft_paths.real(str(named)))
 
 
 def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> bool:
@@ -135,16 +136,18 @@ def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> 
         raise _never(verb)
     bound = current.draft and roots and draft_paths.of(roots(), current.draft)
     strays = {row.number: _stray(row, arguments, bound) for row in writes}
-    reading = current.draft is None and _names_draft(arguments.get("draft"), roots)
+    draft = _draft_of(arguments, roots) if current.only_reads else None
+    followed = (draft, arguments.get("card")) in current.readings
     left = [
         row
         for row in writes
-        if strays[row.number] is not None and not (reading and row.filed_under_read)
+        if strays[row.number] is not None and not (followed and row.filed_under_read)
     ]
     needed = sorted((row for row in left if not row.unfiled_under_read), key=lambda row: row.base)
     read = _read_stray(verb, arguments, roots)
     if not needed and read is None:
-        return bool(writes) and not left
+        approved = draft and any(row.filed_under_read for row in left) and _use_once(current)
+        return bool(writes) and (not left or bool(approved))
     if _use_once(current):
         return bool(needed) or (bool(writes) and not left)
     if not needed:

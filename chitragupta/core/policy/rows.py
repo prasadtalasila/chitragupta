@@ -26,7 +26,7 @@ class Row:
     draft: bool = False
     draft_arg: str | None = None
     unfiled_under_read: bool = False
-    # A conversation that may only read files this one, for whichever draft it names.
+    # A conversation that may only read files this one, for a reading the webapp follows.
     filed_under_read: bool = False
     every_time: bool = False
     sign_off: bool = False

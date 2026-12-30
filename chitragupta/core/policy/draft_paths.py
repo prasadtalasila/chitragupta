@@ -111,14 +111,16 @@ def _dossier_draft(roots: Roots, path: Path) -> str | None:
     return draft_named(roots, real(roots.drafts) / below.parent / f"{below.name}.md")
 
 
-def reading_handed_over(roots: Roots, path: Path) -> bool:
-    """`path` must be resolved. The one file a conversation that may only read writes: a reading's
-    findings, in the dossier of a draft that is there.
+def handed_over(roots: Roots, path: Path) -> tuple[str, ...]:
+    """`path` must be resolved. The drafts that are there and whose dossier holds it, when it is the
+    file a reading's findings are handed over in.
     """
     named = _dossier_draft(roots, path) if path.name == READING else None
-    return named is not None and any(
-        (roots.root / named).with_suffix(suffix).is_file() for suffix in scope.DRAFT_SUFFIXES
-    )
+    if named is None:
+        return ()
+    stem = named.removesuffix(".md")
+    drafts = [f"{stem}{suffix}" for suffix in scope.DRAFT_SUFFIXES]
+    return tuple(draft for draft in drafts if (roots.root / draft).is_file())
 
 
 def terminal_draft(roots: Roots, path: Path) -> str | None:

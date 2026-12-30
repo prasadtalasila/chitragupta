@@ -36,6 +36,7 @@ Reason = Literal[
     "secret_file",
     "rewriting",
     "cancelled",
+    "reading",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -60,6 +61,8 @@ WHY: dict[str, str] = {
     "read_outside": "It reads a file outside the project, or searches a directory other than "
     "`content/` and the skill directories, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
+    "reading": "It saves a reader report, and the webapp follows no such reading: nothing beside "
+    "the draft would say that it runs.",
     "environment": "It can print the environment, which holds secrets such as the OpenCode "
     "server's password. It asks every time.",
 }

@@ -1276,10 +1276,12 @@ person depends on where the agent runs, as below.
 - **In the webapp** the server answers every call: what is not
   allowed shows a card, and a sign-off is recorded only through a card
   a person answers. A conversation that *Reads only* changes one thing
-  without asking: a draft's reader report, with `reader.json`, the
-  hand-over it is made from, in the dossier of a draft that is there. So a
-  hostile passage can put false findings beside a draft, or replace a
-  card's earlier ones. It cannot change the draft, dismiss a finding or
+  without asking: the reader report of a draft and card whose reading the
+  webapp follows, with `reader.json`, the hand-over it is made from. A line
+  beside that draft says that the reading runs, with Cancel; any other
+  report asks. So a hostile passage that begins a reading in the open can
+  put false findings beside a draft, or replace a card's earlier ones,
+  which the line counts. It cannot change the draft, dismiss a finding or
   write a card, and every finding is checked against the draft and the
   ledger first. Claude Code's `can_use_tool` request names no
   working directory, so the webapp starts it with

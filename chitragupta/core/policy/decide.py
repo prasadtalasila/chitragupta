@@ -18,6 +18,7 @@ from chitragupta.core.policy import (
     opencode,
     operands,
     reach,
+    reading,
     reads,
     rejudged,
     rows,
@@ -79,8 +80,11 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
             return reads.read(reads.resolved(layout, path), layout, wide)
         case Search(path):
             return reads.read(reads.resolved(layout, path), layout, wide=False)
-        case WriteFile(path):
-            decided = _write(reads.resolved(layout, path), scope, layout)
+        case WriteFile(path, text):
+            resolved = reads.resolved(layout, path)
+            decided = _write(resolved, scope, layout)
+            if decided.verdict == "ask" and scope.only_reads:
+                return reading.hand_over(resolved, text, scope, layout) or decided
             asks = decided.verdict == "ask" and scope.terminal
             return allow("listed") if asks and new_card.writable(layout, path) else decided
         case Network():
@@ -122,8 +126,6 @@ def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
         bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
     if bound and draft_paths.file_writable(bound, path, scope.terminal):
         return allow("listed")
-    if scope.draft is None and draft_paths.reading_handed_over(layout.roots, path):
-        return allow("listed")
     grant = ("write", str(path))
     if bind is None or scope.terminal:
         return ask("outside_scope", grant)
@@ -149,9 +151,8 @@ def _always_denied(line: str) -> bool:
 # Only after every rule: a line that could print the environment never
 # turns a deny into an ask, and asks once only in place of anything else.
 def _environment(line: str, decided: Decision) -> Decision:
-    if decided.verdict == "deny" or not opencode.prints_environment(line):
-        return decided
-    return ask("environment")
+    kept = decided.verdict == "deny" or not opencode.prints_environment(line)
+    return decided if kept else ask("environment")
 
 
 def _refused(line: str, layout: Layout) -> Decision | None:
@@ -274,6 +275,8 @@ def _entry(base: rows.Row, call: _Call) -> Decision:
         return ask("sign_off", row=base.number)
     if base.every_time:
         return ask("every_time", row=base.number)
+    if base.filed_under_read and call.scope.only_reads:
+        return replace(reading.command(call.rest, call.scope, call.layout), row=base.number)
     if _listed(base, call):
         return allow("listed", base.number)
     if base.draft and (bind := _named(base, call)):
