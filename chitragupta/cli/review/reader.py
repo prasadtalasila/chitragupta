@@ -34,13 +34,15 @@ $ %(prog)s content/drafts/<topic>/<stem>.md --card <name>
 
 An agent does the reading. With --card, a reader.json waiting in the draft's
 dossier is checked, filed and deleted; with none, the filed report is printed:
-{{"section": "<heading's title, or null for the whole draft>",
+{{"card": "<the card the draft was read as>",
+ "section": "<heading's title, or null for the whole draft>",
  "line": <the heading's line; needed only when two headings share the title>,
  "findings": [{{"kind": "wording", "term": "...", "quote": "...", "rule": "...",
                "why": "...", "fix": "..."}}],
  "glossary": [{{"term": "...", "unit": "<an earlier chapter's id>",
                "sentence": "...", "definition": "..."}}]}}
 
+card: optional; a file written for another card is refused and left where it is.
 kind: wording or correction. quote: words copied from anywhere in the draft,
 long enough to appear once. rule: the card line a wording finding breaks. term:
 the term it is about, if any. glossary: a term an earlier chapter explains and

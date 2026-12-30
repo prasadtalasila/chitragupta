@@ -96,7 +96,8 @@ Write `reader.json` in the draft's dossier folder, the one that holds
 that writes it.
 
 ```json
-{"section": null,
+{"card": "ece-me",
+ "section": null,
  "findings": [
    {"kind": "wording", "term": "broker",
     "quote": "The rig publishes to a broker.",
@@ -113,6 +114,7 @@ that writes it.
     "definition": "a record of each change, in order"}]}
 ```
 
+- `card` is the card's name, as you were given it.
 - `section` is null for the whole draft, or the heading's title without
   its `#` marks. When you were given `Part: Results, line 84`, two headings
   share that title: write `"section": "Results", "line": 84`.
@@ -125,6 +127,8 @@ that writes it.
   none, as with a wrong belief: a finding whose term the card lists under *Use
   freely* is not shown as open.
 - `fix` holds the words to use, not advice about them.
+- `why`, `fix`, `rule`, `term` and a glossary `definition` have at most 2000
+  characters each.
 - `glossary` is a list of the lines earlier chapters lack, empty when there
   is none. `unit` is the earlier chapter's file name without its suffix,
   and `sentence` is copied from that chapter.
@@ -138,8 +142,8 @@ python -m chitragupta.review reader <draft> --card <name>
 It deletes the file, files the report, and prints the counts and what it
 left out. Run it once more, and no more than once, only when:
 
-- it refused the file, or left out every finding: mend the cause and write
-  the file again first;
+- it refused the file, as it does when it left out every finding: mend each
+  reason it gave and write the file again first;
 - it printed "No reader.json was taken in: none was waiting". Nothing of
   yours was filed, and the counts are an older reading's: check that the file
   is in the folder that holds `scope.md`, and write it there.

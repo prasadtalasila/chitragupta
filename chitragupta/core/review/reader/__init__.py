@@ -155,7 +155,8 @@ def _take_in(card: str, alone: bool, filing: _Filing) -> _Done | None:
         found = usable(card)[1]
         review.require_own_report(draft, "reader")
         held = _held(draft) or Held([], [], [])
-        asked = _handover.asked_of(taken(draft, READER_JSON, MAX_FILE))
+        meant = partial(_handover.meant_for, card)
+        asked = _handover.asked_of(taken(draft, READER_JSON, MAX_FILE, meant))
         reading = _handover.reading(asked, at, card, found, alone)
         read = {**_reader_run.last(draft), _reader_report.section_key(reading.part): utc_now()}
 

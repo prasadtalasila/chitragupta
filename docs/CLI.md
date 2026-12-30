@@ -2771,7 +2771,8 @@ hands over, files it, and shows how the filed report stands now. The
 | `--json` | off | Machine-readable output |
 
 ```json
-{"section": null,
+{"card": "my-ece-me",
+ "section": null,
  "findings": [
    {"kind": "wording", "term": "broker", "quote": "The exact sentence.",
     "rule": "Explain at first use.", "why": "New to this reader.",
@@ -2781,12 +2782,17 @@ hands over, files it, and shows how the filed report stands now. The
     "definition": "a record of each change, in order"}]}
 ```
 
-`section` is a heading's title, or `null` for the whole draft; `line`
-gives the heading meant when two share a title. `kind` is `wording` or
-`correction`. A finding is left out, with the reason, when its quote is
-not in the draft exactly once, when it names a citekey the ledger does
-not hold, or when it says the same as one before it. A read keeps its
-first 20 wording findings and 200 corrections. A `glossary` line
+`card` is optional: a file written for another card than `--card` is
+refused (exit 2) and left where it is. `section` is a heading's title, or
+`null` for the whole draft; `line` gives the heading meant when two share
+a title. `kind` is `wording` or `correction`. A finding is left out, with
+the reason, when its quote is not in the draft exactly once, when it names
+a citekey the ledger does not hold, when its `why`, `fix`, `rule` or `term`
+is longer than 2000 characters, or when it says the same as one before it.
+When every finding given is left out, the command exits 2 with the
+reasons, files nothing and changes no report; an empty list is a clean
+reading and is filed. A read keeps its first 20 wording findings and 200
+corrections. A `glossary` line
 suggests a term that an earlier chapter explains and its own glossary
 lacks; the line goes once the glossary has the term.
 

@@ -32,6 +32,19 @@ def test_the_text_gives_the_counts_what_was_left_out_and_the_report(draft, capsy
     assert "not shown: 1 finding on changed words" in out
 
 
+def test_a_hand_over_left_out_whole_is_refused_with_its_reasons(draft, capsys):
+    hand_over(draft, [wording("nowhere")])
+    ran(draft, "--card", "mine", "--formats", "md", code=2)
+    captured = capsys.readouterr()
+    assert "nothing was filed" in captured.err and "Finding 1 of those given" in captured.err
+    assert "0 wording" not in captured.out
+    hand_over(draft, [wording("nowhere")])
+    ran(draft, "--card", "mine", "--formats", "md", "--json", code=2)
+    refusal = json.loads(capsys.readouterr().out)["refusal"]
+    assert refusal["reason"] == "usage"
+    assert "its quote is not in the draft as written" in refusal["message"]
+
+
 def test_the_text_stays_short_with_two_hundred_corrections(capsys, draft):
     long = " ".join(["word"] * 100)
     draft.write_text("\n\n".join(f"N{n} is {long}." for n in range(200)), encoding="utf-8")

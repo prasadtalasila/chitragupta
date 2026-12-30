@@ -6,6 +6,8 @@ from typing import NamedTuple
 from chitragupta.core.draft.dossier import READER_JSON
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.profile import Card, basis
+from chitragupta.core.printable import printable
+from chitragupta.core.profile.cards import MAX_NAME
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review._named import LeftOut
 from chitragupta.core.review._reader_checks import (
@@ -19,12 +21,15 @@ from chitragupta.core.review._reader_checks import (
 from chitragupta.core.review._reader_report import Now, Part
 from chitragupta.core.review._taught import fingerprints, nothing_taught
 from chitragupta.core.review.feedback import lines_of
-from chitragupta.core.wording import counted
+from chitragupta.core.wording import counted, one_line
 
 MAX_WORDING = 20
 MAX_CORRECTIONS = 200
 MAX_GLOSSARY = 50
 MAX_FILE = 400_000
+# The webapp's agent stream cuts a command's output at 16 KiB.
+MAX_REASONS = 60
+MAX_REASON = 200
 _MOST = {"wording": MAX_WORDING, "correction": MAX_CORRECTIONS}
 
 
@@ -44,10 +49,23 @@ class Reading(NamedTuple):
     dropped: list[str]
 
 
+def meant_for(name: str, raw: object) -> None:
+    """A file left by a refused run is another card's. One that names no card is anyone's."""
+    said = raw.get("card") if isinstance(raw, dict) else None
+    if isinstance(said, str) and said.strip() not in ("", name):
+        shown = printable(said[:MAX_NAME])
+        raise UsageRefused(
+            f"{READER_JSON} was written for the card `{shown}`, not `{name}`. Nothing was taken "
+            f"in, and the file is still there: run this with --card {shown}, or delete the file."
+        )
+
+
 def asked_of(raw: object) -> Asked:
     if not isinstance(raw, dict):
         raise UsageRefused(f"{READER_JSON} holds one object.")
     section, line = raw.get("section"), raw.get("line")
+    if not isinstance(raw.get("card"), (str, type(None))):
+        raise UsageRefused("`card` is the name of the card the draft was read as.")
     if section is not None and not isinstance(section, str):
         raise UsageRefused("`section` is a heading's title, or null for the whole draft.")
     if line is not None and (not isinstance(line, int) or isinstance(line, bool)):
@@ -104,6 +122,21 @@ def _glossary(entries: list, alone: bool, at: Now) -> tuple[list[GlossaryLine], 
     return kept, dropped
 
 
+def _none_kept(dropped: list[str]) -> UsageRefused:
+    whys = [one_line(why) for why in dropped]
+    lines = [why if len(why) <= MAX_REASON else f"{why[:MAX_REASON]}..." for why in whys]
+    more = len(lines) - MAX_REASONS
+    return UsageRefused(
+        "\n  ".join(
+            [
+                "Every finding given was left out, so nothing was filed and no report was changed.",
+                *lines[:MAX_REASONS],
+                *([f"and {more} more"] if more > 0 else []),
+            ]
+        )
+    )
+
+
 def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Reading:
     section, nth, lines = None, None, None
     place = Place(at.draft, at.text, name, at.citable)
@@ -115,6 +148,9 @@ def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Readin
         place = Place(at.draft, at.text, name, at.citable, section, *lines, nth)
     findings, dropped = _findings(asked.findings, place)
     glossary, more = _glossary(asked.glossary, alone, at)
+    if asked.findings and not findings:
+        # Filed, it would take the place of the last reading and pass for a clean one.
+        raise _none_kept(dropped + more)
     part = Part(
         card=name,
         section=section,

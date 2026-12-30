@@ -1,0 +1,194 @@
+[
+  {
+    "format": "markdown",
+    "text": "# Twin basics\n\nA cold-path report should not be reading a message broker, e.g. MQTT.\nIt waits, though. A third sentence.\n\n> A quoted line. And its second sentence.\n\n- A listed item. And a second sentence.\n  1. A nested item, wrapped\n     over two lines. Then more.\n\n| Load | Rate |\n|:---|---:|\n| 10 MB a day | 926 bit/s |\n\nTable: Load against rate,\nover one day.\n<!-- table: load -->\n\n```python\nvalue = poll(sensor)\n    total += 1\n```\n\n$$\nx = y\n  + z\n$$\n\nInline $a = b$ here. After it.\n\n![The twin, drawn](figures/twin.png){width=50%}\n\n### Money, and time ###\n\nIt is cheap.\n",
+    "places": [
+      {
+        "what": "sentence",
+        "quote": "a message broker",
+        "place": "A cold-path report should not be reading a message broker, e.g. MQTT."
+      },
+      {
+        "what": "a sentence after an abbreviation",
+        "quote": "MQTT",
+        "place": "A cold-path report should not be reading a message broker, e.g. MQTT."
+      },
+      {
+        "what": "a second sentence of a line",
+        "quote": "A third",
+        "place": "A third sentence."
+      },
+      {
+        "what": "two sentences",
+        "quote": "though. A third",
+        "place": "It waits, though. A third sentence."
+      },
+      {
+        "what": "block quote",
+        "quote": "quoted line",
+        "place": "> A quoted line."
+      },
+      {
+        "what": "list item",
+        "quote": "listed item",
+        "place": "A listed item."
+      },
+      {
+        "what": "a second sentence of an item",
+        "quote": "a second sentence",
+        "place": "And a second sentence."
+      },
+      {
+        "what": "nested item over two lines",
+        "quote": "over two lines",
+        "place": "A nested item, wrapped\n     over two lines."
+      },
+      {
+        "what": "a quote with its item's number",
+        "quote": "1. A nested",
+        "place": "A nested item, wrapped\n     over two lines."
+      },
+      {
+        "what": "table head",
+        "quote": "Load | Rate",
+        "place": "| Load | Rate |"
+      },
+      {
+        "what": "table row",
+        "quote": "926 bit/s",
+        "place": "| 10 MB a day | 926 bit/s |"
+      },
+      {
+        "what": "caption over two lines",
+        "quote": "over one day",
+        "place": "Table: Load against rate,\nover one day."
+      },
+      {
+        "what": "code line",
+        "quote": "poll(sensor)",
+        "place": "value = poll(sensor)"
+      },
+      {
+        "what": "indented code line",
+        "quote": "total += 1",
+        "place": "    total += 1"
+      },
+      {
+        "what": "two code lines",
+        "quote": "sensor)\n    total",
+        "place": "value = poll(sensor)\n    total += 1"
+      },
+      {
+        "what": "equation",
+        "quote": "+ z",
+        "place": "$$\nx = y\n  + z\n$$"
+      },
+      {
+        "what": "inline equation",
+        "quote": "a = b",
+        "place": "Inline $a = b$ here."
+      },
+      {
+        "what": "image",
+        "quote": "The twin",
+        "place": "![The twin, drawn](figures/twin.png){width=50%}"
+      },
+      {
+        "what": "heading",
+        "quote": "Twin basics",
+        "place": "# Twin basics"
+      },
+      {
+        "what": "closed heading",
+        "quote": "Money, and",
+        "place": "### Money, and time ###"
+      },
+      {
+        "what": "a sentence under a heading",
+        "quote": "It is cheap",
+        "place": "It is cheap."
+      }
+    ]
+  },
+  {
+    "format": "latex",
+    "text": "\\section[Cold]{A cold \\emph{start}}\n\nA cold-path report should not be reading a message broker.\nIt waits, though~\\cite{sample_dt_sync_2023}. A third sentence.\n\n\\begin{itemize}\n\\item A listed item. And a second sentence.\n\\item[\\textbf{b}] Another item.\n\\end{itemize}\n\n\\begin{table}\n\\caption{Load against rate, over \\textbf{one} day.}\n\\begin{tabular}{ll}\n\\toprule\nLoad & Rate \\\\\n\\midrule\n10 MB a day & \\makecell{926\\\\bit/s} \\\\[2pt]\n20 MB a day & 1852 bit/s \\\\\n\\bottomrule\n\\end{tabular}\n\\end{table}\n\n\\begin{lstlisting}\nvalue = poll(sensor)\n    total += 1\n\\end{lstlisting}\n\n\\begin{align}\nx &= y \\\\\n  &+ z\n\\end{align}\n\nInline $a = b$ here. After it.\n",
+    "places": [
+      {
+        "what": "heading",
+        "quote": "cold \\emph",
+        "place": "\\section[Cold]{A cold \\emph{start}}"
+      },
+      {
+        "what": "sentence",
+        "quote": "a message broker",
+        "place": "A cold-path report should not be reading a message broker."
+      },
+      {
+        "what": "a sentence with a citation",
+        "quote": "It waits",
+        "place": "It waits, though~\\cite{sample_dt_sync_2023}."
+      },
+      {
+        "what": "list item",
+        "quote": "listed item",
+        "place": "A listed item."
+      },
+      {
+        "what": "a second sentence of an item",
+        "quote": "a second sentence",
+        "place": "And a second sentence."
+      },
+      {
+        "what": "item with a label",
+        "quote": "Another item",
+        "place": "[\\textbf{b}] Another item."
+      },
+      {
+        "what": "caption",
+        "quote": "Load against",
+        "place": "\\caption{Load against rate, over \\textbf{one} day.}"
+      },
+      {
+        "what": "table head",
+        "quote": "Load & Rate",
+        "place": "Load & Rate \\\\"
+      },
+      {
+        "what": "table row with a break in a cell",
+        "quote": "926",
+        "place": "10 MB a day & \\makecell{926\\\\bit/s} \\\\[2pt]"
+      },
+      {
+        "what": "table row",
+        "quote": "1852",
+        "place": "20 MB a day & 1852 bit/s \\\\"
+      },
+      {
+        "what": "two rows",
+        "quote": "2pt]\n20",
+        "place": "10 MB a day & \\makecell{926\\\\bit/s} \\\\[2pt]\n20 MB a day & 1852 bit/s \\\\"
+      },
+      {
+        "what": "code line",
+        "quote": "poll(sensor)",
+        "place": "value = poll(sensor)"
+      },
+      {
+        "what": "indented code line",
+        "quote": "total += 1",
+        "place": "    total += 1"
+      },
+      {
+        "what": "equation",
+        "quote": "&+ z",
+        "place": "\\begin{align}\nx &= y \\\\\n  &+ z\n\\end{align}"
+      },
+      {
+        "what": "inline equation",
+        "quote": "a = b",
+        "place": "Inline $a = b$ here."
+      }
+    ]
+  }
+]

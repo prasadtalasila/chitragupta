@@ -19,6 +19,7 @@ from chitragupta.core.review._claim_span import ClaimSpan, line_at, span_at
 from chitragupta.core.review._named import LeftOut, named
 from chitragupta.core.review._reader_places import Layout
 from chitragupta.core.review._taught import Taught
+from chitragupta.core.review.feedback import MAX_TEXT
 
 Kind = Literal["wording", "correction"]
 KINDS = ("wording", "correction")
@@ -90,6 +91,9 @@ def _text(said: Mapping, key: str, *, needed: bool = True) -> str | None:
         return None
     if not isinstance(value, str) or (needed and not value.strip()):
         raise LeftOut(f"its `{key}` is missing, empty or not text; give the {key} as text.")
+    # The quote and the sentence must be in a text as written, which bounds them.
+    if key not in ("quote", "sentence") and len(value) > MAX_TEXT:
+        raise LeftOut(f"its `{key}` is longer than {MAX_TEXT} characters; shorten it.")
     try:
         value.encode("utf-8")
     except UnicodeEncodeError as exc:

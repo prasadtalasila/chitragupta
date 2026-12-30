@@ -12,6 +12,7 @@ from chitragupta.core.policy import scope
 from chitragupta.core.profile.cards import build_card_copy, build_card_delete, build_card_knows
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused, WriterBusy
 from chitragupta.core.review import _reader_run, reader
+from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.agenda import _accept, build_agenda
 from chitragupta.core.review.reader import build_reader, build_reader_brief
 from chitragupta.core.review.results_view import build_results
@@ -128,6 +129,7 @@ def test_the_draft_is_never_changed(draft):
         (b'{"findings": [], "section": 3}', "`section`"),
         (b'{"findings": [], "line": true}', "`line`"),
         (b'{"findings": [], "line": "3"}', "`line`"),
+        (b'{"findings": [], "card": 3}', "`card`"),
         (b'{"findings": [], "section": "Nowhere"}', "No section"),
     ],
 )
@@ -178,6 +180,80 @@ def test_one_finding_left_out_leaves_the_others(draft):
     assert [line.split(":")[0] for line in found["dropped"]] == [
         f"Finding {n} of those given was left out" for n in (1, 2, 3)
     ]
+
+
+MADE_UP = wording(why="See [@made_up_2024].")
+LINE = {"term": "log", "unit": "ch-none", "sentence": "x", "definition": "y"}
+
+
+def test_a_hand_over_whose_findings_are_all_left_out_files_nothing_and_says_why(draft):
+    read_as(draft, [wording(), correction()])
+    before = {p.name: p.read_bytes() for p in report_json(draft).parent.iterdir()}
+    with pytest.raises(UsageRefused) as refused:
+        read_as(draft, [wording("nowhere"), MADE_UP], glossary=[LINE])
+    said = str(refused.value).split("\n")
+    assert "nothing was filed" in said[0] and "no report was changed" in said[0]
+    assert [line.split(":")[0].strip() for line in said[1:]] == [
+        "Finding 1 of those given was left out",
+        "Finding 2 of those given was left out",
+        "Glossary line 1 of those given was left out",
+    ]
+    assert "made_up_2024" in said[2]
+    assert {p.name: p.read_bytes() for p in report_json(draft).parent.iterdir()} == before
+    assert not handoff(draft).exists()
+    assert quotes_of(shown(draft)) == ["a message broker", "926 bit/s"]
+
+
+def test_a_first_reading_whose_findings_are_all_left_out_makes_no_report(draft):
+    with pytest.raises(UsageRefused, match="nothing was filed"):
+        read_as(draft, [wording("nowhere")])
+    assert not report_json(draft).exists()
+
+
+def test_the_reasons_of_a_refused_hand_over_fit_in_the_agents_output(draft):
+    many = [correction(f"no {n}", why=f"See [@{'x' * 500}_2024].") for n in range(200)]
+    with pytest.raises(UsageRefused) as refused:
+        read_as(draft, many)
+    said = str(refused.value)
+    assert len(said.encode()) < 16_000
+    assert said.endswith("and 140 more")
+
+
+def test_a_hand_over_with_no_finding_is_a_clean_reading_and_is_filed(draft):
+    read_as(draft, [wording()])
+    found = read_as(draft, [])
+    assert found["findings"] == [] and filed(draft)["findings"] == []
+
+
+@pytest.mark.parametrize("key", ["why", "fix", "rule", "term"])
+def test_a_finding_with_a_text_over_the_limit_is_left_out(draft, key):
+    found = read_as(
+        draft,
+        [correction(), wording(**{key: "x" * (MAX_TEXT + 1)}), wording(**{key: "x" * MAX_TEXT})],
+    )
+    assert len(quotes_of(found)) == 2
+    (why,) = found["dropped"]
+    assert f"its `{key}` is longer than {MAX_TEXT} characters" in why
+
+
+def test_a_hand_over_for_another_card_is_refused_and_left(draft):
+    made_card("other")
+    read_as(draft, [wording()], card="other")
+    before = report_json(draft).read_bytes()
+    hand_over(draft, [correction()], card="mine")
+    given = handoff(draft).read_bytes()
+    with pytest.raises(UsageRefused, match="written for the card `mine`, not `other`"):
+        build_reader(draft, card="other", formats=("md",))
+    assert handoff(draft).read_bytes() == given
+    assert report_json(draft).read_bytes() == before
+    found = build_reader(draft, card="mine", formats=("md",))
+    assert quotes_of(found, "mine") == ["926 bit/s"]
+    assert not handoff(draft).exists()
+
+
+def test_a_hand_over_that_names_no_card_goes_to_the_one_asked_for(draft):
+    hand_over(draft, [wording()], card=None)
+    assert quotes_of(build_reader(draft, card="mine", formats=("md",))) == ["a message broker"]
 
 
 def test_the_first_twenty_wording_findings_are_kept_and_the_rest_said():
@@ -721,7 +797,7 @@ def test_the_report_holds_no_date_and_the_run_file_does(draft, monkeypatch):
     times = iter(["2026-12-01T10:00:00+00:00", "2026-12-02T10:00:00+00:00"])
     monkeypatch.setattr(reader, "utc_now", lambda: next(times))
     read_as(draft, [], section="Cost")
-    found = read_as(draft, [wording()], section="Other")
+    found = read_as(draft, [wording(SOLD)], section="Other")
     assert found["states"][0]["read"] == "2026-12-01T10:00:00+00:00"
     assert _reader_run.last(draft) == {
         ("mine", "Cost", 1): "2026-12-01T10:00:00+00:00",

@@ -1,7 +1,10 @@
+import json
+
 import pytest
 
 from chitragupta.core.draft import quotes
 from chitragupta.core.review._reader_places import Layout, place_of
+from tests.conftest import REPO_ROOT
 
 MD = """# Twin basics
 
@@ -87,6 +90,9 @@ TEX_CASES = [
     ("first. Second", "The first. Second one."),
     ("second sentence", "And a second sentence."),
 ]
+
+
+FILED = json.loads((REPO_ROOT / "tests/fixtures/reader_places.json").read_text("utf-8"))
 
 
 def placed(text, quote, latex):
@@ -271,3 +277,15 @@ def test_square_brackets_that_are_not_an_image_are_prose():
         placed("A note. ![not an image] here. Then more.\n", "here", False)
         == "A note. ![not an image] here."
     )
+
+
+@pytest.mark.parametrize("draft", FILED, ids=[each["format"] for each in FILED])
+def test_a_change_of_these_places_hides_every_finding_already_filed(draft):
+    latex = draft["format"] == "latex"
+    for end in ("\n", "\r\n"):
+        text = draft["text"].replace("\n", end)
+        found = {
+            row["what"]: placed(text, row["quote"].replace("\n", end), latex)
+            for row in draft["places"]
+        }
+        assert found == {row["what"]: row["place"].replace("\n", end) for row in draft["places"]}

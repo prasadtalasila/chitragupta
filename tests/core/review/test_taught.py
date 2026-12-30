@@ -195,7 +195,7 @@ def test_a_spec_that_is_not_utf8_is_a_note(book):
     spec.spec_path(book).write_bytes(b"# Twins\n\n## Part \xff\xfe\n")
     found = taught(book / "ch-three.md")
     assert found["book"] is None and found["terms"] == []
-    assert len(found["notes"]) == 1 and "spec" in found["notes"][0]
+    assert len(found["notes"]) == 1 and "outline" in found["notes"][0]
 
 
 def test_a_spec_that_cannot_be_read_is_a_note(book, monkeypatch):

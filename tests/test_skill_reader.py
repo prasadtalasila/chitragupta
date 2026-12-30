@@ -15,6 +15,7 @@ from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.policy.scope import READ, TERMINAL
 from chitragupta.core.profile import HEADINGS, parse
 from chitragupta.core.review._reader_checks import KINDS, Place, checked, glossary_line
+from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.reader import build_reader
 from chitragupta.core.review.reader._handover import MAX_WORDING, asked_of
 from tests.conftest import REPO_ROOT
@@ -128,6 +129,7 @@ def test_the_reader_is_told_to_ask_for_no_agent_and_to_brief_first():
     assert "start no other agent" in said
     assert "--brief" in said and "--alone" in said
     assert f"at most {MAX_WORDING} items" in said
+    assert f"at most {MAX_TEXT} characters each" in said
 
 
 def search_line():
@@ -222,6 +224,7 @@ def test_every_term_of_the_samples_can_be_searched_for(draft):
 def test_the_json_example_passes_the_checks(ledger_con, isolated_config):
     (example,) = fences(READING.read_text(encoding="utf-8"), "json")
     raw = json.loads(example)
+    assert raw["card"] == "ece-me"
     asked = asked_of(raw)
     quotes = "\n\n".join(found["quote"] for found in asked.findings)
     draft = made_draft(f"# T\n\n{quotes}\n", "twins/ch-models.md")

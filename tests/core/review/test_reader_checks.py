@@ -13,6 +13,7 @@ from chitragupta.core.review._reader_checks import (
     same,
 )
 from chitragupta.core.review._taught import taught
+from chitragupta.core.review.feedback import MAX_TEXT
 from tests.kits.book import write_unit_glossary
 
 KEY = "sample_dt_sync_2023"
@@ -347,6 +348,7 @@ def test_a_glossary_line_for_a_chapter_with_no_glossary_names_it(book):
         (line(unit=None), "unit"),
         (line(sentence=""), "sentence"),
         (line(definition=" "), "definition"),
+        (line(definition="x" * (MAX_TEXT + 1)), "`definition` is longer than"),
     ],
 )
 def test_a_bad_glossary_line_is_left_out(book, entry, word):
