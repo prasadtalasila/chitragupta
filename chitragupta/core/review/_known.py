@@ -3,7 +3,7 @@ chapters before it in the outline. Every surface asks here; nothing of it is sto
 """
 
 from pathlib import Path
-from typing import NamedTuple, TypedDict
+from typing import Literal, NamedTuple, TypedDict
 
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier.known_words import cleaned, known_words, word_key
@@ -13,6 +13,8 @@ from chitragupta.core.review._taught import UNREADABLE, Before, passed_over
 
 class KnownWord(TypedDict):
     term: str
+    # "other": marked where it means something else than the reader knows it to.
+    sense: Literal["other"] | None
     # What the reader met it in; none for a word a person wrote without one.
     sentences: list[str]
     # The chapter whose list holds it, and that chapter's draft. The title is null in no book.
@@ -21,19 +23,21 @@ class KnownWord(TypedDict):
 
 
 class Known(NamedTuple):
-    # By each word's key. In `earlier`, the first chapter that marked it.
+    # By each word's key, in its usual sense. In `earlier`, the first chapter that marked it.
     own: dict[str, KnownWord]
     earlier: dict[str, KnownWord]
+    # The sentences of this draft where each word is known in another sense.
+    other: dict[str, list[str]]
     # All of them, in the outline's order.
     words: list[KnownWord]
     notes: list[str]
 
     def here(self, finding: ReaderFinding) -> bool:
         """Another sense is known only by its own sentence."""
-        word = self.own.get(word_key(finding["term"] or ""))
-        return word is not None and (
-            finding["sense"] is None or cleaned(finding["place"]) in word["sentences"]
-        )
+        key = word_key(finding["term"] or "")
+        if finding["sense"] is None:
+            return key in self.own
+        return cleaned(finding["place"]) in self.other.get(key, [])
 
     def since(self, finding: ReaderFinding) -> KnownWord | None:
         if finding["sense"] is not None:
@@ -53,7 +57,13 @@ def _listed(path: Path, title: str | None, card: str, notes: list[str]) -> list[
         for line in found.unread
     ]
     return [
-        KnownWord(term=word.term, sentences=list(word.sentences), title=title, draft=draft)
+        KnownWord(
+            term=word.term,
+            sense="other" if word.other else None,
+            sentences=list(word.sentences),
+            title=title,
+            draft=draft,
+        )
         for word in found.words
     ]
 
@@ -65,8 +75,9 @@ def known(draft: Path, card: str, before: Before, alone: bool) -> Known:
     earlier = [word for each in chapters for word in _listed(each.path, each.title, card, notes)]
     own = _listed(draft, None if alone else before.title, card, notes)
     return Known(
-        {word_key(word["term"]): word for word in own},
-        {word_key(word["term"]): word for word in reversed(earlier)},
+        {word_key(word["term"]): word for word in own if not word["sense"]},
+        {word_key(word["term"]): word for word in reversed(earlier) if not word["sense"]},
+        {word_key(word["term"]): word["sentences"] for word in own if word["sense"]},
         [*earlier, *own],
         notes,
     )

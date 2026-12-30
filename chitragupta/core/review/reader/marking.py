@@ -2,12 +2,14 @@
 The word goes into the draft's own `scope.md`; no card is changed.
 """
 
+import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.dossier.known_words import forget_known, mark_known
+from chitragupta.core.draft.dossier.known_words import forget_known, mark_known, named
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.printable import printable
 from chitragupta.core.profile.cards import reader_named
@@ -40,6 +42,9 @@ class MarkedPayload(review.AidEnvelope, Standing, results.Noted):
     glossary: list[GlossaryLine]
 
 
+_ID = re.compile(r"[0-9a-f]{12}")
+
+
 def chapter_title(draft: Path) -> str | None:
     """The draft's title in its book's outline; None in no book."""
     return before(draft).title
@@ -47,15 +52,20 @@ def chapter_title(draft: Path) -> str | None:
 
 def _known_now(draft: Path, card: str, knows: str | None, forgets: str | None) -> Marked:
     if knows is not None:
-        found = _named(there(draft), card, knows)
+        found = _pressable(there(draft), card, knows)
         term, beside = found["term"], found["sense"] is not None
         changed = mark_known(draft, card, term, found["place"], beside)
         return Marked(card=card, term=term, knows=True, changed=changed)
     held = held_report(draft) or Held([], [], [])
     pressed = next((f for f in held.findings if (f["card"], f["id"]) == (card, forgets)), None)
-    term = (pressed and pressed["term"]) or forgets
-    only = pressed["place"] if pressed and pressed["sense"] else None
-    if not forget_known(draft, card, term, only):
+    if pressed and pressed["term"]:
+        term, other = pressed["term"], pressed["sense"] is not None
+        only = pressed["place"] if other else None
+    else:
+        (term, other), only = named(forgets), None
+    if not forget_known(draft, card, term, other, only):
+        if _ID.fullmatch(forgets) and not pressed:
+            raise NotFound(f"The report holds no finding `{forgets}` for `{card}`.")
         raise NotFound(
             f"`{printable(term)}` is not among the words {draft_relpath(draft)} says that "
             f"`{card}` knows. A word an earlier chapter marked is taken off there."
@@ -63,7 +73,7 @@ def _known_now(draft: Path, card: str, knows: str | None, forgets: str | None) -
     return Marked(card=card, term=term, knows=False, changed=True)
 
 
-def _named(held: Held, card: str, found_id: str) -> ReaderFinding:
+def _pressable(held: Held, card: str, found_id: str) -> ReaderFinding:
     found = next((f for f in held.findings if (f["card"], f["id"]) == (card, found_id)), None)
     if found is None:
         raise NotFound(f"The report holds no finding `{printable(found_id)}` for `{card}`.")
@@ -79,11 +89,17 @@ def build_reader_known(
     card: str | None,
     knows: str | None = None,
     forgets: str | None = None,
+    alone: bool = False,
+    formats: Sequence[str] = review.FORMATS,
     envelope: Envelope,
 ) -> MarkedPayload:
-    """`knows`: a finding's id. `forgets`: a word, or a finding's id to take back what was marked
-    on it.
+    """`knows`: a finding's id. `forgets`: a word as `scope.md` writes it, or a finding's id to take
+    back what was marked on it. `alone` and `formats` belong to a reading, and are refused.
     """
+    wrong = "--alone" if alone else "--formats" if tuple(formats) != tuple(review.FORMATS) else None
+    if wrong:
+        flag = "--forgets" if knows is None else "--knows"
+        raise UsageRefused(f"{wrong} does not go with {flag}, which reads and renders nothing.")
     if card is None:
         raise UsageRefused("--knows and --forgets need --card, the card whose reader knows it.")
     path = review.reviewable(Path(draft))

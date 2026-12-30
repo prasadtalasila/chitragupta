@@ -6,7 +6,7 @@ from typing import TypedDict
 
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
-from chitragupta.core.draft.scope_md import hold, section_of
+from chitragupta.core.draft.scope_md import hold, section_rows
 from chitragupta.core.wording import one_line
 
 _ARROW = " -> "
@@ -43,10 +43,10 @@ def _set_list(text: str, key: str, items: list[str]) -> str:
 
 
 def _fill_section(text: str, heading: str, body: str) -> str:
-    found = section_of(text, heading)
-    kept = found.group(1).strip()
-    joined = "\n\n".join(part for part in (kept, body.strip()) if part)
-    return f"{text[: found.start()]}## {heading}\n\n{joined}\n\n{text[found.end() :]}"
+    rows, (_, first, end) = text.split("\n"), section_rows(text, heading)
+    kept = "\n".join(rows[first + 1 : end]).strip()
+    joined = [part for part in (kept, body.strip()) if part]
+    return "\n".join([*rows[:first], f"## {heading}", "", "\n\n".join(joined), "", *rows[end:]])
 
 
 def _objection_lines(scope: NewScope) -> list[str]:

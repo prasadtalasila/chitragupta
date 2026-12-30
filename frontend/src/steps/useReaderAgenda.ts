@@ -2,6 +2,7 @@ import { onScopeDispose, type Ref, watch } from "vue";
 
 import type { AgendaEntry } from "@/api/generated/draft/dossier/status";
 import { fileAgenda, getReading } from "@/api/reader";
+import { useOutsideChanges } from "@/cards/outside";
 import { WAITED } from "@/cards/reader/reads";
 import { patiently } from "@/cards/runs";
 
@@ -38,4 +39,5 @@ export function useReaderAgenda(draft: () => string, agenda: () => AgendaEntry |
   }
 
   watch([draft, () => agenda()?.filed_at], () => void look(), { immediate: true });
+  onScopeDispose(useOutsideChanges({ get draft() { return draft(); }, enabled: true }, ["reader"], () => void look()));
 }

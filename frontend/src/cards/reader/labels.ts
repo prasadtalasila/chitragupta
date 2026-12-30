@@ -3,6 +3,8 @@ import { shortAge } from "@/cards/sources/labels";
 
 export type Settled = ReaderPayload["settled"][string];
 
+export const IN_ANOTHER_SENSE = "The reader knows this word in another sense.";
+
 export const STALE: Readonly<Record<NonNullable<ReaderState["why"]>, string>> = {
   "card gone": "its card is gone",
   "card unreadable": "its card cannot be used",

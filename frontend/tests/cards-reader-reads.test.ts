@@ -107,11 +107,11 @@ describe("when the reader's report is read", () => {
   });
 
   it("is when the review index says that the filed report changed", async () => {
-    let modified = "2026-12-30T00:00:00Z";
+    let [modified, answers] = ["2026-12-30T00:00:00Z", "a"];
     const rest = vi.mocked(fetch).getMockImplementation()!;
     vi.mocked(fetch).mockImplementation(((path: string, init: RequestInit) =>
       path.startsWith("/api/review/files?")
-        ? answer({ draft: DRAFT, folder: "f", reports: [{ kind: "reader", md: null, json: "r.json", modified, read: "2026-12-29T00:00:00Z", stale: false }] })
+        ? answer({ draft: DRAFT, folder: "f", reports: [{ kind: "reader", md: null, json: "r.json", modified, read: "2026-12-29T00:00:00Z", answers, stale: false }] })
         : rest(path, init)) as never);
     await opened();
     window.dispatchEvent(new Event("focus"));
@@ -121,6 +121,11 @@ describe("when the reader's report is read", () => {
     window.dispatchEvent(new Event("focus"));
     await settle();
     expect(asked()).toBe(2);
+    // A word marked as known in a terminal, here or in an earlier chapter, leaves the report's file as it was.
+    answers = "b";
+    window.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(asked()).toBe(3);
   });
 
   it.each([

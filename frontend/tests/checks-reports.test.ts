@@ -213,7 +213,7 @@ describe("the agenda in the Report step", () => {
     await shown();
     return mounted;
   }
-  const listed = (md: string | null) => () => answer({ draft: DRAFT, folder: FOLDER, reports: [{ kind: "agenda", md, json: `${FOLDER}/survey.agenda.json`, modified: FILED, read: null, stale: false }] });
+  const listed = (md: string | null) => () => answer({ draft: DRAFT, folder: FOLDER, reports: [{ kind: "agenda", md, json: `${FOLDER}/survey.agenda.json`, modified: FILED, read: null, answers: null, stale: false }] });
 
   it("reads the filed agenda whole, narrowed to the paper a link names", async () => {
     await reported(listed(AGENDA), `&key=${SYNC}`);
@@ -247,7 +247,7 @@ describe("the agenda in the Report step", () => {
       await settle();
     };
     const files = async (name: string) => {
-      answers[`${name}.md`]!(answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, read: null, stale: false }] }));
+      answers[`${name}.md`]!(answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, read: null, answers: null, stale: false }] }));
       await settle();
     };
     return { answers, move, files };

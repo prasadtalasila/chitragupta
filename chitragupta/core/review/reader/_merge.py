@@ -78,14 +78,17 @@ def merged(held: Held, reading: Reading, at: Now, accepted: set[str]) -> Held:
     new = carried(reading.findings, earlier)
     ids = {found["id"] for found in new}
     out = [found for found in earlier if _replaced(found, reading, gone)]
-    # A later read may miss what a person dismissed; it stays while its sentence does, as a finding
-    # of the part that read the sentence last.
+    # A later read may miss what a person answered, by a dismissal or a known word; it stays while
+    # its sentence and the answer do, as a finding of the part that read the sentence last.
     section, nth = reading.part["section"], reading.part["nth"]
-    dismissed = [
+    missed = [
         ReaderFinding(**{**f, "section": section, "nth": nth})
         for f in out
-        if f["id"] in accepted and f["id"] not in ids and f["id"] not in gone
+        if f["id"] not in ids and f["id"] not in gone
     ]
+    rows = Held([reading.part], missed, [])
+    answered = settled(rows, missed, cards_of(missed, at.draft), at, accepted)
+    stays = [f for f in missed if f["id"] in answered]
     kept = [found for found in earlier if not _replaced(found, reading, gone)]
     places = {section_key(found) for found in kept if found["id"] not in gone}
     parts = [part for part in held.parts if _stays(part, reading, at, places)]
@@ -93,5 +96,5 @@ def merged(held: Held, reading: Reading, at: Now, accepted: set[str]) -> Held:
     kept = [f for f in kept if f["id"] not in gone or section_key(f) not in left]
     lines = [*held.glossary, *reading.glossary]
     glossary = {(line["unit"], term_key(line["term"])): line for line in lines}
-    found = Held([*parts, reading.part], [*kept, *new, *dismissed], list(glossary.values()))
+    found = Held([*parts, reading.part], [*kept, *new, *stays], list(glossary.values()))
     return _in_order(found, held)

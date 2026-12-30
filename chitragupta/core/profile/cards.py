@@ -89,6 +89,11 @@ def reader_named(name: str) -> str:
     return name if name == DRAFT_READER else named(name)
 
 
+def may_be_read_as(name: str) -> bool:
+    """Whether `reader_named` takes it; a card that is gone counts too."""
+    return name == DRAFT_READER or _can_name(name)
+
+
 def _real(path: Path) -> Path:
     if path.is_symlink() or not config.resolves_inside(path, config.CONTENT_DIR):
         raise OutsideProject(

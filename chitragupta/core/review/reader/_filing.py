@@ -1,6 +1,7 @@
 """The filed reader report: read, written, and given as a payload."""
 
 from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -90,7 +91,7 @@ class Filing(NamedTuple):
             accepted = accepted_now(source)
             held, read, filed = work(accepted)
             shown = shown_now(held, at, accepted, read)
-            markdown = _render.render_markdown(self.report(shown), shown)
+            markdown = _render.render_markdown(self.report(shown), shown, datetime.now(UTC))
             written = review.write(self.draft, "reader", markdown, list(self.formats))
             with _accept.locked(self.draft):
                 if _accept.load(self.draft) == source:

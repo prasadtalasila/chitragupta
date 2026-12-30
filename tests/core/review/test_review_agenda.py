@@ -3038,7 +3038,15 @@ class TestStaleBeforeAccepted:
             },
             style=_sources.StyleSource(available=True, data={"findings": [finding]}),
         )
-        said = {"line": 3, "term": None, "quote": "a sentence", "why": "w", "fix": "f", "card": "c"}
+        said = {
+            "line": 3,
+            "term": None,
+            "sense": None,
+            "quote": "a sentence",
+            "why": "w",
+            "fix": "f",
+            "card": "c",
+        }
         sources.reader = [{**said, "id": k, "kind": k} for k in ("wording", "correction")]
         sections = dossier.sections("# Intro\n\na sentence\n")
         items = _items.all_items(sources, sections)

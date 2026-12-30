@@ -162,6 +162,17 @@
         "term": {
           "type": "string"
         },
+        "sense": {
+          "anyOf": [
+            {
+              "const": "other",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "sentences": {
           "type": "array",
           "items": {
@@ -184,6 +195,7 @@
       },
       "required": [
         "term",
+        "sense",
         "sentences",
         "title",
         "draft"

@@ -34,6 +34,9 @@ class ReportFile(TypedDict):
     modified: str | None
     # When a reader report's oldest part was read, ISO 8601 UTC; null for any other report.
     read: str | None
+    # Of a reader report: changes when a word is marked as known or taken off, here or in an
+    # earlier chapter; null for any other report.
+    answers: str | None
     stale: bool
 
 
@@ -52,6 +55,7 @@ def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
         json=draft_relpath(data) if data in found else None,
         modified=iso_modified(found),
         read=age.read if age else None,
+        answers=age.answers if age else None,
         stale=age.stale if age else newest is not None and newest < draft_ns,
     )
 

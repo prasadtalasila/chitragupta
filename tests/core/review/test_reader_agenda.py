@@ -92,6 +92,7 @@ def test_an_item_is_the_finding_as_it_was_filed(draft):
     assert unclear["detail"] == {
         "cards": ["mine"],
         "term": "broker",
+        "sense": None,
         "quote": "a message broker",
         "why": "New to this reader.",
         "fix": "a relay",

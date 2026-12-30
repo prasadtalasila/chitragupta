@@ -23,6 +23,8 @@ const TWO_TEXT = "\nThe event log says how old a value is.\n\nA captain keeps an
 const FIRST = "Each reading goes into an event log.";
 const wording = (quote: string, more: object = {}) => ({ kind: "wording", term: "event log", quote, rule: "Explain at first use: event log", why: "New to this reader.", fix: "an event log, a list of each change", ...more });
 
+const readerItems = (page: Page, count: number) => page.waitForFunction((wanted) => document.querySelector("[data-agenda-item]") && [...document.querySelectorAll("[data-agenda-about]")].filter((each) => each.textContent!.trim().startsWith("reader-")).length === wanted, WAIT, count);
+
 describe("words a draft's reader knows", () => {
   let app: App;
   let page: Page;
@@ -103,7 +105,6 @@ describe("words a draft's reader knows", () => {
     await go(PAGE(draft, "step=checks&check=reader"), '[data-check-detail="reader"]:not([aria-busy]) [data-check-said]');
     return page.$eval("[data-check-said]", (found) => found.textContent!.trim());
   };
-  const readerItems = (count: number) => page.waitForFunction((wanted) => document.querySelector("[data-agenda-item]") && [...document.querySelectorAll("[data-agenda-about]")].filter((each) => each.textContent!.trim().startsWith("reader-")).length === wanted, WAIT, count);
 
   beforeAll(async () => {
     app = await launch({ sample: true, papers: ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"], start: PAGE(SURVEY) });
@@ -135,6 +136,20 @@ describe("words a draft's reader knows", () => {
     await counts(0, 1);
   });
 
+  it("keeps the word and its Undo after a reading that does not find it again, and sees it taken off in a terminal", async () => {
+    read(ONE, "ece", []);
+    await cards(ONE, 0, 1);
+    await settledShown();
+    expect(await page.$eval('[data-reader-card][data-state="known"]', (card) => [...card.querySelectorAll("button")].map((each) => each.textContent!.trim()))).toContain("Undo");
+    // The page looks once when it opens, and compares each later look with that.
+    await new Promise((done) => setTimeout(done, 1500));
+    cli(["chitragupta.review", "reader", ONE, "--card", "ece", "--forgets", "event log"]);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await counts(1, 0);
+    await press("event log", "Reader knows this");
+    await counts(0, 1);
+  });
+
   it("shows the word settled in the next chapter, but not where it means something else, on the cards, in Checks and on the agenda", async () => {
     await cards(TWO, 1, 1);
     expect(await page.$eval(OPEN, (found) => found.textContent)).toContain("event log");
@@ -143,7 +158,7 @@ describe("words a draft's reader knows", () => {
     await textOf(page, "[data-settled-why]", "Known since Vocabulary and levels of integration.");
     expect(await checks(TWO)).toContain("1 wording, 0 corrections, 1 settled");
     await go(PAGE(TWO, "step=report"), "[data-agenda-item]");
-    await readerItems(1);
+    await readerItems(page, 1);
   });
 
   it("opens it again when the chapters change places, and settles it when they change back", async () => {
@@ -152,7 +167,7 @@ describe("words a draft's reader knows", () => {
     await cards(TWO, 2, 0);
     expect(await checks(TWO)).toContain("2 wording, 0 corrections.");
     await go(PAGE(TWO, "step=report"), "[data-agenda-item]");
-    await readerItems(2);
+    await readerItems(page, 2);
     cli(["chitragupta.draft", "spec", "write", BOOK], outline);
     await cards(TWO, 1, 1);
   });

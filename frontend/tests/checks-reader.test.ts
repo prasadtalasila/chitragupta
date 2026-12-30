@@ -18,7 +18,7 @@ const FILES = { md: "content/review/dt-overview/survey.reader.md", json: "conten
 const READER = check("reader", { said: SAID, slow: true, read: "2026-12-19T10:00:00+00:00", files: FILES });
 const at = (title: string, level: number, start: number) => ({ title, level, start, end: start, lines: 1 });
 const SECTIONS = { verb: "draft dossier sections", command: "c", version: "1", notes: [], draft: DRAFT, citekeys: false, sections: [at("Method", 2, 3)], table: null, written: null, unattributed: [], recorded: [] };
-const FILED = { draft: DRAFT, folder: "content/review/dt-overview", reports: [{ kind: "reader", ...FILES, modified: null, read: null, stale: false }] };
+const FILED = { draft: DRAFT, folder: "content/review/dt-overview", reports: [{ kind: "reader", ...FILES, modified: null, read: null, answers: null, stale: false }] };
 const READS = {
   "/api/review/files?": FILED,
   "/api/review/reader?": reading({ parts: [part("mine"), part("ece")], states: [state("mine", { read: "2026-12-20T10:00:00+00:00" }), state("ece", { read: "2026-12-19T10:00:00+00:00" })] }),
@@ -98,6 +98,15 @@ describe("an out of date reader report", () => {
     await press(row("reader"));
     await vi.waitFor(() => expect(old()).toHaveLength(2));
     expect(document.body.textContent).not.toContain("older than the draft");
+  });
+
+  it("counts again when the window comes back and a word was marked elsewhere", async () => {
+    const files = { ...FILED, reports: [{ ...FILED.reports[0]!, answers: "a" as string | null }] };
+    const { asked } = await readerAt({ reads: { ...READS, "/api/review/files?": files } });
+    const before = asked("/api/review/results?").length;
+    files.reports[0]!.answers = "b";
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(asked("/api/review/results?").length).toBeGreaterThan(before));
   });
 
   it("names only the cards that are", async () => {

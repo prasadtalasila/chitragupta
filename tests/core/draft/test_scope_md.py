@@ -180,13 +180,13 @@ def test_a_filled_scope_is_read_back_with_its_line_ends(draft, ending):
 
 
 def test_a_fill_is_refused_when_the_file_changed_meanwhile(draft, monkeypatch):
-    real = scope_fill.section_of
+    real = scope_fill.section_rows
 
     def then_edit(*args):
         put(draft, "# Scope\n\nby hand\n")
         return real(*args)
 
-    monkeypatch.setattr(scope_fill, "section_of", then_edit)
+    monkeypatch.setattr(scope_fill, "section_rows", then_edit)
     with pytest.raises(Conflict, match="changed while this command ran"):
         scope_fill.fill_scope(draft, {"reader": "An engineer."})
     assert path_of(draft).read_text(encoding="utf-8") == "# Scope\n\nby hand\n"

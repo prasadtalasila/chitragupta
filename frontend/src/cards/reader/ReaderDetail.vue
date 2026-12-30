@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DRAFT_READER } from "@/stores/profile";
 
 import { READER, type ReaderRow } from "./context";
-import { settledWhole } from "./labels";
+import { IN_ANOTHER_SENSE, settledWhole } from "./labels";
 
 const props = defineProps<{ row: ReaderRow }>();
 const reader = inject(READER)!;
@@ -19,7 +19,7 @@ const off = computed(() => props.row.edited || reader.doing !== null);
     <p v-if="row.why" data-settled-why>{{ settledWhole(row.why!, finding, reader.reader(finding.card)) }}</p>
     <p data-where class="text-muted-foreground">{{ reader.title(finding.card) }} · line {{ finding.line }}</p>
     <blockquote class="border-reader-foreground/50 border-s-2 ps-2 whitespace-pre-line">{{ finding.quote }}</blockquote>
-    <p v-if="finding.sense" data-sense class="text-muted-foreground">The reader knows this word in another sense.</p>
+    <p v-if="finding.sense" data-sense class="text-muted-foreground">{{ IN_ANOTHER_SENSE }}</p>
     <p class="whitespace-pre-line">{{ finding.why }}</p>
     <p v-if="finding.rule" class="text-muted-foreground">{{ finding.card === DRAFT_READER ? "The reader" : "The card" }}: {{ finding.rule }}</p>
     <p class="whitespace-pre-line"><strong>Suggested:</strong> {{ finding.fix }}</p>

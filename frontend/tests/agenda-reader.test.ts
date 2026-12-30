@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, reactive } from "vue";
 
-import type { AgendaEntry, AgendaItemEntry } from "@/api/generated/draft/dossier/status";
+import type { AgendaItemEntry } from "@/api/generated/draft/dossier/status";
 import { listCards } from "@/api/profile";
-import { fileAgenda, getReading } from "@/api/reader";
+import { getReading } from "@/api/reader";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import AgendaList from "@/steps/AgendaList.vue";
 import { useConsoleStore } from "@/stores/console";
@@ -12,21 +12,16 @@ import { useStepsStore } from "@/stores/steps";
 
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { cardRow, DISMISSED, FINDINGS, KNOWN, reading } from "./reader-data";
+import { agendaOf, item, PROSE, TERM, WRONG } from "./agenda-reader-data";
+import { cardRow, DISMISSED, FINDINGS, reading } from "./reader-data";
 import { card, chips, openCard, refused, report, setUpReader, shownIds } from "./reader-dom";
 import { DRAFT } from "./sources-data";
-import { button, buttons, chip, click, deferred, opened, tearDown, text } from "./sources-dom";
+import { button, buttons, chip, click, opened, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
 vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
-
-const item = (id: string, kind: string, summary: string, fields: Partial<AgendaItemEntry> = {}): AgendaItemEntry => ({ id, class: kind, summary, section: null, citekey: null, unattended: false, reading: null, ...fields });
-const WRONG = item("cccc", "reader-correction", "twenty-eight systems: 28 of 43", { section: "2. Trust", reading: { cards: ["mine", "ece"], term: null, quote: "twenty-eight systems described as twins", why: "Twenty-eight of forty is 70 %, and the text says most.", fix: "twenty-eight of the forty" } });
-const TERM = item("aaaa", "reader-wording", "synchronisation: New", { reading: { cards: ["mine"], term: "synchronisation", quote: "its last synchronisation", why: "New to this reader.", fix: "its last update" } });
-const PROSE = item("p", "prose", "A prose finding");
-const agendaOf = (items: AgendaItemEntry[]): AgendaEntry => ({ path: "content/review/a.agenda.json", filed_at: "t", older_than_draft: false, items });
 
 const rows = () => [...document.querySelectorAll<HTMLElement>("[data-agenda-item]")];
 const rowOf = (id: string) => rows().find((found) => found.dataset.agendaItem === id)!;
@@ -88,6 +83,11 @@ describe("a reader's findings on the agenda", () => {
     expect(text(rowOf("p").querySelector("p"))).toBe("A prose finding");
   });
 
+  it("says when the reader knows the word in another sense", async () => {
+    await page([{ ...TERM, reading: { ...TERM.reading!, sense: "other" } }, WRONG]);
+    expect(rows().map((row) => row.querySelector("[data-agenda-sense]")?.textContent)).toEqual(["The reader knows this word in another sense.", undefined]);
+  });
+
   it("falls back on the summary of an agenda that holds no more", async () => {
     await page([item("old", "reader-wording", "broker: New")]);
     expect([text(rows()[0]!.querySelector("p")), buttons(rows()[0]!)]).toEqual(["broker: New", ["Dismiss"]]);
@@ -95,7 +95,7 @@ describe("a reader's findings on the agenda", () => {
 
   it("shows a model's words as text", async () => {
     const markup = "<img src=x onerror=alert(1)>";
-    await page([item("x", "reader-wording", markup, { reading: { cards: [markup], term: markup, quote: markup, why: markup, fix: markup } })]);
+    await page([item("x", "reader-wording", markup, { reading: { cards: [markup], term: markup, sense: null, quote: markup, why: markup, fix: markup } })]);
     expect(text(rows()[0]!).split(markup)).toHaveLength(6);
     expect(document.querySelector("img")).toBeNull();
   });
@@ -205,61 +205,5 @@ describe("a reader's findings on the agenda", () => {
     await click(button(await openCard("aaaa"), "Dismiss"));
     expect(vi.mocked(acceptSources).mock.lastCall).toEqual([DRAFT, ["aaaa"]]);
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledWith(DRAFT));
-  });
-});
-
-describe("the agenda and what the reader knows now", () => {
-  const report = (settled = {}, gone: string[] = []) => vi.mocked(getReading).mockResolvedValue(reading({ findings: FINDINGS.filter((one) => one.id !== "bbbb"), settled, gone }));
-  const mounted = async (props: { agenda: AgendaEntry | null; draft: string }, onAccepted = vi.fn()) => {
-    await mountWithApp({ setup: () => () => h(AgendaList, { ...props, onAccepted }) });
-    await settle();
-    return onAccepted;
-  };
-  beforeEach(setUpReader);
-  afterEach(unmountAll);
-
-  it.each([
-    ["a word an earlier chapter marked", () => report({ aaaa: KNOWN }), [WRONG, TERM, PROSE]],
-    ["a finding opened again", () => report(), [WRONG, PROSE]],
-    ["a sentence that is gone", () => report({}, ["cccc"]), [WRONG, TERM]],
-  ])("files the agenda once more for %s, and only once", async (_, given, items) => {
-    given();
-    const props = reactive({ agenda: agendaOf(items), draft: DRAFT });
-    const filed = await mounted(props);
-    expect([vi.mocked(fileAgenda).mock.calls, filed.mock.calls.length]).toEqual([[[DRAFT]], 1]);
-    props.agenda = { ...props.agenda, filed_at: "later" };
-    await settle();
-    expect(fileAgenda).toHaveBeenCalledTimes(1);
-  });
-
-  it("leaves an agenda alone that lists what is open, that nobody filed, or whose draft nobody read", async () => {
-    report();
-    await mounted({ agenda: agendaOf([WRONG, TERM, PROSE]), draft: DRAFT });
-    await mounted({ agenda: null, draft: DRAFT });
-    vi.mocked(getReading).mockResolvedValue(null);
-    await mounted({ agenda: agendaOf([PROSE]), draft: DRAFT });
-    vi.mocked(getReading).mockRejectedValue(refused("The report cannot be read."));
-    await mounted({ agenda: agendaOf([PROSE]), draft: DRAFT });
-    expect(fileAgenda).not.toHaveBeenCalled();
-  });
-
-  it("keeps the list as it was filed when the agenda cannot be filed, and Dismiss works after it", async () => {
-    report();
-    vi.mocked(fileAgenda).mockRejectedValue(refused("The folder cannot be written."));
-    const filed = await mounted({ agenda: agendaOf([TERM]), draft: DRAFT });
-    expect(filed).not.toHaveBeenCalled();
-    expect(button(rowOf("aaaa"), "Dismiss").getAttribute("aria-disabled")).toBeNull();
-  });
-
-  it("says nothing to a page that has left the agenda meanwhile", async () => {
-    report();
-    const { promise, done } = deferred();
-    vi.mocked(fileAgenda).mockImplementation(() => promise.then(() => undefined));
-    const filed = await mounted({ agenda: agendaOf([TERM]), draft: DRAFT });
-    expect(fileAgenda).toHaveBeenCalled();
-    unmountAll();
-    done();
-    await settle();
-    expect(filed).not.toHaveBeenCalled();
   });
 });

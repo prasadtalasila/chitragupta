@@ -86,6 +86,8 @@ class ReaderDetail(TypedDict):
     # Every card whose reader found it.
     cards: list[str]
     term: str | None
+    # "other": the reader knows the term, and it means something else here.
+    sense: Literal["other"] | None
     quote: str
     why: str
     fix: str

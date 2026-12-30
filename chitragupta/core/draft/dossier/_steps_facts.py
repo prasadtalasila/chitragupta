@@ -45,7 +45,8 @@ def _reading(item: dict) -> AgendaReading | None:
     term = detail.get("term")
     if not all(isinstance(value, str) for value in (*cards, *words.values(), term or "")):
         return None
-    return AgendaReading(cards=cards, term=term, **words)
+    sense = "other" if detail.get("sense") == "other" else None
+    return AgendaReading(cards=cards, term=term, sense=sense, **words)
 
 
 def _items(document: object) -> list[AgendaItemEntry] | None:

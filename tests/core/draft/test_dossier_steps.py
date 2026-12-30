@@ -407,7 +407,14 @@ ITEM = {
 }
 SHOWN = {key: ITEM[key] for key in ("id", "class", "section", "citekey", "unattended", "summary")}
 SHOWN["reading"] = None
-READING = {"cards": ["ece", "me"], "term": None, "quote": "q", "why": "w", "fix": "f"}
+READING = {
+    "cards": ["ece", "me"],
+    "term": None,
+    "sense": None,
+    "quote": "q",
+    "why": "w",
+    "fix": "f",
+}
 
 
 def test_the_carried_item_keys_are_the_review_layers():

@@ -1,5 +1,6 @@
 import json
 import shutil
+from datetime import UTC, datetime
 from typing import get_args
 
 import pytest
@@ -22,6 +23,8 @@ from tests.core.review.reader_kit import (
     shown,
     wording,
 )
+
+FILED = datetime(2026, 12, 1, 10, 5, tzinfo=UTC)
 
 
 def raw(draft):
@@ -72,7 +75,7 @@ def test_the_markdown_groups_a_card_and_marks_what_is_settled(draft):
         wording("machine", "FSM"),
     ]
     found = read_as(draft, said)
-    text = render_markdown(found, found)
+    text = render_markdown(found, found, FILED)
     assert "Read: the whole draft. 3 wording, 1 correction." in text
     assert text.index("### Corrections") < text.index("### Wording")
     assert "The card: `Explain at first use.`" in text and "Instead: `920 bit/s`" in text
@@ -81,7 +84,7 @@ def test_the_markdown_groups_a_card_and_marks_what_is_settled(draft):
     after = DRAFT.replace("cheap", "dear")
     draft.write_text(after, encoding="utf-8")
     after = shown(draft)
-    text = render_markdown(after, after)
+    text = render_markdown(after, after, FILED)
     assert "1 wording, 0 corrections, 2 settled" in text
     assert "`broker`): the card lists the term under Use freely" in text and "): dismissed" in text
     assert "### Corrections" not in text and "cheap" not in text
@@ -91,7 +94,7 @@ def test_the_markdown_groups_a_card_and_marks_what_is_settled(draft):
 def test_a_part_read_of_one_section_and_alone_says_so(draft):
     found = read_as(draft, [], section="Cost", alone=True)
     assert "Read: the section `Cost`, read alone. 0 wording, 0 corrections." in render_markdown(
-        found, found
+        found, found, FILED
     )
 
 
@@ -115,7 +118,7 @@ def attacked(draft):
 
 def test_every_word_a_reader_wrote_is_one_code_span(draft):
     found = attacked(draft)
-    text = render_markdown(found, found)
+    text = render_markdown(found, found, FILED)
     # term, why and fix twice, the quote twice, one rule, the section, and three of the glossary.
     assert text.count("\\directlua{os") == text.count("````") // 2 == 13
     for line in text.split("\n"):
@@ -128,7 +131,7 @@ def test_no_word_a_reader_wrote_is_live_in_the_latex(draft):
     found = attacked(draft)
     config.BIB_FILE_PATH.write_text("", encoding="utf-8")
     report = config.REVIEW_DIR / "attack.md"
-    report.write_text(render_markdown(found, found), encoding="utf-8")
+    report.write_text(render_markdown(found, found, FILED), encoding="utf-8")
     out = render(RenderRequest(str(report), "tex", output_dir=config.REVIEW_DIR)).read_text(
         encoding="utf-8"
     )
@@ -145,7 +148,7 @@ def test_a_filed_row_whose_card_or_id_could_be_markup_is_not_printed_as_it(draft
         assert getattr(held({**whole, name: rows}), name) == []
     found = {**shown(draft)}
     found["findings"] = [{**found["findings"][0], "id": ATTACK}]
-    line = next(x for x in render_markdown(found, found).split("\n") if "**line" in x)
+    line = next(x for x in render_markdown(found, found, FILED).split("\n") if "**line" in x)
     assert "\\directlua" not in "".join(line.split("````")[::2])
 
 

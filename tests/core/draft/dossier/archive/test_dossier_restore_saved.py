@@ -93,7 +93,8 @@ def test_the_words_its_reader_knows_go_out_and_come_back_with_the_dossier(archiv
     build_dossier_restore(archive, force=True)
     assert known_words(draft, "ece-me").words == []
     build_dossier_restore(SAVED, force=True)
-    assert known_words(draft, "ece-me").words == [("broker", ("It reads from a broker.",))]
+    (word,) = known_words(draft, "ece-me").words
+    assert (word.term, word.sentences) == ("broker", ("It reads from a broker.",))
 
 
 def test_a_draft_that_is_here_is_saved_with_its_dossier(archive, draft):

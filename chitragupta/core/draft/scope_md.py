@@ -3,7 +3,7 @@
 """
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from contextlib import suppress
 from pathlib import Path
 from typing import NamedTuple
@@ -13,6 +13,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.failures import decoded
 from chitragupta.core.journal import write_unchanged
+from chitragupta.core.markup._prose_lines import fence
 from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.wording import ending_of
@@ -244,16 +245,40 @@ def uncommented(text: str) -> str:
     return COMMENT.sub("", text).strip()
 
 
-def section_of(text: str, heading: str) -> re.Match[str] | None:
-    """Group 1 is its body."""
-    pattern = rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)"
-    return re.search(pattern, text, re.DOTALL | re.MULTILINE)
+class Section(NamedTuple):
+    # Every row of the file without its line end; one inside a comment or a code block is blank.
+    seen: list[str]
+    # Its heading's row, and the row after its last.
+    first: int
+    end: int
 
 
-def section_text(text: str, heading: str) -> str:
-    """`""` when it is missing or unfilled."""
-    found = section_of(text, heading)
-    return uncommented(found.group(1)) if found else ""
+def _seen(text: str) -> list[str]:
+    text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    rows, mark = [], None
+    for line in text.removeprefix("\ufeff").split("\n"):
+        was, mark = mark, fence(mark, line)
+        rows.append(line.rstrip() if was is None and mark is None else "")
+    return rows
+
+
+def section_rows(text: str, heading: str) -> Section | None:
+    seen = _seen(text)
+    first = next((row for row, line in enumerate(seen) if line == f"## {heading}"), None)
+    if first is None:
+        return None
+    after = (row for row in range(first + 1, len(seen)) if seen[row].startswith("## "))
+    return Section(seen, first, next(after, len(seen)))
+
+
+def section_text(text: str, heading: str, without: Collection[int] = ()) -> str:
+    """`""` when it is missing or unfilled. `without`: rows of the file to leave out."""
+    found = section_rows(text, heading)
+    if found is None:
+        return ""
+    rows = [line.removesuffix("\r") for line in text.split("\n")]
+    kept = (row for row in range(found.first + 1, found.end) if row not in without)
+    return uncommented("\n".join(rows[row] for row in kept))
 
 
 def glossary_section(text: str) -> tuple[int, str] | None:

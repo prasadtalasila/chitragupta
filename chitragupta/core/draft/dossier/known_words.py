@@ -1,33 +1,52 @@
 """The words a draft's reader knows: bullets under `### <card>` in the `## Reader` section of
-`scope.md`, each with the sentences it was met in. A term is a model's words and a sentence is the
-draft's, so both are written so that no other reader of `scope.md` can take them for its own.
+`scope.md`, each with the sentences it was met in. A word marked where it means something else has
+a bullet of its own, which says so. A term is a model's words and a sentence is the draft's, so both
+are written so that no other reader of `scope.md` can take them for its own.
 """
 
 import re
 import unicodedata
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
-from chitragupta.core.draft.scope_md import hold, is_digest_line, section_text, text_of
-from chitragupta.core.markup.structure import COMMENT
+from chitragupta.core.draft.scope_md import (
+    hold,
+    is_digest_line,
+    section_rows,
+    section_text,
+    text_of,
+)
 from chitragupta.core.profile import term_key
+from chitragupta.core.profile.cards import may_be_read_as
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.wording import one_line
 
 _BULLET = re.compile(r"[-*+][ \t]+(\S.*)")
 _SENTENCE = re.compile(r"[ \t]*>[ \t]*(\S.*)")
-# A comment would hide the lines after it, and `- style:` is a field wherever it stands. One more
-# backslash is written before the sign, and one is taken off when it is read.
+_OTHER = " (in another sense)"
+# A comment would hide the lines after it, `- draft digest:` is read wherever it stands, and a term
+# may end as the bullet of another sense does. One more backslash is written before the sign, and
+# one is taken off when it is read.
 _COMMENT_SIGN = (re.compile(r"(<)(\\*)(?=!--)"), re.compile(r"(<)\\(\\*)(?=!--)"))
-_FIELD_SIGN = (re.compile(r"\A([\w. ]+)(\\*)(?=:)"), re.compile(r"\A([\w. ]+)\\(\\*)(?=:)"))
+_DIGEST_SIGN = (
+    re.compile(r"\A(draft digest)(\\*)(?=:)"),
+    re.compile(r"\A(draft digest)\\(\\*)(?=:)"),
+)
+_OTHER_SIGN = (
+    re.compile(r"( )(\\*)(?=\(in another sense\)\Z)"),
+    re.compile(r"( )\\(\\*)(?=\(in another sense\)\Z)"),
+)
+_TERM_SIGNS = (_COMMENT_SIGN, _DIGEST_SIGN, _OTHER_SIGN)
 
 
 class Word(NamedTuple):
     term: str
     sentences: tuple[str, ...]
+    # Whether these are sentences where it means something else than usual.
+    other: bool = False
 
 
 class Words(NamedTuple):
@@ -38,15 +57,21 @@ class Words(NamedTuple):
 
 class _Entry(NamedTuple):
     term: str
+    other: bool
     row: int
     # Each sentence and its row.
     sentences: list[tuple[int, str]]
+
+    @property
+    def key(self) -> tuple[str, bool]:
+        return word_key(self.term), self.other
 
 
 class _Part(NamedTuple):
     # Its heading's row, and the row after its last.
     first: int
     end: int
+    card: str
     entries: list[_Entry]
     unread: list[int]
 
@@ -74,18 +99,14 @@ def _read(text: str, *signs: tuple[re.Pattern, re.Pattern]) -> str:
     return cleaned(text)
 
 
-def _seen(text: str) -> list[str]:
-    """The lines without their ends and with each comment blanked, so that each keeps its row."""
-    blank = COMMENT.sub(lambda found: re.sub(r"[^\n]", " ", found.group()), text)
-    return [line.rstrip() for line in blank.removeprefix("﻿").split("\n")]
+def named(written: str) -> tuple[str, bool]:
+    """The term, and whether it is meant in another sense, of a bullet's words."""
+    other = written.endswith(_OTHER)
+    return _read(written.removesuffix(_OTHER) if other else written, *_TERM_SIGNS), other
 
 
-def _reader(seen: list[str]) -> tuple[int, int] | None:
-    first = next((row for row, line in enumerate(seen) if line == "## Reader"), None)
-    if first is None:
-        return None
-    later = range(first + 1, len(seen))
-    return first, next((row for row in later if seen[row].startswith(("# ", "## "))), len(seen))
+def _bullet(term: str, other: bool) -> str:
+    return f"- {_written(term, *_TERM_SIGNS)}{_OTHER if other else ''}"
 
 
 def _part(seen: list[str], first: int, end: int) -> _Part:
@@ -96,35 +117,50 @@ def _part(seen: list[str], first: int, end: int) -> _Part:
         if not line or is_digest_line(line):
             continue
         if bullet := _BULLET.fullmatch(line):
-            entries.append(_Entry(_read(bullet[1], _FIELD_SIGN, _COMMENT_SIGN), row, []))
+            entries.append(_Entry(*named(bullet[1]), row, []))
         elif entries and (said := _SENTENCE.fullmatch(line)):
             entries[-1].sentences.append((row, _read(said[1], _COMMENT_SIGN)))
         else:
             unread.append(row + 1)
-    return _Part(first, end, entries, unread)
+    return _Part(first, end, seen[first][4:].strip(), entries, unread)
 
 
-def _parts(text: str, card: str) -> Iterator[_Part]:
-    seen = _seen(text)
-    section = _reader(seen)
-    if section is None:
-        return
-    rows = [row for row in range(*section) if seen[row].startswith("### ")]
-    for first, end in zip(rows, [*rows, section[1]][1:], strict=True):
-        if seen[first][4:].strip() == card:
-            yield _part(seen, first, end)
+def _parts(text: str) -> list[_Part]:
+    found = section_rows(text, "Reader")
+    if found is None:
+        return []
+    seen, first, end = found
+    rows = [row for row in range(first, end) if seen[row].startswith("### ")]
+    return [_part(seen, *each) for each in zip(rows, [*rows, end][1:], strict=True)]
+
+
+def _of(text: str, card: str) -> list[_Part]:
+    return [part for part in _parts(text) if part.card == card]
 
 
 def words_in(text: str, card: str) -> Words:
-    held: dict[str, Word] = {}
+    held: dict[tuple[str, bool], Word] = {}
     unread = []
-    for part in _parts(text, card):
+    for part in _of(text, card):
         unread += part.unread
         for entry in part.entries:
-            before = held.get(word_key(entry.term), Word(entry.term, ()))
+            before = held.get(entry.key, Word(entry.term, (), entry.other))
             said = (*before.sentences, *(sentence for _, sentence in entry.sentences))
-            held[word_key(entry.term)] = Word(before.term, said)
+            held[entry.key] = before._replace(sentences=said)
     return Words(list(held.values()), unread)
+
+
+def reader_text(text: str) -> str:
+    """Whom the draft is for: the section without the parts that hold only words its reader knows.
+    A heading of the author's own is theirs, with what stands under it.
+    """
+    known = {
+        row
+        for part in _parts(text)
+        if part.entries and not part.unread and may_be_read_as(part.card)
+        for row in range(part.first, part.end)
+    }
+    return section_text(text, "Reader", known)
 
 
 def _put(lines: list[str], at: int, new: list[str], ending: str) -> str:
@@ -143,62 +179,63 @@ def _last_said(lines: list[str], part: _Part) -> int:
     )
 
 
-def with_word(text: str, card: str, term: str, sentence: str, beside: bool) -> str:
-    """`beside`: a word already there takes the sentence too, since it was met in another sense."""
-    lines, section = text.split("\n"), _reader(_seen(text))
+def with_word(text: str, card: str, term: str, sentence: str, other: bool) -> str:
+    """`other`: the word means something else in `sentence` than the reader knows it to."""
+    lines, section = text.split("\n"), section_rows(text, "Reader")
     if section is None:
         raise DossierError(f"{SCOPE_MD} has no `## Reader` heading to keep the word under; add it.")
-    ending = "\r" if lines[section[0]].endswith("\r") else ""
+    end = section[2]
+    ending = "\r" if lines[section[1]].endswith("\r") else ""
     said = f"  > {_written(sentence, _COMMENT_SIGN)}"
-    parts = list(_parts(text, card))
-    same = [e for part in parts for e in part.entries if word_key(e.term) == word_key(term)]
+    parts = _of(text, card)
+    same = [e for part in parts for e in part.entries if e.key == (word_key(term), other)]
     if same:
         met = {key for entry in same for _, key in entry.sentences}
-        if not beside or cleaned(sentence) in met:
+        if not other or cleaned(sentence) in met:
             return text
-        if same[0].sentences:
-            return _put(lines, same[0].sentences[-1][0] + 1, [said], ending)
-        # The blank line tells that the word stood here with no sentence, and stays without it.
-        return _put(lines, same[0].row + 1, ["", said], ending)
-    new = [f"- {_written(term, _FIELD_SIGN, _COMMENT_SIGN)}", said]
+        last = max([same[0].row, *(row for row, _ in same[0].sentences)])
+        return _put(lines, last + 1, [said], ending)
+    new = [_bullet(term, other), said]
     if parts:
         return _put(lines, _last_said(lines, parts[0]) + 1, new, ending)
-    # Whole with its blank line, so that taking the part off gives back the bytes there were.
-    tail = [""] if section[1] < len(lines) or not lines[-1].strip() else []
-    return _put(lines, section[1], [f"### {card}", "", *new, *tail], ending)
+    # Whole with its blank lines, so that taking the part off gives back the bytes there were.
+    cut_short = end == len(lines) and lines[-1].strip()
+    lead, tail = ([""], []) if cut_short else ([], [""])
+    return _put(lines, end, [*lead, f"### {card}", "", *new, *tail], ending)
 
 
-def _rows_of(lines: list[str], entry: _Entry, sentence: str | None) -> set[int]:
+def _rows_of(entry: _Entry, sentence: str | None) -> set[int]:
     said = {row for row, text in entry.sentences if sentence in (None, text)}
-    if (sentence is not None and not said) or len(said) < len(entry.sentences):
-        return said
-    if sentence is not None and not lines[entry.row + 1].strip():
-        return {entry.row + 1, *said}
-    return {entry.row, *said}
+    kept = len(said) < len(entry.sentences) or not (said or sentence is None)
+    return said if kept else {entry.row, *said}
 
 
-def without_word(text: str, card: str, term: str, sentence: str | None = None) -> str:
-    """With `sentence`, that one alone goes, and the word too when it came with it."""
+def _whole(lines: list[str], part: _Part) -> range:
+    """The blank line above a part goes with it where `with_word` put one: at the end of a file
+    whose last line has no line end.
+    """
+    cut_short = part.end == len(lines) and lines[-1].strip()
+    above = cut_short and not lines[part.first - 1].strip()
+    return range(part.first - 1 if above else part.first, part.end)
+
+
+def without_word(
+    text: str, card: str, term: str, other: bool = False, sentence: str | None = None
+) -> str:
+    """With `sentence`, that one alone goes, and the word with its last one."""
     lines, gone = text.split("\n"), set[int]()
     wanted = None if sentence is None else cleaned(sentence)
-    for part in _parts(text, card):
-        named = [entry for entry in part.entries if word_key(entry.term) == word_key(term)]
-        rows = {row for entry in named for row in _rows_of(lines, entry, wanted)}
+    for part in _of(text, card):
+        same = [entry for entry in part.entries if entry.key == (word_key(term), other)]
+        rows = {row for entry in same for row in _rows_of(entry, wanted)}
         left = [row for row in range(part.first + 1, part.end) if row not in rows]
         if rows and not any(lines[row].strip() for row in left):
-            rows = set(range(part.first, part.end))
+            rows = set(_whole(lines, part))
         gone |= rows
     kept = [line for row, line in enumerate(lines) if row not in gone]
     if len(lines) - 1 in gone:
         kept[-1] = kept[-1].removesuffix("\r")
     return "\n".join(kept)
-
-
-def reader_text(text: str) -> str:
-    """Who the draft is for: what stands above the words that reader knows."""
-    return re.split(r"^###[ \t]", section_text(text, "Reader"), maxsplit=1, flags=re.MULTILINE)[
-        0
-    ].strip()
 
 
 def known_words(draft: Path, card: str) -> Words:
@@ -222,11 +259,23 @@ def _edited(draft: Path, change: Callable[[str], str]) -> bool:
     return True
 
 
-def mark_known(draft: Path, card: str, term: str, sentence: str, beside: bool) -> bool:
+def mark_known(draft: Path, card: str, term: str, sentence: str, other: bool = False) -> bool:
     """False when the word was there already."""
-    return _edited(draft, lambda text: with_word(text, card, term, sentence, beside))
+
+    def change(text: str) -> str:
+        after = with_word(text, card, term, sentence, other)
+        if after != text and words_in(after, card) == words_in(text, card):
+            raise DossierError(
+                f"A code block or comment in {SCOPE_MD} is not closed, and would hide the word. "
+                "Close it first."
+            )
+        return after
+
+    return _edited(draft, change)
 
 
-def forget_known(draft: Path, card: str, term: str, sentence: str | None = None) -> bool:
+def forget_known(
+    draft: Path, card: str, term: str, other: bool = False, sentence: str | None = None
+) -> bool:
     """False when the word was not there."""
-    return _edited(draft, lambda text: without_word(text, card, term, sentence))
+    return _edited(draft, lambda text: without_word(text, card, term, other, sentence))

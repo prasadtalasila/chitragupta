@@ -13,7 +13,9 @@ def _passage_lines(agenda, item) -> list[str]:
     four spaces: flush left under a bullet, a blockquote is lazy continuation and does not render.
     """
     if item.cls in ("reader-correction", "reader-wording"):
-        return ["", f"    *read as {', '.join(map(called, item.detail['cards']))}*", ""]
+        cards = ", ".join(map(called, item.detail["cards"]))
+        sense = "; the reader knows the word in another sense" if item.detail["sense"] else ""
+        return ["", f"    *read as {cards}{sense}*", ""]
     if item.cls != "verbatim-run":
         return []
     finding = _verbatim_finding(agenda, item.detail.get("verbatim_id"))

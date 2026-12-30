@@ -23,7 +23,7 @@ describe("the Reader cards' routes", () => {
       "fetch",
       vi.fn((path: string, init: RequestInit) => {
         sent.push([path, init.body ? JSON.parse(String(init.body)) : null]);
-        if (path.startsWith("/api/review/files?")) return answer({ draft: DRAFT, folder: "f", reports: ["uncited", "reader"].map((kind) => ({ kind, md: null, json: filed.includes(kind) ? "x.json" : null, modified: null, read: null, stale: false })) });
+        if (path.startsWith("/api/review/files?")) return answer({ draft: DRAFT, folder: "f", reports: ["uncited", "reader"].map((kind) => ({ kind, md: null, json: filed.includes(kind) ? "x.json" : null, modified: null, read: null, answers: null, stale: false })) });
         if (path === "/api/confirm") return answer(CONFIRM);
         if (path === "/api/review/agenda") return answer({});
         if (path.startsWith("/api/review/reader/brief?")) return answer(BRIEF);

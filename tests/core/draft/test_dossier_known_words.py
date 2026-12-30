@@ -122,19 +122,34 @@ def test_a_term_is_never_taken_for_a_field_of_the_header(draft):
     assert argument_fields(draft).key_terms == ()
 
 
-def test_the_same_word_adds_nothing_and_another_sense_adds_its_sentence():
+def test_the_same_word_adds_nothing_and_another_sense_has_a_bullet_of_its_own():
     once = with_word(SCOPE, "ece-me", "Message  Broker", SAID, False)
     assert with_word(once, "ece-me", "message broker", "Another.", False) == once
-    twice = with_word(once, "ece-me", "message broker", "A broker of shares.", True)
-    assert words_in(twice, "ece-me").words == [
-        Word("Message Broker", (SAID, "A broker of shares."))
+    two = with_word(once, "ece-me", "message broker", "Of shares.", True)
+    assert f"- Message Broker\n  > {SAID}\n- message broker (in another sense)\n" in two
+    three = with_word(two, "ece-me", "Message broker", "Of peace.", True)
+    assert words_in(three, "ece-me").words == [
+        Word("Message Broker", (SAID,)),
+        Word("message broker", ("Of shares.", "Of peace."), True),
     ]
-    assert with_word(twice, "ece-me", "message broker", "A broker of shares.", True) == twice
-    assert without_word(twice, "ece-me", "message broker", "A broker of shares.") == once
-    assert without_word(once, "ece-me", "message broker", SAID) == SCOPE
-    assert without_word(twice, "ece-me", "message broker", "Never said.") == twice
+    assert with_word(three, "ece-me", "message broker", "Of peace.", True) == three
+    assert without_word(three, "ece-me", "message broker", True, "Of peace.") == two
+    assert without_word(two, "ece-me", "message broker", True, "Of shares.") == once
+    assert without_word(two, "ece-me", "message broker", True, "Never said.") == two
+    assert without_word(once, "ece-me", "message broker") == SCOPE
+    usual_gone = without_word(two, "ece-me", "message broker")
+    assert words_in(usual_gone, "ece-me").words == [Word("message broker", ("Of shares.",), True)]
     assert words_in("# Scope\n\n### ece-me\n- broker\n", "ece-me") == ([], [])
     assert words_in(once, "ece").words == [] and without_word(once, "ece", "broker") == once
+
+
+@pytest.mark.parametrize("other", [False, True])
+def test_a_term_that_ends_as_another_senses_bullet_does_is_still_itself(other):
+    term = "broker (in another sense)"
+    after = with_word(SCOPE, "ece-me", term, SAID, other)
+    assert words_in(after, "ece-me").words == [Word(term, (SAID,), other)]
+    assert without_word(after, "ece-me", term, other) == SCOPE
+    assert without_word(after, "ece-me", "broker", True) == after
 
 
 def test_a_word_added_by_hand_needs_no_sentence_and_may_be_listed_twice():
@@ -146,23 +161,9 @@ def test_a_word_added_by_hand_needs_no_sentence_and_may_be_listed_twice():
         [Word("load", ()), Word("broker", ("One.", "Two."))],
         [],
     )
-    beside = with_word(text, "ece-me", "load", "A load.", True)
-    assert "* load\n\n  > A load.\n" in beside
     assert without_word(text, "ece-me", "broker") == SCOPE.replace(
         "\n## Covers", "\n### ece-me\n* load\n\n## Covers"
     )
-
-
-def test_a_word_with_no_sentence_stays_when_another_senses_sentence_is_taken_back():
-    for text in (
-        SCOPE.replace("\n## Covers", "\n### ece-me\n- broker\n- load\n\n## Covers"),
-        "## Reader\r\n### ece-me\r\n- broker",
-    ):
-        assert without_word(text, "ece-me", "broker", "Of shares.") == text
-        after = with_word(text, "ece-me", "broker", "Of shares.", True)
-        assert words_in(after, "ece-me").words[0] == Word("broker", ("Of shares.",))
-        assert without_word(after, "ece-me", "broker", "Of shares.") == text
-        assert "broker" not in without_word(after, "ece-me", "broker")
 
 
 def test_lines_that_cannot_be_read_are_named_and_kept():
@@ -178,13 +179,87 @@ def test_a_comment_in_the_part_keeps_it():
     assert without_word(text, "ece-me", "broker") == "## Reader\n### ece-me\n<!-- mine -->\n"
 
 
-def test_the_description_is_what_stands_above_the_first_part(draft):
+def test_the_description_is_the_section_without_the_parts_that_hold_only_words(draft):
     after = with_word(SCOPE, "ece-me", "broker", SAID, False)
     assert reader_text(after) == reader_text(SCOPE) == "An engineer."
     empty = with_word(SCOPE.replace("An engineer.\n", ""), "ece-me", "broker", SAID, False)
-    assert reader_text(empty) == ""
-    assert "reader" not in filled_fields(empty, draft)
-    assert "reader" in filled_fields(after, draft)
+    assert reader_text(empty) == "" and "reader" not in filled_fields(empty, draft)
+    only = SCOPE.replace("An engineer.", "### Background\n\nHe welds.")
+    assert reader_text(only) == "### Background\n\nHe welds."
+    assert "reader" in filled_fields(only, draft)
+
+
+OWN = """## Reader
+
+An engineer.
+
+### ece-me
+
+- broker
+  > It reads from a broker.
+
+### Background
+
+He welds.
+
+- and solders
+
+### draft-reader
+- load
+
+### gone-card
+<!-- mine -->
+- old
+
+### ece
+
+They know this:
+- volt
+
+### notes
+
+## Covers
+"""
+
+
+def test_a_heading_of_the_authors_own_stays_in_the_description():
+    assert reader_text(OWN).split("\n") == [
+        *("An engineer.", "", "### Background", "", "He welds.", "", "- and solders", ""),
+        *("### ece", "", "They know this:", "- volt", "", "### notes"),
+    ]
+    found = words_in(OWN, "ece")
+    assert found.words == [Word("volt", ())]
+    assert [OWN.split("\n")[line - 1] for line in found.unread] == ["They know this:"]
+    after = with_word(OWN, "ece", "ohm", "An ohm.", False)
+    assert words_in(after, "ece").words[-1] == Word("ohm", ("An ohm.",))
+    assert without_word(after, "ece", "ohm") == OWN
+
+
+def test_code_and_comments_hide_what_stands_in_them():
+    fenced = "```\n## Covers\n### ece-me\n- hidden\n```"
+    text = (
+        f"## Reader\n\n{fenced}\n\n<!--\n## Glossary\n- gone\n-->\nAn engineer.\n\n## Covers\nx\n"
+    )
+    assert reader_text(text) == f"{fenced}\n\n\nAn engineer."
+    after = with_word(text, "ece-me", "broker", SAID, False)
+    assert words_in(after, "ece-me") == ([Word("broker", (SAID,))], [])
+    assert after.index("An engineer.") < after.index("- broker") < after.index("\n## Covers\nx")
+    assert without_word(after, "ece-me", "broker") == text
+
+
+@pytest.mark.parametrize("heading", ["## Reader ", "## Reader\t", "\ufeff## Reader"])
+def test_the_press_and_the_description_find_the_same_section(heading):
+    text = f"{heading}\n\nAn engineer.\n# One\nMore.\n\n## Covers\n"
+    after = with_word(text, "ece-me", "broker", SAID, False)
+    assert reader_text(text) == reader_text(after) == "An engineer.\n# One\nMore."
+    assert after.index("More.") < after.index("- broker") < after.index("## Covers")
+    assert without_word(after, "ece-me", "broker") == text
+
+
+def test_a_part_at_the_end_of_a_file_cut_short_has_a_blank_line_before_it():
+    assert with_word(SHAPES["last, no line end"], "ece-me", "broker", SAID, False) == (
+        f"# Scope\n\n## Reader\n\nAn engineer.\n\n### ece-me\n\n- broker\n  > {SAID}"
+    )
 
 
 def test_a_word_is_written_to_the_drafts_own_file_and_taken_off(draft):
@@ -204,6 +279,13 @@ def test_a_stamp_after_a_word_leaves_the_word(draft):
     assert known_words(draft, "ece-me") == ([Word("broker", (SAID,))], [])
 
 
+def test_a_word_that_would_be_hidden_is_refused(draft):
+    path = scope_of(draft, "## Reader\n\n```\nAn engineer.\n")
+    with pytest.raises(DossierError, match="not closed"):
+        mark_known(draft, "ece-me", "broker", SAID)
+    assert path.read_text(encoding="utf-8") == "## Reader\n\n```\nAn engineer.\n"
+
+
 def test_what_cannot_be_written_is_refused(draft, monkeypatch):
     assert known_words(draft, "ece-me") == ([], [])
     with pytest.raises(NotFound, match="dossier init"):
@@ -216,7 +298,7 @@ def test_what_cannot_be_written_is_refused(draft, monkeypatch):
 
     def meanwhile(text, *_):
         path.write_text("mine\n", encoding="utf-8")
-        return text + "x"
+        return with_word(text, "ece-me", "broker", SAID, False)
 
     monkeypatch.setattr("chitragupta.core.draft.dossier.known_words.with_word", meanwhile)
     with pytest.raises(Conflict):

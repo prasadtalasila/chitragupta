@@ -39,6 +39,7 @@ def test_a_kind_never_run_has_no_paths(project, client):
         "json": None,
         "modified": None,
         "read": None,
+        "answers": None,
         "stale": False,
     }
 

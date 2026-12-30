@@ -75,7 +75,7 @@ describe("the Activity screen", () => {
 
   it("says of a reader report when it was read, and why it may be out of date in words that hold for every cause", async () => {
     const filed = { kind: "reader", md: null, json: null, modified: "2026-12-04T10:00:00Z" };
-    const rows = [{ read: "2026-11-28T10:00:00Z", stale: true }, { read: "2026-11-28T10:00:00Z", stale: false }, { read: null, stale: true }, { read: null, stale: false }].map((each, index) => row({ dossier: `dt/${index}`, reports: [{ ...filed, ...each }] }));
+    const rows = [{ read: "2026-11-28T10:00:00Z", stale: true }, { read: "2026-11-28T10:00:00Z", stale: false }, { read: null, stale: true }, { read: null, stale: false }].map((each, index) => row({ dossier: `dt/${index}`, reports: [{ ...filed, answers: null, ...each }] }));
     serve(payload(rows));
     await at("/activity");
     const chips = [...document.querySelectorAll("[data-report-chip]")];

@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -7,6 +8,7 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.spec._edit import build_spec_write
 from chitragupta.core.profile.cards import DRAFT_READER
 from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.review._report_files import report_files
 from chitragupta.core.review.agenda import _accept, build_agenda
 from chitragupta.core.review.reader import build_reader, build_reader_brief
 from chitragupta.core.review.results_view import build_results
@@ -161,9 +163,112 @@ def test_another_sense_is_settled_only_by_its_own_sentence(chapters):
     assert why_settled(shown(two)) == {first: "draft"}
     held = scope_text(two)
     assert why_settled(marks(two, knows=second)) == {first: "draft", second: "draft"}
-    assert f"- broker\n  > {PLACE}\n  > The state machine waits.\n" in scope_text(two)
+    said = "- broker (in another sense)\n  > The state machine waits.\n"
+    assert f"- broker\n  > {PLACE}\n{said}" in scope_text(two)
+    assert why_settled(marks(two, forgets=first)) == {first: "chapter", second: "draft"}
+    marks(two, knows=first)
     assert why_settled(marks(two, forgets=second)) == {first: "draft"}
     assert scope_text(two) == held
+
+
+def test_a_word_marked_only_in_another_sense_is_not_known_in_its_usual_one(chapters):
+    one, two = chapters
+    other = wording("The state machine waits.", sense="other")
+    usual, marked = filed_ids(read_as(one, [wording(), other]))
+    assert why_settled(marks(one, knows=marked)) == {marked: "draft"}
+    (later,) = filed_ids(read_as(two, [wording()]))
+    assert shown(two)["settled"] == {}
+    brief = build_reader_brief(two, card="mine")["text"]
+    assert "- broker (What a twin is, in another sense)\n  > The state machine waits.\n" in brief
+    with pytest.raises(NotFound, match="not among the words"):
+        marks(one, forgets="broker")
+    marks(one, knows=usual)
+    assert why_settled(shown(two)) == {later: "chapter"}
+    marks(one, forgets="broker")
+    assert why_settled(shown(one)) == {marked: "draft"}
+    assert marks(one, forgets="broker (in another sense)")["settled"] == {}
+
+
+def test_use_freely_on_the_card_settles_no_other_sense(draft):
+    other = wording("The state machine waits.", sense="other")
+    usual, second = filed_ids(read_as(draft, [wording(), other]))
+    uses_freely("broker")
+    assert why_settled(shown(draft)) == {usual: "card"}
+    assert on_agenda(draft) == [second]
+
+
+@pytest.mark.parametrize("sense", [{}, {"sense": "other"}])
+def test_a_known_finding_a_later_reading_misses_stays_settled(draft, sense):
+    described(draft)
+    (one,) = filed_ids(read_as(draft, [wording(**sense)]))
+    marks(draft, knows=one)
+    after = read_as(draft, [])
+    assert (filed_ids(after), why_settled(after), after["replaced"]) == ([one], {one: "draft"}, 0)
+    after = read_as(draft, [], section="Cost")
+    assert why_settled(after) == {one: "draft"} and after["findings"][0]["section"] == "Cost"
+    assert marks(draft, forgets=one)["settled"] == {}
+    assert on_agenda(draft) == [one]
+
+
+def test_one_known_since_an_earlier_chapter_stays_too_but_not_when_read_alone(chapters):
+    one, two = chapters
+    marks(one, knows=filed_ids(read_as(one, [wording()]))[0])
+    (second,) = filed_ids(read_as(two, [wording()]))
+    assert why_settled(read_as(two, [])) == {second: "chapter"}
+    marks(one, forgets="broker")
+    assert shown(two)["settled"] == {} and filed_ids(shown(two)) == [second]
+    marks(one, knows=filed_ids(shown(one))[0])
+    assert read_as(two, [], alone=True)["findings"] == []
+    (third,) = filed_ids(read_as(two, [wording()], alone=True))
+    marks(two, knows=third)
+    assert why_settled(read_as(two, [], alone=True)) == {third: "draft"}
+
+
+def test_the_agenda_and_the_checks_say_that_a_word_means_something_else(draft):
+    read_as(draft, [wording(sense="other")])
+    listed = build_agenda(draft, formats=("md",))
+    item = next(i for i in listed["items"] if i["class"] == "reader-wording")
+    assert item["detail"]["sense"] == "other"
+    filed = (config.REVIEW_DIR / "dt" / "survey.agenda.md").read_text(encoding="utf-8")
+    assert "*read as mine; the reader knows the word in another sense*" in filed
+    check = next(c for c in build_results(draft, aid="reader")["checks"] if c["aid"] == "reader")
+    assert check["findings"][0]["note"] == (
+        "Wording, a word known in another sense: New to this reader."
+    )
+
+
+def test_an_id_the_report_does_not_hold_is_said_to_be_missing(draft):
+    described(draft)
+    read_as(draft, [wording()])
+    with pytest.raises(NotFound, match="holds no finding `0123456789ab`"):
+        marks(draft, forgets="0123456789ab")
+
+
+def test_the_filed_report_says_when_it_was_filed_and_where_later_answers_show(draft):
+    read_as(draft, [wording()])
+    text = report_json(draft).with_suffix(".md").read_text(encoding="utf-8")
+    assert re.search(r"\nFiled 20\d\d-\d\d-\d\d \d\d:\d\d UTC\. An answer given since", text)
+    assert "`review reader`" in text
+
+
+def test_what_settles_a_finding_moves_the_mark_of_the_reports_index(chapters):
+    one, two = chapters
+
+    def mark(path):
+        return next(r["answers"] for r in report_files(path) if r["kind"] == "reader")
+
+    (first,) = filed_ids(read_as(one, [wording()]))
+    read_as(two, [wording()])
+    before = mark(two)
+    marks(one, knows=first)
+    marked = mark(two)
+    assert before != marked and mark(two) == marked
+    marks(one, forgets=first)
+    assert mark(two) == before
+    uses_freely("broker")
+    assert mark(two) != before
+    kinds = {r["kind"] for r in report_files(two) if r["answers"] is not None}
+    assert kinds == {"reader"}
 
 
 def test_a_sense_is_kept_and_leaves_the_id_as_it_was(draft):

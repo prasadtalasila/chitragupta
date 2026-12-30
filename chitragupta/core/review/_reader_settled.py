@@ -47,8 +47,9 @@ def _by(finding: ReaderFinding, card: Card | Why, at: Now, alone: bool) -> Settl
         return Settled(how="known", by="draft", title=None, draft=None)
     if since := told.since(finding):
         return Settled(how="known", by="chapter", title=since["title"], draft=since["draft"])
-    free = {term_key(each.term) for each in card.free} if isinstance(card, Card) else set()
-    if term_key(finding["term"]) in free:
+    # A card lists what a word usually means.
+    listed = card.free if isinstance(card, Card) and finding["sense"] is None else ()
+    if term_key(finding["term"]) in {term_key(each.term) for each in listed}:
         return Settled(how="known", by="card", title=None, draft=None)
     return None
 

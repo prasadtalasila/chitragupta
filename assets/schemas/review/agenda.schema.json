@@ -842,6 +842,17 @@
             }
           ]
         },
+        "sense": {
+          "anyOf": [
+            {
+              "const": "other",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "quote": {
           "type": "string"
         },
@@ -1201,6 +1212,17 @@
             }
           ]
         },
+        "sense": {
+          "anyOf": [
+            {
+              "const": "other",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "quote": {
           "type": "string"
         },
@@ -1220,6 +1242,7 @@
       "required": [
         "cards",
         "term",
+        "sense",
         "quote",
         "why",
         "fix"

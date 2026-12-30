@@ -863,7 +863,7 @@ def test_a_hand_over_another_run_took_first_prints_the_report(draft, monkeypatch
     assert quotes_of(build_reader(draft, card="mine")) == ["a message broker"]
 
 
-def test_the_report_holds_no_date_and_the_run_file_does(draft, monkeypatch):
+def test_the_reports_data_holds_no_date_and_the_run_file_does(draft, monkeypatch):
     times = iter(["2026-12-01T10:00:00+00:00", "2026-12-02T10:00:00+00:00"])
     monkeypatch.setattr(reader, "utc_instant", lambda: next(times))
     read_as(draft, [], section="Cost")
@@ -873,9 +873,7 @@ def test_the_report_holds_no_date_and_the_run_file_does(draft, monkeypatch):
         ("mine", "Cost", 1): "2026-12-01T10:00:00+00:00",
         ("mine", "Other", 1): "2026-12-02T10:00:00+00:00",
     }
-    for suffix in ("json", "md"):
-        text = review.report_path(draft, "reader", suffix).read_text(encoding="utf-8")
-        assert "2026-12" not in text
+    assert "2026-12" not in report_json(draft).read_text(encoding="utf-8")
     run = report_json(draft).with_name("survey.reader.run.json")
     run.write_text('{"read": [1, {"card": 1}, {"card": "mine", "section": 2}]}', encoding="utf-8")
     assert shown(draft)["states"][0]["read"] is None

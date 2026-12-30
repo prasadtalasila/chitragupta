@@ -115,6 +115,8 @@ def run(args: argparse.Namespace) -> int:
             card=args.card,
             knows=args.knows,
             forgets=args.forgets,
+            alone=args.alone,
+            formats=_emit.formats(args),
         )
     else:
         build = partial(

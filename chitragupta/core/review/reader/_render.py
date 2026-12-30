@@ -4,6 +4,7 @@ from.
 
 from collections import Counter
 from collections.abc import Mapping
+from datetime import datetime
 
 from chitragupta.core import review
 from chitragupta.core.profile.cards import DRAFT_READER, OWN_TITLE
@@ -97,11 +98,14 @@ def _card(state: ReaderState, shown: Mapping) -> list[str]:
     return lines + _list("Settled", done)
 
 
-def render_markdown(report: ReaderReport, shown: Mapping) -> str:
+def render_markdown(report: ReaderReport, shown: Mapping, filed: datetime) -> str:
     lines = review.header(report["draft"], "reader", report["command"])
     lines += [
         "A model read this draft as each reader below. A finding is its judgement: check a",
         "correction before you use it.",
+        "",
+        f"Filed {filed:%Y-%m-%d %H:%M} UTC. An answer given since, a dismissal or a known word,",
+        "shows in the webapp and in `review reader`, not here.",
         "",
     ]
     for state in shown["states"]:
@@ -117,6 +121,7 @@ def render_markdown(report: ReaderReport, shown: Mapping) -> str:
 
 def _known(word: KnownWord) -> str:
     where = word["title"] or "this draft"
+    where += ", in another sense" if word["sense"] else ""
     said = "".join(f"\n  > {sentence}" for sentence in word["sentences"])
     return f"- {word['term']} ({where}){said}"
 

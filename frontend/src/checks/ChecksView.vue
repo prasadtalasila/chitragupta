@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import type { Payload } from "@/api/commands";
+import { useOutsideChanges } from "@/cards/outside";
 import { onReading } from "@/cards/reader/filed";
 import { Button } from "@/components/ui/button";
 import { useShellWidth } from "@/composables/useShellWidth";
@@ -37,6 +38,7 @@ let pushed = false;
 useShellWidth(root, (found) => (width.value = found));
 onMounted(read);
 onReading(() => void read());
+onScopeDispose(useOutsideChanges({ draft: props.draft, enabled: true }, ["reader"], () => void read()));
 watch(
   () => runs.ended,
   (ended) => {

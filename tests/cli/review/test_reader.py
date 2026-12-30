@@ -138,6 +138,10 @@ def test_refusals_are_one_line_and_a_code(draft, capsys):
     captured = capsys.readouterr()
     assert json.loads(captured.out)["refusal"]["reason"] == "usage"
     assert "--brief needs --card" in captured.err
+    for wrong in (("--alone",), ("--formats", "md")):
+        for flag in ("--knows", "--forgets"):
+            ran(draft, "--card", "mine", flag, "x", *wrong, code=2)
+            assert f"{wrong[0]} does not go with {flag}" in capsys.readouterr().err
     ran(draft, "--knows", "x", code=2)
     assert "need --card" in capsys.readouterr().err
     hand_over(draft, [wording()], section=3)

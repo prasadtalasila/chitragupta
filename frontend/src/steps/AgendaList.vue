@@ -7,6 +7,7 @@ import { acceptSources, unacceptSources } from "@/api/sources";
 import ActionButton from "@/actions/ActionButton.vue";
 import { action } from "@/actions/actions";
 import { confirmThen } from "@/authored/confirm";
+import { IN_ANOTHER_SENSE } from "@/cards/reader/labels";
 import { Button } from "@/components/ui/button";
 import { useConsoleStore } from "@/stores/console";
 import { useProfileStore } from "@/stores/profile";
@@ -127,6 +128,7 @@ async function undo(): Promise<void> {
         <template v-if="item.reading">
           <p v-if="item.reading.term" data-agenda-term class="font-semibold">{{ item.reading.term }}</p>
           <blockquote class="border-s-2 ps-2 whitespace-pre-line">{{ item.reading.quote }}</blockquote>
+          <p v-if="item.reading.sense" data-agenda-sense class="text-muted-foreground">{{ IN_ANOTHER_SENSE }}</p>
           <p data-agenda-why class="whitespace-pre-line">{{ item.reading.why }}</p>
           <p data-agenda-fix class="whitespace-pre-line"><strong>Suggested:</strong> {{ item.reading.fix }}</p>
         </template>
