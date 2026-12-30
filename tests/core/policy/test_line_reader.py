@@ -4,7 +4,13 @@ import re
 import pytest
 
 from chitragupta.core.policy import lines
-from chitragupta.core.policy.line_reader import PATH_WORDS, WHOLE_WORDS, Line, read
+from chitragupta.core.policy.line_reader import (
+    PATH_WORDS,
+    WHOLE_WORDS,
+    Line,
+    commands,
+    read,
+)
 from tests.conftest import REPO_ROOT
 
 POLICY = REPO_ROOT / "chitragupta" / "core" / "policy"
@@ -92,3 +98,16 @@ def test_what_a_line_hands_out_cannot_be_changed():
 def test_words_are_cut_from_every_spelling(cut, words):
     line = Line("a; b=`c`")
     assert list(line.words(cut)) == [*words, *words[: len(words) // 2]]
+
+
+@pytest.mark.parametrize(
+    ("line", "parts"),
+    [
+        ("a; b && c || d | e & f", ["a", " b ", " c ", " d ", " e ", " f"]),
+        ("a\nb\r\nc", ["a", "b", "", "c"]),
+        ("a \\\n b \\\r\n c", ["a  b  c"]),
+        ("a $(b) `c` (d)", ["a $(b) `c` (d)"]),
+    ],
+)
+def test_a_line_is_cut_into_commands_for_the_terminal_rule(line, parts):
+    assert commands(line) == parts

@@ -27,6 +27,20 @@ PATH_SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 # too, with a brace as a word it cannot expand.
 OPENS_GLOB = frozenset("*?[{")
 
+# Where the terminal rule ends a command. Not at a `(`, `$(` or backtick, as `lines.SEPARATOR` does:
+# a word holding one stays whole there, and is refused as a word that rule cannot expand.
+_COMMAND_END = re.compile(r"\|\||&&|[;&|\r\n]")
+
+
+def joined(text: str) -> str:
+    """As the shell reads a line that a backslash continues."""
+    return text.replace("\\\r\n", "").replace("\\\n", "")
+
+
+def commands(text: str) -> list[str]:
+    """As the agent wrote each, quotes included."""
+    return _COMMAND_END.split(joined(text))
+
 
 # A function of the text alone, whatever harness or tool sent it. Kept for the next decision too, so
 # nothing it hands out may be changed.

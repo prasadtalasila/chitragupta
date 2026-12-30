@@ -513,20 +513,21 @@ Each module of `core/policy/`, by what it decides:
   `opencode_calls.py`, one per harness.
 - **Reading a command line.** `lines.py`: its programs and chitragupta
   commands. `line_reader.py`: a line read once for every rule that
-  refuses, and the ways one is cut into words, each
-  named with the rules it is for. `spelling.py`: the other spellings a
-  line is read in.
-  `rejudged.py`: which of those are judged again, a `~/` path and a line
-  before its trailer. `sequence.py`: a line split at `;` and `&&`.
-  `moves.py`: whether a line changes directory, asked for three reasons
-  that stay apart.
+  refuses, and the ways one is cut into words, each named with the rules
+  it is for. A rule that allows reads a line by `lines.py` or
+  `sequence.py` instead, which give up on a line they cannot read.
+  `spelling.py`: the other spellings a line is read in. `rejudged.py`:
+  which of those are judged again, a `~/` path and a line before its
+  trailer. `sequence.py`: a line split at `;` and `&&`. `moves.py`:
+  whether a line changes directory, asked for three reasons that stay
+  apart.
 - **What the agent may read or reach.** `reads.py`: the read rule for
   files, searches and shell reads. `operands.py`: the same rule for
   every word of a chitragupta command. `searches.py`: which programs
   search, and what a search or a glob reaches, for every harness.
-  `search_options.py`: the options
-  that leave a recursive search a read. `walks.py`: the one walk of a
-  search's tree that every rule reads, kept for one decision.
+  `search_options.py`: the options that leave a recursive search a read.
+  `walks.py`: the one walk of a search's tree that every rule reads, kept
+  for one decision.
   `private.py`: the one list of private directories. `reach.py`: which
   paths and words reach one, or a secret file. `homes.py`: the scope
   file's and Codex home's variables, the Codex home and the root's

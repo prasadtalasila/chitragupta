@@ -62,12 +62,8 @@ def in_webapp(environ: Mapping[str, str]) -> str | None:
     return path if regular and shaped else None
 
 
-def _joined(line: str) -> str:
-    return line.replace("\\\r\n", "").replace("\\\n", "")
-
-
 def _normalised(line: str) -> str:
-    return _joined(line).translate(_UNQUOTED).lower()
+    return line_reader.joined(line).translate(_UNQUOTED).lower()
 
 
 def _program(word: str) -> str:
@@ -87,7 +83,7 @@ def _expands_to_chitragupta(word: str) -> bool:
 def _chitragupta_ish(line: str) -> bool:
     normalised = _normalised(line)
     words = line_reader.WHOLE_WORDS.split(normalised)
-    programs = {_program(word) for word in line_reader.WHOLE_WORDS.split(_joined(line))}
+    programs = {_program(word) for word in line_reader.WHOLE_WORDS.split(line_reader.joined(line))}
     return (
         "chitragupt" in normalised
         or "cg" in words
@@ -112,8 +108,8 @@ def _signs_off(text: str) -> bool:
     return any(verb in collapsed for verb in _SIGN_OFFS)
 
 
-# Cut only between commands: never inside quotes, a subshell, a backtick or a
-# redirect such as `2>&1`, so the quoted part is as the agent wrote it.
+# For the text of a refusal, never for a verdict. Cut only between commands: never inside quotes, a
+# subshell, a backtick or a redirect such as `2>&1`, so the quoted part is as the agent wrote it.
 def _commands(line: str) -> list[str]:
     parts, start, quote, depth, at = [], 0, None, 0, 0
     while at < len(line):

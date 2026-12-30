@@ -12,6 +12,7 @@ _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(
     r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-[A-Za-z]*[CD]|--directory(?:[\s=]|$))"
 )
+# Not `lines._PREFIXES`: `time -p` changes no directory, and `exec` is a move by itself.
 _WRAPPERS = frozenset(
     {"env", "sudo", "doas", "nice", "timeout", "nohup", "stdbuf", "xargs", "busybox"}
     | {"command", "builtin"}

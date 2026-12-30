@@ -179,7 +179,7 @@ def _read(part: str) -> bool:
 
 
 def refusal(line: str, layout: Layout) -> str | None:
-    parts = re.split(r"\|\||&&|[;&|\r\n]", line.replace("\\\r\n", "").replace("\\\n", ""))
+    parts = line_reader.commands(line)
     bases, operands = [layout.base], set()
     if not search_options.only_searches(line, layout):
         git = terminal_git.refusal(line, [_words(part) for part in parts])
