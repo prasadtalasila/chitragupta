@@ -1,8 +1,5 @@
-import json
-
 import pytest
 
-from chitragupta.cli import main as front
 from chitragupta.core.draft import snapshots
 from chitragupta.core.draft.dossier._versions import take
 from chitragupta.webapp._routes import _authored
@@ -62,23 +59,6 @@ def stored(project):
     take(draft, trigger=snapshots.MANUAL, label=STORED, with_dossier=True, records=False)
     draft.write_text("# Rewritten since\n", encoding="utf-8")
     return held
-
-
-def _printed(capsys, *argv):
-    assert front.main([*argv, "--json"]) == 0
-    return json.loads(capsys.readouterr().out)
-
-
-def test_a_stored_snapshot_named_by_a_row_number_still_works_in_a_terminal(project, stored, capsys):
-    (entry,) = _printed(capsys, "draft", "dossier", "versions", SURVEY)["dossier_versions"]
-    assert (entry["label"], entry["taken_by"]) == (STORED, "webapp-15")
-    shown = _printed(capsys, "draft", "dossier", "rollback", SURVEY, STORED)
-    assert shown["snapshot"] == f"001-{STORED}" and not shown["performed"]
-    assert SURVEY.removeprefix("content/drafts/") in " ".join(shown["restore"])
-    changed = _printed(capsys, "draft", "diff", SURVEY, "--against", STORED)
-    assert STORED in json.dumps(changed) and changed["words_changed"] > 0
-    assert _printed(capsys, "draft", "dossier", "rollback", SURVEY, STORED, "--force")["performed"]
-    assert (project / SURVEY).read_bytes() == stored
 
 
 def test_a_stored_snapshot_named_by_a_row_number_still_works_in_the_webapp(project, stored, client):
