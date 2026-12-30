@@ -6,7 +6,7 @@ from typing import Literal, NamedTuple, TypedDict
 from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core.journal import refuse_in_flight, write_draft_file
+from chitragupta.core.journal import read_held, refuse_in_flight, write_unchanged
 from chitragupta.core.draft.style import (
     _dismissed,
     check as style_check,
@@ -128,9 +128,11 @@ class StyleFixPlan(NamedTuple):
 
 def plan_style_fix(draft: Path, ident: str, with_: str | None = None) -> StyleFixPlan:
     """What a fix would change in the draft as it is now."""
-    findings = _findings(draft, ident)
+    # Read before the check, which reads the draft itself: an edit between the two is refused too.
     # Bytes, not `read_text`: a CRLF draft keeps its line endings.
-    text = decoded(draft.read_bytes(), draft)
+    raw = read_held(draft) or b""
+    findings = _findings(draft, ident)
+    text = decoded(raw, draft)
     return StyleFixPlan(text, *style_fix.plan(findings, ident, with_))
 
 
@@ -144,7 +146,7 @@ def build_style_fix(draft: str, id: str, with_: str | None = None) -> StyleFixPa
     fixed = style_fix.applied(text, edits)
     refuse_in_flight("The style fix", [path, dossier_dir(path) / STYLE_FIXED_MD])
     snapshot = _snapshot(path)
-    write_draft_file("The style fix", path, fixed.encode("utf-8"))
+    write_unchanged("The style fix", path, text.encode("utf-8"), fixed.encode("utf-8"))
     by = style_fixed.record(path, text, edits)
     return StyleFixPayload(
         draft=draft,

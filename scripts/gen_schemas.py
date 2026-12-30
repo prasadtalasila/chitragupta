@@ -24,8 +24,7 @@ from chitragupta.core import envelope, events, results, review, webapp_runtime
 from chitragupta.webapp import api_shapes
 from chitragupta.webapp._guards import BODY_LIMITS, TOO_LARGE, UPLOAD
 from chitragupta.webapp._jobs_events import RunnerEvent
-from chitragupta.webapp._routes import write_views
-from chitragupta.webapp._routes.read_views import VIEWS
+from chitragupta.webapp._routes import page_views
 from chitragupta.webapp.agent.events import AgentEvent
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "schemas"
@@ -264,10 +263,9 @@ def parameters() -> dict[str, str]:
 
 
 def views() -> dict[str, str]:
-    reads = [view.document() for view in VIEWS]
     return {
-        READ_VIEWS: text(reads),
-        WRITE_VIEWS: text(write_views.documents()),
+        READ_VIEWS: text(page_views.reads()),
+        WRITE_VIEWS: text(page_views.writes()),
         UPLOAD_LIMIT: text({"bytes": BODY_LIMITS[UPLOAD], "said": TOO_LARGE}),
     }
 

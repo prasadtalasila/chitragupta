@@ -65,6 +65,7 @@ ROUTES = (
         _knows_said,
         _watch,
         writes=the_draft,
+        label="Reader knows this",
     ),
     AuthoredRoute(
         "/api/review/reader/forgets",
@@ -75,5 +76,6 @@ ROUTES = (
         _forgets_said,
         _watch,
         writes=the_draft,
+        label="Take a known word off",
     ),
 )

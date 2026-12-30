@@ -131,6 +131,7 @@ ROUTES = (
             said("Copy the card?", "This makes a card named `{new_name}` from `{name}`."), "copy"
         ),
         card_files,
+        label="Copy to edit",
     ),
     AuthoredRoute(
         "/api/profile/card/delete",
@@ -142,6 +143,7 @@ ROUTES = (
             said("Delete the card?", "This deletes `{name}`, which cannot be undone."), "delete"
         ),
         card_files,
+        label="Delete",
     ),
 )
 

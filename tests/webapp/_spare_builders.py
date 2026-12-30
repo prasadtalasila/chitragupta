@@ -122,6 +122,7 @@ _ROUTES = (
         lambda body: {"draft": body.draft},
         confirm=lambda _arguments: Confirmation("Stamp", "Stamp it."),
         watch=_watch,
+        label=None,
     ),
 )
 ROUTES = (

@@ -8,7 +8,8 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.webapp import corpus, drafts, paper
+from chitragupta.webapp import corpus, drafts
+from chitragupta.webapp._paths import MAX_PATH
 from tests.conftest import REPO_ROOT, run_python
 from tests.document_schemas import mismatch
 from tests.webapp._papers import ANOMALY, FACTORY, INTEROP, OVERVIEW, SYNC, write
@@ -182,18 +183,11 @@ def test_a_key_the_ledger_lacks_is_404_for_figures_and_unknown_for_tldr(client, 
         (STATUS, {"all": "maybe"}),
         (STATUS, {"draft": "d" * (corpus.MAX_TEXT + 1)}),
         (TLDR, {}),
-        (TLDR, {"citekey": "k" * (paper.MAX_CITEKEY + 1)}),
+        (TLDR, {"citekey": "k" * (MAX_PATH + 1)}),
         (FIGURES, {"citekey": ""}),
     ],
 )
-def test_a_parameter_out_of_bounds_is_422_before_the_core(client, monkeypatch, path, params):
-    for module, name in (
-        (corpus, "build_ledger"),
-        (drafts, "build_dossier_status"),
-        (paper, "build_tldr_show"),
-        (paper, "build_figures"),
-    ):
-        monkeypatch.setattr(module, name, lambda *a, **kw: pytest.fail(str(kw)))
+def test_a_parameter_out_of_bounds_is_422_before_the_core(client, no_core_call, path, params):
     assert _get(client, path, params).status_code == 422
 
 
@@ -202,16 +196,14 @@ def test_every_new_route_refuses_a_request_without_the_token(client):
         assert client.get(path, params={"citekey": OVERVIEW, "all": "true"}).status_code == 401
 
 
-def test_every_new_route_runs_on_the_core_thread(client, monkeypatch):
-    seen = []
+def test_every_new_route_runs_on_the_core_thread(legacy_threads, monkeypatch):
+    client, seen = legacy_threads
 
     def recorded(*args, **kwargs):
         seen.append(threading.current_thread().name)
         return {}
 
     monkeypatch.setattr(drafts, "build_dossier_status", recorded)
-    monkeypatch.setattr(paper, "build_tldr_show", recorded)
-    monkeypatch.setattr(paper, "build_figures", recorded)
     assert _get(client, STATUS, {"draft": "content/drafts/a.md"}).json() == {}
     assert _get(client, TLDR, {"citekey": OVERVIEW}).json() == {}
     assert _get(client, FIGURES, {"citekey": OVERVIEW}).json() == {}

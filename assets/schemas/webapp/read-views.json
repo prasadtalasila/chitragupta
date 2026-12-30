@@ -1,30 +1,21 @@
 [
   {
-    "path": "/api/corpus/ledger",
-    "leaf": "corpus ledger",
+    "path": "/api/corpus/citations",
+    "leaf": "corpus citations",
     "fields": {
-      "list": "list",
-      "status": "status",
-      "collection": "collection",
-      "citekey": "citekey",
-      "collections": "collections",
+      "filter": "filters",
       "find": "find",
-      "in": "field",
-      "author": "author",
+      "missing": "missing",
+      "influential": "influential",
+      "fields": "fields",
+      "paper": "paper",
       "sort": "sort",
       "desc": "desc",
-      "grouped": "grouped",
+      "around": "around",
+      "direction": "direction",
+      "min_cited_by": "min_cited_by",
+      "min_cites": "min_cites",
       "limit": "limit"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/corpus/topics",
-    "leaf": "corpus topics",
-    "fields": {
-      "topic": "topic"
     },
     "only": {},
     "single": [],
@@ -56,36 +47,21 @@
     "optional": []
   },
   {
-    "path": "/api/corpus/citations",
-    "leaf": "corpus citations",
+    "path": "/api/corpus/ledger",
+    "leaf": "corpus ledger",
     "fields": {
-      "filter": "filters",
+      "list": "list",
+      "status": "status",
+      "collection": "collection",
+      "citekey": "citekey",
+      "collections": "collections",
       "find": "find",
-      "missing": "missing",
-      "influential": "influential",
-      "fields": "fields",
-      "paper": "paper",
+      "in": "field",
+      "author": "author",
       "sort": "sort",
       "desc": "desc",
-      "around": "around",
-      "direction": "direction",
-      "min_cited_by": "min_cited_by",
-      "min_cites": "min_cites",
+      "grouped": "grouped",
       "limit": "limit"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/paper",
-    "leaf": "draft paper",
-    "fields": {
-      "citekey": "citekey",
-      "passage": "passage",
-      "page": "page",
-      "at": "at",
-      "words": "words"
     },
     "only": {},
     "single": [],
@@ -102,36 +78,36 @@
     "optional": []
   },
   {
-    "path": "/api/draft/gate",
-    "leaf": "draft gate",
+    "path": "/api/corpus/topics",
+    "leaf": "corpus topics",
     "fields": {
-      "draft": "paths"
-    },
-    "only": {
-      "book": "Gates the book.tex in the book's rendered mirror; the CLI names that file instead."
-    },
-    "single": [
-      "draft"
-    ],
-    "optional": [
-      "draft"
-    ]
-  },
-  {
-    "path": "/api/draft/dossier/status",
-    "leaf": "draft dossier status",
-    "fields": {
-      "all": "all",
-      "draft": "draft",
-      "steps": "steps"
+      "topic": "topic"
     },
     "only": {},
     "single": [],
     "optional": []
   },
   {
-    "path": "/api/draft/dossier/versions",
-    "leaf": "draft dossier versions",
+    "path": "/api/doctor",
+    "leaf": "doctor",
+    "fields": {},
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/book/status",
+    "leaf": "draft book status",
+    "fields": {
+      "book": "book"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/acronyms-suggest",
+    "leaf": "draft dossier acronyms-suggest",
     "fields": {
       "draft": "draft"
     },
@@ -150,49 +126,6 @@
     "optional": []
   },
   {
-    "path": "/api/draft/dossier/upkeep",
-    "leaf": "draft dossier upkeep",
-    "fields": {
-      "draft": "draft",
-      "job": "job"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/dossier/sections",
-    "leaf": "draft dossier sections",
-    "fields": {
-      "draft": "draft",
-      "citekeys": "citekeys"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/dossier/points",
-    "leaf": "draft dossier points",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/dossier/outline",
-    "leaf": "draft dossier outline",
-    "fields": {
-      "draft": "draft",
-      "check": "check"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
     "path": "/api/draft/dossier/brief",
     "leaf": "draft dossier brief",
     "fields": {
@@ -200,16 +133,6 @@
       "citekeys": "citekeys",
       "section": "section",
       "check": "check"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/dossier/acronyms-suggest",
-    "leaf": "draft dossier acronyms-suggest",
-    "fields": {
-      "draft": "draft"
     },
     "only": {},
     "single": [],
@@ -254,14 +177,136 @@
     "optional": []
   },
   {
-    "path": "/api/draft/retrieve/search",
-    "leaf": "draft retrieve search",
+    "path": "/api/draft/dossier/outline",
+    "leaf": "draft dossier outline",
     "fields": {
-      "q": "query",
-      "k": "k",
-      "chars": "chars",
-      "unit": "unit",
-      "collection": "collection"
+      "draft": "draft",
+      "check": "check"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/points",
+    "leaf": "draft dossier points",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/sections",
+    "leaf": "draft dossier sections",
+    "fields": {
+      "draft": "draft",
+      "citekeys": "citekeys"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/status",
+    "leaf": "draft dossier status",
+    "fields": {
+      "all": "all",
+      "draft": "draft",
+      "steps": "steps"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/style",
+    "leaf": "draft dossier style",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/upkeep",
+    "leaf": "draft dossier upkeep",
+    "fields": {
+      "draft": "draft",
+      "job": "job"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/dossier/versions",
+    "leaf": "draft dossier versions",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/figures",
+    "leaf": "draft figures",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/gate",
+    "leaf": "draft gate",
+    "fields": {
+      "draft": "paths"
+    },
+    "only": {
+      "book": "Gates the book.tex in the book's rendered mirror; the CLI names that file instead."
+    },
+    "single": [
+      "draft"
+    ],
+    "optional": [
+      "draft"
+    ]
+  },
+  {
+    "path": "/api/draft/paper",
+    "leaf": "draft paper",
+    "fields": {
+      "citekey": "citekey",
+      "passage": "passage",
+      "page": "page",
+      "at": "at",
+      "words": "words"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/registry/check",
+    "leaf": "draft registry check",
+    "fields": {
+      "book": "book"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/registry/excerpt",
+    "leaf": "draft registry excerpt",
+    "fields": {
+      "book": "book",
+      "unit": "unit"
     },
     "only": {},
     "single": [],
@@ -281,11 +326,24 @@
     "optional": []
   },
   {
-    "path": "/api/draft/style",
-    "leaf": "draft style",
+    "path": "/api/draft/retrieve/search",
+    "leaf": "draft retrieve search",
     "fields": {
-      "drafts": "draft",
-      "language": "language"
+      "q": "query",
+      "k": "k",
+      "chars": "chars",
+      "unit": "unit",
+      "collection": "collection"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/spec/align",
+    "leaf": "draft spec align",
+    "fields": {
+      "book": "book"
     },
     "only": {},
     "single": [],
@@ -316,10 +374,42 @@
     "optional": []
   },
   {
-    "path": "/api/draft/spec/align",
-    "leaf": "draft spec align",
+    "path": "/api/draft/style",
+    "leaf": "draft style",
     "fields": {
-      "book": "book"
+      "drafts": "draft",
+      "language": "language"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/style-notes/show",
+    "leaf": "draft style-notes show",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/tldr/show",
+    "leaf": "draft tldr show",
+    "fields": {
+      "citekey": "citekey"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/tokens/show",
+    "leaf": "draft tokens show",
+    "fields": {
+      "draft": "draft",
+      "by": "by"
     },
     "only": {},
     "single": [],
@@ -348,59 +438,21 @@
     "optional": []
   },
   {
-    "path": "/api/draft/book/status",
-    "leaf": "draft book status",
+    "path": "/api/figure/check",
+    "leaf": "figure check",
     "fields": {
-      "book": "book"
+      "figure": "figure",
+      "page": "page",
+      "width": "width",
+      "layout": "layout"
     },
     "only": {},
     "single": [],
     "optional": []
   },
   {
-    "path": "/api/draft/registry/check",
-    "leaf": "draft registry check",
-    "fields": {
-      "book": "book"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/registry/excerpt",
-    "leaf": "draft registry excerpt",
-    "fields": {
-      "book": "book",
-      "unit": "unit"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/tldr/show",
-    "leaf": "draft tldr show",
-    "fields": {
-      "citekey": "citekey"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/figures",
-    "leaf": "draft figures",
-    "fields": {
-      "citekey": "citekey"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/draft/dossier/style",
-    "leaf": "draft dossier style",
+    "path": "/api/figure/list",
+    "leaf": "figure list",
     "fields": {
       "draft": "draft"
     },
@@ -409,21 +461,38 @@
     "optional": []
   },
   {
-    "path": "/api/draft/style-notes/show",
-    "leaf": "draft style-notes show",
+    "path": "/api/figure/sync/check",
+    "leaf": "figure sync",
     "fields": {
-      "citekey": "citekey"
+      "paths": "paths"
     },
     "only": {},
     "single": [],
     "optional": []
   },
   {
-    "path": "/api/draft/tokens/show",
-    "leaf": "draft tokens show",
+    "path": "/api/profile/card/check",
+    "leaf": "profile card check",
     "fields": {
-      "draft": "draft",
-      "by": "by"
+      "name": "name"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/profile/card/list",
+    "leaf": "profile card list",
+    "fields": {},
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/profile/card/show",
+    "leaf": "profile card show",
+    "fields": {
+      "name": "name"
     },
     "only": {},
     "single": [],
@@ -443,181 +512,8 @@
     "optional": []
   },
   {
-    "path": "/api/review/results",
-    "leaf": "review results",
-    "fields": {
-      "draft": "draft",
-      "aid": "aid"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/provenance",
-    "leaf": "review provenance",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/sources",
-    "leaf": "review sources",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/candidates",
-    "leaf": "review candidates",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/uncited-cards",
-    "leaf": "review uncited-cards",
-    "fields": {
-      "draft": "draft",
-      "genre": "genre"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/verbatim-cards",
-    "leaf": "review verbatim-cards",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/verbatim/overlap",
-    "leaf": "review verbatim overlap",
-    "fields": {
-      "draft": "draft",
-      "citekey": "citekey",
-      "n": "n"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/verbatim/scan",
-    "leaf": "review verbatim scan",
-    "fields": {
-      "draft": "draft",
-      "min_run": "min_run",
-      "gap": "gap",
-      "limit": "limit"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/verbatim/recheck",
-    "leaf": "review verbatim recheck",
-    "fields": {
-      "draft": "draft",
-      "baseline": "baseline"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/verbatim/locate",
-    "leaf": "review verbatim locate",
-    "fields": {
-      "citekey": "citekey",
-      "phrases": "phrases"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/coverage",
-    "leaf": "review coverage",
-    "fields": {
-      "draft": "draft",
-      "queries": "queries",
-      "k": "k"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/synthesis",
-    "leaf": "review synthesis",
-    "fields": {
-      "draft": "draft",
-      "unit": "unit"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/figure",
-    "leaf": "review figure",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/uncited",
-    "leaf": "review uncited",
-    "fields": {
-      "draft": "draft",
-      "genre": "genre"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/quotation",
-    "leaf": "review quotation",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/support",
-    "leaf": "review support",
-    "fields": {
-      "draft": "draft"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/review/union",
-    "leaf": "review union",
+    "path": "/api/review/agenda",
+    "leaf": "review agenda",
     "fields": {
       "draft": "draft"
     },
@@ -636,8 +532,8 @@
     "optional": []
   },
   {
-    "path": "/api/review/agenda",
-    "leaf": "review agenda",
+    "path": "/api/review/candidates",
+    "leaf": "review candidates",
     "fields": {
       "draft": "draft"
     },
@@ -646,8 +542,50 @@
     "optional": []
   },
   {
+    "path": "/api/review/coverage",
+    "leaf": "review coverage",
+    "fields": {
+      "draft": "draft",
+      "queries": "queries",
+      "k": "k"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/review/digest",
     "leaf": "review digest",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/figure",
+    "leaf": "review figure",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/provenance",
+    "leaf": "review provenance",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/quotation",
+    "leaf": "review quotation",
     "fields": {
       "draft": "draft"
     },
@@ -678,44 +616,19 @@
     "optional": []
   },
   {
-    "path": "/api/profile/card/list",
-    "leaf": "profile card list",
-    "fields": {},
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/profile/card/show",
-    "leaf": "profile card show",
+    "path": "/api/review/results",
+    "leaf": "review results",
     "fields": {
-      "name": "name"
+      "draft": "draft",
+      "aid": "aid"
     },
     "only": {},
     "single": [],
     "optional": []
   },
   {
-    "path": "/api/profile/card/check",
-    "leaf": "profile card check",
-    "fields": {
-      "name": "name"
-    },
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/doctor",
-    "leaf": "doctor",
-    "fields": {},
-    "only": {},
-    "single": [],
-    "optional": []
-  },
-  {
-    "path": "/api/figure/list",
-    "leaf": "figure list",
+    "path": "/api/review/sources",
+    "leaf": "review sources",
     "fields": {
       "draft": "draft"
     },
@@ -724,23 +637,110 @@
     "optional": []
   },
   {
-    "path": "/api/figure/sync/check",
-    "leaf": "figure sync",
+    "path": "/api/review/support",
+    "leaf": "review support",
     "fields": {
-      "paths": "paths"
+      "draft": "draft"
     },
     "only": {},
     "single": [],
     "optional": []
   },
   {
-    "path": "/api/figure/check",
-    "leaf": "figure check",
+    "path": "/api/review/synthesis",
+    "leaf": "review synthesis",
     "fields": {
-      "figure": "figure",
-      "page": "page",
-      "width": "width",
-      "layout": "layout"
+      "draft": "draft",
+      "unit": "unit"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/uncited",
+    "leaf": "review uncited",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/uncited-cards",
+    "leaf": "review uncited-cards",
+    "fields": {
+      "draft": "draft",
+      "genre": "genre"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/union",
+    "leaf": "review union",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/verbatim-cards",
+    "leaf": "review verbatim-cards",
+    "fields": {
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/verbatim/locate",
+    "leaf": "review verbatim locate",
+    "fields": {
+      "citekey": "citekey",
+      "phrases": "phrases"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/verbatim/overlap",
+    "leaf": "review verbatim overlap",
+    "fields": {
+      "draft": "draft",
+      "citekey": "citekey",
+      "n": "n"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/verbatim/recheck",
+    "leaf": "review verbatim recheck",
+    "fields": {
+      "draft": "draft",
+      "baseline": "baseline"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/review/verbatim/scan",
+    "leaf": "review verbatim scan",
+    "fields": {
+      "draft": "draft",
+      "min_run": "min_run",
+      "gap": "gap",
+      "limit": "limit"
     },
     "only": {},
     "single": [],

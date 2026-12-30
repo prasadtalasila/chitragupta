@@ -44,6 +44,8 @@ Formats = Annotated[
     ),
     Field(min_length=1, max_length=len(review.FORMATS)),
 ]
+FILED = "File the report"
+FILES = ("written",)
 VERBATIM_REFILE = "/api/review/verbatim/refile"
 Unit = Literal["paragraph", "section", "document"]
 
@@ -88,18 +90,45 @@ def _recheck(body: Recheck) -> dict[str, Any]:
     return {**_filed(body), "baseline": confined(body.baseline, "baseline")}
 
 
+# The form asks for the formats last.
+def _formats_last(body: type[Filed]) -> tuple[str, ...]:
+    return (*(name for name in body.model_fields if name != "formats"), "formats")
+
+
 def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> WriteRoute:
-    return WriteRoute(f"/api/review/{path}/write", row, body, builder, _written(extra))
+    return WriteRoute(
+        f"/api/review/{path}/write",
+        row,
+        body,
+        builder,
+        _written(extra),
+        label=FILED,
+        order=_formats_last(body),
+        files=FILES,
+        beside=True,
+    )
 
 
 ROUTES = (
-    WriteRoute("/api/review/provenance", 61, Filed, build_provenance, _filed),
+    WriteRoute(
+        "/api/review/provenance",
+        61,
+        Filed,
+        build_provenance,
+        _filed,
+        label=FILED,
+        files=FILES,
+        beside=True,
+    ),
     SpareRoute(
         RECHECK,
         61,
         DraftBody,
         build_provenance,
         lambda body: {"draft": aid_draft(body), "recheck": True},
+        label="Check the changed sentences",
+        files=FILES,
+        beside=True,
     ),
     WriteRoute(
         SCAN_WRITE,
@@ -108,6 +137,10 @@ ROUTES = (
         build_verbatim_scan,
         _written(lambda b: given(min_run=b.min_run, gap=b.gap, limit=b.limit)),
         excludes=(VERBATIM_REFILE,),
+        label=FILED,
+        order=_formats_last(Scan),
+        files=FILES,
+        beside=True,
     ),
     SpareRoute(
         VERBATIM_REFILE,
@@ -116,6 +149,9 @@ ROUTES = (
         build_verbatim_scan,
         lambda body: {"draft": aid_draft(body), "write": True, "lexical": True},
         excludes=(SCAN_WRITE,),
+        label="Re-file the verbatim report",
+        files=FILES,
+        beside=True,
     ),
     _write(
         "coverage",
@@ -138,13 +174,61 @@ ROUTES = (
             "genre": filed_genre(aid_draft(body)),
             "formats": review.filed_formats(aid_draft(body), "uncited"),
         },
+        label="Re-file the uncited report",
+        files=FILES,
+        beside=True,
     ),
     _write("quotation", 76, build_quotation),
-    WriteRoute(SUPPORT_WRITE, 78, Filed, build_support, _written()),
+    WriteRoute(
+        SUPPORT_WRITE,
+        78,
+        Filed,
+        build_support,
+        _written(),
+        label=FILED,
+        files=FILES,
+        beside=True,
+    ),
     _write("union", 80, build_union),
     _write("authorship", 122, build_authorship),
-    WriteRoute("/api/review/agenda", 81, Filed, build_agenda, _filed),
-    WriteRoute("/api/review/agenda/baseline", 82, Recheck, build_agenda_recheck, _recheck),
-    WriteRoute("/api/review/digest", 84, Filed, build_digest, _filed),
-    WriteRoute("/api/review/digest/baseline", 85, Recheck, build_digest_recheck, _recheck),
+    WriteRoute(
+        "/api/review/agenda",
+        81,
+        Filed,
+        build_agenda,
+        _filed,
+        label=FILED,
+        files=FILES,
+        beside=True,
+    ),
+    WriteRoute(
+        "/api/review/agenda/baseline",
+        82,
+        Recheck,
+        build_agenda_recheck,
+        _recheck,
+        label="Recheck against a baseline",
+        order=_formats_last(Recheck),
+        files=FILES,
+    ),
+    WriteRoute(
+        "/api/review/digest",
+        84,
+        Filed,
+        build_digest,
+        _filed,
+        label=FILED,
+        files=FILES,
+        beside=True,
+    ),
+    WriteRoute(
+        "/api/review/digest/baseline",
+        85,
+        Recheck,
+        build_digest_recheck,
+        _recheck,
+        label="Recheck against a baseline",
+        order=_formats_last(Recheck),
+        files=FILES,
+    ),
 )
