@@ -141,10 +141,22 @@ def test_a_word_added_by_hand_needs_no_sentence_and_may_be_listed_twice():
         [],
     )
     beside = with_word(text, "ece-me", "load", "A load.", True)
-    assert "* load\n  > A load.\n" in beside
+    assert "* load\n\n  > A load.\n" in beside
     assert without_word(text, "ece-me", "broker") == SCOPE.replace(
         "\n## Covers", "\n### ece-me\n* load\n\n## Covers"
     )
+
+
+def test_a_word_with_no_sentence_stays_when_another_senses_sentence_is_taken_back():
+    for text in (
+        SCOPE.replace("\n## Covers", "\n### ece-me\n- broker\n- load\n\n## Covers"),
+        "## Reader\r\n### ece-me\r\n- broker",
+    ):
+        assert without_word(text, "ece-me", "broker", "Of shares.") == text
+        after = with_word(text, "ece-me", "broker", "Of shares.", True)
+        assert words_in(after, "ece-me").words[0] == Word("broker", ("Of shares.",))
+        assert without_word(after, "ece-me", "broker", "Of shares.") == text
+        assert "broker" not in without_word(after, "ece-me", "broker")
 
 
 def test_lines_that_cannot_be_read_are_named_and_kept():

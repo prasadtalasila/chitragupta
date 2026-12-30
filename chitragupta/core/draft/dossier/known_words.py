@@ -158,8 +158,10 @@ def with_word(text: str, card: str, term: str, sentence: str, beside: bool) -> s
         met = {key for entry in same for _, key in entry.sentences}
         if not beside or cleaned(sentence) in met:
             return text
-        last = same[0].sentences[-1][0] if same[0].sentences else same[0].row
-        return _put(lines, last + 1, [said], ending)
+        if same[0].sentences:
+            return _put(lines, same[0].sentences[-1][0] + 1, [said], ending)
+        # The blank line tells that the word stood here with no sentence, and stays without it.
+        return _put(lines, same[0].row + 1, ["", said], ending)
     new = [f"- {_written(term, _FIELD_SIGN, _COMMENT_SIGN)}", said]
     if parts:
         return _put(lines, _last_said(lines, parts[0]) + 1, new, ending)
@@ -168,18 +170,22 @@ def with_word(text: str, card: str, term: str, sentence: str, beside: bool) -> s
     return _put(lines, section[1], [f"### {card}", "", *new, *tail], ending)
 
 
-def _rows_of(entry: _Entry, sentence: str | None) -> set[int]:
+def _rows_of(lines: list[str], entry: _Entry, sentence: str | None) -> set[int]:
     said = {row for row, text in entry.sentences if sentence in (None, text)}
-    return said if len(said) < len(entry.sentences) else {entry.row, *said}
+    if (sentence is not None and not said) or len(said) < len(entry.sentences):
+        return said
+    if sentence is not None and not lines[entry.row + 1].strip():
+        return {entry.row + 1, *said}
+    return {entry.row, *said}
 
 
 def without_word(text: str, card: str, term: str, sentence: str | None = None) -> str:
-    """With `sentence`, that one alone goes, and the word with its last one."""
+    """With `sentence`, that one alone goes, and the word too when it came with it."""
     lines, gone = text.split("\n"), set[int]()
     wanted = None if sentence is None else cleaned(sentence)
     for part in _parts(text, card):
         named = [entry for entry in part.entries if word_key(entry.term) == word_key(term)]
-        rows = {row for entry in named for row in _rows_of(entry, wanted)}
+        rows = {row for entry in named for row in _rows_of(lines, entry, wanted)}
         left = [row for row in range(part.first + 1, part.end) if row not in rows]
         if rows and not any(lines[row].strip() for row in left):
             rows = set(range(part.first, part.end))
