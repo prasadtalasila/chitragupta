@@ -23,7 +23,7 @@ from chitragupta.core.review.verbatim_digest._model import (
     UnverifiableEntry,
 )
 from chitragupta.core.review.verbatim_digest import _match, _recheck, _render, _repeat, _runs
-from chitragupta.core.review.verbatim_digest._render import _excerpt
+from chitragupta.core.review.verbatim_digest._render import excerpt
 
 AID = "digest"
 

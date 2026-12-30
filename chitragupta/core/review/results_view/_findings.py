@@ -8,7 +8,7 @@ from typing import TypedDict
 
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review.citation_coverage import UNCITED_CANDIDATES
-from chitragupta.core.review.verbatim_digest import _excerpt
+from chitragupta.core.review.verbatim_digest import excerpt
 from chitragupta.core.review._quotation_render import _near, which
 from chitragupta.core.review.results_view._authors import declared, shown
 from chitragupta.core.review.results_view._phrases import reason, top
@@ -120,7 +120,7 @@ def _synthesis(row: dict) -> CheckFinding:
 def _digest(row: dict) -> CheckFinding:
     text = str(row["detail"].get("text", ""))
     # The summary opens with the sentence, which `text` already gives in full.
-    said = row["summary"].removeprefix(f'"{_excerpt(text)}" -- ')
+    said = row["summary"].removeprefix(f'"{excerpt(text)}" -- ')
     keys = [str(key) for key in row["citekeys"]]
     if row["class"] == "unsupported-text":
         said = "few of its words are in any one passage of the paper it cites" if keys else said
