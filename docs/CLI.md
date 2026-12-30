@@ -2479,8 +2479,8 @@ dry run, the carries and Undos left unfinished on either draft.
 ### 🗓 `chitragupta review activity`
 
 One row per draft: last change, workflow step, gate, open agenda items,
-and each filed review report marked stale when it is older than the
-draft file. Not an aid: it files nothing and takes no lock.
+and each filed review report, marked stale when the draft changed since,
+or for a `reader` report its card or an earlier chapter. Not an aid: it files nothing and takes no lock.
 [REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity)
 says what each column means.
 
@@ -2488,7 +2488,7 @@ says what each column means.
 | --- | --- | --- |
 | `--since YYYY-MM-DD` | -- | Only drafts changed on or after that day |
 | `--draft NAME` | -- | Only drafts whose dossier path contains this |
-| `--stale` | off | Only drafts with a review report older than the draft |
+| `--stale` | off | Only drafts with a stale review report |
 | `--limit N` | 50 | At most this many rows, newest change first; `total` in `--json` counts every row that matched |
 
 ### 📋 `chitragupta review results`

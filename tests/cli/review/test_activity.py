@@ -128,3 +128,16 @@ def test_the_text_is_the_json_document_rendered(ledger_con, capsys):
     _report(draft, "support", "2026-11-01")
     document = assert_same_dict("review activity", [], capsys)
     assert document["verb"] == "review activity"
+
+
+def test_stale_names_every_cause(capsys):
+    footer = render_text(_payload([_row()])).splitlines()[-1]
+    assert footer == (
+        "Stale = the draft changed since, or for a reader report its card or an earlier chapter. "
+        "This view changes nothing."
+    )
+    with pytest.raises(SystemExit):
+        activity_cli.main(["--help"])
+    told = capsys.readouterr().out
+    assert "Only drafts with a stale review report" in told
+    assert "older than the draft" not in told
