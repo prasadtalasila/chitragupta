@@ -18,7 +18,7 @@ from chitragupta.core.profile._fields import (
 
 SHAPE_ID = re.compile(r"(CS|SS|WS)[1-9]\d*")
 
-_FORM = table(
+_form = table(
     {
         "name": line,
         "says": line,
@@ -42,15 +42,15 @@ class Shape(NamedTuple):
     unsuited: Mapping[str, str]
 
 
-def _wrong(id: str, entry: object) -> str | None:
-    if not SHAPE_ID.fullmatch(id):
+def _wrong(key: str, entry: object) -> str | None:
+    if not SHAPE_ID.fullmatch(key):
         return "must have an id of CS, SS or WS and a number"
-    return _FORM(entry)
+    return _form(entry)
 
 
-def _built(id: str, entry: object) -> Shape:
+def _built(key: str, entry: object) -> Shape:
     given = cast(dict, entry)
-    return Shape(**{"unsuited": {}} | given | {"id": id, "steps": tuple(given["steps"])})
+    return Shape(**{"unsuited": {}} | given | {"id": key, "steps": tuple(given["steps"])})
 
 
 def shapes(raw: Mapping[str, object]) -> tuple[dict[str, Shape], list[Fault]]:

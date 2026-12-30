@@ -220,7 +220,7 @@ class Catalogue(NamedTuple):
 
 def load(directory: Path | None = None) -> Catalogue
 def with_own(catalogue: Catalogue, path: Path | None = None) -> tuple[Catalogue, list[Fault]]
-def technique(catalogue: Catalogue, id: str) -> Technique | None   # follows an alias
+def technique(catalogue: Catalogue, key: str) -> Technique | None   # follows an alias
 def steps(catalogue: Catalogue, shape_id: str) -> tuple[Technique, ...]  # inner shapes opened
 def unsuited(catalogue: Catalogue, shape_id: str, genre: str) -> tuple[str, ...]
 ```

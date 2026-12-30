@@ -72,15 +72,15 @@ def load(directory: Path | None = None) -> Catalogue:
         if path.stem in (SHAPES, MISTAKES):
             continue
         found = _sound(path, *techniques(_raw(path)))
-        for id in found:
-            if id in entries or id in wrong:
-                raise CatalogueError(f"{path}: [{id}] is in two files.")
+        for key in found:
+            if key in entries or key in wrong:
+                raise CatalogueError(f"{path}: [{key}] is in two files.")
         entries.update(found)
         pages[path.stem] = tuple(found)
     path = root / f"{SHAPES}.toml"
     loaded = Catalogue(
-        techniques={id: each for id, each in entries.items() if isinstance(each, Technique)},
-        aliases={id: each for id, each in entries.items() if isinstance(each, Alias)},
+        techniques={key: each for key, each in entries.items() if isinstance(each, Technique)},
+        aliases={key: each for key, each in entries.items() if isinstance(each, Alias)},
         shapes=_sound(path, *shapes(_raw(path))),
         mistakes=wrong,
         pages=pages,
@@ -97,16 +97,16 @@ def _joined(loaded: Catalogue, root: Path) -> None:
         for step in shape.steps:
             if step not in loaded.shapes and technique(loaded, step) is None:
                 raise CatalogueError(f"{root}: [{shape.id}] has a step {step}, which is nowhere.")
-    for id in loaded.shapes:
-        _refuse_a_loop(loaded, id, (), root)
+    for key in loaded.shapes:
+        _refuse_a_loop(loaded, key, (), root)
 
 
-def _refuse_a_loop(loaded: Catalogue, id: str, above: tuple[str, ...], root: Path) -> None:
-    if id in above:
-        raise CatalogueError(f"{root}: [{id}] reaches itself through its steps.")
-    for step in loaded.shapes[id].steps:
+def _refuse_a_loop(loaded: Catalogue, key: str, above: tuple[str, ...], root: Path) -> None:
+    if key in above:
+        raise CatalogueError(f"{root}: [{key}] reaches itself through its steps.")
+    for step in loaded.shapes[key].steps:
         if step in loaded.shapes:
-            _refuse_a_loop(loaded, step, (*above, id), root)
+            _refuse_a_loop(loaded, step, (*above, key), root)
 
 
 def _own(path: Path) -> Mapping[str, object]:
@@ -126,17 +126,17 @@ def with_own(catalogue: Catalogue, path: Path | None = None) -> tuple[Catalogue,
         found, faults = techniques(_own(place), own=True)
     except CatalogueError as exc:
         return catalogue, [Fault("", str(exc))]
-    mine = {id: each for id, each in found.items() if isinstance(each, Technique)}
+    mine = {key: each for key, each in found.items() if isinstance(each, Technique)}
     return catalogue._replace(techniques=catalogue.techniques | mine), faults
 
 
-def _target(catalogue: Catalogue, id: str) -> str:
-    alias = catalogue.aliases.get(id)
-    return id if alias is None else alias.target
+def _target(catalogue: Catalogue, key: str) -> str:
+    alias = catalogue.aliases.get(key)
+    return key if alias is None else alias.target
 
 
-def technique(catalogue: Catalogue, id: str) -> Technique | None:
-    return catalogue.techniques.get(_target(catalogue, id))
+def technique(catalogue: Catalogue, key: str) -> Technique | None:
+    return catalogue.techniques.get(_target(catalogue, key))
 
 
 def _opened(catalogue: Catalogue, shape_id: str) -> Iterator[Technique | Shape]:

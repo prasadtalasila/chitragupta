@@ -31,32 +31,32 @@ def _table(head: Sequence[str], marks: Sequence[str], rows: Iterable[Sequence[st
     return "\n".join(f"| {' | '.join(row)} |" for row in cells)
 
 
-def _anchor(id: str) -> str:
-    return f'<a id="{id.lower()}"></a>'
+def _anchor(key: str) -> str:
+    return f'<a id="{key.lower()}"></a>'
 
 
-def _link(catalogue: Catalogue, id: str, page: str) -> str:
-    home = next((stem for stem, ids in catalogue.pages.items() if id in ids), SHAPES_PAGE)
-    return id if home == page else f"[{id}]({home}.md#{id.lower()})"
+def _link(catalogue: Catalogue, key: str, page: str) -> str:
+    home = next((stem for stem, ids in catalogue.pages.items() if key in ids), SHAPES_PAGE)
+    return key if home == page else f"[{key}]({home}.md#{key.lower()})"
 
 
 def _held(catalogue: Catalogue, prefix: str) -> list[Technique]:
-    return [each for id, each in catalogue.techniques.items() if id[:2] == prefix]
+    return [each for key, each in catalogue.techniques.items() if key[:2] == prefix]
 
 
 def _techniques(catalogue: Catalogue, page: str, prefix: str) -> str:
     rows = []
-    for id in catalogue.pages[page]:
-        if id[:2] != prefix:
+    for key in catalogue.pages[page]:
+        if key[:2] != prefix:
             continue
-        if id in catalogue.aliases:
-            alias = catalogue.aliases[id]
+        if key in catalogue.aliases:
+            alias = catalogue.aliases[key]
             link = _link(catalogue, alias.target, page)
             name, does = alias.name, f"As a beat of a section; defined as {link}"
             check = f"See {link}"
         else:
-            _, name, does, check, *_ = catalogue.techniques[id]
-        rows.append((f"{_anchor(id)}{id}", f"**{name}.** {does}", check))
+            _, name, does, check, *_ = catalogue.techniques[key]
+        rows.append((f"{_anchor(key)}{key}", f"**{name}.** {does}", check))
     return _table(("ID", "Technique", "How to check it"), ("---",) * 3, rows)
 
 
@@ -97,14 +97,14 @@ def _wrapped(text: str, indent: str = "") -> str:
 
 
 def _shape(catalogue: Catalogue, page: str, each: Shape) -> str:
-    steps = ", then ".join(_link(catalogue, id, page) for id in each.steps)
+    steps = ", then ".join(_link(catalogue, key, page) for key in each.steps)
     points = (f"In IDs:** {steps}.", f"Use it when** {each.when}.", f"It costs:** {each.costs}")
     said = _wrapped(f"{_anchor(each.id)}**{each.id}, {each.name}.** {each.says}")
     return said + "\n\n" + "\n".join(_wrapped(f"- **{point}", "  ") for point in points)
 
 
 def _shapes(catalogue: Catalogue, page: str, prefix: str) -> str:
-    held = [each for id, each in catalogue.shapes.items() if id[:2] == prefix]
+    held = [each for key, each in catalogue.shapes.items() if key[:2] == prefix]
     return "\n\n".join(_shape(catalogue, page, each) for each in held)
 
 
@@ -136,7 +136,7 @@ KINDS: dict[str, Callable[[Catalogue, str, str], str]] = {
 
 def _prefixes(catalogue: Catalogue) -> set[str]:
     held = (catalogue.techniques, catalogue.aliases, catalogue.shapes, catalogue.mistakes)
-    return {id[:2] for each in held for id in each}
+    return {key[:2] for each in held for key in each}
 
 
 def rendered(catalogue: Catalogue, page: str, text: str) -> str:

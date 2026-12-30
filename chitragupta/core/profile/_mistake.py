@@ -8,7 +8,7 @@ from chitragupta.core.profile._fields import TIERS, Fault, line, one_of, sorted_
 
 MISTAKE_ID = re.compile(r"PF[1-9]\d*")
 
-_FORM = table(
+_form = table(
     {"name": line, "compared": line, "unmet": line, "tier": one_of(*TIERS), "today": line}, {}
 )
 
@@ -22,14 +22,14 @@ class Mistake(NamedTuple):
     today: str
 
 
-def _wrong(id: str, entry: object) -> str | None:
-    if not MISTAKE_ID.fullmatch(id):
+def _wrong(key: str, entry: object) -> str | None:
+    if not MISTAKE_ID.fullmatch(key):
         return "must have an id of PF and a number"
-    return _FORM(entry)
+    return _form(entry)
 
 
-def _built(id: str, entry: object) -> Mistake:
-    return Mistake(id=id, **cast(dict, entry))
+def _built(key: str, entry: object) -> Mistake:
+    return Mistake(id=key, **cast(dict, entry))
 
 
 def mistakes(raw: Mapping[str, object]) -> tuple[dict[str, Mistake], list[Fault]]:

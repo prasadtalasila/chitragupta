@@ -92,9 +92,9 @@ def sorted_out[Entry](
 ) -> tuple[dict[str, Entry], list[Fault]]:
     found: dict[str, Entry] = {}
     faults: list[Fault] = []
-    for id, entry in raw.items():
-        if (said := wrong(id, entry)) is not None:
-            faults.append(Fault(id, f"[{id}] {said}."))
+    for key, entry in raw.items():
+        if (said := wrong(key, entry)) is not None:
+            faults.append(Fault(key, f"[{key}] {said}."))
         else:
-            found[id] = built(id, entry)
+            found[key] = built(key, entry)
     return found, faults

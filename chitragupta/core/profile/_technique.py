@@ -31,17 +31,17 @@ _KINDS: dict[str, Check] = {
     "reader": one_of(*READERS),
     "needs": one_of(*NEEDS),
 }
-_RULE = matching(RULE, 'a rule number such as "§4.8" or "T5"')
+_rule = matching(RULE, 'a rule number such as "§4.8" or "T5"')
 _REST: dict[str, Check] = {
-    "rules": every(_RULE),
+    "rules": every(_rule),
     "rules_note": line,
-    "strains": every(table({"rule": _RULE}, {"when": line})),
+    "strains": every(table({"rule": _rule}, {"when": line})),
     "fit": by_genre(one_of("must", "may", "must not")),
     "because": line,
 }
-_SHIPPED = table(_WORDS | _KINDS, _REST)
-_OWN = table(_WORDS, _KINDS | _REST)
-_ALIAS = table({"name": line, "alias": matching(SHIPPED_ID, 'an id such as "EG1"')}, {})
+_shipped = table(_WORDS | _KINDS, _REST)
+_own = table(_WORDS, _KINDS | _REST)
+_alias = table({"name": line, "alias": matching(SHIPPED_ID, 'an id such as "EG1"')}, {})
 
 
 class Strain(NamedTuple):
@@ -74,36 +74,36 @@ class Alias(NamedTuple):
     target: str
 
 
-def _wrong_shipped(id: str, entry: object) -> str | None:
-    if not SHIPPED_ID.fullmatch(id):
+def _wrong_shipped(key: str, entry: object) -> str | None:
+    if not SHIPPED_ID.fullmatch(key):
         return "must have an id of two capital letters and a number"
     if isinstance(entry, dict) and "alias" in entry:
-        return _ALIAS(entry)
-    return _SHIPPED(entry)
+        return _alias(entry)
+    return _shipped(entry)
 
 
-def _wrong_own(id: str, entry: object) -> str | None:
-    if not OWN_ID.fullmatch(id):
+def _wrong_own(key: str, entry: object) -> str | None:
+    if not OWN_ID.fullmatch(key):
         return "must start with X-, then small letters, digits and single hyphens"
-    wrong = _OWN(entry)
+    wrong = _own(entry)
     if wrong is None and "must" in cast(dict, entry).get("fit", {}).values():
         return '`fit` says "must", and only the project\'s rules can demand a technique'
     return wrong
 
 
-def _wrong(id: str, entry: object, own: bool) -> str | None:
-    wrong = (_wrong_own if own else _wrong_shipped)(id, entry)
+def _wrong(key: str, entry: object, own: bool) -> str | None:
+    wrong = (_wrong_own if own else _wrong_shipped)(key, entry)
     if wrong is None and cast(dict, entry).get("fit") and "because" not in cast(dict, entry):
         return "has a `fit` and no `because`"
     return wrong
 
 
-def _built(id: str, given: object) -> Technique | Alias:
+def _built(key: str, given: object) -> Technique | Alias:
     entry = cast(dict, given)
     if "alias" in entry:
-        return Alias(id, entry["name"], entry["alias"])
+        return Alias(key, entry["name"], entry["alias"])
     return Technique(
-        id=id,
+        id=key,
         name=entry["name"],
         does=entry["does"],
         check=entry["check"],
