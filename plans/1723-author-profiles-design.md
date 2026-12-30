@@ -107,6 +107,13 @@ the owner's own answer in the first round. It is one topic, one reader and one
 chapter for each side. It shows that a card can carry a preference into a
 chapter, and that a badly made card does harm.
 
+### Third round, 2026-12-30: two different cards
+
+One chapter was written with a `rule-and-practice` card and one with a
+`plain-guide` card. Each visibly follows its card, and the owner finds the cards
+clearly helpful. One chapter repeated a check ("ten times") from its card in the
+text, so marking the checks as not for the text is proposed and still open.
+
 **Decided from it by the owner, 2026-12-30:** decisions 10 to 12 above.
 
 ## The catalogue
