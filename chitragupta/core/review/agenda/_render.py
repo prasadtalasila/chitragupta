@@ -5,8 +5,13 @@ cannot disagree.
 from chitragupta.core import review
 from chitragupta.core.draft.style.report import not_shown
 from chitragupta.core.review._report_parts import summary
-from chitragupta.core.review.agenda._items import CLASSES
-from chitragupta.core.review.agenda._payload import AcceptedRecord, AgendaItem, AgendaSources
+from chitragupta.core.review.agenda._item import CLASSES
+from chitragupta.core.review.agenda._payload import (
+    PASS_BOUND,
+    AcceptedRecord,
+    AgendaItem,
+    AgendaSources,
+)
 from chitragupta.core.review.agenda._sources import AID_NAMES
 from chitragupta.core.review.agenda._passages import (
     _passage_lines,
@@ -227,16 +232,12 @@ def agenda_payload(agenda, command: str) -> dict:
     """Carries `pass_bound` and `objective_class_count` because a `SKILL.md` can import neither and
     must not write the literal into its prose.
     """
-    # A top-level import is a cycle: the package imports this module. The parameter shadows the
-    # package name, hence the alias.
-    from chitragupta.core.review import agenda as agenda_module
-
     payload = review.envelope(agenda.draft, "agenda", command)
     payload.update(
         {
             "view": "report",
             "sources": _sources_dict(agenda),
-            "pass_bound": agenda_module.PASS_BOUND,
+            "pass_bound": PASS_BOUND,
             "objective_class_count": agenda.objective_class_count,
             "items": [_item_dict(agenda, item) for item in agenda.items],
             # Not `stale`, which already means an aid report older than the draft

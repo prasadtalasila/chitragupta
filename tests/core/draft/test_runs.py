@@ -5,19 +5,21 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import _files, _store, labelled
+from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier import _retrieval, _runs, _stage, dossier_dir
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._rollback import rollback
-from chitragupta.core.draft.dossier._versions import (
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import (
     MANUAL,
     MARK_REVISION,
     SKELETON,
     SKELETON_EDITED,
     list_versions,
-    take,
 )
 from chitragupta.core.draft.dossier._versions_commands import taken_by
-from chitragupta.core.tokens import _log, _mark
+from chitragupta.core.draft import tokens_mark
+from chitragupta.core.tokens import _log
 from tests.core.tokens.test_mark import _in_claude
 from tests.kits.draft import versioned_draft
 from tests.old_snapshots import old_agent_run
@@ -49,7 +51,7 @@ def test_a_finished_skill_keeps_one_snapshot_named_for_it(isolated_config, tmp_p
     draft = _with_dossier()
     _in_claude(tmp_path, monkeypatch)
 
-    _mark.build_tokens_mark(str(draft), "survey-writer")
+    tokens_mark.build_tokens_mark(str(draft), "survey-writer")
 
     (kept,) = list_versions(draft)
     assert (kept.trigger, taken_by(kept)) == (MANUAL, "skill-survey-writer")
@@ -60,7 +62,7 @@ def test_a_finished_run_with_no_skill_named_still_keeps_one(isolated_config, tmp
     draft = _with_dossier()
     _in_claude(tmp_path, monkeypatch)
 
-    _mark.build_tokens_mark(str(draft), None)
+    tokens_mark.build_tokens_mark(str(draft), None)
 
     assert [taken_by(snap) for snap in list_versions(draft)] == ["skill"]
 
@@ -70,7 +72,7 @@ def test_a_finished_skill_keeps_none_when_nothing_changed(isolated_config, tmp_p
     take(draft, trigger=MARK_REVISION, with_dossier=True)
     _in_claude(tmp_path, monkeypatch)
 
-    _mark.build_tokens_mark(str(draft), "draft-reviser")
+    tokens_mark.build_tokens_mark(str(draft), "draft-reviser")
 
     assert _triggers(draft) == [MARK_REVISION]
 
@@ -81,7 +83,7 @@ def test_a_first_draft_can_be_rolled_back_to_after_edits_in_an_editor(
     draft = _with_dossier()
     first = draft.read_bytes()
     _in_claude(tmp_path, monkeypatch)
-    _mark.build_tokens_mark(str(draft), "survey-writer")
+    tokens_mark.build_tokens_mark(str(draft), "survey-writer")
     draft.write_text("rewritten\n", encoding="utf-8")
     _retrieval.mark_revision(draft, "a change")
 
@@ -93,7 +95,7 @@ def test_a_first_draft_can_be_rolled_back_to_after_edits_in_an_editor(
 def test_tokens_mark_outside_a_session_keeps_none(isolated_config):
     draft = _with_dossier()
 
-    _mark.build_tokens_mark(str(draft), "survey-writer")
+    tokens_mark.build_tokens_mark(str(draft), "survey-writer")
 
     assert list_versions(draft) == []
 
@@ -105,7 +107,7 @@ def test_a_finished_skill_keeps_one_when_the_session_log_is_lost(
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "gone")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "nowhere"))
 
-    payload = _mark.build_tokens_mark(str(draft), "draft-reviser")
+    payload = tokens_mark.build_tokens_mark(str(draft), "draft-reviser")
 
     assert payload["recorded"] is False
     assert len(list_versions(draft)) == 1
@@ -115,7 +117,7 @@ def test_a_finished_skill_without_a_dossier_keeps_none(isolated_config, tmp_path
     draft = versioned_draft()
     _in_claude(tmp_path, monkeypatch)
 
-    _mark.build_tokens_mark(str(draft), "survey-writer")
+    tokens_mark.build_tokens_mark(str(draft), "survey-writer")
 
     assert not dossier_dir(draft).exists()
 
@@ -125,7 +127,7 @@ def test_a_snapshot_that_cannot_be_taken_is_a_note(isolated_config, tmp_path, mo
     _in_claude(tmp_path, monkeypatch)
     monkeypatch.setattr(_runs, "take_skill_snapshot", _refuse)
 
-    payload = _mark.build_tokens_mark(str(draft), "survey-writer")
+    payload = tokens_mark.build_tokens_mark(str(draft), "survey-writer")
 
     assert payload["recorded"] is True
 
@@ -190,7 +192,7 @@ def test_a_draft_that_is_not_utf8_is_a_note_not_a_failure(isolated_config):
 
 
 def test_run_session_reads_the_given_environment(isolated_config):
-    assert _runs.run_session({}) is None
+    assert run_session({}) is None
 
 
 def _old_history():

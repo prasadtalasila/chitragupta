@@ -4,12 +4,13 @@ import tarfile
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _versions, dossier_dir
 from chitragupta.core.draft.dossier import archive
 from chitragupta.core.draft.dossier.archive import _version, name as _archive_name
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.refusals import OutsideProject, UsageRefused
 from tests.fixed_day import DAY, fix_day
 
@@ -26,7 +27,7 @@ def draft(isolated_config):
     path.write_bytes(b"one" + MARKER.encode())
     dossier.init(path, "survey")
     (dossier_dir(path) / "steering.md").write_bytes(b"steer one")
-    _versions.take(path, trigger=_versions.MANUAL, label="first", with_dossier=True)
+    _versions.take(path, trigger=snapshots.MANUAL, label="first", with_dossier=True)
     path.write_bytes(b"two" + MARKER.encode())
     figure.write_text("two", encoding="utf-8")
     (dossier_dir(path) / "steering.md").write_bytes(b"steer two")
@@ -102,7 +103,7 @@ def test_a_draft_in_a_topic_folder_is_named_by_its_path(draft, tmp_path):
     nested.parent.mkdir()
     nested.write_text("one", encoding="utf-8")
     dossier.init(nested, "survey")
-    _versions.take(nested, trigger=_versions.MANUAL, label="first", with_dossier=True)
+    _versions.take(nested, trigger=snapshots.MANUAL, label="first", with_dossier=True)
     out, _ = archive.export(["dt/survey.v2"], tmp_path / "b.tar.gz", at="first")
     assert _read(out, "drafts/dt/survey.v2.tex") == b"one"
 
@@ -141,7 +142,7 @@ def test_at_refuses_with_rendered(draft, tmp_path):
 
 
 def test_a_version_with_no_dossier_copy_is_refused(draft, tmp_path):
-    _versions.take(draft, trigger=_versions.MANUAL, label="plain")
+    _versions.take(draft, trigger=snapshots.MANUAL, label="plain")
     with pytest.raises(VersionError) as refused:
         archive.export([NAME], tmp_path / "b.tar.gz", at="plain")
     assert str(refused.value) == "002-plain holds no dossier, so it cannot be backed up."

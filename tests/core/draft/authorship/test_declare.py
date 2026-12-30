@@ -23,7 +23,8 @@ from chitragupta.core.draft.authorship import (
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._declare_author import build_dossier_declare_author
 from chitragupta.core.draft.dossier._rollback import rollback
-from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, VersionError
 from chitragupta.core.draft.spec import digest
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.core.draft.authorship.helpers import (

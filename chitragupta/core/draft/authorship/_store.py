@@ -42,7 +42,7 @@ from chitragupta.core.draft.authorship._labels import (
 from chitragupta.core.draft.authorship._merge import merge_ops
 from chitragupta.core.draft.authorship._units import Unit, units
 from chitragupta.core.draft.citation_gate import is_latex
-from chitragupta.core.draft.spec import digest
+from chitragupta.core.text_digest import digest
 
 
 @dataclass(frozen=True)

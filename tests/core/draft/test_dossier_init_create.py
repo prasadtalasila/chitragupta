@@ -5,6 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
+from chitragupta.core.draft.dossier._init_styled import init_styled
 from chitragupta.core.draft.dossier import DossierError, _init_create, _init_styled, _style
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
@@ -226,14 +227,14 @@ def test_create_with_style_from_records_it(target, init_fake):
 
 
 def test_style_like_copies_another_drafts_papers(draft, target, init_fake):
-    dossier.init(draft, "survey", style_from=SPEC)
+    init_styled(draft, "survey", False, SPEC)
     out = build_dossier_init(str(target), "survey", title="T", style_like=str(draft))
     assert out["style"] == "citekeys (5 papers)"
     assert _init_create.style_spec_of(str(draft)) == ", ".join(sorted(KEYS))
 
 
 def test_style_like_rechecks_every_paper(draft, target, init_fake):
-    dossier.init(draft, "survey", style_from=SPEC)
+    init_styled(draft, "survey", False, SPEC)
     con = ledger.connect()
     try:
         con.execute("DELETE FROM items WHERE citekey = ?", (KEYS[0],))

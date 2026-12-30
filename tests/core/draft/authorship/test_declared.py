@@ -18,7 +18,8 @@ from chitragupta.core.draft.authorship._declared import credited, is_declared, o
 from chitragupta.core.draft.authorship._files import JournalRefused
 from chitragupta.core.draft.authorship._labels import inferred, replayed
 from chitragupta.core.draft.dossier._rollback import rollback
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.draft.spec import digest
 from tests.core.draft.authorship.helpers import (
     PERSON,

@@ -2,16 +2,15 @@
 citekeys against.
 """
 
-import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core import events, failures, results
 from chitragupta.core.journal import write_draft_file
-from chitragupta.core.markup import _pandoc_cites
 from chitragupta.core.markup.structure import read
 from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.dossier._recorded_sections import RecordedSection, recorded_sections
 from chitragupta.core.draft.dossier_files import (
     SECTIONS_MD,
     _SECTIONS_TEMPLATE,
@@ -22,42 +21,6 @@ from chitragupta.core.draft.dossier_files import (
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
-
-# Backticked or `@`-prefixed, starting with a letter, with at least one run of `_`/`:`/`-`
-# separators. The run is `+` because BibTeX can collapse a hyphenated word into a doubled hyphen.
-# No trailing year is required.
-# This set is also differenced to find keys that *left* the ledger, where an invented key becomes a
-# false broken citation; the separator requirement is the only thing holding that line.
-_KEY = r"[A-Za-z][A-Za-z0-9]*(?:[_:-]+[A-Za-z0-9]+)+"
-
-
-_CITEKEY_TOKEN = re.compile(rf"`({_KEY})`|@({_KEY})")
-
-
-# Without the separator requirement, for reference-manager keys `_KEY` cannot see. Safe only
-# because it is read alongside a *known* set of ledger citekeys, and only as an addition to the
-# strict scan.
-_LOOSE_KEY = _pandoc_cites.PANDOC_KEY
-
-_LOOSE_CITEKEY_TOKEN = re.compile(rf"`({_LOOSE_KEY})`|@({_LOOSE_KEY})")
-
-
-def _citekeys(text: str, known: "set[str] | None" = None) -> list[str]:
-    """In order. Pass `known` (the ledger's citekeys) on any path that differences against that
-    ledger. A union of both scans, never a filtered loose scan: the loose grammar reads a key
-    followed by `.v2` as one token, which would lose the strict match inside it.
-    """
-    strict = [backticked or at_form for backticked, at_form in _CITEKEY_TOKEN.findall(text)]
-    if known is None:
-        return strict
-    seen = set(strict)
-    found = list(strict)
-    for backticked, at_form in _LOOSE_CITEKEY_TOKEN.findall(text):
-        token = backticked or at_form
-        if token in known and token not in seen:
-            seen.add(token)
-            found.append(token)
-    return found
 
 
 @dataclass
@@ -128,12 +91,6 @@ class SectionEntry(TypedDict):
     lines: int
 
 
-class RecordedSection(TypedDict):
-    title: str
-    # What `brief --section` cannot give of it; null when it gives all.
-    note: str | None
-
-
 class DossierSectionsPayload(Envelope, results.Noted):
     draft: str
     citekeys: bool
@@ -172,9 +129,6 @@ def build_dossier_sections(
 
 
 def _recorded(draft: Path) -> list[RecordedSection]:
-    # Deferred: `_brief` imports this module's names.
-    from chitragupta.core.draft.dossier._brief import recorded_sections
-
     try:
         return recorded_sections(dossier_dir(draft))
     except DossierError:

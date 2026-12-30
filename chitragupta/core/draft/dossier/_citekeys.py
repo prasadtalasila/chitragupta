@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft.dossier_files import EVIDENCE_MD, REJECTED_MD, SECTIONS_MD, _ROW_SPLIT
-from chitragupta.core.draft.dossier._sections import _LOOSE_KEY, _citekeys
+from chitragupta.core.draft.dossier._citekey_tokens import _LOOSE_KEY, _citekeys
 
 
 def _citekeys_in(
@@ -127,7 +127,7 @@ def citekeys_by_section(dossier: Path, known: "set[str] | None" = None) -> dict[
 
 
 # A heading that *opens* with a delimited token declares "this is a paper", so a shape
-# `_sections._KEY` refuses may be trusted. The anchor keeps prose from promoting a word to a
+# `_citekey_tokens._KEY` refuses may be trusted. The anchor keeps prose from promoting a word to a
 # citekey.
 _KEY_HEADING = re.compile(rf"^(?:`({_LOOSE_KEY})`|@({_LOOSE_KEY}))(?:\s|$)")
 

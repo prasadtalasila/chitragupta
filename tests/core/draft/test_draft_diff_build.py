@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier, render_output
 from chitragupta.core.draft.dossier import _versions
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.draft.draft_diff import _redline
 from chitragupta.core.draft.draft_diff._command import (
     REDLINE,

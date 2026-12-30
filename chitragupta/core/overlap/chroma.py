@@ -2,6 +2,7 @@
 stays stdlib-only and testable with no model.
 """
 
+import re
 from typing import Any
 
 from chitragupta.core import chroma_paging
@@ -9,7 +10,7 @@ from chitragupta.core import config
 
 
 def optional_stack() -> tuple[Any, Any] | None:
-    """`None` if the enrich extra is not installed. `embed_index.get_client_and_model()` cannot
+    """`None` if the enrich extra is not installed. `get_client_and_model()` cannot
     serve as this probe: it raises and creates `content/chroma/`.
     """
     try:
@@ -18,6 +19,28 @@ def optional_stack() -> tuple[Any, Any] | None:
     except ImportError:
         return None
     return chromadb, SentenceTransformer
+
+
+_COLLECTION_PREFIX = "corpus"
+
+
+def collection_name() -> str:
+    """Public so `core/review/verbatim_check/_embed_match.py` asks rather than recomputing the rule.
+    Namespaced by model: a shared collection would error after a swap to other dimensions, or
+    silently serve the old model's vectors.
+    """
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", config.EMBEDDING_MODEL).strip("-.")
+    return f"{_COLLECTION_PREFIX}-{slug}"[:63].rstrip("-.")
+
+
+def get_client_and_model() -> tuple[Any, Any]:
+    import chromadb
+    from sentence_transformers import SentenceTransformer
+
+    config.CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+    client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
+    model = SentenceTransformer(config.EMBEDDING_MODEL)
+    return client, model
 
 
 def built_collection(chromadb_module) -> Any:
@@ -43,9 +66,7 @@ def forget_open_indexes() -> None:
 
 def existing_collection(client) -> Any:
     """Asked, never created. Shared with `embed_index.search()`."""
-    from chitragupta.core.corpus.enrich import embed_index
-
-    wanted = embed_index.collection_name()
+    wanted = collection_name()
     # chromadb 0.5 lists objects, 1.0 bare names; both handled.
     names = {getattr(existing, "name", existing) for existing in client.list_collections()}
     return client.get_collection(wanted) if wanted in names else None
@@ -55,9 +76,7 @@ def corpus_key() -> str:
     """Works without the enrich group; `recheck` records it so a baseline can tell a model change
     from an edit.
     """
-    from chitragupta.core.corpus.enrich import embed_index
-
-    return embed_index.collection_name()
+    return collection_name()
 
 
 class Embedder:
@@ -71,9 +90,7 @@ class Embedder:
     @property
     def model(self) -> Any:
         if self._model is None:
-            from chitragupta.core.corpus.enrich import embed_index
-
-            _client, self._model = embed_index.get_client_and_model()
+            _client, self._model = get_client_and_model()
         return self._model
 
     def encode(self, texts: list[str]) -> Any:
@@ -123,11 +140,11 @@ def shortlist(
     """
     import numpy as np
 
-    from chitragupta.core.corpus.enrich import embed_index
+    from chitragupta.core.corpus.enrich.embed_text import chunk_text
 
     if len(citekeys) <= 1:
         return list(citekeys)
-    chunks = embed_index.chunk_text(text)
+    chunks = chunk_text(text)
     if not chunks:
         return list(citekeys)[:limit]
     if vectors is None:

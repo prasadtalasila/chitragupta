@@ -39,7 +39,7 @@
 "tests/core/draft/test_dossier_rollback_journal.py" = 2
 "tests/core/draft/test_dossier_steps.py" = 1
 "tests/core/draft/test_dossier_style.py" = 2
-"tests/core/draft/test_dossier_versions.py" = 6
+"tests/core/draft/test_dossier_versions.py" = 5
 "tests/core/draft/test_draft_diff_redline.py" = 14
 "tests/core/draft/test_query_changed.py" = 1
 "tests/core/draft/test_render.py" = 2

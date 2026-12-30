@@ -15,7 +15,7 @@ from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._stage import UNWRITTEN
-from chitragupta.core.draft.dossier._status import Status, status
+from chitragupta.core.draft.dossier._status_facts import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
     NextEntry,

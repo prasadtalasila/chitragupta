@@ -6,7 +6,8 @@ from chitragupta.core.draft import dossier
 from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.dossier._outline_add import read_outline
 from chitragupta.core.draft.dossier._stage import read_scope
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.failures import explained
 
 BINARY = b"\xff\xfe\x00"

@@ -5,10 +5,11 @@ from datetime import datetime
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import envelope
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.refusals import NotFound, OutsideProject
 from tests.kits.draft import VERSIONED_DRAFT, versioned_draft as _draft
 
@@ -86,7 +87,7 @@ def test_rollback_keeps_the_prior_state_as_a_snapshot(isolated_config):
 
     result = _rollback.rollback(draft, snap.label)
 
-    before = _versions.list_versions(draft)[-1]
+    before = snapshots.list_versions(draft)[-1]
     assert result["snapshot"] == before.path.name
     assert re.fullmatch(r"\d{3}-before-rollback-\d{8}-\d{6}-[0-9a-f]{4}", before.path.name)
     assert before.source.read_bytes() == edited
@@ -129,14 +130,14 @@ def test_rollback_refuses_a_target_outside_the_draft_s_directory(isolated_config
     shutil.rmtree(draft.parent / "figures")
     (draft.parent / "figures").symlink_to(outside, target_is_directory=True)
     held = draft.read_bytes()
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
 
     with pytest.raises(OutsideProject, match="estimator-loop"):
         _rollback.rollback(draft, snap.label)
 
     assert list(outside.iterdir()) == []
     assert draft.read_bytes() == held
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_rollback_refuses_a_symlink_inside_the_snapshot(isolated_config, tmp_path):
@@ -185,7 +186,7 @@ def test_rollback_refuses_a_snapshot_of_another_file_and_writes_nothing(isolated
         _rollback.rollback(tex, snap.label)
 
     assert not draft.exists() and _tree(tex) == before
-    assert len(_versions.list_versions(tex)) == 1
+    assert len(snapshots.list_versions(tex)) == 1
 
 
 def test_a_webapp_snapshot_names_its_kind_and_keeps_the_dossier(isolated_config):
@@ -202,7 +203,7 @@ def test_a_dry_run_lists_what_it_would_write_and_leave_and_writes_nothing(isolat
     bound = _tree(draft)
     _edit(draft)
     edited = _tree(draft)
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
 
     plan = _rollback.plan_rollback(draft, snap.label)
 
@@ -216,14 +217,14 @@ def test_a_dry_run_lists_what_it_would_write_and_leave_and_writes_nothing(isolat
         ]
     )
     assert _tree(draft) == edited
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_the_builder_s_dry_run_names_the_version_and_writes_nothing(isolated_config):
     draft = _draft()
     snap = _bound(draft)
     _edit(draft)
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
 
     payload = _rollback.build_dossier_rollback(str(draft), snap.label)
 
@@ -248,7 +249,7 @@ def test_the_builder_s_dry_run_names_the_version_and_writes_nothing(isolated_con
         "saved_as": "",
         "notes": [],
     }
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_the_builder_with_force_rolls_back_and_names_the_safety_snapshot(isolated_config):
@@ -261,7 +262,7 @@ def test_the_builder_with_force_rolls_back_and_names_the_safety_snapshot(isolate
 
     assert payload["performed"] is True
     assert draft.read_bytes() == held
-    assert payload["saved_as"] == _versions.list_versions(draft)[-1].path.name
+    assert payload["saved_as"] == snapshots.list_versions(draft)[-1].path.name
     assert re.fullmatch(r"\d{3}-before-rollback-\d{8}-\d{6}-[0-9a-f]{4}", payload["saved_as"])
 
 
@@ -274,7 +275,7 @@ def test_the_builder_refuses_a_version_with_no_dossier_and_takes_no_snapshot(iso
         with pytest.raises(VersionError, match="holds no dossier"):
             _rollback.build_dossier_rollback(str(draft), plain.label, force=force)
 
-    assert len(_versions.list_versions(draft)) == 1
+    assert len(snapshots.list_versions(draft)) == 1
 
 
 def test_the_builder_refuses_a_missing_draft(isolated_config):

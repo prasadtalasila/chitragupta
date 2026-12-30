@@ -19,7 +19,8 @@ from chitragupta.core.draft.dossier.archive import (
 from chitragupta.core.draft.dossier.archive._portable import ignores_case, unfit
 from chitragupta.core.draft.dossier.archive._saved import listed
 from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups, check_upload
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.refusals import Refusal
 from tests.archive_kit import tar_of, tar_with
 

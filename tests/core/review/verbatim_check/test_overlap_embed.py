@@ -247,9 +247,7 @@ class TestEmbedder:
             loads.append(True)
             return None, TestEmbedder.FakeModel()
 
-        from chitragupta.core.corpus.enrich import embed_index
-
-        monkeypatch.setattr(embed_index, "get_client_and_model", fake_get_client_and_model)
+        monkeypatch.setattr(chroma, "get_client_and_model", fake_get_client_and_model)
         embedder = chroma.Embedder()
         assert loads == []
         embedder.encode(["one"])

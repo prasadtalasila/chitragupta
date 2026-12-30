@@ -1,0 +1,24 @@
+# What tests/test_import_cycles.py found when it was written. It only shrinks.
+
+# An import inside a function that would close a cycle, and why it stays.
+[hidden]
+"chitragupta.cli.front -> chitragupta.cli.main" = "front.py imports only sys, so that a Ctrl-C while the rest loads still prints its message."
+"chitragupta.cli.main -> chitragupta.cli.entry" = "--help must not load entry.py, which takes its Ctrl-C message from front.py."
+
+# Packages that import each other, on load or inside a function. A package and one inside it are
+# not a pair.
+[packages]
+mutual = [
+    ["chitragupta.core.corpus", "chitragupta.core.overlap"],
+    ["chitragupta.core.corpus.enrich", "chitragupta.core.overlap"],
+    ["chitragupta.core.draft", "chitragupta.core.figure"],
+    ["chitragupta.core.draft", "chitragupta.core.review"],
+    ["chitragupta.core.draft", "chitragupta.core.review.verbatim_check"],
+    ["chitragupta.core.draft", "chitragupta.core.tokens"],
+    ["chitragupta.core.draft.book", "chitragupta.core.draft.spec"],
+    ["chitragupta.core.draft.book", "chitragupta.core.review"],
+    ["chitragupta.core.draft.dossier", "chitragupta.core.draft.style"],
+    ["chitragupta.core.draft.dossier", "chitragupta.core.review"],
+    ["chitragupta.core.draft.render_output", "chitragupta.core.figure"],
+    ["chitragupta.core.draft.spec", "chitragupta.core.draft.unit"],
+]

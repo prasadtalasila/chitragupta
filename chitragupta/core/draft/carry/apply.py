@@ -24,7 +24,8 @@ from chitragupta.core.draft.carry.fingerprints import digest, digest_of
 from chitragupta.core.draft.carry.plan import CarryPlan
 from chitragupta.core.draft.carry.selection import lf
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.refusals import Conflict
 
 SNAPSHOT_PREFIX = "carry-before-"

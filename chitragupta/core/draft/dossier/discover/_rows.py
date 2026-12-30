@@ -21,7 +21,8 @@ from chitragupta.core.draft.dossier._citekeys import (
     rejected_row_lines,
 )
 from chitragupta.core.draft.dossier._evidence_check import fields
-from chitragupta.core.draft.dossier._sections import _KEY, sections
+from chitragupta.core.draft.dossier._sections import sections
+from chitragupta.core.draft.dossier._citekey_tokens import _KEY
 
 TEXT_LIMIT = 240
 

@@ -10,7 +10,7 @@ from chitragupta.cli.draft import carry as carry_cli
 from chitragupta.core import config
 from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.carry.command import build_carry
-from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.draft.snapshots import list_versions
 from chitragupta.core.refusals import UsageRefused
 from tests.cli._same_dict import assert_same_dict
 from tests.core.draft.carry.conftest import FIGURE, elsewhere, extend, sample  # noqa: F401

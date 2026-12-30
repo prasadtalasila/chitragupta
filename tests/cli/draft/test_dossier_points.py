@@ -4,7 +4,8 @@ import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions import SKELETON_EDITED, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import SKELETON_EDITED
 from tests.cli._same_dict import assert_same_dict
 from tests.skeleton_kit import INTEROP, OVERVIEW, baselined, edit, skeleton
 

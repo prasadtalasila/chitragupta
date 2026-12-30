@@ -3,6 +3,7 @@ import shutil
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config, events
 from chitragupta.core.journal import (
     NotWritten,
@@ -16,7 +17,7 @@ from chitragupta.core.journal import (
 )
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _store
-from chitragupta.core.draft.dossier import _rollback, _versions, dossier_dir
+from chitragupta.core.draft.dossier import _rollback, dossier_dir
 from chitragupta.core.refusals import Conflict, OutsideProject
 from tests.journal_named import unfinished
 from tests.kits.draft import VERSIONED_DRAFT, versioned_draft as _draft
@@ -226,10 +227,10 @@ def test_a_rollback_finishes_an_abandoned_journal_on_its_files_first(
     draft, label, version, _ = _project()
     steering = dossier_dir(draft) / "steering.md"
     _abandon(monkeypatch, steering, after_commit)
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
     _rollback.rollback(draft, label)
     assert _tree(draft) == version
-    assert len(_versions.list_versions(draft)) == count + 1
+    assert len(snapshots.list_versions(draft)) == count + 1
     _no_debris(draft)
 
 
@@ -238,11 +239,11 @@ def test_a_rollback_is_refused_while_a_journal_on_its_files_is_still_writing(iso
 
     draft, label, _, before = _project()
     unfinished(dossier_dir(draft) / "steering.md", txid="live")
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
     with held(journal_dir() / "live.lock"), pytest.raises(Conflict, match="is writing"):
         _rollback.rollback(draft, label)
     assert _tree(draft) == before
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_a_step_outside_the_draft_s_folder_and_dossier_is_refused(isolated_config, tmp_path):

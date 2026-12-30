@@ -11,7 +11,7 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft.dossier.archive._version import one_name, version_of
-from chitragupta.core.draft.dossier._versions import label_slug
+from chitragupta.core.draft.snapshots import label_slug
 
 SUFFIX = ".tar.gz"
 PATTERN = f"drafts-*{SUFFIX}"

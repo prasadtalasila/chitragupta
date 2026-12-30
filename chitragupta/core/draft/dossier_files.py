@@ -68,6 +68,10 @@ STYLE_FIXED_MD = "style-fixed.md"
 # `review feedback` deletes it: never in a snapshot or an export, since a comment is kept nowhere.
 FEEDBACK_JSON = "feedback.json"
 
+# The infix of a draft's evidence sidecar. Also in .gitignore, so a quoted span never reaches a
+# commit.
+EVIDENCE_SUFFIX = "evidence"
+
 FIGURE_CONVENTIONS_MD = "figure-conventions.md"
 
 

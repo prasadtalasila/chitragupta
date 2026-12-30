@@ -5,6 +5,7 @@ from datetime import datetime
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _versions
@@ -65,7 +66,7 @@ def test_an_entry_has_the_files_facts(draft):
 
 
 def test_a_backup_with_versions_says_so(draft):
-    _versions.take(draft, trigger=_versions.MANUAL, label="first", with_dossier=True)
+    _versions.take(draft, trigger=snapshots.MANUAL, label="first", with_dossier=True)
     _export("topic/survey")
     assert _holds(draft) == ["the draft and all its versions"]
     assert _holds() == ["1 draft"]
@@ -73,7 +74,7 @@ def test_a_backup_with_versions_says_so(draft):
 
 @pytest.mark.parametrize("asked", [True, False])
 def test_a_versions_backup_names_the_version(draft, asked):
-    _versions.take(draft, trigger=_versions.MANUAL, label="first", with_dossier=True)
+    _versions.take(draft, trigger=snapshots.MANUAL, label="first", with_dossier=True)
     _export("topic/survey", at="first")
     (entry,) = build_dossier_backups(str(draft) if asked else None)["backups"]
     assert (entry["version"], entry["holds"]) == ("001", "version 001 only")
@@ -84,7 +85,7 @@ def test_a_versions_backup_names_the_version(draft, asked):
     [(1, "this draft and 1 other", "2 drafts"), (3, "this draft and 3 others", "4 drafts")],
 )
 def test_a_backup_of_several_drafts_counts_the_others(draft, others, with_it, without):
-    _versions.take(draft, trigger=_versions.MANUAL, label="first", with_dossier=True)
+    _versions.take(draft, trigger=snapshots.MANUAL, label="first", with_dossier=True)
     for number in range(others):
         _draft(f"other-{number}")
     _export()

@@ -10,6 +10,7 @@ from chitragupta.core.corpus.pdf_text._errors import (
     MissingDependency,
     unavailable_reason,
 )
+from chitragupta.core.corpus.pdf_text import _worker
 from chitragupta.core.corpus.pdf_text._worker import worker_device
 
 _MAX_DOCLING_ERRORS = 3
@@ -25,6 +26,11 @@ def _reset_docling_converter() -> None:
     global _DOCLING_CONVERTER, _DOCLING_CONVERTER_KEY
     _DOCLING_CONVERTER = None
     _DOCLING_CONVERTER_KEY = None
+
+
+def _reset_worker_device() -> None:
+    _worker._WORKER_DEVICE = None
+    _reset_docling_converter()
 
 
 def _docling_converter(threads: int | None = None) -> Any:

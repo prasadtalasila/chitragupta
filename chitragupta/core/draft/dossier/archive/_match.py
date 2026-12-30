@@ -3,6 +3,7 @@
 from pathlib import PurePosixPath
 
 from chitragupta.core import review
+from chitragupta.core.draft.dossier_files import EVIDENCE_SUFFIX
 
 
 def matches(relative: PurePosixPath, names: list[str]) -> bool:
@@ -27,12 +28,8 @@ def _strip_sidecar_suffix(relative: PurePosixPath) -> PurePosixPath:
     """`survey.evidence.pdf` -> `survey`. Exactly `.evidence`, for the reason `_strip_aid_suffix`
     gives.
     """
-    # Deferred: `core/draft/evidence_appendix.py` imports this package. Spelling "evidence"
-    # here instead would let the writer, this matcher and .gitignore drift.
-    from chitragupta.core.draft import evidence_appendix
-
     stem = relative.with_suffix("")
-    if stem.suffix.lstrip(".") == evidence_appendix.SUFFIX:
+    if stem.suffix.lstrip(".") == EVIDENCE_SUFFIX:
         return stem.with_suffix("")
     return relative
 

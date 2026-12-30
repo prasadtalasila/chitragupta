@@ -1,8 +1,9 @@
 import pytest
 
 from chitragupta.core.draft.authorship import Accepted
-from chitragupta.core.draft.dossier import _revision_log, dossier_dir
-from chitragupta.core.draft.dossier._revision_log import log_accepted
+from chitragupta.core.draft import revision_log
+from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.revision_log import log_accepted
 from chitragupta.core.draft.draft_diff import _revlog
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.authorship.helpers import make_draft
@@ -29,7 +30,7 @@ Above it all.
 
 @pytest.fixture(autouse=True)
 def _one_day(monkeypatch):
-    fix_day(monkeypatch, _revision_log)
+    fix_day(monkeypatch, revision_log)
 
 
 def one(quote, text, action="tighten", label="Tighten", ident="aaaa1111"):
@@ -178,7 +179,7 @@ def test_a_title_with_a_comma_is_named_whole():
 
 
 def _meddling(monkeypatch, times):
-    write, left = _revision_log.write_unchanged, [times]
+    write, left = revision_log.write_unchanged, [times]
 
     def meddled(what, path, held, data):
         if left[0]:
@@ -186,7 +187,7 @@ def _meddling(monkeypatch, times):
             path.write_bytes(path.read_bytes() + b"## 2026-01-01 -- theirs\n")
         write(what, path, held, data)
 
-    monkeypatch.setattr(_revision_log, "write_unchanged", meddled)
+    monkeypatch.setattr(revision_log, "write_unchanged", meddled)
 
 
 def test_an_entry_written_meanwhile_is_kept_and_ours_follows(monkeypatch):

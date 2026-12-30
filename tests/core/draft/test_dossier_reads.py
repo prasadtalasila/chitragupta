@@ -3,6 +3,7 @@ import shlex
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config, envelope, events, verdicts
 from chitragupta.core import acronyms
 from chitragupta.core.draft import dossier
@@ -241,7 +242,7 @@ class TestVersionsSummary:
     def test_an_unreadable_manifest_is_reported_not_raised(self, isolated_config):
         draft = versioned_draft()
         snap = _versions.take(draft, trigger="mark-revision")
-        (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+        (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
         assert "not a snapshot manifest" in _versions_summary.versions_summary(draft)["unreadable"]
 
 

@@ -1,7 +1,8 @@
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _stage, _versions
+from chitragupta.core.draft.dossier import _stage
 from chitragupta.core.draft.dossier._outline import span_digest
 from chitragupta.core.draft.dossier._stage_command import build_dossier_stage
 from chitragupta.webapp._routes import _authored, skeleton_keep
@@ -38,7 +39,7 @@ def skeleton(project):
 
 
 def _labels(draft):
-    return [snap.label for snap in _versions.list_versions(draft)]
+    return [snap.label for snap in snapshots.list_versions(draft)]
 
 
 def _expect(client):
@@ -89,7 +90,7 @@ def test_what_is_no_skeleton_is_refused(project, client):
 
 def test_a_snapshot_that_fails_answers_its_reason(skeleton, client, monkeypatch):
     def full(*_args, **_kwargs):
-        raise _versions.VersionError("The disk is full.")
+        raise snapshots.VersionError("The disk is full.")
 
     monkeypatch.setattr(skeleton_keep, "save_edited", full)
     answer = _keep(client)

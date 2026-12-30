@@ -11,15 +11,8 @@ from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.authorship._store import open_path
 from chitragupta.core.draft.dossier_files import RETRIEVAL_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._retrieval import append_revision
-from chitragupta.core.draft.dossier._versions import (
-    DOSSIER_COPY,
-    MANUAL,
-    Snapshot,
-    _checked_slug,
-    latest_kept,
-    list_versions,
-    take_or_held,
-)
+from chitragupta.core.draft.dossier._versions import DOSSIER_COPY, _checked_slug, take_or_held
+from chitragupta.core.draft.snapshots import MANUAL, Snapshot, latest_kept, list_versions
 from chitragupta.core.draft.dossier._versions_figures import figure_files
 from chitragupta.core.failures import as_read_text
 from chitragupta.core.draft.dossier._versions_same import holds

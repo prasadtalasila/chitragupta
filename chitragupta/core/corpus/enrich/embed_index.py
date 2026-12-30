@@ -4,8 +4,7 @@ text), and a changed doc is deleted then reinserted so a shrunk chunk count leav
 """
 
 import logging
-import re
-from typing import Any, Literal, TypedDict
+from typing import Literal, TypedDict
 
 from chitragupta.core import chroma_paging, events, ledger_citable
 from chitragupta.core import config
@@ -13,6 +12,8 @@ from chitragupta.core.corpus import logging_setup
 from chitragupta.core.corpus.enrich import _index_reader, _rerank
 from chitragupta.core.corpus.enrich._index_reader import IndexNotBuilt
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
+from chitragupta.core.overlap import chroma
+from chitragupta.core.overlap.chroma import collection_name, get_client_and_model
 from chitragupta.core.corpus.enrich.embed_text import (
     chunk_text,
     get_text,
@@ -36,7 +37,6 @@ __all__ = [
 # Fixed name, so it stays inside the "chitragupta" logger tree logging_setup.configure() pins.
 logger = logging.getLogger("chitragupta.enrich.embed_index")
 
-_COLLECTION_PREFIX = "corpus"
 
 Outcome = Literal["embedded", "unchanged", "no_text"]
 
@@ -53,25 +53,6 @@ class EmbedDone(TypedDict):
     kind: Literal["embed_done"]
     outcome: Outcome
     chunks: int
-
-
-def collection_name() -> str:
-    """Public so `core/review/verbatim_check/_embed_match.py` asks rather than recomputing the rule.
-    Namespaced by model: a shared collection would error after a swap to other dimensions, or
-    silently serve the old model's vectors.
-    """
-    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", config.EMBEDDING_MODEL).strip("-.")
-    return f"{_COLLECTION_PREFIX}-{slug}"[:63].rstrip("-.")
-
-
-def get_client_and_model() -> tuple[Any, Any]:
-    import chromadb
-    from sentence_transformers import SentenceTransformer
-
-    config.CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
-    model = SentenceTransformer(config.EMBEDDING_MODEL)
-    return client, model
 
 
 def _refresh_stale_title(collection, doc: CorpusDoc, existing: dict) -> None:
@@ -181,8 +162,6 @@ def reopen() -> None:
     """The next search opens an index another process wrote since, which an open client does not
     see; the model stays loaded. Never without a change: chromadb does not free a client it reopens.
     """
-    from chitragupta.core.overlap import chroma
-
     if not _index_reader.rebuilt():
         return
     _index_reader.forget_client()

@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core.draft.authorship import Run, _files, _store, drain, finish, start
 from chitragupta.core.draft.style import fixed as style_fixed
-from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style.occurrences import group_id, occurrence_id
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
@@ -33,7 +34,7 @@ def _save(client, text, expect, draft=SURVEY, **more):
 
 
 def _labels(project, draft=SURVEY):
-    return [snap.label for snap in _versions.list_versions(project / draft)]
+    return [snap.label for snap in snapshots.list_versions(project / draft)]
 
 
 def test_a_draft_is_read_with_the_fingerprint_a_save_must_carry(project, client):

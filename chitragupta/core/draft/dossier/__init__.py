@@ -54,10 +54,5 @@ from chitragupta.core.draft.dossier._list import (
 )
 from chitragupta.core.draft.dossier._retrieval import log_retrieval
 from chitragupta.core.draft.dossier._sections import sections, sections_markdown
-from chitragupta.core.draft.dossier._versions import (
-    Snapshot,
-    VersionError,
-    list_versions,
-    resolve,
-    take,
-)
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import Snapshot, VersionError, list_versions, resolve

@@ -58,7 +58,7 @@ EXCEPTIONS = {
     "draft/dossier/_skeleton.py": OURS,
     "draft/dossier/_stage.py": OURS,
     "draft/dossier/_stage_cuts.py": OURS,
-    "draft/dossier/_status.py": OURS,
+    "draft/dossier/_status_facts.py": OURS,
     "draft/render_output/_citeproc.py": "whether the list's own heading is an underlined one",
     "draft/render_output/_equation_captions.py": MARKER,
     "draft/render_output/_figure_captions.py": MARKER,

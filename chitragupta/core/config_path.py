@@ -1,8 +1,5 @@
 """Path containment: is a path inside `content/`, and where does one `content/` subtree's path land
-under another.
-
-`config` is imported inside the functions: `config.py` imports this module, and `isolated_config`
-patches `config.CONTENT_DIR`.
+under another. Below `config.py`, which passes its own `CONTENT_DIR` in.
 """
 
 import os
@@ -66,13 +63,11 @@ def mirrored_dir(path: Path, source_root: Path, target_root: Path) -> "Path | No
     return Path(target_root) / relative.parent
 
 
-def require_inside_content(path: Path, what: str = "draft") -> Path:
-    from chitragupta.core import config
-
-    if not resolves_inside(path, config.CONTENT_DIR):
+def require_inside(path: Path, content: Path, what: str) -> Path:
+    if not resolves_inside(path, content):
         raise OutsideContentDir(
             f"{path} resolves to {Path(path).resolve()}, outside the content "
-            f"directory {config.CONTENT_DIR.resolve()}. This pipeline reads and writes "
+            f"directory {content.resolve()}. This pipeline reads and writes "
             f"only under content/, so that one directory is the whole record of "
             f"the work -- move the {what} under content/drafts/ (where the genre "
             f"skills save one, and the only place whose path is mirrored into "

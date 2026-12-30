@@ -191,7 +191,7 @@ REGISTER = {
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
-    ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.revision_log.log_accepted"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.style.fixed.record_saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,

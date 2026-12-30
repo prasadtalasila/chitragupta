@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config_path, refusals, results, runlock
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
 from chitragupta.core.corpus.discover import _data
@@ -15,7 +16,7 @@ from chitragupta.core.draft.style import (
     profile as style_profile,
 )
 from chitragupta.core.draft.authorship import _files
-from chitragupta.core.draft.dossier import _renames, _style_doc, _versions
+from chitragupta.core.draft.dossier import _renames, _style_doc
 from chitragupta.core.draft.render_output import _errors
 from chitragupta.core.figure import _new
 from chitragupta.core import init
@@ -48,7 +49,7 @@ CODES = {
     "chitragupta.core.draft.dossier_files.DossierError": (1, 422),
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
     "chitragupta.core.draft.dossier._style_doc.StyleError": (1, 422),
-    "chitragupta.core.draft.dossier._versions.VersionError": (1, 422),
+    "chitragupta.core.draft.snapshots.VersionError": (1, 422),
     "chitragupta.core.draft.authorship._files.JournalRefused": (1, 422),
     "chitragupta.core.draft.spec._base.SpecError": (1, 403),
     "chitragupta.core.draft.unit.UnitError": (1, 409),
@@ -137,7 +138,7 @@ REASONS = {
     "chitragupta.core.draft.dossier._renames.RenamesRefused": "refused",
     "chitragupta.core.draft.dossier._style_doc.StyleError": "refused",
     "chitragupta.core.draft.render_output._errors.ConversionError": "refused",
-    "chitragupta.core.draft.dossier._versions.VersionError": "refused",
+    "chitragupta.core.draft.snapshots.VersionError": "refused",
     "chitragupta.core.draft.authorship._files.JournalRefused": "refused",
     "chitragupta.core.draft.draft_diff._command.DiffRefused": "refused",
     "chitragupta.core.draft.carry.CarryRefused": "refused",
@@ -166,7 +167,7 @@ BASES = {
     dossier.DossierError: (refusals.Refusal,),
     _renames.RenamesRefused: (dossier.DossierError,),
     _style_doc.StyleError: (dossier.DossierError,),
-    _versions.VersionError: (refusals.Refusal, ValueError),
+    snapshots.VersionError: (refusals.Refusal, ValueError),
     _files.JournalRefused: (refusals.Refusal, ValueError),
     spec.SpecError: (refusals.OutsideProject,),
     unit.UnitError: (refusals.Conflict,),
@@ -195,7 +196,7 @@ BEFORE = {
     dossier.DossierError: Exception,
     _renames.RenamesRefused: dossier.DossierError,
     _style_doc.StyleError: dossier.DossierError,
-    _versions.VersionError: ValueError,
+    snapshots.VersionError: ValueError,
     _files.JournalRefused: ValueError,
     spec.SpecError: Exception,
     unit.UnitError: Exception,

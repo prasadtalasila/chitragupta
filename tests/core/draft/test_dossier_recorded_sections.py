@@ -63,7 +63,7 @@ def test_a_file_that_cannot_be_read_leaves_the_headings_and_a_note(dossier_draft
     def refuse(_dossier):
         raise OSError("the disk is gone")
 
-    monkeypatch.setattr("chitragupta.core.draft.dossier._brief.recorded_sections", refuse)
+    monkeypatch.setattr("chitragupta.core.draft.dossier._sections.recorded_sections", refuse)
     found = build_dossier_sections(str(dossier_draft))
     assert (len(found["sections"]), found["notes"]) == (3, ["the disk is gone"])
 

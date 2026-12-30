@@ -17,6 +17,7 @@ from chitragupta.core.draft.dossier import (
     _evidence_check,
     _prune,
     _retrieval,
+    _citekey_tokens,
     _sections,
     _status,
 )
@@ -2990,12 +2991,12 @@ class TestPassingKnownOnlyEverAdds:
         ],
     )
     def test_a_known_set_never_removes_a_strictly_matched_key(self, text):
-        strict = set(_sections._citekeys(text))
-        assert strict <= set(_sections._citekeys(text, set()))
-        assert strict <= set(_sections._citekeys(text, {"Doe2024"}))
+        strict = set(_citekey_tokens._citekeys(text))
+        assert strict <= set(_citekey_tokens._citekeys(text, set()))
+        assert strict <= set(_citekey_tokens._citekeys(text, {"Doe2024"}))
 
     def test_a_key_is_not_reported_twice_when_both_scans_see_it(self):
-        assert _sections._citekeys("`a_b_2024`", {"a_b_2024"}) == ["a_b_2024"]
+        assert _citekey_tokens._citekeys("`a_b_2024`", {"a_b_2024"}) == ["a_b_2024"]
 
 
 _SAMPLE_DRAFTS = sorted(

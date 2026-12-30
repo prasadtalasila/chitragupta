@@ -24,6 +24,7 @@ from chitragupta.core.draft.dossier import (
 )
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._evidence_check import quotes
+from chitragupta.core.draft.dossier_files import EVIDENCE_SUFFIX
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, Refusal
@@ -31,8 +32,7 @@ from chitragupta.core.refusals import NotFound, Refusal
 # Named, never dropped or misfiled.
 UNASSIGNED = "Unassigned"
 
-# Also in core/draft/dossier/archive/ and .gitignore, so a quoted span never reaches a commit.
-SUFFIX = "evidence"
+SUFFIX = EVIDENCE_SUFFIX
 
 # docs/DOSSIER.md's table, by genre: their skills never run `draft evidence`.
 _NOT_MADE_FOR = ("tutorial", "digest")

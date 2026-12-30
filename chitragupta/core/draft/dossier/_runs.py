@@ -6,22 +6,15 @@ failure is a note, never a refusal: the command that marks one has its own work 
 
 import os
 import shutil
-from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.core import config, events
+from chitragupta.core.draft import authorship
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_skill_snapshot
-from chitragupta.core.draft.dossier._versions import AGENT_RUN, list_versions
-from chitragupta.core.tokens import _session
+from chitragupta.core.draft.dossier.session import Where
+from chitragupta.core.draft.snapshots import AGENT_RUN, list_versions
 from chitragupta.core.tokens._run_mark import start_line
-
-Where = tuple[str, str]
-
-
-def run_session(environ: Mapping[str, str] | None = None) -> Where | None:
-    found = _session.current(os.environ if environ is None else environ, config.PROJECT_ROOT)
-    return None if found is None else (found.harness, found.id)
 
 
 def _has_dossier(draft: Path) -> bool:
@@ -35,9 +28,6 @@ def _delete_old(draft: Path) -> None:
     """The `agent-run` snapshots an older release took, once the journal holds what they show.
     Never called when a snapshot is taken: a rollback takes one before it reads its version.
     """
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft import authorship
-
     try:
         old = [snap for snap in list_versions(draft) if snap.trigger == AGENT_RUN]
         if not old or not authorship.recorded(draft):
@@ -60,9 +50,6 @@ def _delete_old(draft: Path) -> None:
 def mark_run(
     draft: Path, phase: str, skill: str | None, where: Where | None, turn: str | None = None
 ) -> None:
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft import authorship
-
     if where is None:
         return
     if phase == "start" and turn is None:

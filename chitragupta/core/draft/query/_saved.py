@@ -4,7 +4,7 @@ from typing import TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.corpus import ledger
-from chitragupta.core.draft.dossier import _runs
+from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.query import _store
 from chitragupta.core.draft.query._changed import corpus_digest
 from chitragupta.core.draft.query._collections import QueryCollection, slug_of
@@ -138,7 +138,7 @@ def build_query_summary(
     if not text.strip():
         raise UsageRefused(EMPTY)
     given = passages_of(_store.load(id)["papers"])
-    session = _runs.run_session()
+    session = run_session()
     summary = QuerySummary(
         text=text.strip(),
         written=_store.now(),

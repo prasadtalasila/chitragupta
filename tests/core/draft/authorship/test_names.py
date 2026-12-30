@@ -14,7 +14,8 @@ from chitragupta.core.draft.authorship import (
     start,
 )
 from chitragupta.core.draft.authorship._origin import origin_of
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from tests.core.draft.authorship.helpers import (
     TEN,
     by_author,

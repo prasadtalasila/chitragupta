@@ -11,7 +11,7 @@ from chitragupta.core.draft.carry import CarryRefused, apply
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.draft.snapshots import list_versions
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.carry.conftest import REJECTED_ROW, cited_only_in, extend
 from tests.substitutes import before_placing_a_file, disk_full_placing, journal_writes
