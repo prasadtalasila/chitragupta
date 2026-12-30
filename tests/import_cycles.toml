@@ -14,7 +14,6 @@ mutual = [
     ["chitragupta.core.draft", "chitragupta.core.figure"],
     ["chitragupta.core.draft", "chitragupta.core.tokens"],
     ["chitragupta.core.draft.book", "chitragupta.core.draft.spec"],
-    ["chitragupta.core.draft.dossier", "chitragupta.core.draft.style"],
     ["chitragupta.core.draft.render_output", "chitragupta.core.figure"],
     ["chitragupta.core.draft.spec", "chitragupta.core.draft.unit"],
 ]

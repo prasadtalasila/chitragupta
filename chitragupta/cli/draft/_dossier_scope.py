@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from chitragupta.cli.draft._dossier_command import Command, ERROR
 from chitragupta.cli.draft._dossier_lines import Line, out
 from chitragupta.core.draft.dossier import DossierError
-from chitragupta.core.draft.dossier._init_style import DossierInitPayload, build_dossier_init
+from chitragupta.core.draft.new_draft.command import DossierInitPayload, build_dossier_init
 from chitragupta.core.draft.dossier._draft_fingerprint import (
     DossierStampPayload,
     build_dossier_stamp,

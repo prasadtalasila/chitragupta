@@ -5,12 +5,14 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier._init_styled import init_styled
-from chitragupta.core.draft.dossier import DossierError, _init_create, _init_styled, _style
+from chitragupta.core.draft.new_draft._styled import init_styled
+from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.new_draft import _create, _styled
+from chitragupta.core.draft.style import learnt
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.draft.dossier._outline import parse
-from chitragupta.core.draft.dossier._style import StyleError
+from chitragupta.core.draft.style.learnt import StyleError
 from chitragupta.core.refusals import Conflict, Refusal, UsageRefused
 from tests.core.draft import test_dossier_style as styles
 from tests.fixed_day import fix_every_day
@@ -230,7 +232,7 @@ def test_style_like_copies_another_drafts_papers(draft, target, init_fake):
     init_styled(draft, "survey", False, SPEC)
     out = build_dossier_init(str(target), "survey", title="T", style_like=str(draft))
     assert out["style"] == "citekeys (5 papers)"
-    assert _init_create.style_spec_of(str(draft)) == ", ".join(sorted(KEYS))
+    assert _create.style_spec_of(str(draft)) == ", ".join(sorted(KEYS))
 
 
 def test_style_like_rechecks_every_paper(draft, target, init_fake):
@@ -273,7 +275,7 @@ def test_create_rolls_back_when_a_write_fails(target, monkeypatch):
     def boom(*_):
         raise OSError("disk full")
 
-    monkeypatch.setattr(_init_create, "fill_scope", boom)
+    monkeypatch.setattr(_create, "fill_scope", boom)
     with pytest.raises(OSError, match="disk full"):
         build_dossier_init(str(target), "survey", title="T", scope={"reader": "r"})
     assert not target.exists()
@@ -287,7 +289,7 @@ def test_rollback_keeps_a_parent_folder_that_already_had_other_files(isolated_co
     other.parent.mkdir(parents=True)
     other.write_text("# o\n", encoding="utf-8")
     path = config.DRAFTS_DIR / "x" / "survey.md"
-    monkeypatch.setattr(_init_create, "fill_scope", lambda *_: 1 / 0)
+    monkeypatch.setattr(_create, "fill_scope", lambda *_: 1 / 0)
     with pytest.raises(ZeroDivisionError):
         build_dossier_init(str(path), "survey", title="T")
     assert tree(other.parent) == ["other.md"]
@@ -387,7 +389,7 @@ def test_create_refuses_an_unparsed_style_paper_and_writes_nothing(target, init_
 
 
 def test_a_draft_appearing_after_validation_is_a_conflict_and_left_alone(target, monkeypatch):
-    real = _init_create._validated
+    real = _create._validated
 
     def validated(*args):
         found = real(*args)
@@ -395,7 +397,7 @@ def test_a_draft_appearing_after_validation_is_a_conflict_and_left_alone(target,
         target.write_text("someone else's\n", encoding="utf-8")
         return found
 
-    monkeypatch.setattr(_init_create, "_validated", validated)
+    monkeypatch.setattr(_create, "_validated", validated)
     with pytest.raises(Conflict, match="already exists"):
         build_dossier_init(str(target), "survey", title="T")
     assert target.read_text(encoding="utf-8") == "someone else's\n"
@@ -403,7 +405,7 @@ def test_a_draft_appearing_after_validation_is_a_conflict_and_left_alone(target,
 
 
 def test_a_dossier_appearing_after_validation_is_kept_and_our_draft_removed(target, monkeypatch):
-    real = _init_create._validated
+    real = _create._validated
 
     def validated(*args):
         found = real(*args)
@@ -412,7 +414,7 @@ def test_a_dossier_appearing_after_validation_is_kept_and_our_draft_removed(targ
         (theirs / "scope.md").write_text("theirs\n", encoding="utf-8")
         return found
 
-    monkeypatch.setattr(_init_create, "_validated", validated)
+    monkeypatch.setattr(_create, "_validated", validated)
     with pytest.raises(Conflict, match="already exists"):
         build_dossier_init(str(target), "survey", title="T")
     assert not target.exists()
@@ -436,14 +438,14 @@ def test_a_scope_text_with_hash_inside_a_line_is_fine(target):
 
 def test_create_learns_the_style_once(target, init_fake, monkeypatch):
     calls = []
-    real = _style.learnt_from
+    real = learnt.learnt_from
 
     def counted(spec):
         calls.append(spec)
         return real(spec)
 
-    monkeypatch.setattr(_init_create, "learnt_from", counted)
-    monkeypatch.setattr(_init_styled, "learnt_from", counted)
+    monkeypatch.setattr(_create, "learnt_from", counted)
+    monkeypatch.setattr(_styled, "learnt_from", counted)
     build_dossier_init(str(target), "survey", title="T", style_from=SPEC)
     assert calls == [SPEC]
 

@@ -7,9 +7,9 @@ from typing import Annotated, Any, Literal
 from pydantic import StringConstraints
 
 from chitragupta.core.draft.dossier import GENRES
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
-from chitragupta.core.draft.dossier._style import build_dossier_style
-from chitragupta.core.draft.dossier._style_sources import spelled
+from chitragupta.core.draft.new_draft.command import build_dossier_init
+from chitragupta.core.draft.style.learnt import build_dossier_style
+from chitragupta.core.draft.style.example_papers import spelled
 from chitragupta.core.draft.style.actions import (
     build_style_dismiss,
     build_style_fix,

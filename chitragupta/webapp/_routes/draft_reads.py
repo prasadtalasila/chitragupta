@@ -13,7 +13,7 @@ from chitragupta.core.draft.dossier.discover import build_dossier_discover
 from chitragupta.core.draft.dossier._evidence_check import build_dossier_check_evidence
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
-from chitragupta.core.draft.dossier._style import build_dossier_style
+from chitragupta.core.draft.style.learnt import build_dossier_style
 from chitragupta.core.draft.dossier._upkeep import JOBS, build_dossier_upkeep
 from chitragupta.core.draft.dossier._versions_commands import (
     NOT_YET_PRINTED,

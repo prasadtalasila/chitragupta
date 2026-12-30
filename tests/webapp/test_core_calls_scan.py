@@ -131,7 +131,7 @@ REGISTER = {
     ("_routes/style_authored.py", "chitragupta.core.draft.style.notes.note_places"): AUTHORED,
     (
         "_routes/style_authored.py",
-        "chitragupta.core.draft.dossier._style_sources.spelled",
+        "chitragupta.core.draft.style.example_papers.spelled",
     ): PURE,
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.planned"): AUTHORED,
     ("_routes/declare_authored.py", "chitragupta.core.draft.authorship.run_open"): AUTHORED,

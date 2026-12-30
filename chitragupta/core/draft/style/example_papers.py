@@ -10,7 +10,7 @@ from typing import TypedDict
 from chitragupta.core import collection_filter
 from chitragupta.core.citekey_safety import citekey_problem
 from chitragupta.core.corpus import bib_collections, ledger
-from chitragupta.core.draft.dossier._style_doc import StyleDoc, StyleError
+from chitragupta.core.draft.style.style_md import StyleDoc, StyleError
 from chitragupta.core.ledger_citable import PARSED
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import UsageRefused

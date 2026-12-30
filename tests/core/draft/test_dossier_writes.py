@@ -9,7 +9,6 @@ from chitragupta.core import config, envelope, verdicts
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
     DossierError,
-    _init_style,
     _draft_fingerprint,
     _language,
     _prune,
@@ -17,6 +16,7 @@ from chitragupta.core.draft.dossier import (
     _retrieval,
     _versions,
 )
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.draft.dossier import archive
 from chitragupta.core.draft.dossier.archive import _saved
 from chitragupta.core.refusals import NotFound, Refusal
@@ -30,7 +30,7 @@ def draft(dossier_draft):
 
 class TestBuildDossierInit:
     def test_it_names_the_dossier_and_each_file_it_created(self, draft):
-        payload = _init_style.build_dossier_init(str(draft), "survey", outline=True)
+        payload = build_dossier_init(str(draft), "survey", outline=True)
         assert payload["dossier"] == dossier.draft_relpath(dossier.dossier_dir(draft))
         assert "scope.md" in payload["created"] and "outline.md" in payload["created"]
         assert payload["fingerprinted"] is False
@@ -38,17 +38,17 @@ class TestBuildDossierInit:
 
     def test_a_second_init_creates_nothing(self, draft):
         dossier.init(draft, "survey")
-        assert _init_style.build_dossier_init(str(draft), "survey")["created"] == []
+        assert build_dossier_init(str(draft), "survey")["created"] == []
 
     def test_a_ledger_means_the_corpus_was_fingerprinted(self, draft):
         seed_ledger_citekeys(["talasila_composable_2025"])
-        assert _init_style.build_dossier_init(str(draft), "survey")["fingerprinted"] is True
+        assert build_dossier_init(str(draft), "survey")["fingerprinted"] is True
 
     def test_a_draft_outside_drafts_is_refused(self, isolated_config, tmp_path):
         stray = tmp_path / "stray.md"
         stray.write_text("# x\n", encoding="utf-8")
         with pytest.raises(DossierError, match="not under"):
-            _init_style.build_dossier_init(str(stray), "survey")
+            build_dossier_init(str(stray), "survey")
 
 
 class TestBuildDossierMarkRevision:

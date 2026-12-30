@@ -7,7 +7,7 @@ from chitragupta.core import config
 from chitragupta.core.draft.authorship import _files, _store, labelled
 from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier import _retrieval, _runs, _stage, dossier_dir
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.draft.dossier._rollback import rollback
 from chitragupta.core.draft.dossier._versions import take
 from chitragupta.core.draft.snapshots import (

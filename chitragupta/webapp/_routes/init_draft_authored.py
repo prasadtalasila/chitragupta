@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StringConstraints
 
 from chitragupta.core.draft.dossier import GENRES, SCOPE_MD, dossier_dir, recorded_genre
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, said
 from chitragupta.webapp._routes._reads import MAX_ITEMS, Text

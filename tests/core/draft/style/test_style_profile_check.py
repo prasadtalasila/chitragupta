@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core.draft.style import _profile_check, profile as style_profile
 from chitragupta.core.draft.dossier import STYLE_MD, dossier_dir
-from chitragupta.core.draft.dossier._style_doc import Row, StyleDoc, render
+from chitragupta.core.draft.style.style_md import Row, StyleDoc, render
 from chitragupta.core.draft.style.profile import ProfileValeMissing
 
 ROWS = {

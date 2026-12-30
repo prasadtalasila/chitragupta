@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 from chitragupta.core.draft.dossier_files import dossier_dir
-from chitragupta.core.draft.dossier._style_doc import StyleDoc
+from chitragupta.core.draft.style.style_md import StyleDoc
 from chitragupta.core.draft.scope_md import header_end, hold, with_line
 
 _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)

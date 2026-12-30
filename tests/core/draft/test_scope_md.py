@@ -7,10 +7,10 @@ from chitragupta.core.draft.dossier import (
     _draft_fingerprint,
     _figure_conventions,
     _language,
-    _scope_fill,
     _stage,
-    _style_scope,
+    scope_fill,
 )
+from chitragupta.core.draft.style import style_line
 from chitragupta.core.draft.dossier._argument import argument_fields
 from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.refusals import Conflict
@@ -53,7 +53,7 @@ SETTERS = {
         lambda draft: scope_md.language_of(draft) == "en-US",
     ),
     "style": (
-        lambda draft: _style_scope.record_style(draft, "- style: NEW"),
+        lambda draft: style_line.record_style(draft, "- style: NEW"),
         lambda draft: scope_md.recorded_style(dossier.dossier_dir(draft)) == "NEW",
     ),
     "figure-conventions": (
@@ -157,7 +157,7 @@ def test_a_stamp_below_the_first_heading_is_still_the_baseline(draft):
 def test_a_filled_scope_is_read_back_with_its_line_ends(draft, ending):
     path = path_of(draft)
     path.write_bytes(path.read_text(encoding="utf-8").replace("\n", ending).encode("utf-8"))
-    _scope_fill.fill_scope(
+    scope_fill.fill_scope(
         draft,
         {
             "reader": "An engineer.",
@@ -180,15 +180,15 @@ def test_a_filled_scope_is_read_back_with_its_line_ends(draft, ending):
 
 
 def test_a_fill_is_refused_when_the_file_changed_meanwhile(draft, monkeypatch):
-    real = _scope_fill.section_of
+    real = scope_fill.section_of
 
     def then_edit(*args):
         put(draft, "# Scope\n\nby hand\n")
         return real(*args)
 
-    monkeypatch.setattr(_scope_fill, "section_of", then_edit)
+    monkeypatch.setattr(scope_fill, "section_of", then_edit)
     with pytest.raises(Conflict, match="changed while this command ran"):
-        _scope_fill.fill_scope(draft, {"reader": "An engineer."})
+        scope_fill.fill_scope(draft, {"reader": "An engineer."})
     assert path_of(draft).read_text(encoding="utf-8") == "# Scope\n\nby hand\n"
 
 

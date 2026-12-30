@@ -5,7 +5,8 @@ import pytest
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier import _init_prepare, dossier_dir
+from chitragupta.core.draft.dossier import dossier_dir
+from chitragupta.core.draft.new_draft import _prepare
 from chitragupta.core.draft.dossier._steps import steps_entry
 from chitragupta.core.draft.style.language import language_of
 from chitragupta.core.refusals import UsageRefused
@@ -78,15 +79,15 @@ def test_init_unknown_prepare_key_is_usage_error(target, tmp_path, capsys, body)
 
 def test_prepare_unreadable_or_invalid_json_is_usage_error(tmp_path):
     with pytest.raises(UsageRefused):
-        _init_prepare.load(str(tmp_path / "missing.json"))
+        _prepare.load(str(tmp_path / "missing.json"))
     bad = tmp_path / "bad.json"
     bad.write_text("{", encoding="utf-8")
     with pytest.raises(UsageRefused):
-        _init_prepare.load(str(bad))
+        _prepare.load(str(bad))
 
 
 def test_prepare_none_is_empty():
-    assert _init_prepare.load(None) == (None, None)
+    assert _prepare.load(None) == (None, None)
 
 
 @pytest.mark.parametrize("extra", [["--topic", "x"], ["--style-like", "other.md"]])
@@ -145,7 +146,7 @@ def test_prepare_is_not_read_when_title_is_missing(target, tmp_path, monkeypatch
     def fail(path):
         raise AssertionError("read")
 
-    monkeypatch.setattr("chitragupta.core.draft.dossier._init_style.load_prepare", fail)
+    monkeypatch.setattr("chitragupta.core.draft.new_draft.command.load_prepare", fail)
     code = dossier_cli.main(
         ["init", str(target), "--genre", "survey", "--prepare", str(tmp_path / "missing.json")]
     )
