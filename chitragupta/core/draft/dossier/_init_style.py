@@ -7,8 +7,8 @@ from chitragupta.core.draft.dossier_files import (
     dossier_dir,
     draft_relpath,
     known_citekeys,
-    require_own_dossier,
 )
+from chitragupta.core.draft.scope_md import require_own_dossier
 from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier._create import init

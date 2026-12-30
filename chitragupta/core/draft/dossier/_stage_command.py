@@ -13,8 +13,8 @@ from chitragupta.core.draft.dossier_files import (
     DossierError,
     dossier_dir,
     draft_relpath,
-    recorded_genre,
 )
+from chitragupta.core.draft.scope_md import recorded_genre
 from chitragupta.core.draft.dossier._points_command import (
     PointsReport,
     points_report,

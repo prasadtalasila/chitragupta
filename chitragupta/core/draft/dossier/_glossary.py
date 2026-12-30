@@ -10,11 +10,9 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core import overlay
 from chitragupta.core.draft.citation_gate import extract_citekeys_from_line
-from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
-from chitragupta.core.draft.dossier._draft_fingerprint import _DRAFT_DIGEST_LINE
-from chitragupta.core.draft.render_output._math_symbols import glossary_section
+from chitragupta.core.draft.dossier_files import dossier_dir
+from chitragupta.core.draft.scope_md import glossary_of, is_digest_line
 
 # The symbol group stays optional so a retired slot can be reported with its replacement, and so
 # registry's `_prose()` still drops every definition bullet.
@@ -53,16 +51,8 @@ class Problem(NamedTuple):
     reason: str
 
 
-def _section(draft: Path) -> "tuple[int, str] | None":
-    """Shares `render_output._math_symbols`' section reader, so `render` counts the same spans."""
-    scope = dossier_dir(draft) / SCOPE_MD
-    if not overlay.is_file(scope):
-        return None
-    return glossary_section(overlay.read(scope))
-
-
 def has_glossary(draft: Path) -> bool:
-    return _section(draft) is not None
+    return glossary_of(dossier_dir(draft)) is not None
 
 
 class _Bullet(NamedTuple):
@@ -74,15 +64,14 @@ class _Bullet(NamedTuple):
 
 
 def _bullets(draft: Path) -> "list[_Bullet]":
-    section = _section(draft)
+    section = glossary_of(dossier_dir(draft))
     if section is None:
         return []
     first_line, body = section
     found: list[list] = []
     in_bullet = False
     for offset, line in enumerate(body.splitlines()):
-        # `dossier stamp` may append its digest line inside `## Glossary`: metadata, not a term.
-        if _DRAFT_DIGEST_LINE.match(line) or not line.strip():
+        if is_digest_line(line) or not line.strip():
             in_bullet = False
         elif _BULLET.match(line):
             found.append([first_line + offset + 1, [line], False])

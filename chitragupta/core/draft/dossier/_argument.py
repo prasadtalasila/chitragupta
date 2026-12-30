@@ -2,15 +2,12 @@
 them, and an empty or absent field means the checks that read it are skipped.
 """
 
-import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.markup.structure import COMMENT
-from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
+from chitragupta.core.draft.scope_md import fields, text_of
 
-_FIELD = re.compile(r"^-[ \t]+(?P<key>[a-z_.]+):[ \t]*(?P<value>.*?)[ \t]*$")
-_ITEM = re.compile(r"^[ \t]+[-*+][ \t]+(?P<item>.*?)[ \t]*$")
 _ARROW = " -> "
 
 
@@ -25,32 +22,6 @@ class ArgumentFields(NamedTuple):
     question: "str | None"
     key_terms: "tuple[str, ...]"
     objections: "tuple[Objection, ...]"
-
-
-def _header(text: str) -> "list[str]":
-    lines = []
-    for line in COMMENT.sub("", text).splitlines():
-        if line.startswith("## "):
-            break
-        lines.append(line)
-    return lines
-
-
-def _fields(lines: "list[str]") -> "dict[str, tuple[str, list[str]]]":
-    found: "dict[str, tuple[str, list[str]]]" = {}
-    current: "list[str] | None" = None
-    for line in lines:
-        field = _FIELD.match(line)
-        if field:
-            current = []
-            found[field.group("key")] = (field.group("value"), current)
-            continue
-        item = _ITEM.match(line)
-        if item and current is not None:
-            current.append(item.group("item"))
-        elif line.strip():
-            current = None
-    return found
 
 
 def _items(value: str, sub: "list[str]") -> "list[str]":
@@ -68,12 +39,9 @@ def argument_fields(draft: Path) -> ArgumentFields:
     malformed value.
     """
     try:
-        scope = dossier_dir(draft) / SCOPE_MD
+        found = fields(text_of(dossier_dir(draft)))
     except DossierError:
         return ArgumentFields(None, None, None, (), ())
-    if not scope.is_file():
-        return ArgumentFields(None, None, None, (), ())
-    found = _fields(_header(scope.read_text(encoding="utf-8")))
 
     def single(key: str) -> "str | None":
         return found.get(key, ("", []))[0] or None

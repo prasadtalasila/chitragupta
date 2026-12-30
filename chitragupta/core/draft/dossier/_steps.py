@@ -9,8 +9,8 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
-from chitragupta.core.draft.dossier_files import recorded_genre
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SECTIONS_MD, draft_relpath
+from chitragupta.core.draft.scope_md import language_of, recorded_genre, text_of
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
 from chitragupta.core.draft.dossier._scope_read import filled_fields
@@ -37,7 +37,6 @@ from chitragupta.core.draft.dossier._steps_facts import (
 )
 from chitragupta.core.draft.dossier._steps_next import NextFacts, next_entry
 from chitragupta.core.draft.dossier._steps_table import STAGES, TABLES, Rule, TaskSpec
-from chitragupta.core.draft.style.language import language_of
 
 UNRECORDED = "Not recorded by any file."
 # What only the full draft can finish.
@@ -56,8 +55,7 @@ class _Facts:
         return next((f.entries for f in self.report.files if f.name == name and f.present), 0)
 
     def scope_filled(self) -> set[str]:
-        text = (self.report.dossier / SCOPE_MD).read_text(encoding="utf-8")
-        return filled_fields(text, self.draft)
+        return filled_fields(text_of(self.report.dossier), self.draft)
 
 
 def _plural(count: int, one: str, many: str) -> str:

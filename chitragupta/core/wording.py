@@ -8,5 +8,10 @@ def one_line(text: str) -> str:
     return " ".join(text.split())
 
 
+def ending_of(text: str) -> str:
+    """The line end an edit of `text` writes."""
+    return "\r\n" if "\r\n" in text else "\n"
+
+
 def counted(count: int, noun: str) -> str:
     return f"{count} {noun}" if count == 1 else f"{count} {noun}s"

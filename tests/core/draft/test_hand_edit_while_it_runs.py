@@ -184,11 +184,11 @@ class TestScope:
     @pytest.mark.parametrize(
         ("module", "name", "call"),
         [
-            (_language, "header_end", lambda d: _language.set_language(d, "en-GB")),
-            (_style_scope, "header_end", lambda d: _style_scope.record_style(d, "- style: plain")),
+            (_language, "with_line", lambda d: _language.set_language(d, "en-GB")),
+            (_style_scope, "with_line", lambda d: _style_scope.record_style(d, "- style: plain")),
             (
                 _figure_conventions,
-                "header_end",
+                "with_line",
                 lambda d: _figure_conventions.switch_on(d, "survey"),
             ),
             (_stage, "with_stage", lambda d: _stage.set_stage(dossier_dir(d), "skeleton")),

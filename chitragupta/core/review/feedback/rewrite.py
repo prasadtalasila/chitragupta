@@ -11,8 +11,8 @@ from typing import NamedTuple, TypedDict
 from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.draft.style import preferences
 from chitragupta.core.draft._fenced import fenced
-from chitragupta.core.draft.dossier import SCOPE_MD, STEERING_MD, dossier_dir, glossary_terms
-from chitragupta.core.draft.dossier._scope_read import section_text, uncommented
+from chitragupta.core.draft.dossier import STEERING_MD, dossier_dir, glossary_terms
+from chitragupta.core.draft.scope_md import section_text, text_of, uncommented
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review.feedback._checks import (
     CitesAnother,
@@ -158,7 +158,7 @@ def prompt_of(draft: Path, ask: Ask) -> str:
 def _prompt(draft: Path, ask: Ask, place: Place, kept: Kept) -> str:
     glossary = "\n".join(f"- **{term}** -- {said}" for term, said in glossary_terms(draft).items())
     quoted = {
-        "The reader:": section_text(_file(draft, SCOPE_MD), "Reader"),
+        "The reader:": section_text(text_of(dossier_dir(draft)), "Reader"),
         "The draft's glossary:": glossary,
         "What the person has asked of this draft before:": _TITLE.sub(
             "", uncommented(_file(draft, STEERING_MD))

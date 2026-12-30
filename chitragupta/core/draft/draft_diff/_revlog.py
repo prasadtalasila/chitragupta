@@ -11,7 +11,7 @@ from pathlib import Path
 
 from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
+from chitragupta.core.draft.scope_md import recorded_draft_digest
 from chitragupta.core.draft.draft_diff._compare import ChangeReport
 from chitragupta.core.draft.spec import digest
 

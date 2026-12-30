@@ -3,11 +3,10 @@
 import re
 from pathlib import Path
 
-from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
-from chitragupta.core.draft.dossier._language import header_end, read_scope, write_scope
+from chitragupta.core.draft.dossier_files import dossier_dir
 from chitragupta.core.draft.dossier._style_doc import StyleDoc
+from chitragupta.core.draft.scope_md import header_end, hold, with_line
 
-_STYLE_LINE = re.compile(r"^- style:.*$", re.MULTILINE)
 _LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
 _BULLETS = re.compile(r"(?:^- .*\n?(?:^[ \t]+\S.*\n?)*)+", re.MULTILINE)
 
@@ -16,21 +15,18 @@ def source_line(doc: StyleDoc) -> str:
     return f"{doc.source} ({len(doc.papers)} papers)"
 
 
-def record_style(draft: Path, line: str) -> None:
-    """Replaced if the header has it, else placed after `- language:`, else after the header
-    bullets.
-    """
-    scope = dossier_dir(draft) / SCOPE_MD
-    text, ending, held = read_scope(scope)
+def _place(text: str, line: str) -> str:
+    """After `- language:`, else after the header bullets."""
     end = header_end(text)
-    head, rest = text[:end], text[end:]
-    if _STYLE_LINE.search(head):
-        text = _STYLE_LINE.sub(lambda _: line, head, count=1) + rest
-    elif _LANGUAGE_LINE.search(head):
-        text = _LANGUAGE_LINE.sub(lambda found: f"{found.group(0)}\n{line}", head, count=1) + rest
-    else:
-        bullets = _BULLETS.search(head)
-        end = bullets.end() if bullets else len(text)
-        lead = "" if text[:end].endswith("\n") else "\n"
-        text = f"{text[:end]}{lead}{line}\n{text[end:]}"
-    write_scope(scope, text, ending, held)
+    language = _LANGUAGE_LINE.search(text, 0, end)
+    if language:
+        return f"{text[: language.end()]}\n{line}{text[language.end() :]}"
+    bullets = _BULLETS.search(text[:end])
+    end = bullets.end() if bullets else len(text)
+    lead = "" if text[:end].endswith("\n") else "\n"
+    return f"{text[:end]}{lead}{line}\n{text[end:]}"
+
+
+def record_style(draft: Path, line: str) -> None:
+    held = hold(dossier_dir(draft))
+    held.save_lf("The change to scope.md", with_line(held.lf(), "style", line, _place))

@@ -8,7 +8,7 @@ from chitragupta.core.draft.dossier._language import set_language
 from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
 from chitragupta.core.draft.dossier._style_scope import record_style, source_line
 from chitragupta.core.draft.dossier._style_sources import Specs
-from chitragupta.core.draft.style.language import language_of
+from chitragupta.core.draft.scope_md import language_of
 
 
 def init_styled(

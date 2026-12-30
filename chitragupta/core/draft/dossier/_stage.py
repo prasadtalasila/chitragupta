@@ -9,17 +9,19 @@ import re
 from pathlib import Path
 from typing import Literal, cast, get_args
 
-from chitragupta.core.draft.dossier._language import header_end
-from chitragupta.core.journal import write_unchanged
-from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core.draft.dossier_files import (
-    SCOPE_MD,
     _REVISION_MARKER_MODE,
     DossierError,
     dossier_dir,
     draft_relpath,
+)
+from chitragupta.core.draft.scope_md import (
+    header_end,
+    hold,
+    recorded,
     recorded_genre,
+    with_line,
 )
 from chitragupta.core.draft.dossier._points import has_body, marker_lines
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
@@ -34,6 +36,7 @@ from chitragupta.core.draft.snapshots import (
     list_versions,
 )
 from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.wording import ending_of
 
 Stage = Literal["skeleton-planned", "skeleton", "expanding", "draft", "revised"]
 
@@ -41,9 +44,7 @@ UNWRITTEN: frozenset[Stage] = frozenset({"skeleton-planned", "skeleton", "expand
 
 SKELETON_GENRES = ("survey", "thesis-chapter", "textbook-chapter")
 
-_LINE = re.compile(r"^-[ \t]*stage:([^\r\n]*)", re.MULTILINE)
 _GENRE = re.compile(r"^[ \t]*- genre:[^\r\n]*", re.MULTILINE)
-_SECTION = re.compile(r"^## ", re.MULTILINE)
 
 _NEXT: dict[Stage, str] = {
     "skeleton-planned": "write its points, then run `{prog} dossier stage {draft} skeleton`",
@@ -54,12 +55,7 @@ _NEXT: dict[Stage, str] = {
 
 def stage_of(dossier: Path) -> Stage | None:
     """None for no file, no line or a value that is no stage."""
-    scope = dossier / SCOPE_MD
-    if not scope.is_file():
-        return None
-    text = scope.read_text(encoding="utf-8")
-    line = _LINE.search(text, 0, header_end(text))
-    value = line.group(1).strip() if line else ""
+    value = recorded(dossier, "stage")
     return cast(Stage, value) if value in get_args(Stage) else None
 
 
@@ -76,13 +72,8 @@ def next_step(draft: str, stage: Stage) -> str | None:
     return step and step.format(draft=draft, prog=prog_for("draft"))
 
 
-def with_stage(text: str, stage: Stage) -> str:
-    """`text` with one header line changed or added, and its line endings kept."""
-    line, end = f"- stage: {stage}", header_end(text)
-    held = _LINE.search(text, 0, end)
-    if held:
-        return text[: held.start()] + line + text[held.end() :]
-    ending = "\r\n" if "\r\n" in text else "\n"
+def _place(text: str, line: str) -> str:
+    end, ending = header_end(text), ending_of(text)
     genre = _GENRE.search(text, 0, end)
     if genre:
         return text[: genre.end()] + ending + line + text[genre.end() :]
@@ -90,16 +81,14 @@ def with_stage(text: str, stage: Stage) -> str:
     return "".join([head, ending * 2 if head else "", line, ending, ending if rest else "", rest])
 
 
-def read_scope(dossier: Path) -> str:
-    # `read_text` would translate a CRLF file's line ends.
-    return decoded((dossier / SCOPE_MD).read_bytes(), dossier / SCOPE_MD)
+def with_stage(text: str, stage: Stage) -> str:
+    """`text` with one header line changed or added, and its line endings kept."""
+    return with_line(text, "stage", f"- stage: {stage}", _place)
 
 
-def set_stage(dossier: Path, stage: Stage, held: bytes | None = None) -> None:
-    """`held`: the bytes of `scope.md` a caller read earlier, so an edit since then is refused."""
-    kept = read_scope(dossier) if held is None else decoded(held, dossier / SCOPE_MD)
-    text = with_stage(kept, stage)
-    write_unchanged("The stage", dossier / SCOPE_MD, kept.encode("utf-8"), text.encode("utf-8"))
+def set_stage(dossier: Path, stage: Stage, raw: bytes | None = None) -> None:
+    held = hold(dossier, raw)
+    held.save("The stage", with_stage(held.text, stage))
 
 
 def _newest(draft: Path, trigger: str) -> Snapshot | None:

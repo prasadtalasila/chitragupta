@@ -1,0 +1,241 @@
+"""The one reader and writer of a dossier's `scope.md`. Beside `dossier/`, not in it: `style/` and
+`render_output/` read it too, and importing a module of that package runs the package's `__init__`.
+"""
+
+import re
+from collections.abc import Callable
+from pathlib import Path
+from typing import NamedTuple
+
+from chitragupta.core import overlay
+from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
+from chitragupta.core.failures import decoded
+from chitragupta.core.journal import write_unchanged
+from chitragupta.core.markup.structure import COMMENT
+from chitragupta.core.refusals import Conflict
+from chitragupta.core.wording import ending_of
+
+_SECTION = re.compile(r"^## ", re.MULTILINE)
+_GLOSSARY = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
+_FIELD = re.compile(r"^-[ \t]+(?P<key>[a-z_.]+):[ \t]*(?P<value>.*?)[ \t]*$")
+_ITEM = re.compile(r"^[ \t]+[-*+][ \t]+(?P<item>.*?)[ \t]*$")
+
+# Where `str.splitlines` ends a line.
+_BREAK = "\\n\\r\\v\\f\\x1c-\\x1e\\x85\\u2028\\u2029"
+
+
+def _indented_too(key: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"(?:\A|(?<=[{_BREAK}]))[^\S{_BREAK}]*(?P<bullet>- {key}:(?P<value>[^{_BREAK}]*))"
+    )
+
+
+def _at_margin(bullet: str) -> re.Pattern[str]:
+    return re.compile(rf"^(?P<bullet>{bullet}(?P<value>[^\r\n]*))", re.MULTILINE)
+
+
+# The bullet each key is read from: the first that matches. They differ in the space they allow.
+_READ = {
+    "genre": _indented_too("genre"),
+    "language": _indented_too("language"),
+    "style": _indented_too("style"),
+    "draft": _indented_too("draft"),
+    "stage": _at_margin(r"-[ \t]*stage:"),
+    "collection": re.compile(r"^(?P<bullet>- collection:\s*(?P<value>.*))$", re.MULTILINE),
+    "corpus": re.compile(
+        r"^(?P<bullet>-\s*corpus:\s*(?P<value>\d+\s+citekeys?,\s*digest\s*`?[0-9a-f]+`?))",
+        re.MULTILINE,
+    ),
+    "draft digest": _at_margin(r"-\s*draft digest:"),
+}
+_IN_HEADER = frozenset({"stage"})
+
+# The bullet a change of each key replaces.
+_CHANGED = {
+    "language": re.compile(r"^- language:.*$", re.MULTILINE),
+    "style": re.compile(r"^- style:.*$", re.MULTILINE),
+    "figure-conventions": re.compile(r"^- figure-conventions:.*$", re.MULTILINE),
+    "stage": _READ["stage"],
+    "draft digest": _READ["draft digest"],
+}
+
+_CORPUS = re.compile(r"(\d+)\s+citekeys?,\s*digest\s*`?([0-9a-f]+)`?")
+_DIGEST = re.compile(r"`([0-9a-f]{12})`")
+
+
+def header_end(text: str) -> int:
+    """Where the header bullets end: a `- key:` bullet under a `##` section is the author's."""
+    found = _SECTION.search(text)
+    return found.start() if found else len(text)
+
+
+def _end_for(text: str, key: str) -> int:
+    return header_end(text) if key in _IN_HEADER else len(text)
+
+
+def value_in(text: str, key: str) -> str | None:
+    """`""` for an empty bullet, None for no bullet."""
+    found = _READ[key].search(text, 0, _end_for(text, key))
+    return found.group("value").strip() if found else None
+
+
+def with_line(text: str, key: str, line: str, place: Callable[[str, str], str]) -> str:
+    """The key's bullet replaced by `line`, or `line` put where `place` puts it."""
+    end = len(text) if key == "draft digest" else header_end(text)
+    found = _CHANGED[key].search(text, 0, end)
+    if found:
+        return text[: found.start()] + line + text[found.end() :]
+    return place(text, line)
+
+
+class Held(NamedTuple):
+    """One read of the file. `text` keeps its line ends, which `read_text` and `write_text` would
+    change, and `raw` is what a save compares with the file.
+    """
+
+    path: Path
+    raw: bytes
+    text: str
+
+    def lf(self) -> str:
+        return self.text.replace("\r\n", "\n")
+
+    def save(self, what: str, text: str) -> None:
+        write_unchanged(what, self.path, self.raw, text.encode("utf-8"))
+
+    def save_lf(self, what: str, text: str) -> None:
+        self.save(what, text.replace("\n", ending_of(self.text)))
+
+
+def hold(dossier: Path, raw: bytes | None = None) -> Held:
+    """`raw`: the bytes a caller read earlier, so an edit since then is refused."""
+    path = dossier / SCOPE_MD
+    held = path.read_bytes() if raw is None else raw
+    return Held(path, held, decoded(held, path))
+
+
+def text_of(dossier: Path) -> str:
+    """Empty for no file."""
+    path = dossier / SCOPE_MD
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def recorded(dossier: Path, key: str) -> str | None:
+    """None for no file, no line or no value."""
+    return value_in(text_of(dossier), key) or None
+
+
+def recorded_genre(dossier: Path) -> str | None:
+    return recorded(dossier, "genre")
+
+
+def recorded_style(dossier: Path) -> str | None:
+    return recorded(dossier, "style")
+
+
+def recorded_collection(dossier: Path) -> str:
+    """Empty for none or the whole corpus."""
+    value = recorded(dossier, "collection") or ""
+    return "" if value.startswith("(") else value
+
+
+def recorded_corpus(dossier: Path) -> tuple[int, str] | None:
+    """(citekey count, digest) as recorded at draft time. None in a hand-written dossier without
+    the line, which just loses the drift check.
+    """
+    found = _CORPUS.match(recorded(dossier, "corpus") or "")
+    return (int(found.group(1)), found.group(2)) if found else None
+
+
+def recorded_draft_digest(dossier: Path) -> str | None:
+    """None when there is no baseline; any other shape of value is none, never an error."""
+    found = _DIGEST.search(recorded(dossier, "draft digest") or "")
+    return found.group(1) if found else None
+
+
+def language_of(draft: Path) -> str | None:
+    """None covers no dossier, no `language:` line, and `init`'s "not settled" placeholder: each
+    means nobody chose a dialect. A tag no rule exists for is returned too.
+    """
+    try:
+        value = recorded(dossier_dir(draft), "language") or ""
+    except DossierError:
+        return None  # a draft outside content/ has no dossier path to compute
+    # Matched by prefix, as the placeholder contains real tags and "not" itself passes for a
+    # BCP-47 subtag.
+    if not value or value.lower().startswith("not settled"):
+        return None
+    return value.split()[0]
+
+
+def require_own_dossier(draft: Path) -> None:
+    """`a.md` and `a.tex` in one folder map to one dossier; its `- draft:` line names the file it is
+    of, compared by name alone as review reports are. A dossier naming none is anyone's.
+    """
+    target = dossier_dir(draft)
+    named = recorded(target, "draft")
+    owner = re.split(r"[\\/]", named)[-1] if named else None
+    if owner is not None and owner != Path(draft).name:
+        raise Conflict(
+            f"{target} is the dossier of {owner}, and {Path(draft).name} would share it: a "
+            "dossier is named by the draft's stem alone. Nothing was written. Rename one of the "
+            "two drafts to give each its own dossier."
+        )
+
+
+def fields(text: str) -> dict[str, tuple[str, list[str]]]:
+    """Each header bullet's value and its indented items; the last bullet of a key wins. Unlike
+    `value_in` it leaves comments out, so a `##` or a bullet in one does not count.
+    """
+    found: dict[str, tuple[str, list[str]]] = {}
+    current: list[str] | None = None
+    for line in COMMENT.sub("", text).splitlines():
+        if line.startswith("## "):
+            break
+        field, item = _FIELD.match(line), _ITEM.match(line)
+        if field:
+            current = []
+            found[field.group("key")] = (field.group("value"), current)
+        elif item and current is not None:
+            current.append(item.group("item"))
+        elif line.strip():
+            current = None
+    return found
+
+
+def uncommented(text: str) -> str:
+    return COMMENT.sub("", text).strip()
+
+
+def section_of(text: str, heading: str) -> re.Match[str] | None:
+    """Group 1 is its body."""
+    pattern = rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)"
+    return re.search(pattern, text, re.DOTALL | re.MULTILINE)
+
+
+def section_text(text: str, heading: str) -> str:
+    """`""` when it is missing or unfilled."""
+    found = section_of(text, heading)
+    return uncommented(found.group(1)) if found else ""
+
+
+def glossary_section(text: str) -> tuple[int, str] | None:
+    """HTML comments are blanked, not removed, so line numbers stay the file's own."""
+    text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    heading = _GLOSSARY.search(text)
+    if not heading:
+        return None
+    end = _SECTION.search(text, heading.end())
+    first_line = text.count("\n", 0, heading.end()) + 1
+    return first_line, text[heading.end() + 1 : end.start() if end else len(text)]
+
+
+def glossary_of(dossier: Path) -> tuple[int, str] | None:
+    """As a planned write would leave it, for a check that runs before the write."""
+    path = dossier / SCOPE_MD
+    return glossary_section(overlay.read(path)) if overlay.is_file(path) else None
+
+
+def is_digest_line(line: str) -> bool:
+    """`dossier stamp` may append its line inside `## Glossary`: metadata, not a term."""
+    return _READ["draft digest"].match(line) is not None
