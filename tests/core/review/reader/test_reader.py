@@ -12,8 +12,9 @@ from chitragupta.core.policy import scope
 from chitragupta.core.profile.cards import build_card_copy, build_card_delete, build_card_knows
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused, WriterBusy
 from chitragupta.core.review import _reader_run, reader
-from chitragupta.core.review.agenda import _accept
+from chitragupta.core.review.agenda import _accept, build_agenda
 from chitragupta.core.review.reader import build_reader, build_reader_brief
+from chitragupta.core.review.results_view import build_results
 from tests.conftest import add_citable
 from tests.core.review.reader_kit import (
     draft,
@@ -69,6 +70,30 @@ def test_the_report_names_the_draft_its_lines_and_spans_are_in(draft):
     draft.write_text(DRAFT + "More.\n", encoding="utf-8")
     assert shown(draft)["fingerprint"] == fingerprint([draft])
     assert "fingerprint" not in filed(draft)
+
+
+def test_a_findings_line_is_its_quotes_in_the_report_the_list_and_the_agenda():
+    text = "# T\n\n## A\n\nOne sentence that\nruns on to\na late word.\n"
+    draft = made_draft(text)
+    one = read_as(draft, [wording("late word", term="late")])["findings"][0]
+    assert (one["line"], one["span"]["from_line"]) == (7, 5)
+    assert "**line 7**" in review.report_path(draft, "reader").read_text(encoding="utf-8")
+    draft.write_text("Before.\n\n" + text, encoding="utf-8")
+    moved = shown(draft)["findings"][0]
+    assert (moved["id"], moved["line"], moved["span"]["from_line"]) == (one["id"], 9, 7)
+    rows = build_agenda(draft, formats=("md",))["items"]
+    assert [(row["line"], row["section"]) for row in rows if row["id"] == one["id"]] == [(9, "A")]
+    found = build_results(draft, aid="reader")["checks"]
+    listed = next(each for each in found if each["aid"] == "reader")["findings"]
+    assert [row["line"] for row in listed] == [9]
+
+
+def test_the_nearest_of_two_places_alike_is_judged_by_the_quotes_line():
+    twice = "One long sentence\nwith a late word."
+    draft = made_draft(f"# T\n\n{twice}\n")
+    one = read_as(draft, [wording("late word", term="late")])["findings"][0]
+    draft.write_text(f"# T\n\n{twice}\n\n{twice}\n", encoding="utf-8")
+    assert shown(draft)["findings"][0]["line"] == one["line"] == 4
 
 
 def test_the_draft_is_never_changed(draft):

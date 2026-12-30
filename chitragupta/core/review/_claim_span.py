@@ -18,12 +18,16 @@ class ClaimSpan(TypedDict):
     to_col: int
 
 
+def line_at(text: str, at: int) -> int:
+    return text.count("\n", 0, at) + 1
+
+
 def span_at(text: str, start: int, end: int) -> ClaimSpan:
     """Lines end at a newline character only, as the verbatim scan's do."""
     return ClaimSpan(
-        from_line=text.count("\n", 0, start) + 1,
+        from_line=line_at(text, start),
         from_col=start - (text.rfind("\n", 0, start) + 1),
-        to_line=text.count("\n", 0, end) + 1,
+        to_line=line_at(text, end),
         to_col=end - (text.rfind("\n", 0, end) + 1),
     )
 

@@ -15,7 +15,7 @@ from chitragupta.core.draft.registry import _terms
 from chitragupta.core.profile import term_key
 from chitragupta.core.review import _ids
 from chitragupta.core.wording import one_line
-from chitragupta.core.review._claim_span import ClaimSpan, span_at
+from chitragupta.core.review._claim_span import ClaimSpan, line_at, span_at
 from chitragupta.core.review._named import LeftOut, named
 from chitragupta.core.review._reader_places import Layout
 from chitragupta.core.review._taught import Taught
@@ -31,7 +31,7 @@ class ReaderFinding(TypedDict):
     section: str | None
     # Which of the headings with that title, from 1.
     nth: int | None
-    # The place's first line and its span; quote and place are the draft's own words.
+    # The line the quote starts on, and the place's span; quote and place are the draft's own words.
     line: int
     span: ClaimSpan
     place: str
@@ -145,7 +145,7 @@ def checked(said: Mapping, at: Place) -> ReaderFinding:
         card=at.card,
         section=at.section,
         nth=at.nth,
-        line=span["from_line"],
+        line=line_at(at.text, start),
         span=span,
         place=at.text[first:last],
         quote=at.text[start:end],

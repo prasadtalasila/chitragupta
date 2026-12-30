@@ -14,7 +14,7 @@ from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.profile import Basis, Card, basis, changed, term_key
 from chitragupta.core.profile.cards import NAME, usable
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
-from chitragupta.core.review._claim_span import span_at
+from chitragupta.core.review._claim_span import line_at, span_at
 from chitragupta.core.review._named import LeftOut
 from chitragupta.core.review._handoff import read_draft
 from chitragupta.core.review._reader_checks import (
@@ -149,16 +149,17 @@ def now(draft: Path) -> Now:
     return Now(draft, text, citation_gate.citable()[0], fingerprint([draft], {draft: data}))
 
 
-def _spot(finding: ReaderFinding, layout: Layout) -> Span | None:
-    """Where its quote's place still reads as it did, worked out as when the finding was filed."""
-
-    def far(span: Span) -> int:
-        return abs(layout.text.count("\n", 0, span[0]) + 1 - finding["line"])
-
+def _spot(finding: ReaderFinding, layout: Layout) -> tuple[int, Span] | None:
+    """The line of its quote, and the quote's place where that still reads as it did, worked out
+    as when the finding was filed.
+    """
     words = one_line(finding["place"])
-    found = [layout.place(*span) for span in quotes.find(layout.text, finding["quote"])]
-    whole = [span for span in found if one_line(layout.text[slice(*span)]) == words]
-    return min(whole, key=far, default=None)
+    found = [
+        (line_at(layout.text, span[0]), layout.place(*span))
+        for span in quotes.find(layout.text, finding["quote"])
+    ]
+    whole = [each for each in found if one_line(layout.text[slice(*each[1])]) == words]
+    return min(whole, key=lambda each: abs(each[0] - finding["line"]), default=None)
 
 
 def standing(
@@ -172,8 +173,9 @@ def standing(
             gone[finding["id"]] = None
             shown.append(finding)
             continue
-        span = span_at(at.text, *spot)
-        shown.append(ReaderFinding(**{**finding, "line": span["from_line"], "span": span}))
+        line, place = spot
+        span = span_at(at.text, *place)
+        shown.append(ReaderFinding(**{**finding, "line": line, "span": span}))
     return shown, gone
 
 

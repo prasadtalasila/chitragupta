@@ -113,6 +113,14 @@ def test_a_wording_finding_is_placed_and_given_an_id():
     )
 
 
+def test_a_findings_line_is_its_quotes_and_its_span_and_id_the_places():
+    found = checked(said("smaller than the hot path", term=None), at())
+    assert (found["line"], found["span"]["from_line"], found["span"]["to_line"]) == (6, 5, 6)
+    assert found["id"] == finding_id(
+        "wording", "novice", None, found["place"], None, found["quote"]
+    )
+
+
 def test_a_quote_is_given_as_the_draft_spells_it():
     found = checked(said("four  thousand\ntimes smaller", term=None), at())
     assert found["quote"] == "four thousand times\nsmaller"
