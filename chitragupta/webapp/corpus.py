@@ -9,7 +9,8 @@ from chitragupta.core.corpus.ledger_find import DEFAULT_LIMIT
 from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.core.policy.scope import READ
 from chitragupta.webapp import _executor
-from chitragupta.webapp._routes._reads import HandRoute, add_hand
+from chitragupta.webapp._routes import hand_reads
+from chitragupta.webapp._routes.hand_reads import HandRoute
 
 MAX_TEXT = 512
 MAX_LIMIT = 50
@@ -60,4 +61,4 @@ ROUTES = (HandRoute("/api/corpus/ledger", read_ledger, build_ledger, renamed={"i
 
 
 def add(app: FastAPI) -> None:
-    add_hand(app, ROUTES)
+    hand_reads.add(app, ROUTES)

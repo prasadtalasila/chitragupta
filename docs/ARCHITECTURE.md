@@ -473,9 +473,9 @@ it does:
 | `/api/paper/figure`, `/api/paper/pdf` | `webapp/paper.py` | They answer with a file, not a document |
 
 The first three carry a `HandRoute`, so the page's lists hold them too.
-The other modules of `_routes/` serve what is no single command's
-answer: the editor's text and dossier files, a pick, a carry, the Query
-page, an upload, and the jobs.
+The other modules of `_routes/` have handlers of their own as well: the
+editor's text and dossier files, a pick, a carry, the Query page, the
+selection menu, an upload, the files a page shows, and the jobs.
 
 ### 🧬 The page is generated from the core's types
 
@@ -487,7 +487,7 @@ hand that the core already declares:
 2. `python -m scripts.gen_schemas` writes `assets/schemas/`: one JSON
    Schema per `--json` document, one parameter spec per leaf command, and
    the lists of read and write views the page may offer, which
-   `webapp/_routes/_views.py` builds from the routes' own records.
+   `webapp/_routes/page_views.py` builds from the routes' own records.
    `tests/test_schemas_current.py` fails on a file that differs from a
    fresh run.
 3. `frontend/scripts/gen-api.mjs` reads only `assets/schemas/`, never

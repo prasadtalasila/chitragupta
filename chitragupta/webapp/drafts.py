@@ -17,7 +17,8 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
-from chitragupta.webapp._routes._reads import HandRoute, add_hand
+from chitragupta.webapp._routes import hand_reads
+from chitragupta.webapp._routes.hand_reads import HandRoute
 
 
 DROPPED_WAIT = 0.5
@@ -95,4 +96,4 @@ ROUTES = (
 
 
 def add(app: FastAPI) -> None:
-    add_hand(app, ROUTES)
+    hand_reads.add(app, ROUTES)

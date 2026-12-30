@@ -19,16 +19,16 @@ from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import (
-    _views,
     citation_reads,
     draft_reads,
     legacy_reads,
+    page_views,
     paper_pdf_reads,
     project_reads,
     review_reads,
     topic_reads,
 )
-from chitragupta.webapp._routes._reads import HandRoute
+from chitragupta.webapp._routes.hand_reads import HandRoute
 from tests.conftest import REPO_ROOT
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
 
@@ -73,8 +73,8 @@ ROUTES = {
     )
     for route in module.ROUTES
 }
-READ_ROUTES = _views.read_routes()
-VIEWS = {route.path: _views.read_view(route) for route in READ_ROUTES}
+READ_ROUTES = page_views.read_routes()
+VIEWS = {route.path: page_views.read_view(route) for route in READ_ROUTES}
 LEGACY = {route.path for route in legacy_reads.ROUTES}
 PATHLESS = {
     "/api/draft/retrieve/evidence",
@@ -158,7 +158,7 @@ def _writes(leaf: str) -> set[str]:
 
 
 def _field_problems(route, fields: dict[str, object], required: set[str]) -> list[str]:
-    view = _views.read_view(route)
+    view = page_views.read_view(route)
     leaf, spec, problems = view["leaf"], _spec(view["leaf"]), []
     for name, dest in view["fields"].items():
         if dest not in spec:
@@ -199,7 +199,7 @@ def disagreements(routes, gets) -> list[str]:
             problems.append(f"{route.path}: no such GET route")
             continue
         problems += _field_problems(route, _fields(route), _required(route))
-        only = _views.read_view(route)["only"]
+        only = page_views.read_view(route)["only"]
         problems += [f"{route.path}: `{n}` has no reason" for n, why in only.items() if not why]
     return problems
 
@@ -233,7 +233,7 @@ def test_each_view_is_one_route_and_one_leaf():
 def test_a_route_that_renames_a_field_it_does_not_take_is_refused():
     route = dataclasses.replace(ROUTES["/api/draft/style"], renamed={"draft": "draft"})
     with pytest.raises(ValueError, match="^/api/draft/style renames `draft`, which it does not"):
-        _views.read_view(route)
+        page_views.read_view(route)
 
 
 def _planted(path: str, **change) -> tuple:

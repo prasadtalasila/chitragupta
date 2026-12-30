@@ -5,8 +5,9 @@ scripts/gen_schemas.py writes them to `read-views.json` and `write-views.json`.
 from collections.abc import Collection
 
 from chitragupta.webapp import _routes, corpus, drafts
-from chitragupta.webapp._routes._reads import HandRoute, ReadRoute
+from chitragupta.webapp._routes._reads import ReadRoute
 from chitragupta.webapp._routes._writes import WriteRoute
+from chitragupta.webapp._routes.hand_reads import HandRoute
 
 HAND = (corpus, drafts)
 

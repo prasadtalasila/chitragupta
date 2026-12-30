@@ -5,13 +5,13 @@ import pytest
 
 from chitragupta.core.draft.registry._commands import build_registry_build
 from chitragupta.core.policy import rows
-from chitragupta.webapp._routes import _views
+from chitragupta.webapp._routes import page_views
 from chitragupta.webapp._routes._writes import DraftBody, WriteRoute
 from tests.webapp.test_read_views import SPECS, _spec
 
-ROUTES = {route.path: route for route in _views.write_routes()}
-VIEWS = {view["path"]: view for view in _views.writes()}
-READS = {view["leaf"]: view for view in _views.reads()}
+ROUTES = {route.path: route for route in page_views.write_routes()}
+VIEWS = {view["path"]: view for view in page_views.writes()}
+READS = {view["leaf"]: view for view in page_views.reads()}
 
 
 NO_FORM = {"/api/draft/tldr/write", "/api/draft/style-notes/write", "/api/draft/spec/write"}
@@ -41,7 +41,7 @@ def _key_in(leaf: str, key: str) -> bool:
 def test_each_write_route_is_one_view_but_the_three_the_cli_feeds_from_stdin():
     assert {path for path, route in ROUTES.items() if route.label is None} == NO_FORM
     assert set(VIEWS) == set(ROUTES) - NO_FORM
-    assert len(ROUTES) == len(_views.write_routes())
+    assert len(ROUTES) == len(page_views.write_routes())
 
 
 def test_a_write_route_names_its_button_or_says_that_it_has_none():
@@ -50,7 +50,7 @@ def test_a_write_route_names_its_button_or_says_that_it_has_none():
 
 
 def _unknown_fields(route) -> list[str]:
-    view = _views.write_view(route)
+    view = page_views.write_view(route)
     return [dest for dest in view["fields"].values() if dest not in _spec(view["leaf"])]
 
 
@@ -74,7 +74,7 @@ def test_the_field_check_finds_a_name_the_command_does_not_have():
 )
 def test_a_route_that_names_a_field_its_body_lacks_or_leaves_one_out_is_refused(change, said):
     with pytest.raises(ValueError, match=f"^/api/draft/evidence {said}"):
-        _views.write_view(dataclasses.replace(ROUTES["/api/draft/evidence"], **change))
+        page_views.write_view(dataclasses.replace(ROUTES["/api/draft/evidence"], **change))
 
 
 @pytest.mark.parametrize("path", [path for path, view in VIEWS.items() if view["files"]])
