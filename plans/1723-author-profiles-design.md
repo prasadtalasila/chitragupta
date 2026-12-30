@@ -85,6 +85,30 @@ rule above, the card is mended and the trial repeated once.
 The letters had been given away for the first labels, so the chapters were
 relabelled by a second random draw before the owner read them.
 
+### Second round, 2026-12-30: go on
+
+The card was mended: plain definitions first, options side by side where the
+reader chooses, build-and-repair in one section only, three core choices instead
+of five, and a line that forbids naming the method in the text. Two new writers
+drafted P and Q. The owner kept **Q, the one with the mended card**. The passage
+that decided it is the list of the three model types, each with what it gives,
+costs and cannot do.
+
+**How far to trust it.** The owner had read what was changed on the card, so this
+round was only partly blind. The deciding move was put on the card because of
+the owner's own answer in the first round. It is one topic, one reader and one
+chapter for each side. It shows that a card can carry a preference into a
+chapter, and that a badly made card does harm.
+
+**Proposed from the trial, for the owner to decide:**
+
+1. About three core choices, at most five, in place of decision 6's six.
+2. Every card opens by forbidding its method's words as labels in the text.
+3. Two techniques to add. The catalogue has neither: *set the options side by
+   side in the same terms*, which decided the second round, and *a plain
+   definition, with its limit, before the term is used*. The nearest are WE4,
+   for two things that are confused, WE9, and rule §2.2.
+
 ## The catalogue
 
 `assets/profiles/writing/catalogue/`, one TOML file for each family, and

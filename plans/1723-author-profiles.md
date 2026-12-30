@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use
 > superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task by task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+> checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Find out whether a short author card changes a chapter for the better,
 and, if it does, build the catalogue, the profiles and the card.
@@ -35,7 +35,7 @@ webapp.
 
 - Create: `narrative-trial/brief.md`, `narrative-trial/card.md`
 
-- [ ] **Step 1: Write `brief.md`**, the same for both chapters. It holds the
+- [x] **Step 1: Write `brief.md`**, the same for both chapters. It holds the
   reader, the *Covers* and *Does not cover* lists and the three objectives of
   `dossiers/book-chapters/narrative-styles/lee-seshia/scope.md` and its draft,
   and these limits: 1,000 to 1,200 words without solutions and references; a
@@ -46,7 +46,7 @@ webapp.
   `kapteyn_probabilistic_2021`). It names no profile and no book. Both
   chapters use the same system, an oven holding a metal casting, so that the
   owner compares the telling and not the example.
-- [ ] **Step 2: Write `card.md`** with this text:
+- [x] **Step 2: Write `card.md`** with this text:
 
 ```text
 AUTHOR CARD: Build and repair (textbook chapter)
@@ -85,7 +85,7 @@ ASK THE AUTHOR, NEVER INVENT
 An opinion or a verdict on the field. Leave the marked gap instead.
 ```
 
-- [ ] **Step 3: Check the brief for leaks.** Run
+- [x] **Step 3: Check the brief for leaks.** Run
   `grep -n -i -E 'profile|repair|lee|seshia' narrative-trial/brief.md`.
   Expected: no output.
 
@@ -96,34 +96,37 @@ An opinion or a verdict on the field. Leave the marked gap instead.
 - Create: `drafts/book-chapters/narrative-trial/a.md` and `b.md`, with their
   dossiers
 
-- [ ] **Step 1: Assign the letters by chance.** `python3 -c "import secrets;
+- [x] **Step 1: Assign the letters by chance.** `python3 -c "import secrets;
   print(secrets.choice(['a','b']))"` gives the letter of the chapter with the
   card. Write it to `narrative-trial/key.txt` and do not mention it to the owner.
-- [ ] **Step 2: Draft the first chapter** in a fresh subagent with
+- [x] **Step 2: Draft the first chapter** in a fresh subagent with
   `textbook-chapter-writer`. It gets `brief.md`, its output path and, for the
   chapter with the card, `card.md`. Tell it to read nothing under
   `narrative-styles/` or `docs/communication-model/`.
-- [ ] **Step 3: Draft the second chapter** the same way, after the first has
+- [x] **Step 3: Draft the second chapter** the same way, after the first has
   ended.
-- [ ] **Step 4: Gate both.** `python -m chitragupta.draft gate
+- [x] **Step 4: Gate both.** `python -m chitragupta.draft gate
   content/drafts/book-chapters/narrative-trial/a.md`, and the same for `b.md`.
   Expected: exit 0 for each.
-- [ ] **Step 5: Compare the limits.** Both hold 1,000 to 1,200 words, three
+- [x] **Step 5: Compare the limits.** Both hold 1,000 to 1,200 words, three
   objectives and three exercises. Have the same writer mend one that does not.
-- [ ] **Step 6: Remove what gives the letter away.** Neither draft names a card,
+- [x] **Step 6: Remove what gives the letter away.** Neither draft names a card,
   a profile or a technique id: `grep -n -E 'card|profile|\b(WE|CA|SA|EG|TH|NA|PF|RH|EX)[0-9]'`.
   Expected: no output.
 
 ### Task 3: The owner's judgement
 
-- [ ] **Step 1: Give the owner `a.md` and `b.md`** and ask, before anything else
+**Done 2026-12-30.** Round 1: the plain chapter was kept. Round 2, with a mended
+card: the chapter with the card was kept. Go on to phase 2.
+
+- [x] **Step 1: Give the owner `a.md` and `b.md`** and ask, before anything else
   is said: Can you tell them apart in how they explain? Which would you keep?
   Which passages decided it?
-- [ ] **Step 2: Open the key,** then set both beside `lee-seshia.md`, which was
+- [x] **Step 2: Open the key,** then set both beside `lee-seshia.md`, which was
   written from a long description of one book.
-- [ ] **Step 3: Note which core choices can be found** in the chapter with the
+- [x] **Step 3: Note which core choices can be found** in the chapter with the
   card, and which of them the other chapter has too.
-- [ ] **Step 4: Record the result** in the design, and act on it:
+- [x] **Step 4: Record the result** in the design, and act on it:
 
 | The owner finds | Then |
 | --- | --- |
