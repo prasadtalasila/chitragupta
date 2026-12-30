@@ -37,10 +37,10 @@ Part: the whole draft
 Alone: no
 ```
 
-For a section, `Part` is its heading's title, and its line when two
-headings share a title. Add no summary, opinion, hint or history of the
-draft, no remark of the user's about it, and nothing another card's reader
-found. Wait for the subagent to finish.
+For a section, `Part` is its heading's title: `Part: 3.5 Marked reads`, or
+`Part: Results, line 84` when two headings share it. Add no summary,
+opinion, hint or history of the draft, no remark of the user's about it,
+and nothing another card's reader found. Wait for the subagent to finish.
 
 If you cannot start one, say that a separate agent has to do the reading
 and that none can start here. Give the user the message, filled in, to send
@@ -48,21 +48,21 @@ as the first one of a new conversation, and stop. Never read in its place.
 
 ## 3. Report what came back
 
-The subagent returns what the command printed. If it returned a refusal
-or no counts, say so, and give the reason; file nothing yourself.
+The subagent returns what the command printed. On a refusal, the line "No
+reader.json was taken in", or a result that does not list the card, say that
+no reading was filed, and why. Report no counts: they are an older reading's.
 
 Say, for each card:
 
 - the count of wording findings and of corrections;
 - each one left out, and why;
-- each glossary line an earlier chapter lacks: a suggestion for that
-  chapter, which nothing adds unasked;
+- each glossary line an earlier chapter lacks, a suggestion only;
 - where the report is.
 
 In the webapp the findings appear beside the draft, so stop there. In a
 terminal, also list the card's open findings from the report, corrections
-first, numbered in one run: the line, the start of the quote, and what to
-put instead. They are a model's judgement: say that a correction is to be
+first, numbered in one run: the line, the id, the start of the quote, and
+what to put instead. Say that a correction is a model's judgement, to be
 checked before it is used.
 
 ## 4. Act only when asked

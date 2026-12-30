@@ -501,16 +501,15 @@ drafts, minus suffix>/`; its figures directory is `figures/` beside it,
 shared by every draft there; its mirrors are its directory under
 `content/rendered/` and `content/review/`.
 
-**A file tool may write less than a command:** the draft; in its
-dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
+**A file tool may write less than a command:** the draft; in its dossier,
+`evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
 `revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md`,
 `figure-conventions.md`, and `feedback.json` and `reader.json`, which
-`review feedback` and `review reader` delete; and a `.tex` or `.txt` directly in `figures/`. In the webapp
-`scope.md` asks, as `set-language` and `stamp` write it; in the
-terminal a file tool may write it like the others (owner's decision).
-Only commands write `outline.md`
-(the person's picks) and `versions/` (what a rollback trusts). Any other
-write asks.
+`review feedback` and `review reader` delete; and a `.tex` or `.txt`
+directly in `figures/`. In the webapp `scope.md` asks, as `set-language`
+and `stamp` write it; in the terminal a file tool may write it like the
+others (owner's decision). Only commands write `outline.md` (the person's
+picks) and `versions/` (what a rollback trusts). Any other write asks.
 
 You may edit `outline.md` yourself in Prepare › Outline, while the draft
 is not handed over. Its save goes

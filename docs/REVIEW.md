@@ -146,10 +146,10 @@ finding carries an `origin`, `dossier` or `prose`.
 the other twelve aids (not `union`, which reads a book, nor `digest`,
 whose classes mean nothing outside a digest, nor `authorship`, which only
 a person reads), plus the prose check, the dossier's drift report and its
-recorded-but-uncited citekeys. In its bare form it **reads, never runs,
-an aid**, and names a stale or missing input in its header; `--baseline`
-re-runs them, all but `reader`, and compares with a previous agenda. Every item is
-either `unattended` (safe for an automated pass) or surfaced for a
+recorded-but-uncited citekeys. In its bare form it **reads, never runs, an
+aid**, and names a stale or missing input in its header; `--baseline`
+re-runs them, all but `reader`, and compares with a previous agenda. Every
+item is either `unattended` (safe for an automated pass) or surfaced for a
 person. [AGENDA.md](AGENDA.md) walks one report and owns the class table.
 
 **`review support`: does the source entail this claim?** `provenance`
@@ -260,10 +260,11 @@ someone coming back after weeks away, one row per draft:
   `reader` report is stale when the draft, a card or an earlier chapter
   changed since any part of it was read.
 
-For every other report, stale compares file modification times. A `git checkout` or a copied
-project resets them, so read a stale mark as "run this again to be sure",
-never as a finding. [CLI.md](CLI.md#-chitragupta-review-activity) has the
-filters; `--json` prints what the webapp's Activity screen shows.
+For every other report, stale compares file modification times. A
+`git checkout` or a copied project resets them, so read a stale mark as "run
+this again to be sure", never as a finding.
+[CLI.md](CLI.md#-chitragupta-review-activity) has the filters; `--json`
+prints what the webapp's Activity screen shows.
 
 ## 🧾 What every check last found (`review results`)
 
@@ -528,7 +529,8 @@ content/rendered/<book>/book.tex
 ```
 
 `review provenance`, `review agenda`, `review digest` and a read that
-`review reader` takes in write by default; the rest print, and write only under `--write`.
+`review reader` takes in write by default; the rest print, and write only
+under `--write`.
 
 The name is the draft's stem, so `a.md` and `a.tex` in one folder **share
 every report file**, and a dossier too. Each report records the draft it

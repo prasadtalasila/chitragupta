@@ -1,3 +1,5 @@
+"""The reader card's text: parsed, checked, changed and compared. Nothing here opens a file."""
+
 import hashlib
 import json
 import re

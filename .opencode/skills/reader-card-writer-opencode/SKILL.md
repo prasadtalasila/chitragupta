@@ -61,7 +61,8 @@ these headings and no other at that level.
 ## 3. Check it
 
 Run `python -m chitragupta.profile card check <name>`. It prints each
-problem with its line. Mend them and run it again until it has none.
+problem with its line. Mend your own lines and run it again until it has
+none. A problem in a line the user wrote: show it and ask first.
 
 ## 4. Say what you wrote
 

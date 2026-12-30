@@ -156,9 +156,9 @@ recomputes from the aids**; acceptance is a filter on a fresh list, and
 a durable queue with mutable item state was rejected.
 
 **Six classes may be accepted:** `claim-support`, `reader-correction`,
-`reader-wording`, `uncited-claim`, `unsupported-claim` and
-`verbatim-run`. Every other class is refused in code, with exit code 2. **`misquoted` is deliberately excluded**, for
-three reasons, any one sufficient:
+`reader-wording`, `uncited-claim`, `unsupported-claim` and `verbatim-run`.
+Every other class is refused in code, with exit code 2. **`misquoted` is
+deliberately excluded**, for three reasons, any one sufficient:
 
 1. A dossier quote is surfaced for a write-set reason, not a judgement
    one.

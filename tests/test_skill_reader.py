@@ -6,9 +6,10 @@ import pytest
 from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.profile import HEADINGS, parse
 from chitragupta.core.review._reader_checks import KINDS, Place, checked, glossary_line
+from chitragupta.core.review.reader import build_reader
 from chitragupta.core.review.reader._handover import MAX_WORDING, asked_of
 from tests.conftest import REPO_ROOT
-from tests.core.review.reader_kit import made_draft
+from tests.core.review.reader_kit import draft, made_draft, read_as, wording
 from tests.kits.book import write_book_spec
 from tests.skill_text import collapsed
 from tests.test_skill_harness_copies import ROOTS, SUFFIX, folder
@@ -88,6 +89,15 @@ def test_it_stops_where_no_subagent_can_start(harness):
     after = flat.split("If you cannot start one", 1)[1]
     assert "new conversation" in after[:300]
     assert "stop" in after[:400]
+
+
+def test_an_old_report_is_told_from_a_new_reading(draft):
+    read_as(draft, [wording()])
+    (note,) = build_reader(draft, card="mine", formats=("md",))["notes"]
+    line = note.split(". ")[0]
+    assert line in collapsed(READING.read_text(encoding="utf-8"))
+    for harness in HARNESSES:
+        assert line.split(":")[0] in collapsed(text(harness, READER))
 
 
 @harnesses

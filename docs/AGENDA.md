@@ -358,16 +358,17 @@ chitragupta review agenda content/drafts/dt/survey.md \
     --baseline content/review/dt/survey.agenda.json
 ```
 
-This re-runs the aids, all but `reader`, which needs an agent (at `--formats md`, so their `.tex`/`.pdf` go
-stale until a full-format run; `coverage` with the draft's recorded
-queries, or not at all when it has none) and reports each finding as
-`resolved`, `persisting`, `new` or `accepted`, with `objective_before`,
-`objective_after` and `objective_delta`. Without a synced ledger it says
-to run `chitragupta corpus sync` and exits 1, changing nothing; plain
+This re-runs the aids, all but `reader`, which needs an agent (at
+`--formats md`, so their `.tex`/`.pdf` go stale until a full-format run;
+`coverage` with the draft's recorded queries, or not at all when it has
+none) and reports each finding as `resolved`, `persisting`, `new` or
+`accepted`, with `objective_before`, `objective_after` and
+`objective_delta`. Without a synced ledger it says to run
+`chitragupta corpus sync` and exits 1, changing nothing; plain
 `review agenda` needs no ledger. A baseline filed for another draft (its
-`draft` names a different file name) is refused with exit 2 before any
-aid re-runs; a baseline with no `draft`, or one naming this draft from
-another checkout, is read as before.
+`draft` names a different file name) is refused with exit 2 before any aid
+re-runs; a baseline with no `draft`, or one naming this draft from another
+checkout, is read as before.
 
 **Read `not_refreshed` first**: the aids whose refresh failed (a refusal,
 an exit 0 that wrote nothing, as `support` does without the enrich stack,

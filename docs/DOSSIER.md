@@ -50,11 +50,11 @@ is not a defect.
 | `versions/` | numbered snapshots: the draft, both forms of its figures, and in a `dossier/` folder the dossier's top-level files, which `dossier rollback` writes back and `draft diff` ignores ([when each is taken](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)) |
 | `carries/` | one record per `draft carry` into this draft, which Undo reads ([CARRY-TEXT.md](CARRY-TEXT.md)) |
 
-A snapshot copies only top-level files (never `feedback.json` or `reader.json`), so it holds
-none of the three folders and a rollback does not rewind them. `dossier
-export` bundles them all, less the files in `authorship/` that belong to
-one machine (the open run, the lock and the label caches), and `dossier
-restore` never unpacks those from any bundle.
+A snapshot copies only top-level files (never `feedback.json` or
+`reader.json`), so it holds none of the three folders and a rollback does
+not rewind them. `dossier export` bundles them all, less the files in
+`authorship/` that belong to one machine (the open run, the lock and the
+label caches), and `dossier restore` never unpacks those from any bundle.
 
 Four dossiers written by real drafting runs are committed under
 `docs/examples/sample-project/content/dossiers/dt-overview/`. The

@@ -50,9 +50,9 @@ are needed, put the terms that are new to all of them first.
 Prefer adding a clause or a second example to removing one. Propose changes
 only. Alter no claim, number, citation or definition in the draft yourself.
 
-Report a correction only when your own working shows the error, and leave
-out what you checked and found right. An empty list is a good answer. Never
-write a citekey you have not seen in the draft.
+Report a correction only when your working, or a reason you can state, shows
+the error, and leave out what you checked and found right. An empty list
+is a good answer. Never write a citekey you have not seen in the draft.
 
 ## Check each term against the earlier chapters
 
@@ -60,8 +60,9 @@ With no earlier chapter listed, pass over this. Otherwise, for each term you
 are about to report:
 
 - **Taught earlier, in the same sense:** known. Drop the finding.
-- **Taught earlier, in another sense:** ask which meaning is intended, and
-  name the earlier chapter.
+- **Taught earlier, in another sense:** ask which meaning is intended, name
+  the earlier chapter in `why`, and leave `rule` out unless the card itself
+  asks for this word's meaning.
 - **Not among the terms taught:** look in every earlier chapter listed: read
   it, or run one plain `grep -n -i "<word>" <chapter>`, with no pipe. If one
   explains the term, drop the finding and hand over a glossary line, since
@@ -93,8 +94,8 @@ that writes it.
 ```
 
 - `section` is null for the whole draft, or the heading's title without
-  its `#` marks. Add `"line": <n>`, the heading's line, when two headings
-  share a title.
+  its `#` marks. When you were given `Part: Results, line 84`, two headings
+  share that title: write `"section": "Results", "line": 84`.
 - `quote` is copied exactly from the draft, and long enough to appear there
   once. For a table quote the row; for code, the line.
 - `rule` is the card line a wording finding breaks: the heading and its
@@ -114,7 +115,15 @@ python -m chitragupta.review reader <draft> --card <name>
 ```
 
 It deletes the file, files the report, and prints the counts and what it
-left out. If it refused the file, or left out every finding, mend the cause,
-write the file again and run it once more, and no more than once.
+left out. Run it once more, and no more than once, only when:
+
+- it refused the file, or left out every finding: mend the cause and write
+  the file again first;
+- it printed "No reader.json was taken in: none was waiting". Nothing of
+  yours was filed, and the counts are an older reading's: check that the file
+  is in the folder that holds `scope.md`, and write it there.
+
+After a success, do not run it again: the list of what was left out is
+printed once.
 
 Return what the last run printed, word for word, and add nothing.
