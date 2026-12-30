@@ -260,9 +260,9 @@ def test_the_agreement_check_finds_a_field_selecting_a_write_row():
     assert "`write` selects a write row" in " ".join(_field_problems(view, {"write": bool}, set()))
 
 
-def test_read_views_json_lists_each_view_in_order():
+def test_read_views_json_lists_each_view_by_path():
     written = json.loads((SPECS / "webapp" / "read-views.json").read_text("utf-8"))
-    assert written == [view.document() for view in VIEWS]
+    assert written == sorted((view.document() for view in VIEWS), key=lambda view: view["path"])
 
 
 def _value(annotation):

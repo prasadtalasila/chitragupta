@@ -71,7 +71,8 @@ def test_the_key_check_finds_a_key_no_payload_has():
 
 def test_write_views_json_lists_each_view_with_its_routes_unprinted_keys():
     written = json.loads((SPECS / "webapp" / "write-views.json").read_text("utf-8"))
-    assert written == [view.document(ROUTES[view.path].unprinted) for view in VIEWS]
+    views = sorted(VIEWS, key=lambda view: view.path)
+    assert written == [view.document(ROUTES[view.path].unprinted) for view in views]
     redline = next(entry for entry in written if entry["path"] == "/api/draft/diff/redline")
     assert redline["unprinted"] == ["report_file", "redline"]
     assert redline["files"] == ["redline", "report_file"]

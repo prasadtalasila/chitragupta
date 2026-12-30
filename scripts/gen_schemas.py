@@ -263,11 +263,14 @@ def parameters() -> dict[str, str]:
     }
 
 
+def by_path(found: list[dict]) -> list[dict]:
+    return sorted(found, key=lambda view: view["path"])
+
+
 def views() -> dict[str, str]:
-    reads = [view.document() for view in VIEWS]
     return {
-        READ_VIEWS: text(reads),
-        WRITE_VIEWS: text(write_views.documents()),
+        READ_VIEWS: text(by_path([view.document() for view in VIEWS])),
+        WRITE_VIEWS: text(by_path(write_views.documents())),
         UPLOAD_LIMIT: text({"bytes": BODY_LIMITS[UPLOAD], "said": TOO_LARGE}),
     }
 
