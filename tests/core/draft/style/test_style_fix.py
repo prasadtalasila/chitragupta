@@ -9,7 +9,7 @@ from chitragupta.core.draft.style import (
     fixed as style_fixed,
 )
 from chitragupta.core.policy import scope
-from chitragupta.core.refusals import UsageRefused
+from chitragupta.core.refusals import Conflict, UsageRefused
 from tests.kits.draft import with_dossier
 
 
@@ -76,6 +76,24 @@ class TestBuildStyleFix:
         assert payload["changed"][0]["before"] == "It is obviously true."
         assert payload["changed"][0]["after"] == "It is true."
         assert payload["skipped"] == []
+
+    @pytest.mark.parametrize("module, name", [(style_check, "check"), (style_actions, "_snapshot")])
+    def test_an_edit_made_while_it_runs_refuses_the_fix_and_nothing_records_it(
+        self, draft, monkeypatch, module, name
+    ):
+        ident, real = group_of(draft, "obviously")["id"], getattr(module, name)
+        theirs = b"Their own line.\r\n" + TEXT.encode("utf-8")
+
+        def then_edit(*args, **named):
+            found = real(*args, **named)
+            draft.write_bytes(theirs)
+            return found
+
+        monkeypatch.setattr(module, name, then_edit)
+        with pytest.raises(Conflict, match="changed while this command ran"):
+            style_actions.build_style_fix(str(draft), ident)
+        assert draft.read_bytes() == theirs
+        assert not (dossier.dossier_dir(draft) / dossier.STYLE_FIXED_MD).exists()
 
     def test_a_replacement_is_made_in_place(self, draft):
         style_actions.build_style_fix(str(draft), group_of(draft, "is comprised of")["id"])
