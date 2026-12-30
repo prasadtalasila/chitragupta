@@ -161,8 +161,11 @@ unsuited = { }             # genre = "reason", beyond what its steps forbid
   that CS5 and SS7 hold the claim back and so do not fit a survey, a thesis
   chapter or a deep-research report, and no step of SS7 is forbidden in the last
   two.
-- The 20 writer's mistakes (PF11 to PF30) and 17 fallacies (PF31 to PF47) stay
-  hand-written in their page. They cannot be selected, and no code needs them.
+- **The 20 mistakes of a writer** (PF11 to PF30) are converted too, in
+  `mistakes.toml`. Each is a check on a draft, and none can be selected. Eight
+  need judgement, and suit a check made by a model; that check is an issue of its
+  own. The 17 false beliefs about learning a style (PF31 to PF47) say nothing
+  about a draft, and stay hand-written in their page (owner, 2026-12-30).
 - **Book marks stay in `docs/`**, and #1722 decides their form.
 - **Rule numbers** resolve against
   `technical-repertoire/writing-standards/rule-numbers.md`; a test fails on one

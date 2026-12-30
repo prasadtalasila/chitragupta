@@ -49,9 +49,11 @@ catalogue"
 | --- | --- |
 | `assets/profiles/writing/catalogue/{arcs,examples,exercises,narrator,pitfalls-and-fallacies,rhythm,threads,ways-of-explaining}.toml` | the entries of the page with the same name, in page order |
 | `assets/profiles/writing/catalogue/shapes.toml` | the 18 shapes |
+| `assets/profiles/writing/catalogue/mistakes.toml` | the 20 mistakes of the writer, PF11 to PF30 |
 | `chitragupta/core/profile/__init__.py` | the package, a docstring only |
 | `chitragupta/core/profile/_technique.py` | an entry's form, and its checks |
 | `chitragupta/core/profile/_shape.py` | a shape's form, and its checks |
+| `chitragupta/core/profile/_mistake.py` | a mistake's form, and its checks |
 | `chitragupta/core/profile/catalogue.py` | loads all, adds the author's own, answers what a shape holds and where it does not fit |
 | `scripts/render_repertoire.py` | writes the marked blocks |
 
@@ -91,10 +93,19 @@ when = "the subject is a question more than a skill"
 costs = "The claim comes late. ..."
 [CS5.unsuited]
 survey = "it holds the claim back"
+
+# mistakes.toml
+[PF20]
+name = "The comparison without its limit"
+compared = "Each comparison that carries weight against a sentence that limits it"
+unmet = "A comparison with no limit, where the difference matters"
+tier = "sensor"
+today = "Nothing"
 ```
 
 - `rules_note` is the text in brackets after "none": 16 entries have one today.
 - `because` is one text for the whole entry, required when `fit` is not empty.
+- A mistake is a check on a draft. No profile can select one.
 - An alias holds `name` and `alias` and nothing else.
 - `unsuited` is set on CS5 and SS7 only, for `survey`, `thesis-chapter` and
   `deep-research`, each with the reason above.
@@ -175,11 +186,11 @@ def techniques(raw: Mapping[str, object], *, own: bool = False) -> tuple[dict[st
 
 **Files:**
 
-- Create: `chitragupta/core/profile/_shape.py`, `catalogue.py`
+- Create: `chitragupta/core/profile/_shape.py`, `_mistake.py`, `catalogue.py`
 - Modify: `chitragupta/core/config.py`: `CATALOGUE_DIR = shipped("assets",
   "profiles", "writing", "catalogue")` and `OWN_TECHNIQUES_PATH = CONTENT_DIR /
   "profiles" / "writing" / "techniques.toml"`
-- Test: `tests/core/profile/test_shape.py`, `test_catalogue.py`
+- Test: `tests/core/profile/test_shape.py`, `test_mistake.py`, `test_catalogue.py`
 
 **Interfaces — consumes** Task 1. **Produces:**
 
@@ -191,6 +202,12 @@ class Shape(NamedTuple):
 
 def shapes(raw: Mapping[str, object]) -> tuple[dict[str, Shape], list[Fault]]
 
+# _mistake.py
+class Mistake(NamedTuple):
+    id: str; name: str; compared: str; unmet: str; tier: str; today: str
+
+def mistakes(raw: Mapping[str, object]) -> tuple[dict[str, Mistake], list[Fault]]
+
 # catalogue.py
 class CatalogueError(EnvironmentRefused, RuntimeError): ...
 
@@ -198,6 +215,7 @@ class Catalogue(NamedTuple):
     techniques: dict[str, Technique]
     aliases: dict[str, Alias]
     shapes: dict[str, Shape]
+    mistakes: dict[str, Mistake]
     pages: dict[str, tuple[str, ...]]   # file stem -> its ids, in order
 
 def load(directory: Path | None = None) -> Catalogue
@@ -214,6 +232,8 @@ and then the shape's own reason. Empty means that the shape fits.
   - `shapes`: a full entry; each missing or wrong value gives one fault that
     names id and key; an id outside `CS`, `SS`, `WS`; a genre in `unsuited` that
     is not in `GENRES`; empty `steps`.
+  - `mistakes`: a full entry; each missing or wrong value, an unknown key and an
+    id that is not `PF` and a number give one fault that names id and key.
   - `load` raises `CatalogueError`, naming the file and the id, for: any fault;
     an id in two files; an alias or a step that points nowhere; an alias of an
     alias; a shape that reaches itself.
@@ -239,7 +259,7 @@ and then the shape's own reason. Empty means that the shape fits.
 
 **Files:**
 
-- Create: the nine TOML files; `scripts/render_repertoire.py`
+- Create: the ten TOML files; `scripts/render_repertoire.py`
 - Modify: the eight pages under
   `docs/communication-model/technical-repertoire/catalogue/`
 - Test: `tests/core/profile/test_shipped_catalogue.py`,
@@ -256,10 +276,10 @@ def main(argv: Sequence[str] | None = None) -> int                # --check writ
 
 A block starts with `<!-- catalogue: <kind> <prefix> -->` and ends with
 `<!-- end catalogue -->`, each with a blank line inside it. The kinds are
-`techniques`, `rules`, `genres` and `shapes`, one for each form of block on
-today's pages. `arcs.md` has three blocks each for CA and SA, and one `shapes`
-block each for CS, SS and WS. Part B (PF11 to PF30) and Part C (PF31 to PF47)
-of the pitfalls page stay hand-written.
+`techniques`, `rules`, `genres`, `shapes` and `mistakes`, one for each form of
+block on today's pages. `arcs.md` has three blocks each for CA and SA, and one `shapes`
+block each for CS, SS and WS. Part C of the pitfalls page (PF31 to PF47), on
+false beliefs about learning a style, stays hand-written.
 
 - [ ] **Step 1: Write the failing tests of the script** with a small catalogue:
   one test for each kind, comparing the whole block; a link is written only to
@@ -275,7 +295,7 @@ of the pitfalls page stay hand-written.
   break_long_words=False, break_on_hyphens=False)`, and two spaces under a
   bullet. This was tried on all 18 shapes, and gives today's lines exactly.
 - [ ] **Step 3: Convert.** Write a throwaway converter in `/tmp`, starting from
-  the regular expressions in `/tmp/rep-probe/probe.py`. It writes the nine files
+  the regular expressions in `/tmp/rep-probe/probe.py`. It writes the ten files
   and puts the markers into the pages. Do not commit it.
 - [ ] **Step 4: Prove that nothing was lost.** Run
   `python -m scripts.render_repertoire`, then
@@ -284,7 +304,8 @@ of the pitfalls page stay hand-written.
   "none; strains …" as in every other row of that kind. Anything else is a fault
   of the converter or the script. Mend it there and never in the page.
 - [ ] **Step 5: Write the tests of the shipped data:**
-  - 92 techniques, 5 aliases and 18 shapes, and `PF11` is not among them;
+  - 92 techniques, 5 aliases, 18 shapes and 20 mistakes, eight of them of tier
+    `sensor`; `technique(…, "PF11")` is `None`;
   - each rule in `rules`, `strains` and `rules_note` is in the tables of
     `writing-standards/rule-numbers.md`;
   - `GENRES` equals `dossier_files.GENRES` without `research-paper`;
