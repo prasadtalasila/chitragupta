@@ -12,6 +12,7 @@ from chitragupta.core.draft.dossier import (
     _style_scope,
 )
 from chitragupta.core.draft.dossier._argument import argument_fields
+from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.text_digest import digest
 
@@ -189,3 +190,14 @@ def test_a_fill_is_refused_when_the_file_changed_meanwhile(draft, monkeypatch):
     with pytest.raises(Conflict, match="changed while this command ran"):
         _scope_fill.fill_scope(draft, {"reader": "An engineer."})
     assert path_of(draft).read_text(encoding="utf-8") == "# Scope\n\nby hand\n"
+
+
+@pytest.mark.parametrize("space", [" ", "\t", "  "])
+def test_a_space_after_a_heading_does_not_change_what_it_is(draft, space):
+    text = f"## Reader{space}\n\nA student.\n\n## Covers{space}\n\nTwins.\n"
+    assert scope_md.section_text(text, "Reader") == "A student."
+    assert {"reader", "covers"} <= filled_fields(text, draft)
+
+
+def test_a_longer_heading_is_another_section():
+    assert scope_md.section_text("## Reader notes\n\nA student.\n", "Reader") == ""

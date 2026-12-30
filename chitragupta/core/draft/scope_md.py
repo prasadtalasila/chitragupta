@@ -228,7 +228,7 @@ def uncommented(text: str) -> str:
 
 def section_of(text: str, heading: str) -> re.Match[str] | None:
     """Group 1 is its body."""
-    pattern = rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)"
+    pattern = rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)"
     return re.search(pattern, text, re.DOTALL | re.MULTILINE)
 
 
