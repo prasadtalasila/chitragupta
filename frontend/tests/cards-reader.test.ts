@@ -89,6 +89,13 @@ describe("the Reader card type", () => {
     expect(text(card("bbbb"))).not.toContain("The card:");
   });
 
+  it("titles a correction about no term plainly, since its quote stands right below", async () => {
+    await opened();
+    const wrong = await openCard("cccc");
+    expect(text(wrong.querySelector("[data-row-toggle]"))).toBe("Looks wrongcorrection");
+    expect(text(wrong.querySelector("blockquote"))).toBe(WRONG.quote);
+  });
+
   it.each(["card gone", "card unreadable"] as const)("offers no Reader knows this with its %s", async (why) => {
     says({ states: [state("mine", { stale: true, why })] });
     await opened();

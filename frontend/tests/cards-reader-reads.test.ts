@@ -11,10 +11,10 @@ import type { Mode } from "@/workspace/modes";
 import { answer } from "./corpus-data";
 import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
-import { FINDINGS, readAs, reading, TERM } from "./reader-data";
-import { alert, card, NONE_YET, openCard, prompt, refused, runs, setUpReader, shownIds } from "./reader-dom";
+import { FINDINGS, hoursAgo, part, readAs, reading, state, TERM } from "./reader-data";
+import { alert, card, change, dot, NONE_YET, openCard, prompt, refused, report, runs, setUpReader, shownIds } from "./reader-dom";
 import { DRAFT } from "./sources-data";
-import { button, click, disk, FULL, opened, tearDown, view } from "./sources-dom";
+import { button, click, FULL, opened, tearDown, text } from "./sources-dom";
 import { BUSY } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(async () => ({ verb: "review agenda" })), unacceptSources: vi.fn() }));
@@ -32,7 +32,7 @@ describe("when the reader's report is read", () => {
 
   it("is on mount and after a Save", async () => {
     await opened();
-    expect([getReading, asked()]).toEqual([getReading, 1]);
+    expect(asked()).toBe(1);
     expect(getReading).toHaveBeenCalledWith(DRAFT);
     await click(document.querySelector<HTMLElement>("[data-editor-save]")!);
     expect(asked()).toBe(2);
@@ -54,12 +54,34 @@ describe("when the reader's report is read", () => {
     expect(asked()).toBe(3);
     await runs(COMMAND, false);
     await runs(`${COMMAND} --brief`);
+    await runs(`${COMMAND} \\\n  --brief`);
     await runs("python -m chitragupta.review readers");
     await runs("ls");
     expect(asked()).toBe(3);
     useAgentStore().items = [];
     await settle();
     expect(asked()).toBe(3);
+  });
+
+  it.each([";", " && ", " | tail; ", "\n"])("is when a brief only follows it after %j", async (between) => {
+    await opened();
+    await runs(`${COMMAND} --json${between}${COMMAND} --brief`);
+    expect(asked()).toBe(2);
+    await runs(`${COMMAND} --brief${between}${COMMAND} --json`);
+    expect(asked()).toBe(3);
+  });
+
+  it("goes to the newest reading once one is newer than those there when a card was picked", async () => {
+    const both = (fields: object) => reading({ parts: [part("mine"), part("ece")], findings: [...FINDINGS, ...readAs("ece").findings], ...fields });
+    vi.mocked(getReading).mockResolvedValue(both({ states: [state("mine"), state("ece", { read: hoursAgo(9) })] }));
+    await opened();
+    await change((await report()).querySelector<HTMLSelectElement>("[data-reader-pick]")!, "ece");
+    await runs(COMMAND);
+    expect(text(dot())).toBe("Reader: ECE, 9 h ago");
+    vi.mocked(getReading).mockResolvedValue(both({ states: [state("mine", { read: hoursAgo(0) }), state("ece", { read: hoursAgo(9) })] }));
+    await runs(COMMAND);
+    expect(text(dot())).toBe("Reader: ECE + ME, 0 min ago");
+    expect(shownIds().every((id) => id!.startsWith("mine:"))).toBe(true);
   });
 
   it("is when the review index says that the filed report changed", async () => {
@@ -156,7 +178,7 @@ describe("the reader's cards in Read view", () => {
     expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["aaaa"]);
   });
 
-  it("reads them as re-checking when the report is on a newer text than it shows, and asks again", async () => {
+  it("reads them as re-checking when the report is on a newer text than it shows", async () => {
     vi.mocked(getReading).mockResolvedValue(readAs("mine", { fingerprint: "a".repeat(64) }));
     await inRead();
     expect(card("aaaa").dataset.edited).toBe("true");
@@ -167,7 +189,6 @@ describe("the reader's cards in Read view", () => {
     await inRead("split");
     expect(asked()).toBe(1);
     expect(document.querySelectorAll('[data-reader-card="mine:aaaa"]')).toHaveLength(2);
-    disk.text = "x";
-    expect(view()).not.toBeNull();
+    expect(document.querySelectorAll('[data-reader-card="mine:aaaa"][data-edited]')).toHaveLength(0);
   });
 });

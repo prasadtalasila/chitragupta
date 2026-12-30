@@ -23,8 +23,8 @@ export interface ReaderRow extends CardRow {
   edited: boolean;
 }
 
-// `--brief` files nothing.
-const FILES = /\breview reader\b(?!.*--brief)/s;
+// `--brief` files nothing; the lookahead stays within its own command, whose line a backslash may carry on.
+const FILES = /\breview reader\b(?!(?:\\\r?\n|[^;&|\n])*--brief)/;
 
 function createShared(draft: string, enabled: boolean) {
   const agent = useAgentStore();

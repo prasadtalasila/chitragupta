@@ -4,8 +4,8 @@ import type { CardRow } from "@/api/profile";
 import { DRAFT, OPENED, spanOf } from "./sources-data";
 import { TEXT } from "./uncited-data";
 
-const HOUR = 3_600_000;
-export const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
+const [HOUR, NOW] = [3_600_000, Date.now()];
+export const hoursAgo = (hours: number) => new Date(NOW - hours * HOUR).toISOString();
 
 export function finding(id: string, fields: Partial<ReaderFinding> = {}): ReaderFinding {
   const place = fields.place ?? "A twin is only as trustworthy as its last synchronisation.";

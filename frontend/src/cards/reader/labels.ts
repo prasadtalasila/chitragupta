@@ -17,15 +17,22 @@ export function partSays({ section, alone }: ReaderPayload["parts"][number]): st
   return `${section === null ? "the whole draft" : `the section ${section}`}${alone ? ", by itself" : ""}`;
 }
 
-export function knownSays(terms: readonly string[], title: string): string {
-  return `${terms.map((term) => `“${term}”`).join(" and ")} ${terms.length > 1 ? "are" : "is"} under Use freely on ${title}`;
+export function named(terms: readonly string[]): string {
+  return `${terms.map((term) => `“${term}”`).join(" and ")} ${terms.length > 1 ? "are" : "is"}`;
 }
 
 // A number is right or wrong for every reader; wording is one reader's.
-export function dismissedFor(kind: ReaderFinding["kind"], title: string): string {
-  return `for ${kind === "correction" ? "every reader" : title} until this sentence changes`;
+export const readerOf = (kind: ReaderFinding["kind"], title: string) => (kind === "correction" ? "every reader" : title);
+
+const LONGEST = 40;
+
+// What a finding is about, in a few of its own words.
+function about({ term, quote }: ReaderFinding): string {
+  const words = (term ?? quote).replace(/\s+/g, " ");
+  return words.length > LONGEST ? `${words.slice(0, LONGEST).replace(/\s+\S*$/, "")}…` : words;
 }
 
 export function settledSays(how: Settled, finding: ReaderFinding, title: string): string {
-  return how === "known" ? knownSays([finding.term!], title) : `dismissed ${dismissedFor(finding.kind, title)}`;
+  if (how === "known") return `${named([finding.term!])} under Use freely on ${title}`;
+  return `“${about(finding)}” dismissed for ${readerOf(finding.kind, title)} until this sentence changes`;
 }

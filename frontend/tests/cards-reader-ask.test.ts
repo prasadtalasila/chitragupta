@@ -155,11 +155,13 @@ describe("Read as… with OpenCode, which starts no other agent", () => {
     await ask();
     expect(text(form().querySelector("[data-read-as-harness]"))).toBe("OpenCode starts no separate agent here, and this conversation may have written the draft, so the reading needs a new conversation. Start one below, then press Read as… again.");
     expect(buttons(form())).toEqual(["New conversation…", "Cancel"]);
+    form().querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await settle();
+    expect([prompt(), form() === null]).toEqual(["", false]);
     await click(button(form(), "New conversation…"));
     await vi.waitFor(() => expect(useShellStore().newConversationOpen).toBe(true));
     expect([prompt(), form()]).toEqual(["", null]);
     expect(pane).toHaveBeenCalledWith("agent", false);
-    form()?.closest("form")?.dispatchEvent(new Event("submit"));
     useShellStore().newConversationOpen = false;
   });
 

@@ -27,6 +27,8 @@ export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
   const state = reactive({ payload: null as ReaderPayload | null, known: false, unread: null as string | null, picked: null as string | null });
   // Moves with each ask: a read begun before the last one may be older than an answer given since, and is not shown.
   let asked = 0;
+  // The time of the newest reading there was; null before the first report.
+  let newest: string | null = null;
 
   const states = computed(() => [...(state.payload?.states ?? [])].sort(newestFirst));
   const now = computed(() => states.value.find((one) => one.card === state.picked) ?? states.value[0] ?? null);
@@ -40,12 +42,20 @@ export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
   // At once: a row is asked about only when its view knows its place.
   watch(findings, () => views.forEach(place), { flush: "sync" });
 
+  // A card picked stays while the report holds the same readings: one newer than all of them is shown in its place.
+  function take(found: ReaderPayload): void {
+    const latest = found.states.reduce((last, { read }) => (read !== null && read > last ? read : last), newest ?? "");
+    if (newest !== null && latest !== newest) state.picked = null;
+    newest = latest;
+    Object.assign(state, { payload: found, known: true, unread: null });
+  }
+
   async function read(): Promise<void> {
     const mine = asked;
     const wanted = () => mine === asked;
     try {
       const found = await patiently(() => getReading(draft), wanted, WAITED);
-      if (wanted()) Object.assign(state, { payload: found, known: true, unread: null });
+      if (wanted()) take(found!);
     } catch (error) {
       if (!wanted()) return;
       if (noReport(error)) Object.assign(state, { payload: null, known: true, unread: null });

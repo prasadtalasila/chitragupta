@@ -1,23 +1,25 @@
 import { reactive } from "vue";
 
+import { Refusal } from "@/api/client";
 import type { ReaderFinding } from "@/api/generated/review/reader";
 import { writeProblem } from "@/api/problems";
 import { getCard, saveCard } from "@/api/profile";
 import { fileAgenda, markKnown, moveFindings } from "@/api/reader";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { patiently } from "@/cards/sources/runs";
-import { addTerm, type List, removeTerm, termKey } from "@/profiles/cardText";
+import { addTerm, type List, removeTerm, termKey, whereIs } from "@/profiles/cardText";
 import { useConsoleStore } from "@/stores/console";
 import { useProfileStore } from "@/stores/profile";
 import { useStepsStore } from "@/stores/steps";
 
-import { dismissedFor, knownSays, type Settled } from "./labels";
+import { named, readerOf, type Settled } from "./labels";
 import { type Left, useReaderLeft } from "./left";
 import type { ReaderReads } from "./reads";
 
 // How long the message with its Undo stays.
 const SHOWN = 8000;
 const BUSY = "another command is filing it";
+const NO_LIST = "The reader report is gone, so the list this term came from is not known. Move the term on the card itself, under Profiles.";
 
 // What an Undo takes back: a dismissal by its id, terms by their card.
 interface Answer {
@@ -76,7 +78,7 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
       "review agenda",
       async () => {
         log.payload(await acceptSources(draft, [id]), false);
-        return { how: "dismissed", id, card, terms: [], says: `Dismissed ${dismissedFor(kind, title(card))}` };
+        return { how: "dismissed", id, card, terms: [], says: `Dismissed for ${readerOf(kind, title(card))}` };
       },
       true,
     );
@@ -84,16 +86,21 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
 
   async function mark(card: string, terms: readonly string[]): Promise<Answer & { says: string }> {
     const { text } = await getCard(card);
+    // An earlier try marked it and only its answer was lost: this text is not the one before.
+    const marked = terms.some((term) => whereIs(text, term) === "free");
     const written = await markKnown(card, terms);
     log.payload(written, false);
-    before = { card, terms, text, expect: written.expect };
-    return { how: "known", id: "", card, terms, says: knownSays(terms, title(card)) };
+    before = marked ? null : { card, terms, text, expect: written.expect };
+    return { how: "known", id: "", card, terms, says: `${named(terms)} now under Use freely` };
   }
 
   // The steps after the copy, each done once whatever stops the next.
   async function carryOn(left: Left): Promise<void> {
-    left.moved ||= reads.state.payload!.parts.some((part) => part.card === left.to);
+    // Moved after all, when only the answer was lost.
+    const look = () => void (left.moved ||= Boolean(reads.state.payload?.parts.some((part) => part.card === left.to)));
     const taken = await act(`Giving this draft's findings to ${left.to}…`, "review reader", async () => {
+      if (!reads.state.payload) await reads.load();
+      look();
       if (!left.moved) {
         await moveFindings(draft, left.from, left.to);
         log.webapp(`This draft's findings for ${left.from} moved to ${left.to}`);
@@ -103,8 +110,7 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
       return mark(left.to, left.terms);
     });
     if (taken) return lefts.drop(left);
-    // Moved after all, when only the answer was lost.
-    left.moved ||= Boolean(reads.state.payload?.parts.some((part) => part.card === left.to));
+    look();
     left.says = state.trouble!;
     state.trouble = null;
   }
@@ -131,8 +137,9 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
 
   // The list the card held the term in when the draft was read; null where it held it in neither.
   function listOf(card: string, term: string): List | null {
-    const { basis } = reads.state.payload!.parts.find((part) => part.card === card)!;
-    return (["remind", "explain"] as const).find((list) => basis[list].some((one) => termKey(one) === termKey(term))) ?? null;
+    const part = reads.state.payload?.parts.find((one) => one.card === card);
+    if (!part) throw new Refusal("conflict", "", { reason: "conflict", message: NO_LIST, exit_code: 1 });
+    return (["remind", "explain"] as const).find((list) => part.basis[list].some((one) => termKey(one) === termKey(term))) ?? null;
   }
 
   function without(text: string, card: string, term: string): string {

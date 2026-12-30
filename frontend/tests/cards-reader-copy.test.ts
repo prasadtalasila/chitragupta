@@ -6,8 +6,8 @@ import { getReading, markKnown, moveFindings } from "@/api/reader";
 import { useConsoleStore } from "@/stores/console";
 
 import { submit, type } from "./profiles-dom";
-import { CARD_ROWS, cardRow, FINDINGS, part, readAs, reading, state, TERM, wrote } from "./reader-data";
-import { dot, left, openCard, refused, setUpReader, shownIds, toast } from "./reader-dom";
+import { CARD_ROWS, cardRow, FINDINGS, hoursAgo, part, readAs, reading, state, TERM, wrote } from "./reader-data";
+import { dot, left, NONE_YET, openCard, refused, runs, setUpReader, shownIds, toast } from "./reader-dom";
 import { DRAFT } from "./sources-data";
 import { button, click, opened, reopened, tearDown, text } from "./sources-dom";
 
@@ -66,7 +66,7 @@ describe("Reader knows this on a sample", () => {
     const order = [postAuthored, moveFindings, markKnown].map((each) => (each as unknown as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]!);
     expect(order).toEqual([...order].sort((one, other) => one - other));
     expect(new Set(shownIds())).toEqual(new Set(["my-ece:bbbb", "my-ece:cccc"]));
-    expect(text(toast())).toBe("“synchronisation” is under Use freely on ECE copy · Undo");
+    expect(text(toast())).toBe("“synchronisation” is now under Use freely Undo");
     expect(left()).toBeNull();
     expect(useConsoleStore().entries.map((entry) => entry.failed)).not.toContain(true);
   });
@@ -86,7 +86,6 @@ describe("Reader knows this on a sample", () => {
     await opened();
     vi.mocked(moveFindings).mockImplementation(async () => (moved(), { verb: "review reader" }));
     await copies();
-    expect(text(toast())).toBe("“synchronisation” is under Use freely on ECE (my-ece) · Undo");
     expect(text(dot())).toBe("Reader: ECE (my-ece), 2 h ago");
     COPIED[COPIED.length - 1] = cardRow("my-ece", "ECE copy");
   });
@@ -142,7 +141,51 @@ describe("Reader knows this on a sample", () => {
     await copies();
     await click(button(await openCard("bbbb"), "Reader knows this"));
     expect(markKnown).toHaveBeenCalledWith("my-ece", ["synchronisation", "trust"]);
-    expect(text(toast())).toContain("“synchronisation” and “trust” are under Use freely on ECE copy");
+    expect(text(toast())).toBe("“synchronisation” and “trust” are now under Use freely Undo");
+  });
+
+  it("leaves the copy for a newer reading by another card", async () => {
+    await opened();
+    vi.mocked(moveFindings).mockImplementation(async () => (moved(), { verb: "review reader" }));
+    await copies();
+    vi.mocked(getReading).mockResolvedValue(reading({ parts: [part("my-ece"), part("mine")], states: [state("my-ece"), state("mine", { read: hoursAgo(0) })], findings: [...readAs("my-ece").findings, ...FINDINGS] }));
+    await runs(`python -m chitragupta.review reader ${DRAFT} --card mine`);
+    expect(text(dot())).toBe("Reader: ECE + ME, 0 min ago");
+    expect(shownIds().every((id) => id!.startsWith("mine:"))).toBe(true);
+  });
+
+  it("waits for the report when the step left is taken before it is read", async () => {
+    vi.mocked(moveFindings).mockRejectedValueOnce(refused("no"));
+    const { pinia, router, wrapper } = await opened();
+    await copies();
+    wrapper.unmount();
+    moved();
+    let answer!: () => void;
+    vi.mocked(getReading).mockImplementationOnce(() => new Promise((done) => (answer = () => done(readAs("my-ece")))));
+    const again = await reopened(pinia, router);
+    await click(button(left()!, "Move the findings"));
+    expect(text(document.querySelector("[data-reader-doing]"))).toContain("my-ece");
+    answer();
+    await vi.waitFor(() => expect(markKnown).toHaveBeenCalled());
+    await vi.waitFor(() => expect(toast()).not.toBeNull());
+    expect(left()).toBeNull();
+    expect([vi.mocked(moveFindings).mock.calls.length, vi.mocked(markKnown).mock.calls]).toEqual([1, [["my-ece", ["synchronisation"]]]]);
+    again.unmount();
+  });
+
+  it("says why the findings cannot be moved once the report is gone, at each try", async () => {
+    vi.mocked(moveFindings).mockImplementation(async () => {
+      vi.mocked(getReading).mockRejectedValue(NONE_YET);
+      throw NONE_YET;
+    });
+    await opened();
+    await copies();
+    for (const tries of [2, 3]) {
+      await click(button(left()!, "Move the findings"));
+      await vi.waitFor(() => expect(left()).not.toBeNull());
+      expect(moveFindings).toHaveBeenCalledTimes(tries);
+      expect(text(left())).toContain("were not moved to it: No reader has read this draft yet.");
+    }
   });
 
   it("lets the rest be left, after which the sample asks for a copy again", async () => {

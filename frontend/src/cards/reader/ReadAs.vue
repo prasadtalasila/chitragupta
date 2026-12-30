@@ -70,7 +70,7 @@ async function startNew(): Promise<void> {
 </script>
 
 <template>
-  <AskForm v-model:open="open" name="read-as" label="Read as…" title="Read this draft as" :dirty="dirty" :said="said" :ready="parts !== null && card !== null" @add="add">
+  <AskForm v-model:open="open" name="read-as" label="Read as…" title="Read this draft as" :dirty="dirty" :said="said" :ready="parts !== null && card !== null && !(lone && begun)" @add="add">
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <label class="flex flex-col gap-1">
       <span class="text-xs font-medium">Reader card</span>

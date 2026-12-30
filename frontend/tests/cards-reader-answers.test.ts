@@ -6,8 +6,8 @@ import { fileAgenda, getReading, markKnown, moveFindings } from "@/api/reader";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { useStepsStore } from "@/stores/steps";
 
-import { CARD_TEXT, part, readAs, reading, shownCard, wrote } from "./reader-data";
-import { alert, card, openCard, refused, setUpReader, shownIds, toast } from "./reader-dom";
+import { CARD_TEXT, LOOSE, part, readAs, reading, shownCard, wrote } from "./reader-data";
+import { alert, card, NONE_YET, openCard, refused, runs, setUpReader, shownIds, toast } from "./reader-dom";
 import { DRAFT } from "./sources-data";
 import { button, buttons, chip, click, deferred, opened, tearDown, text } from "./sources-dom";
 
@@ -50,9 +50,9 @@ describe("answering a reader's finding", () => {
     expect(refresh).toHaveBeenCalledWith(DRAFT);
     expect(fileAgenda).not.toHaveBeenCalled();
     expect(shownIds()).not.toContain("mine:aaaa");
-    expect(text(toast())).toBe("Dismissed for ECE + ME until this sentence changes · Undo");
+    expect(text(toast())).toBe("Dismissed for ECE + ME Undo");
     await chip("settled", "Reader");
-    expect(settledSays("aaaa")).toBe("dismissed for ECE + ME until this sentence changes line 22");
+    expect(settledSays("aaaa")).toBe("“synchronisation” dismissed for ECE + ME until this sentence changes line 22");
     expect(buttons(card("aaaa")).slice(1)).toEqual(["Undo"]);
     then({});
     await click(button(toast()!, "Undo"));
@@ -65,9 +65,9 @@ describe("answering a reader's finding", () => {
     await opened();
     then({ settled: { cccc: "dismissed" } });
     await click(button(await openCard("cccc"), "Dismiss"));
-    expect(text(toast())).toContain("Dismissed for every reader until this sentence changes");
+    expect(text(toast())).toBe("Dismissed for every reader Undo");
     await chip("settled", "Reader");
-    expect(settledSays("cccc")).toContain("dismissed for every reader until this sentence changes");
+    expect(settledSays("cccc")).toContain("“twenty-eight systems” dismissed for every reader until this sentence changes");
     await click(button(card("cccc"), "Undo"));
     expect(unacceptSources).toHaveBeenCalledWith(DRAFT, ["cccc"]);
     const found = await openCard("cccc");
@@ -118,7 +118,7 @@ describe("answering a reader's finding", () => {
     expect(moveFindings).not.toHaveBeenCalled();
     expect(fileAgenda).toHaveBeenCalledWith(DRAFT);
     expect(vi.mocked(fileAgenda).mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0]!);
-    expect(text(toast())).toBe("“synchronisation” is under Use freely on ECE + ME · Undo");
+    expect(text(toast())).toBe("“synchronisation” is now under Use freely Undo");
     await chip("settled", "Reader");
     expect(settledSays("aaaa")).toBe("“synchronisation” is under Use freely on ECE + ME line 22");
   });
@@ -152,6 +152,34 @@ describe("answering a reader's finding", () => {
     await chip("settled", "Reader");
     await click(button(card("aaaa"), "Undo"));
     expect(saveCard).toHaveBeenCalledWith("mine", `# M\n\n## Reader\nx\n\n## Use freely\n- calculus\n\n${ending}`, "1".repeat(64));
+  });
+
+  it("says a long quote by its start alone", async () => {
+    const quote = "This survey groups the sample corpus into three themes -- keeping the\ntwin true to its asset";
+    then({ findings: [{ ...LOOSE, quote }], settled: { bbbb: "dismissed" } });
+    await opened();
+    await chip("settled", "Reader");
+    expect(settledSays("bbbb")).toContain("“This survey groups the sample corpus…” dismissed for ECE + ME");
+  });
+
+  it("takes the term out on Undo when a first try had marked it and only its answer was lost", async () => {
+    const known = CARD_TEXT.replace("- calculus\n", "- calculus\n- synchronisation\n").replace("### software\n- synchronisation\n", "### software\n");
+    await opened();
+    vi.mocked(getCard).mockResolvedValue(shownCard("mine", known, "2"));
+    await click(button(await openCard("aaaa"), "Reader knows this"));
+    await click(button(toast()!, "Undo"));
+    expect(saveCard).toHaveBeenCalledWith("mine", `${CARD_TEXT.replace("- synchronisation\n", "")}- synchronisation\n`, "2".repeat(64));
+  });
+
+  it("changes no card on Undo when the report that says where the term was is gone", async () => {
+    await opened();
+    await click(button(await openCard("aaaa"), "Reader knows this"));
+    vi.mocked(getReading).mockRejectedValue(NONE_YET);
+    await runs(`python -m chitragupta.review reader ${DRAFT} --card mine`);
+    vi.mocked(getCard).mockResolvedValue(shownCard("mine", "changed", "9"));
+    await click(button(toast()!, "Undo"));
+    expect(text(alert())).toBe("The reader report is gone, so the list this term came from is not known. Move the term on the card itself, under Profiles.");
+    expect(saveCard).not.toHaveBeenCalled();
   });
 
   it("offers no Undo for a term a sample already uses freely", async () => {

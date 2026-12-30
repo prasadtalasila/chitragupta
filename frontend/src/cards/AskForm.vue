@@ -17,7 +17,7 @@ const named = computed(() => (part: string) => ({ [`data-${props.name}${part}`]:
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child><Button size="sm" variant="outline" v-bind="named('')">{{ label }}</Button></PopoverTrigger>
     <PopoverContent align="start" :collision-padding="16" :aria-label="title" class="w-[min(24rem,calc(100vw-2rem))] p-3 text-sm" v-bind="named('-form')">
-      <form class="flex flex-col gap-3" @submit.prevent="$emit('add')">
+      <form class="flex flex-col gap-3" @submit.prevent="ready && $emit('add')">
         <p class="font-semibold">{{ title }}</p>
         <slot />
         <div class="flex items-center gap-2">
