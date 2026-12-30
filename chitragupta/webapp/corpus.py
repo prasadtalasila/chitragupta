@@ -1,7 +1,4 @@
-"""The ledger and the BM25 search, read-only, each answering what the CLI's `--json` prints. The
-search route never accepts `log`, `y_prev` or `origin`: `log` writes a dossier, and without them its
-only writes are its two index caches.
-"""
+"""The ledger, read-only, answering what the CLI's `--json` prints."""
 
 from typing import Annotated, Literal
 
@@ -10,20 +7,16 @@ from fastapi.responses import JSONResponse
 
 from chitragupta.core.corpus.ledger_find import DEFAULT_LIMIT
 from chitragupta.core.corpus.ledger_view import build_ledger
-from chitragupta.core.draft.retrieve import build_retrieve_search
 from chitragupta.core.policy.scope import READ
 from chitragupta.webapp import _executor
 
 MAX_TEXT = 512
-MAX_K = 10_000
-MAX_CHARS = 2_000
 MAX_LIMIT = 50
 
 Text = Annotated[str | None, Query(max_length=MAX_TEXT)]
 Words = Annotated[str | None, Query(min_length=1, max_length=MAX_TEXT)]
 Field = Literal["all", "citekey", "author", "title"]
 Sort = Literal["match", "citekey", "title", "authors", "year", "status"]
-Unit = Literal["document", "passage"]
 
 
 async def read_ledger(  # pylint: disable=too-many-arguments
@@ -61,27 +54,5 @@ async def read_ledger(  # pylint: disable=too-many-arguments
     return JSONResponse(payload)
 
 
-async def search(
-    request: Request,
-    q: Annotated[str, Query(min_length=1, max_length=MAX_TEXT)],
-    k: Annotated[int, Query(ge=1, le=MAX_K)] = 5,
-    chars: Annotated[int, Query(ge=1, le=MAX_CHARS)] = 500,
-    unit: Unit = "document",
-    collection: Text = None,
-) -> JSONResponse:
-    payload = await _executor.call(
-        request,
-        build_retrieve_search,
-        q,
-        k=k,
-        chars=chars,
-        unit=unit,
-        collection=collection,
-        write_scope=READ,
-    )
-    return JSONResponse(payload)
-
-
 def add(app: FastAPI) -> None:
     app.add_api_route("/api/corpus/ledger", read_ledger, methods=["GET"], response_model=None)
-    app.add_api_route("/api/draft/retrieve/search", search, methods=["GET"], response_model=None)

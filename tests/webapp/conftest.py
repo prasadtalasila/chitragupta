@@ -1,14 +1,18 @@
 import asyncio
 import contextlib
+import dataclasses
 import httpx
 import shutil
+import threading
 
 import pytest
 from fastapi.testclient import TestClient
 
 from chitragupta.core import config
 from chitragupta.core.agent_layout import layout
+from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._app import build_app
+from chitragupta.webapp._routes import legacy_reads
 from chitragupta.webapp.agent import _codex_shell, claude
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.sessions import Sessions
@@ -112,6 +116,30 @@ def client(app_dir, sessions):
     app = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
     with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as found:
         yield found
+
+
+@pytest.fixture
+def no_core_call(monkeypatch):
+    async def never(*args, **kwargs):
+        raise AssertionError(f"the core ran: {args!r} {kwargs!r}")
+
+    monkeypatch.setattr(_executor, "call", never)
+    monkeypatch.setattr(_spare, "call", never)
+
+
+@pytest.fixture
+def legacy_threads(app_dir, sessions, monkeypatch):
+    seen = []
+
+    def recorded(**_kwargs):
+        seen.append(threading.current_thread().name)
+        return {}
+
+    routes = tuple(dataclasses.replace(r, builder=recorded) for r in legacy_reads.ROUTES)
+    monkeypatch.setattr(legacy_reads, "ROUTES", routes)
+    app = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    with TestClient(app, base_url=f"http://127.0.0.1:{PORT}") as found:
+        yield found, seen
 
 
 # The sample project's content and its five papers.

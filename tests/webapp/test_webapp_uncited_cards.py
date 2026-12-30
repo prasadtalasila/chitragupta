@@ -7,7 +7,7 @@ import pytest
 from chitragupta.core import results, review
 from chitragupta.core.review import _uncited_cards
 from chitragupta.core.review.uncited_prose import build_uncited
-from chitragupta.webapp import corpus
+from chitragupta.webapp._paths import MAX_PATH
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import _writes, review_reads, review_writes
 from tests.webapp import _spare_builders as builders
@@ -21,7 +21,7 @@ OTHER = "content/drafts/dt-overview/staleness-chapter.md"
 
 
 def test_the_query_cap_is_the_webapps_text_cap():
-    assert _uncited_cards.MAX_QUERY == corpus.MAX_TEXT
+    assert _uncited_cards.MAX_QUERY == MAX_PATH
 
 
 def test_the_cards_route_serves_the_core_payload_with_no_refile_running(project, client):

@@ -1,5 +1,6 @@
-"""One parsed paper's passages, summary and figures. Read-only. The key is a query parameter, never
-a path one, so the router cannot decode or split it and `citekey_problem` stays its one validator.
+"""One parsed paper's passages, figure images and PDF. Read-only. The key is a query parameter,
+never a path one, so the router cannot decode or split it and `citekey_problem` stays its one
+validator.
 """
 
 from pathlib import Path
@@ -9,10 +10,9 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from chitragupta.core.corpus.paper_pdf import build_pdf
-from chitragupta.core.draft.draft_figures import FigureRecord, build_figures
+from chitragupta.core.draft.draft_figures import FigureRecord
 from chitragupta.core.draft.draft_figures import figures as indexed_figures
 from chitragupta.core.draft.paper_passages import build_paper
-from chitragupta.core.draft.tldr import NOT_YET_PRINTED, build_tldr_show
 from chitragupta.core.policy import scope
 from chitragupta.core.policy.scope import READ
 from chitragupta.core.refusals import NotFound, Refusal
@@ -30,15 +30,6 @@ async def read_paper(request: Request, citekey: Citekey) -> JSONResponse:
     payload = await _executor.call(request, scope.run, READ, build_paper, citekey)
     # The page relies on this shape: no envelope.
     return JSONResponse(printed(payload, ENVELOPE_KEYS))
-
-
-async def tldr_show(request: Request, citekey: Citekey) -> JSONResponse:
-    payload = await _executor.call(request, build_tldr_show, citekey, write_scope=READ)
-    return JSONResponse(printed(payload, NOT_YET_PRINTED))
-
-
-async def figures(request: Request, citekey: Citekey) -> JSONResponse:
-    return JSONResponse(await _executor.call(request, build_figures, citekey, write_scope=READ))
 
 
 # The name is looked up in the paper's own index and never joined to a path here, so a request
@@ -89,5 +80,3 @@ def add(app: FastAPI) -> None:
     app.add_api_route("/api/paper", read_paper, methods=["GET"], response_model=None)
     app.add_api_route("/api/paper/figure", figure_image, methods=["GET"], response_model=None)
     app.add_api_route("/api/paper/pdf", pdf, methods=["GET"], response_model=None)
-    app.add_api_route("/api/draft/tldr/show", tldr_show, methods=["GET"], response_model=None)
-    app.add_api_route("/api/draft/figures", figures, methods=["GET"], response_model=None)

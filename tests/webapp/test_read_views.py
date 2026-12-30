@@ -15,6 +15,7 @@ from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import (
     citation_reads,
     draft_reads,
+    legacy_reads,
     paper_pdf_reads,
     project_reads,
     review_reads,
@@ -61,9 +62,11 @@ ROUTES = {
         topic_reads,
         citation_reads,
         paper_pdf_reads,
+        legacy_reads,
     )
     for route in module.ROUTES
 }
+LEGACY = {route.path for route in legacy_reads.ROUTES}
 PATHLESS = {
     "/api/draft/retrieve/evidence",
     "/api/review/verbatim/locate",
@@ -77,6 +80,10 @@ PATHLESS = {
     "/api/doctor",
     "/api/draft/style-notes/show",
     "/api/draft/tokens/show",
+    "/api/draft/retrieve/search",
+    "/api/draft/tldr/show",
+    "/api/draft/figures",
+    "/api/draft/dossier/list",
 }
 LONG = "x" * 513
 OUTSIDE = "../outside"
@@ -320,7 +327,7 @@ def client(app, monkeypatch):
 
 
 REFUSED_KEYS = [
-    *((path, "write") for path in sorted(ROUTES)),
+    *((path, "write") for path in sorted(set(ROUTES) - LEGACY)),
     ("/api/draft/dossier/sections", "write"),
     ("/api/draft/dossier/acronyms-suggest", "apply"),
     ("/api/draft/retrieve/evidence", "log"),

@@ -1,6 +1,4 @@
-"""What `dossier list`, `dossier status`, `dossier outline` and `gate` print under `--json`.
-Read-only.
-"""
+"""What `dossier status` and `gate` print under `--json`. Read-only."""
 
 import asyncio
 from pathlib import Path
@@ -11,8 +9,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 
 from chitragupta.core.draft.citation_gate import build_gate
-from chitragupta.core.draft.dossier import build_dossier_list, draft_relpath
-from chitragupta.core.draft.dossier._outline import build_dossier_outline
+from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._status import NOT_YET_PRINTED, build_dossier_status
 from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.policy.scope import READ
@@ -20,10 +17,6 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
-
-
-async def list_dossiers(request: Request) -> JSONResponse:
-    return JSONResponse(await _executor.call(request, build_dossier_list, write_scope=READ))
 
 
 DROPPED_WAIT = 0.5
@@ -63,19 +56,6 @@ async def dossier_status(
     return JSONResponse(printed(payload, NOT_YET_PRINTED))
 
 
-Draft = Annotated[str, Query(min_length=1, max_length=MAX_PATH)]
-
-
-async def dossier_outline(request: Request, draft: Draft, check: bool = False) -> JSONResponse:
-    refusal = refused(request, ("draft", "check"), draft=draft)
-    if refusal:
-        return refusal
-    payload = await _executor.call(
-        request, build_dossier_outline, confined(draft, "draft"), check=check, write_scope=READ
-    )
-    return JSONResponse(payload)
-
-
 Maybe = Annotated[str | None, Query(min_length=1, max_length=MAX_PATH)]
 
 
@@ -97,9 +77,7 @@ async def gate(request: Request, draft: Maybe = None, book: Maybe = None) -> JSO
 
 def add(app: FastAPI) -> None:
     for path, endpoint in (
-        ("/api/draft/dossier/list", list_dossiers),
         ("/api/draft/dossier/status", dossier_status),
-        ("/api/draft/dossier/outline", dossier_outline),
         ("/api/draft/gate", gate),
     ):
         app.add_api_route(path, endpoint, methods=["GET"], response_model=None)

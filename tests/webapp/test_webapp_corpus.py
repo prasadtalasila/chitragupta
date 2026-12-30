@@ -9,6 +9,9 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.webapp import corpus
+from chitragupta.webapp._paths import MAX_PATH
+from chitragupta.webapp._routes import legacy_reads
+from chitragupta.webapp._routes._reads import MAX_COUNT
 from tests._ledger_items import parsed_file
 from tests.conftest import REPO_ROOT, run_python
 from tests.document_schemas import mismatch
@@ -216,22 +219,20 @@ def test_an_unreadable_ledger_is_503_and_exit_3_on_both_routes(client, project, 
     [
         (SEARCH, {}),
         (SEARCH, {"q": ""}),
-        (SEARCH, {"q": "q" * (corpus.MAX_TEXT + 1)}),
+        (SEARCH, {"q": "q" * (MAX_PATH + 1)}),
         (SEARCH, {"q": "digital", "k": "0"}),
-        (SEARCH, {"q": "digital", "k": str(corpus.MAX_K + 1)}),
+        (SEARCH, {"q": "digital", "k": str(MAX_COUNT + 1)}),
         (SEARCH, {"q": "digital", "chars": "0"}),
-        (SEARCH, {"q": "digital", "chars": str(corpus.MAX_CHARS + 1)}),
+        (SEARCH, {"q": "digital", "chars": str(legacy_reads.MAX_CHARS + 1)}),
         (SEARCH, {"q": "digital", "unit": "page"}),
-        (SEARCH, {"q": "digital", "collection": "c" * (corpus.MAX_TEXT + 1)}),
+        (SEARCH, {"q": "digital", "collection": "c" * (MAX_PATH + 1)}),
         (LEDGER, {"collection": "c" * (corpus.MAX_TEXT + 1)}),
         (LEDGER, {"status": "s" * (corpus.MAX_TEXT + 1)}),
         (LEDGER, {"citekey": "k" * (corpus.MAX_TEXT + 1)}),
         (LEDGER, {"list": "maybe"}),
     ],
 )
-def test_a_parameter_out_of_bounds_is_422_before_the_core(client, monkeypatch, path, params):
-    monkeypatch.setattr(corpus, "build_ledger", lambda **kw: pytest.fail(str(kw)))
-    monkeypatch.setattr(corpus, "build_retrieve_search", lambda *a, **kw: pytest.fail(str(a)))
+def test_a_parameter_out_of_bounds_is_422_before_the_core(client, no_core_call, path, params):
     assert _get(client, path, params).status_code == 422
 
 
@@ -262,15 +263,14 @@ def test_both_routes_refuse_a_request_without_the_token(client):
         assert client.get(path, params={"q": "digital"}).status_code == 401
 
 
-def test_both_routes_run_on_the_core_thread(client, monkeypatch):
-    seen = []
+def test_both_routes_run_on_the_core_thread(legacy_threads, monkeypatch):
+    client, seen = legacy_threads
 
     def recorded(*args, **kwargs):
         seen.append(threading.current_thread().name)
         return {}
 
     monkeypatch.setattr(corpus, "build_ledger", recorded)
-    monkeypatch.setattr(corpus, "build_retrieve_search", recorded)
     assert _get(client, LEDGER, {}).json() == {}
     assert _get(client, SEARCH, {"q": "digital"}).json() == {}
     assert seen == ["chitragupta-core_0", "chitragupta-core_0"]
