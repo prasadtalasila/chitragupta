@@ -22,6 +22,13 @@ export const useUncitedRuns = defineStore("uncited-runs", {
       await polled(() => getUncitedCards(draft), (found) => !found.refile_running);
       this.refiling[draft] = false;
       this.finished[draft] = (this.finished[draft] ?? 0) + 1;
+      await this.next(draft);
+    },
+    // The re-file a save asked for while the last one ran.
+    async next(draft: string): Promise<void> {
+      if (!this.again[draft]) return;
+      this.again[draft] = false;
+      await this.refile(draft);
     },
     // Never awaited by a save; one asked for while one runs follows it.
     async refile(draft: string): Promise<void> {
@@ -39,9 +46,7 @@ export const useUncitedRuns = defineStore("uncited-runs", {
         this.refiling[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;
       }
-      if (!this.again[draft]) return;
-      this.again[draft] = false;
-      await this.refile(draft);
+      await this.next(draft);
     },
   },
 });
