@@ -13,7 +13,6 @@ PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
 
 _XDG_VARIABLES = ("xdg_data_home", "xdg_config_home")
-_GLOB = frozenset("*?[{")
 
 
 def _opencode_segment(word: str) -> bool:
@@ -23,7 +22,7 @@ def _opencode_segment(word: str) -> bool:
     for part in parts:
         if part == "opencode":
             return True
-        if _GLOB & set(part) and any(map(str.isalpha, part)):
+        if line_reader.OPENS_GLOB & set(part) and any(map(str.isalpha, part)):
             if fnmatch.fnmatchcase("opencode", re.sub(r"\{[^}]*\}", "*", part)):
                 return True
     return False

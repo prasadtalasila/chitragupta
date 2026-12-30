@@ -23,7 +23,7 @@ _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
 _SIGN_OFFS = tuple(row.verb.split(" ", 1)[1] for row in rows.ROWS if row.sign_off)
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _QUOTES = str.maketrans("", "", "'\"")
-_GLOB = frozenset("*?[]{}$`~")
+_EXPANDS = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
 _NAMES = ("chitragupta", "cg")
 GIT_WRITE = (
@@ -94,7 +94,7 @@ def _chitragupta_ish(line: str) -> bool:
         or "cg" in programs
         or any(program.startswith("chitragupta") for program in programs)
         or bool(lines.invocations(line))
-        or any(_GLOB & set(word) and _expands_to_chitragupta(word) for word in words)
+        or any(_EXPANDS & set(word) and _expands_to_chitragupta(word) for word in words)
     )
 
 

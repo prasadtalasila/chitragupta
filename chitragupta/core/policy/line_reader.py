@@ -13,3 +13,8 @@ SHELL_WORDS = re.compile(r"[\s;&|()<>`]+")
 PATH_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
 # The same, cut at each part of a path and at a variable.
 PATH_SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
+
+# What makes a word a glob for the rules that look on disk or for a name. The terminal rules hold
+# sets of their own: `terminal.py` all that could spell `chitragupta`, and `terminal_paths.py` a `]`
+# too, with a brace as a word it cannot expand.
+OPENS_GLOB = frozenset("*?[{")

@@ -7,7 +7,6 @@ from pathlib import Path
 
 from chitragupta.core.policy import line_reader, lines
 
-_GLOB = frozenset("*?[{")
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(
     r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-[A-Za-z]*[CD]|--directory(?:[\s=]|$))"
@@ -24,7 +23,11 @@ _MOVING = re.compile(
 
 
 def _inside(word: str, root: Path, base: Path) -> bool:
-    if word in ("", "-") or (_GLOB | {"$", "`"}) & set(word) or word.startswith("~"):
+    if (
+        word in ("", "-")
+        or (line_reader.OPENS_GLOB | {"$", "`"}) & set(word)
+        or word.startswith("~")
+    ):
         return False
     try:
         return (base / word).resolve().is_relative_to(root.resolve())

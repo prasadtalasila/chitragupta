@@ -17,7 +17,6 @@ CODEX_VARIABLE = "CODEX_HOME"
 INSTRUCTIONS = ("AGENTS.md", "CLAUDE.md")
 
 _HOME_PREFIX = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=[/\\]|$)")
-_GLOB = frozenset("*?[{")
 _BRACES = re.compile(r"\{[^}]*\}")
 _EXPANSION = re.compile(r"[$`{~]")
 
@@ -55,7 +54,7 @@ def codex_segment(line: str) -> str | None:
             # A bare `*` stays: only a shell with dot-globbing on reaches `.codex`.
             if (
                 found is None
-                and _GLOB & set(segment)
+                and line_reader.OPENS_GLOB & set(segment)
                 and (segment[:1] in ".{[" or any(map(str.isalpha, segment)))
             ):
                 if fnmatch.fnmatchcase(".codex", _BRACES.sub("*", segment)):
@@ -103,7 +102,7 @@ def _glob_reaches(pattern: str, dirs: Sequence[Path]) -> bool:
 
 def _word_reaches(word: str, root: Path, home: Path | None, dirs: Sequence[Path]) -> bool:
     path = os.path.join(root, expanded(word, home))
-    if _GLOB & set(word):
+    if line_reader.OPENS_GLOB & set(word):
         return _glob_reaches(path, dirs)
     try:
         return in_codex_dirs(Path(path).resolve(), dirs)

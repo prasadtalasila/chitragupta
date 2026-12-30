@@ -9,7 +9,6 @@ from pathlib import Path
 from chitragupta.core.policy import homes, line_reader, lines, private, walks
 from chitragupta.core.policy.moves import may_move
 
-_GLOB = frozenset("*?[{")
 _UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
 EXPANSION_LIMIT = walks.LIMIT
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
@@ -109,7 +108,7 @@ def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
         w
         for text in lines.spellings(line)
         for w in line_reader.SHELL_WORDS.split(text)
-        if _GLOB & set(w)
+        if line_reader.OPENS_GLOB & set(w)
     )
     unsafe = next((word for word in globs if _UNSAFE_WORD.search(word)), None)
     if unsafe is not None or not globs:

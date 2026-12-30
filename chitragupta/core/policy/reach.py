@@ -25,7 +25,6 @@ CONFIG = "config.toml"
 MAX_LINE = 16 * 1024
 MAX_WORD = 4 * 1024
 
-_GLOB = frozenset("*?[{")
 _CLUSTER = re.compile(r"-[A-Za-z0-9]+")
 _FIXED_NAMES = frozenset({"opencode", ".codex", "chitragupta-webapp"})
 
@@ -118,7 +117,7 @@ def blocked_word(line: str, layout) -> tuple[str, str] | None:
         w for text in lines.spellings(line) for w in line_reader.PATH_WORDS.split(text) if w
     )
     for word in _candidates(words):
-        if _GLOB & set(word):
+        if line_reader.OPENS_GLOB & set(word):
             continue
         reason = _reaches(word, layout, hidden, exempt)
         if reason is not None:
