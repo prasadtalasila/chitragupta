@@ -41,4 +41,12 @@ def _arguments(q: Citations) -> dict:
     }
 
 
-ROUTES = (ReadRoute("/api/corpus/citations", Citations, build_citations, _arguments),)
+ROUTES = (
+    ReadRoute(
+        "/api/corpus/citations",
+        Citations,
+        build_citations,
+        _arguments,
+        renamed={"filter": "filters"},
+    ),
+)

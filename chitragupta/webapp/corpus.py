@@ -9,6 +9,7 @@ from chitragupta.core.corpus.ledger_find import DEFAULT_LIMIT
 from chitragupta.core.corpus.ledger_view import build_ledger
 from chitragupta.core.policy.scope import READ
 from chitragupta.webapp import _executor
+from chitragupta.webapp._routes._reads import HandRoute, add_hand
 
 MAX_TEXT = 512
 MAX_LIMIT = 50
@@ -54,5 +55,9 @@ async def read_ledger(  # pylint: disable=too-many-arguments
     return JSONResponse(payload)
 
 
+# By hand: no model field can carry the key `in`, a Python keyword.
+ROUTES = (HandRoute("/api/corpus/ledger", read_ledger, build_ledger, renamed={"in": "field"}),)
+
+
 def add(app: FastAPI) -> None:
-    app.add_api_route("/api/corpus/ledger", read_ledger, methods=["GET"], response_model=None)
+    add_hand(app, ROUTES)

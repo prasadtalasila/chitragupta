@@ -3,13 +3,12 @@ import json
 import pytest
 
 from chitragupta.core.policy import rows
-from chitragupta.webapp._routes import write_views
-from chitragupta.webapp._routes.read_views import VIEWS as READ_VIEWS
+from chitragupta.webapp._routes import _views, write_views
 from tests.webapp.test_read_views import SPECS, _spec
 
 VIEWS = (*write_views.VIEWS, *write_views.AUTHORED)
 ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
-READS = {view.leaf: view for view in READ_VIEWS}
+READS = {view["leaf"]: view for view in _views.reads()}
 
 
 def _verb(path: str) -> str:
@@ -60,7 +59,7 @@ def test_each_file_a_view_offers_is_a_key_of_its_payload(view):
 def test_a_button_beside_a_read_view_needs_only_values_that_view_holds(view):
     body = ROUTES[view.path].body.model_fields
     required = {name for name, field in body.items() if field.is_required()}
-    assert required <= set(READS[view.leaf].fields)
+    assert required <= set(READS[view.leaf]["fields"])
 
 
 def test_the_key_check_finds_a_key_no_payload_has():

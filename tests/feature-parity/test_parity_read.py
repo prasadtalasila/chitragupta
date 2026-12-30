@@ -33,7 +33,7 @@ from chitragupta.core import config
 from chitragupta.core.draft.dossier.archive import build_dossier_export
 from chitragupta.core.policy import scope
 from chitragupta.webapp import _spare
-from chitragupta.webapp._routes.read_views import VIEWS
+from chitragupta.webapp._routes import _views
 from tests.webapp.conftest import AUTH
 
 UNVIEWED = {
@@ -80,7 +80,7 @@ def test_the_backups_in_the_project_folder_are_the_same_on_both_sides(client, re
 
 
 def test_every_view_has_a_case_and_every_case_but_the_named_ones_a_view():
-    assert {case.path for case in CASES} - UNVIEWED == {view.path for view in VIEWS}
+    assert {case.path for case in CASES} - UNVIEWED == {view["path"] for view in _views.reads()}
 
 
 def test_the_gate_has_a_case_for_a_draft_and_one_for_a_book():

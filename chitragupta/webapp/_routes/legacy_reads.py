@@ -77,6 +77,7 @@ ROUTES = (
             "collection": q.collection,
         },
         ignores_unknown=True,
+        renamed={"q": "query"},
     ),
     LegacyReadRoute(
         "/api/draft/tldr/show",

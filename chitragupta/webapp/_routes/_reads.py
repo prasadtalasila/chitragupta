@@ -10,6 +10,7 @@ from typing import Annotated, Any, get_origin, get_type_hints
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 
 from chitragupta.core.policy.scope import READ
@@ -56,10 +57,46 @@ class ReadRoute:
     hidden: tuple[str, ...] = ()
     # What only the webapp knows, added to the core's answer.
     extra: Callable[[Request, dict[str, Any]], dict[str, Any]] | None = None
+    # A field's parameter in the command's generated spec, where the two names differ.
+    renamed: Mapping[str, str] | None = None
+
+    @property
+    def leaf(self) -> str | None:
+        return results.verb_of(self.builder)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(self.query.model_fields)
 
     @property
     def slow(self) -> bool:
         return results.slow(self.builder)
+
+
+@dataclass(frozen=True)
+class HandRoute:
+    """A read whose handler no row can describe, and which the page offers all the same."""
+
+    path: str
+    endpoint: Callable[..., Any]
+    builder: Callable[..., Mapping[str, Any]]
+    renamed: Mapping[str, str] | None = None
+    # A query field with no parameter in the command's spec, and why.
+    only: Mapping[str, str] | None = None
+    # A query field the route takes once although its parameter repeats.
+    single: tuple[str, ...] = ()
+    # The route lets the field be left out although its parameter is required: another field (in
+    # `only`) can stand in for it.
+    optional: tuple[str, ...] = ()
+
+    @property
+    def leaf(self) -> str | None:
+        return results.verb_of(self.builder)
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        route = APIRoute(self.path, self.endpoint, response_model=None)
+        return tuple(param.alias for param in route.dependant.query_params)
 
 
 # Only for the routes that had a handler of their own before they were rows: a bad request must get
@@ -173,3 +210,8 @@ def add(app: FastAPI, routes: tuple[ReadRoute, ...]) -> None:
     for route in routes:
         made = legacy_endpoint if isinstance(route, LegacyReadRoute) else endpoint
         app.add_api_route(route.path, made(route), methods=["GET"], response_model=None)
+
+
+def add_hand(app: FastAPI, routes: tuple[HandRoute, ...]) -> None:
+    for route in routes:
+        app.add_api_route(route.path, route.endpoint, methods=["GET"], response_model=None)

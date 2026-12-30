@@ -195,6 +195,7 @@ ROUTES = (
         Style,
         build_style,
         lambda q: {"drafts": [confined(d, "drafts") for d in q.drafts], "language": q.language},
+        renamed={"drafts": "draft"},
     ),
     ReadRoute(
         "/api/draft/dossier/style",
@@ -220,6 +221,7 @@ ROUTES = (
         Contract,
         build_unit_contract,
         lambda q: {"book": book(q), "unit": q.unit, "sources": list(q.sources)},
+        renamed={"sources": "source"},
     ),
     ReadRoute("/api/draft/registry/check", Book, build_registry_check, lambda q: {"book": book(q)}),
     ReadRoute(

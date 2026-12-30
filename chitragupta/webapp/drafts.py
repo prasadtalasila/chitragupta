@@ -17,6 +17,7 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
+from chitragupta.webapp._routes._reads import HandRoute, add_hand
 
 
 DROPPED_WAIT = 0.5
@@ -75,9 +76,23 @@ async def gate(request: Request, draft: Maybe = None, book: Maybe = None) -> JSO
     return JSONResponse(payload)
 
 
+BOOK_TEX = "Gates the book.tex in the book's rendered mirror; the CLI names that file instead."
+
+# By hand: the status read has two lanes and asks again when dropped, and the gate takes a draft or
+# a book, never both.
+ROUTES = (
+    HandRoute("/api/draft/dossier/status", dossier_status, build_dossier_status),
+    HandRoute(
+        "/api/draft/gate",
+        gate,
+        build_gate,
+        renamed={"draft": "paths"},
+        only={"book": BOOK_TEX},
+        single=("draft",),
+        optional=("draft",),
+    ),
+)
+
+
 def add(app: FastAPI) -> None:
-    for path, endpoint in (
-        ("/api/draft/dossier/status", dossier_status),
-        ("/api/draft/gate", gate),
-    ):
-        app.add_api_route(path, endpoint, methods=["GET"], response_model=None)
+    add_hand(app, ROUTES)

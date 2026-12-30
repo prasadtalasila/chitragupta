@@ -1,0 +1,39 @@
+"""The two lists the page draws its forms from, each entry built from its route's own record.
+scripts/gen_schemas.py writes them to `read-views.json` and `write-views.json`.
+"""
+
+from collections.abc import Collection
+
+from chitragupta.webapp import _routes, corpus, drafts
+from chitragupta.webapp._routes._reads import HandRoute, ReadRoute
+
+HAND = (corpus, drafts)
+
+
+def _fields(route: ReadRoute | HandRoute, names: Collection[str]) -> dict[str, str]:
+    renamed = route.renamed or {}
+    unknown = sorted(set(renamed) - set(names))
+    if unknown:
+        raise ValueError(f"{route.path} renames `{unknown[0]}`, which it does not take.")
+    return {name: renamed.get(name, name) for name in names}
+
+
+def read_view(route: ReadRoute | HandRoute) -> dict:
+    only = getattr(route, "only", None) or {}
+    return {
+        "path": route.path,
+        "leaf": route.leaf,
+        "fields": _fields(route, [name for name in route.names if name not in only]),
+        "only": dict(only),
+        "single": list(getattr(route, "single", ())),
+        "optional": list(getattr(route, "optional", ())),
+    }
+
+
+def read_routes() -> tuple[ReadRoute | HandRoute, ...]:
+    found = [route for module in (*_routes.READS, *HAND) for route in module.ROUTES]
+    return tuple(sorted(found, key=lambda route: route.path))
+
+
+def reads() -> list[dict]:
+    return [read_view(route) for route in read_routes()]
