@@ -14,6 +14,7 @@ from tests.cli._census import leaves, verb_module
 from tests.cli._refusal import KEYS
 from tests.cli.test_json_census import EXCLUDED, JSON_LINES
 from tests.conftest import content_draft
+from tests.kits.functions import every_subclass
 
 DRAFT = "drafts/t/d.md"
 BOOK = "drafts/t/book"
@@ -147,15 +148,10 @@ SPECIAL = {
 }
 
 
-def _every(cls):
-    for sub in cls.__subclasses__():
-        yield sub
-        yield from _every(sub)
-
-
 def _planted():
-    every = [refusals.Refusal, *_every(refusals.Refusal)]
-    classes = [cls for cls in every if cls is not refusals.WriteScopeRefused]
+    every = [refusals.Refusal, *every_subclass(refusals.Refusal)]
+    unraised = [cls for cls in every if cls.__module__.startswith("chitragupta.webapp.")]
+    classes = [cls for cls in every if cls not in (refusals.WriteScopeRefused, *unraised)]
     return [SPECIAL.get(cls.__name__, lambda c: c("planted"))(cls) for cls in classes]
 
 

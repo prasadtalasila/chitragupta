@@ -7,20 +7,15 @@ from pathlib import Path
 from chitragupta import webapp
 from chitragupta.core import results
 from chitragupta.core.refusals import Conflict
+from tests.kits.functions import every_subclass
 
 CLIENT = Path(__file__).parents[2] / "frontend" / "src" / "api" / "client.ts"
-
-
-def _every(cls):
-    for sub in cls.__subclasses__():
-        yield sub
-        yield from _every(sub)
 
 
 def _webapps_conflicts():
     for found in pkgutil.walk_packages(webapp.__path__, "chitragupta.webapp."):
         importlib.import_module(found.name)
-    return {c.REASON for c in _every(Conflict) if c.__module__.startswith("chitragupta.webapp.")}
+    return {c.REASON for c in every_subclass(Conflict) if c.__module__.startswith("chitragupta.webapp.")}
 
 
 def _the_pages_conflicts():
