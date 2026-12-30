@@ -217,6 +217,7 @@ REGISTER = {
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
     "review/handoff.py::taken": (136, 176),
+    "review/handoff.py::discard": "person",
     "review/_run_record.py::write": (64, 68, 78, 176, 177),
     "review/citation_coverage/_reject.py::reject": (126,),
     "review/agenda/__init__.py::_drop_renders": (83, 123),

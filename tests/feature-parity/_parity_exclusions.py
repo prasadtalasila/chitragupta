@@ -124,6 +124,7 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ),
     ("POST", "/api/agent/approval"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/interrupt"): Only("SESSION", CONVERSATION),
+    ("POST", "/api/agent/reading/cancel"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/new"): Only("SESSION", CONVERSATION),
     ("POST", "/api/agent/scope"): Only(
         "SESSION", "a person binds a draft; it writes the scope file", SCOPE_PROOF

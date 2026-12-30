@@ -52,6 +52,9 @@
       "$ref": "#/$defs/RewriteEvent"
     },
     {
+      "$ref": "#/$defs/ReadingEvent"
+    },
+    {
       "$ref": "#/$defs/ClosedEvent"
     }
   ],
@@ -165,7 +168,8 @@
             "above_private",
             "moved",
             "secret_file",
-            "rewriting"
+            "rewriting",
+            "cancelled"
           ],
           "type": "string"
         },
@@ -900,6 +904,75 @@
         "agent",
         "text",
         "turn"
+      ],
+      "additionalProperties": false
+    },
+    "ReadingEvent": {
+      "title": "ReadingEvent",
+      "type": "object",
+      "description": "A read-through under way, or how it ended. `started` is when its first command was heard.",
+      "properties": {
+        "kind": {
+          "const": "reading",
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "card": {
+          "type": "string"
+        },
+        "started": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "reading",
+            "saving",
+            "stopping",
+            "done",
+            "failed",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "says": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "seq",
+        "agent",
+        "id",
+        "draft",
+        "card",
+        "started",
+        "state",
+        "says"
       ],
       "additionalProperties": false
     },

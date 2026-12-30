@@ -2765,7 +2765,7 @@ hands over, files it, and shows how the filed report stands now. The
 | `<draft>` | required | The draft |
 | `--card NAME` | unset | The reader card, as `profile card list` prints it. With a `reader.json` waiting in the draft's dossier, the file is checked, filed and deleted; with none, the filed report is printed |
 | `--alone` | off | Read a chapter as if it stood by itself, with nothing taught by earlier ones |
-| `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries, and file nothing |
+| `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries and the mark of the draft's text, and file nothing |
 | `--move-to NEW_CARD` | unset | Give this draft's findings for `--card`, with their dismissals, to a copy of it |
 | `--formats FORMATS` | `md,tex,pdf` | Formats to render beside the Markdown report |
 | `--json` | off | Machine-readable output |
@@ -2773,6 +2773,7 @@ hands over, files it, and shows how the filed report stands now. The
 ```json
 {"card": "my-ece-me",
  "section": null,
+ "as_read": "3fa85f64a1b2",
  "findings": [
    {"kind": "wording", "term": "broker", "quote": "The exact sentence.",
     "rule": "Explain at first use.", "why": "New to this reader.",
@@ -2785,7 +2786,9 @@ hands over, files it, and shows how the filed report stands now. The
 `card` is optional: a file written for another card than `--card` is
 refused (exit 2) and left where it is. `section` is a heading's title, or
 `null` for the whole draft; `line` gives the heading meant when two share
-a title. `kind` is `wording` or `correction`. A finding is left out, with
+a title. `as_read` is optional: the mark of the draft's text that `--brief`
+printed, so that the report is stale when the draft was edited while it was
+read. `kind` is `wording` or `correction`. A finding is left out, with
 the reason, when its quote is not in the draft exactly once, when it names
 a citekey the ledger does not hold, when its `why`, `fix`, `rule` or `term`
 is longer than 2000 characters, or when it says the same as one before it.

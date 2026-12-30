@@ -13,6 +13,14 @@ class NotOffered(ValueError):
     pass
 
 
+class NoReading(LookupError):
+    pass
+
+
+class Saving(RuntimeError):
+    pass
+
+
 class Busy(RuntimeError):
     pass
 

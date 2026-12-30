@@ -19,10 +19,12 @@ from chitragupta.webapp.agent._session_kit import (
     ChoiceFixed,
     DraftBound,
     HandingOver,
+    NoReading,
     NoRequest,
     NotListed,
     NotOffered,
     RewriteRuns,
+    Saving,
     Starting,
     SummaryRuns,
     Subscriber,
@@ -66,6 +68,10 @@ class ScopeBody(_Body):
     draft: Annotated[str | None, Field(max_length=1024)]
 
 
+class ReadingBody(_Body):
+    id: Annotated[str, Field(max_length=64)]
+
+
 TabBody = _Body
 
 
@@ -88,6 +94,8 @@ REFUSALS = {
     Checking: (409, "The last answer is still being checked."),
     Starting: (409, "the agent is starting; wait until it is ready"),
     NoRequest: (404, "no approval request of this session has that id"),
+    NoReading: (404, "That reading has ended."),
+    Saving: (409, "The findings are being saved, which takes seconds."),
     NotOffered: (422, "that answer is not offered for this request"),
     NotListed: (422, "the agent does not offer that model or effort"),
     ChoiceFixed: (
@@ -161,6 +169,10 @@ def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
         await sessions.session(body.tab).interrupt()
         return Response(status_code=202)
 
+    async def cancel(body: ReadingBody) -> Response:
+        await sessions.session(body.tab).cancel_reading(body.id)
+        return Response(status_code=202)
+
     async def new(body: TabBody) -> Response:
         await sessions.session(body.tab).renew()
         return Response(status_code=202)
@@ -181,6 +193,7 @@ def add(app: FastAPI, sessions: Sessions, keepalive: float = KEEPALIVE) -> None:
         ("prompt", prompt),
         ("approval", approval),
         ("interrupt", interrupt),
+        ("reading/cancel", cancel),
         ("new", new),
         ("scope", choose),
         ("rollback", rollback),

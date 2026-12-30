@@ -10,7 +10,7 @@ from collections.abc import Callable
 
 from chitragupta.core import tokens
 from chitragupta.core.policy.actions import Layout
-from chitragupta.webapp.agent import _rewrite
+from chitragupta.webapp.agent import _reading, _rewrite
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import BY_CLOSED, Approvals
 from chitragupta.webapp.agent._event_buffer import EventBuffer
@@ -19,8 +19,7 @@ from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
 from chitragupta.webapp.agent._page_stream import PageStream
-from chitragupta.webapp.agent._rewrite import RewriteRelay
-from chitragupta.webapp.agent._rewrite_rounds import Round, Thread
+from chitragupta.webapp.agent._rewrite_rounds import Round
 from chitragupta.webapp.agent._summary import CRASHED, RENEWED, Asked, SummaryRelay
 from chitragupta.webapp.agent._turn_marks import TurnMarks
 from chitragupta.webapp.agent.adapter import (
@@ -45,7 +44,7 @@ TEXT_KEPT = 8192
 Spawn = Callable[[ScopeFile], Adapter]
 
 
-class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, Approvals):
+class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.ReadingRelay, Approvals):
     def __init__(
         self,
         spawn: Spawn,
@@ -71,12 +70,10 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         self._reading: asyncio.Task | None = None
         self._closed: asyncio.Task | None = None
         self._log_at = self._marked_to = 0
-        self._resume: str | None = None
         self._marks: set[asyncio.Task] = set()
         self._feedback_calls: set[str] = set()
-        self._last_mark = self._marked_draft = None
-        self._summaries: dict[str, Asked] = {}
-        self._threads: dict[str, Thread] = {}
+        self._resume = self._last_mark = self._marked_draft = None
+        self._summaries, self._threads, self._readings = {}, {}, {}
         self._runs = TurnRuns(run)
         self.models = ModelChoice(self._tell_models)
 
@@ -145,6 +142,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         return self._rolling
 
     async def interrupt(self) -> None:
+        self._stop_readings()
         await self.adapter.interrupt()
 
     async def choose(self, draft: str | None) -> None:
@@ -212,6 +210,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
         await self.adapter.stop()
         await self._reading
         await asyncio.gather(*self._marks)
+        self._readings.clear()
         await self._runs.settled()
         await self.binder.release()
         self.background = ()
@@ -238,6 +237,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, RewriteRelay, 
             await adapter.stop()
             # Only once the process has ended: its subagents run inside it.
             self.background = ()
+            self._readings_lost(_reading.CRASHED)
 
     async def _item(self, item: Item) -> None:
         if self.running:

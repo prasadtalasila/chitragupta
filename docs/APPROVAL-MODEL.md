@@ -532,6 +532,12 @@ words the parse holds.
 one, asks with the reason `first_write` under `read` or `other_draft`
 under `draft:`, and offers *For this draft* for it.
 
+**Cancel, on the line about a running reading,** interrupts the whole turn.
+Until the turn and its subagents have ended, every tool call of the agent
+that reads is refused, with the reason `cancelled`, and the server then
+deletes the `reader.json` that agent wrote, so that no later run files it.
+Cancel is refused once `review reader` runs, whose answer takes seconds.
+
 **Two kinds of button start a turn by themselves.** The server writes the
 prompt for each, with quoted material marked as such.
 

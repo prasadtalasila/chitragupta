@@ -37,11 +37,13 @@ dossier is checked, filed and deleted; with none, the filed report is printed:
 {{"card": "<the card the draft was read as>",
  "section": "<heading's title, or null for the whole draft>",
  "line": <the heading's line; needed only when two headings share the title>,
+ "as_read": "<what --brief printed after `Text as read:`>",
  "findings": [{{"kind": "wording", "term": "...", "quote": "...", "rule": "...",
                "why": "...", "fix": "..."}}],
  "glossary": [{{"term": "...", "unit": "<an earlier chapter's id>",
                "sentence": "...", "definition": "..."}}]}}
 
+as_read: optional; it lets the report say that the draft was edited meanwhile.
 card: optional; a file written for another card is refused and left where it is.
 kind: wording or correction. quote: words copied from anywhere in the draft,
 long enough to appear once. rule: the card line a wording finding breaks. term:

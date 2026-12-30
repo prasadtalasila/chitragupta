@@ -248,7 +248,7 @@ class Thread:
             return
         for change in changes:
             Path(change["path"]).parent.mkdir(parents=True, exist_ok=True)
-            Path(change["path"]).write_text("patched\n", encoding="utf-8")
+            Path(change["path"]).write_text(step.get("content", "patched\n"), encoding="utf-8")
         self.item("item/completed", {**item, "status": "completed"}, thread)
 
     def other(self, step, thread=None):
@@ -279,8 +279,12 @@ class Thread:
         self.item("item/started", {**item, "receiverThreadIds": []})
         self.item("item/completed", {**item, "status": "completed", "receiverThreadIds": [child]})
         notify("turn/started", threadId=child, turn={"id": child, "status": "inProgress"})
-        for inner in step.get("child", []):
-            self.step(inner, child)
+        try:
+            for inner in step.get("child", []):
+                self.step(inner, child)
+        except Interrupted:
+            notify("turn/completed", threadId=child, turn={"id": child, "status": "interrupted"})
+            raise
         if step.get("open"):
             self.open.append(child)
         else:

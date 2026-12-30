@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import type { Payload } from "@/api/commands";
 import type { CheckAuthor, CheckFinding, CheckResult } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
+import ReadingLine from "@/cards/reader/ReadingLine.vue";
 import { Button } from "@/components/ui/button";
 import { names } from "@/document/focus";
 import { ageOf } from "@/landing/age";
@@ -122,6 +123,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     <AuthorshipDetail v-if="authorship" :draft="draft" :authors="authors" :modified="result.modified" :behind="runs.behind[check.aid] === true && !mine" :waits="waits" :refile="again" />
     <FindingsTable v-else-if="named?.length" :key="only" :findings="named" :finds="check.finds" class="w-full" />
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
+    <ReadingLine v-if="agents" :draft="draft" />
     <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">
       <ReaderRun v-if="agents" :draft="draft" :states="states" />
       <Button v-else-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-describedby="saysWait && !running ? 'check-waits' : undefined" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>

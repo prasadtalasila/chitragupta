@@ -22,7 +22,8 @@ with chitragupta and is never changed.
   characters.
 - **New card…** asks who the reader is. **Ask agent to write it** puts the
   request in the agent's box: read it and press Send. The agent asks you
-  before it saves the file, and the card then shows in the list.
+  before it saves the file, here in the webapp, and the card then shows in the
+  list.
 
 ## 🔧 Step 2: edit it
 
@@ -51,20 +52,34 @@ card is saved, and **Delete…** asks first.
    the same form under **Review › Checks › Reader**.
 
     ![Read this draft as: a reader card and a part of the draft to choose,
-    what handing over means, and the Hand over and add to prompt
+    a line that you can keep editing meanwhile, and the Add to prompt
     button](../images/web/read-as-desktop.png)
 
 2. Choose the card, and the whole draft or one section. For a chapter of a
    book you can tick **Read it by itself, without the earlier chapters**.
-3. Press **Hand over and add to prompt**, read the request, and press Send.
+3. Press **Add to prompt**, read the request, and press Send.
 
 **A separate agent does the reading**, since the one you talk to may have
 written the draft. It leaves the text as it is.
 
-**You cannot edit the draft until you take it back.** An agent that *Reads
-only* cannot file what it found, so the form hands it the draft first. When
-the findings are there, press the **Take back** button in the line under the
-toolbar of **Draft › Content**.
+**You keep the draft and can go on editing.** An agent that *Reads only* may
+save this report and nothing else. While it writes another draft, it saves
+findings for that one alone, and the form asks you to take that draft back
+first.
+
+While the agent reads, a line above the text and on **Review › Checks ›
+Reader** says who reads and since when:
+
+- **If you change a sentence before the reading is done, a finding about it
+  does not show.** The report then counts as out of date.
+- **Cancel** stops the reading and saves nothing. The earlier report stays as
+  it was. If your request asked for more than the reading, the line first says
+  that the whole request stops. Cancel is off while the findings are being
+  saved, which takes seconds. You can edit and answer findings meanwhile.
+- When it ends, the line gives the counts, or says why nothing was saved.
+  **Close** takes it away.
+
+The line is in the browser tab whose agent reads.
 
 **With OpenCode the reading needs a new conversation**, because the webapp
 starts no separate agent there. When the present one has begun, the form

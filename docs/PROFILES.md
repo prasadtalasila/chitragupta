@@ -98,6 +98,9 @@ tells it only the draft, the card and the part to read. If your coding agent
 cannot start one, the skill gives you a message to send in a new
 conversation.
 
+You can go on editing while it reads. A finding whose sentence you changed
+meanwhile is left out, and the report says that the draft changed since.
+
 The reader hands over two kinds of finding:
 
 - **wording**: a term or sentence this reader cannot follow, with the words

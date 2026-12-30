@@ -98,7 +98,7 @@ def render_markdown(report: ReaderReport, shown: Mapping) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def brief(card: str, earlier: Taught, alone: bool) -> str:
+def brief(card: str, earlier: Taught, alone: bool, mark: str) -> str:
     lines = [card.rstrip(), "", "# Taught in earlier chapters", ""]
     lines += [f"- {row['term']} ({row['title']}): {row['definition']}" for row in earlier["terms"]]
     if alone:
@@ -109,4 +109,5 @@ def brief(card: str, earlier: Taught, alone: bool) -> str:
         lines += ["", f"No glossary to take terms from: {', '.join(earlier['no_glossary'])}."]
     if earlier["drafts"]:
         lines += ["", "The earlier chapters:", *(f"- {path}" for path in earlier["drafts"])]
-    return "\n".join([*lines, *(f"\n{note}" for note in earlier["notes"])]) + "\n"
+    lines += [f"\n{note}" for note in earlier["notes"]]
+    return "\n".join([*lines, "", f"Text as read: {mark}"]) + "\n"

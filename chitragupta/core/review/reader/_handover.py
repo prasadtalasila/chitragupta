@@ -1,5 +1,6 @@
 """An agent's `reader.json`: what it may hold, and which of its findings and glossary lines stay."""
 
+import re
 from collections import Counter
 from typing import NamedTuple
 
@@ -30,6 +31,7 @@ MAX_FILE = 400_000
 # The webapp's agent stream cuts a command's output at 16 KiB.
 MAX_REASONS = 60
 MAX_REASON = 200
+_MARK = re.compile(r"[0-9a-f]{12}")
 _MOST = {"wording": MAX_WORDING, "correction": MAX_CORRECTIONS}
 
 
@@ -38,6 +40,8 @@ class Asked(NamedTuple):
     line: int | None
     findings: list
     glossary: list
+    # The mark of the text the reader started from; None when it handed none over.
+    as_read: str | None
 
 
 class Reading(NamedTuple):
@@ -74,7 +78,9 @@ def asked_of(raw: object) -> Asked:
         raise UsageRefused("`findings` is a list, empty when the reader found nothing.")
     if not isinstance(raw.get("glossary", []), list):
         raise UsageRefused("`glossary` is a list.")
-    return Asked(section, line, raw["findings"], raw.get("glossary", []))
+    mark = raw.get("as_read")
+    as_read = mark if isinstance(mark, str) and _MARK.fullmatch(mark) else None
+    return Asked(section, line, raw["findings"], raw.get("glossary", []), as_read)
 
 
 def _finding(said: object, at: Place, kept: list[ReaderFinding]) -> ReaderFinding:
@@ -156,7 +162,8 @@ def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Readin
         section=section,
         nth=nth,
         alone=alone,
-        draft=at.digest,
+        # Edited while it was read, the draft is not the text these findings are about.
+        draft=asked.as_read or at.digest,
         basis=basis(card),
         taught={} if alone else fingerprints(at.earlier),
     )

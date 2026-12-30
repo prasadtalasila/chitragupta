@@ -395,7 +395,8 @@ copy it first if it is your `recheck` baseline
 #### Reader
 
 **Read as…**, beside Feedback…, asks an agent to read the draft as the
-reader on a card. [Reader
+reader on a card. You keep the draft and can go on editing; a line above the
+text says that a reading runs, with **Cancel**. [Reader
 cards](PROFILES.md#-step-4-answer-the-findings) has what each button on
 these cards does.
 

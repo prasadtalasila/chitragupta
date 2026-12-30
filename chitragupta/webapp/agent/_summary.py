@@ -181,9 +181,9 @@ class SummaryRelay:
             del self._summaries[asked.id]
             self._final(asked.event("failed", why))
 
-    # In place of the summary's earlier events, so a later page is told once.
+    # In place of the earlier events with its id, so a later page is told once.
     def _final(self, event: dict) -> None:
-        self.buffer.drop("summary", event["id"])
+        self.buffer.drop(event["kind"], event["id"])
         self._publish(event)
 
     # One of the marks, which the session's end waits for.

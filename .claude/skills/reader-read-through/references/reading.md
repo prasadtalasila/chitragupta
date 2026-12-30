@@ -14,7 +14,8 @@ python -m chitragupta.review reader <draft> --card <name> --brief
 ```
 
 It prints the card, the terms the book's earlier chapters taught, and the
-paths of those chapters. If it refuses, return its message and stop.
+paths of those chapters, and a mark of the text for the hand-over. Run it
+once: a second time marks a later text. If it refuses, return its message and stop.
 
 Then read `scope.md` and the draft: all of it, even when you report on one
 section, so that you know what the reader has met by then. The draft's main
@@ -98,6 +99,7 @@ that writes it.
 ```json
 {"card": "ece-me",
  "section": null,
+ "as_read": "3fa85f64a1b2",
  "findings": [
    {"kind": "wording", "term": "broker",
     "quote": "The rig publishes to a broker.",
@@ -118,6 +120,8 @@ that writes it.
 - `section` is null for the whole draft, or the heading's title without
   its `#` marks. When you were given `Part: Results, line 84`, two headings
   share that title: write `"section": "Results", "line": 84`.
+- `as_read` is the twelve characters `--brief` printed after `Text as read:`.
+  The author may edit the draft while you read, and this tells the report.
 - `quote` is copied exactly from the draft, and long enough to appear there
   once. For a table quote the row; for code, the line.
 - `rule` is the card line a wording finding breaks: the heading and its

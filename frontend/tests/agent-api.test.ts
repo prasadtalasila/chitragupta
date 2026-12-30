@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { answerApproval, chooseScope, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
+import { answerApproval, cancelReading, chooseScope, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { adoptToken } from "@/api/client";
 import { listDrafts } from "@/api/drafts";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
@@ -96,6 +96,12 @@ describe("the agent's other routes", () => {
     fetcher = accepted(null);
     await expect(startNew("t")).resolves.toBeUndefined();
     expect(sentBody(fetcher)).toEqual(["/api/agent/new", { tab: "t" }]);
+  });
+
+  it("cancels a reading by its id", async () => {
+    const fetcher = accepted(null);
+    await expect(cancelReading("t", "r1")).resolves.toBeUndefined();
+    expect(sentBody(fetcher)).toEqual(["/api/agent/reading/cancel", { tab: "t", id: "r1" }]);
   });
 
   it("answers an approval request and returns the verdict", async () => {

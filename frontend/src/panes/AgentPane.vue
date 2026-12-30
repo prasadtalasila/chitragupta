@@ -37,7 +37,7 @@ const mismatch = computed(() => mismatchOf(agent.models));
     <p v-else-if="agent.view === 'loading'" role="status">{{ agent.session?.note ?? "Starting the agent…" }}</p>
     <div v-else-if="agent.view === 'empty'" class="text-muted-foreground flex flex-col gap-2">
       <p>Ask the agent about your corpus and drafts, or to run a step of the pipeline.</p>
-      <p>It asks you before it writes anything.</p>
+      <p>It asks you before it writes anything but a reader report.</p>
     </div>
     <template v-else>
       <p v-if="agent.view === 'offline'" role="status" class="mb-3 rounded-md border p-2">

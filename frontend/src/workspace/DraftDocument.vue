@@ -6,6 +6,7 @@ import type { AskEditor } from "@/cards/rewrite/asks";
 import type { Claim } from "@/cards/types";
 import ReadOverlay from "@/carry/ReadOverlay.vue";
 import SelectionBar from "@/carry/SelectionBar.vue";
+import ReadingLine from "@/cards/reader/ReadingLine.vue";
 import { useCarry } from "@/carry/useCarry";
 import { useRewritePart } from "@/carry/useRewritePart";
 import { Button } from "@/components/ui/button";
@@ -95,11 +96,9 @@ useShellWidth(measured, (found) => (width.value = found));
 
 // Handed over, the editor goes, and leaves what was not saved in the page's keep until the draft is taken back.
 watch(hold.held, (now) => {
-  if (now) {
-    opened.value = false;
-    [wanted.value, claim.value, carry.editLines.value] = [null, null, null];
-  }
-  if (!now) void load(true);
+  if (!now) return void load(true);
+  opened.value = false;
+  [wanted.value, claim.value, carry.editLines.value] = [null, null, null];
 });
 onKept(() => {
   const now = unsavedFiles(props.draft).includes(props.name ?? null);
@@ -209,6 +208,7 @@ defineExpose({ fits, opened, reload: () => load(), refresh, editAt, editInView, 
   <div ref="root" class="flex h-full min-h-0 flex-col gap-2">
     <slot name="toolbar" :fits="fits" :dirty="dirty" :expect="expect" :reading="carryable && text === null && problem === null" :edit-in-view="editInView" :carry="carryable && problem === null ? carry.here : null" :carry-blocked="carry.blocked.value" />
     <ResultLine :outcome="result.outcome.value" :gate="quietGate ? null : result.gate.value" @show="result.show" @command="result.command" />
+    <ReadingLine v-if="!name" :draft="draft" />
     <slot name="next" :show-missing="result.showMissing" />
     <p v-if="carry.note.value" data-carry-note role="status" class="text-muted-foreground text-sm">{{ carry.note.value }}</p>
     <CarryBanner v-if="carry.result.value && !name" :result="carry.result.value" :blocked="carry.blocked.value" @undone="load()" @changes="carry.changes" />

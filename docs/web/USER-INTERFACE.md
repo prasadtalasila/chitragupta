@@ -258,7 +258,8 @@ and Agent tabs at the bottom](../images/web/console-narrow.png)
 
 ## 🤖 Agent pane
 
-The header names the draft the agent may write, or says *Reads only*.
+The header names the draft the agent may write, or says *Reads only*:
+then the one thing it saves unasked is a [reader report](PROFILES.md).
 **Hand to agent**, on a draft, lets it write that draft. For anything
 else that changes the project, it asks you first with a card
 ([APPROVAL-MODEL.md](../APPROVAL-MODEL.md)). Type under **Message the

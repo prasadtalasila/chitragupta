@@ -112,6 +112,7 @@ Every review is advice. Only the gate can stop a draft.
 | See who wrote what, or declare an author | **Authorship**, on that page |
 | Check the prose | **Review › Style** |
 | Have it read as one kind of reader | **Read as…**, in Edit |
+| Stop that reading | **Cancel**, on the line above the text |
 | Follow the style of papers you like | **Papers to write like**, on that page |
 | See every finding in one list | **Review › Report** |
 | See which reviews are out of date | **Activity**, in the top bar |

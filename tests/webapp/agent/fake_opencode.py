@@ -3,6 +3,8 @@ import itertools
 import json
 import os
 import queue
+import shlex
+import subprocess
 import sys
 import threading
 import time
@@ -197,9 +199,9 @@ class Turn:
         if order == "request_first":
             self.wait(step.get("gap", 0.1))
             self.tool_part(call, tool, "running", args)
-        self.finish(call, tool, args, request, step.get("apply"))
+        self.finish(call, tool, args, request, step.get("apply"), step.get("run"))
 
-    def finish(self, call, tool, args, request, apply=False):
+    def finish(self, call, tool, args, request, apply=False, run=False):
         try:
             body = self.answered(request)
         except Aborted:
@@ -211,7 +213,8 @@ class Turn:
         listed.pop(request, None)
         if apply:
             Path(args["filePath"]).write_text(args["content"], encoding="utf-8")
-        self.tool_part(call, tool, "completed", args, output=f"ran {json.dumps(args)}")
+        output = printed(args["command"]) if run else f"ran {json.dumps(args)}"
+        self.tool_part(call, tool, "completed", args, output=output)
 
     def do_unasked(self, step):
         call = new_id("call")
@@ -228,6 +231,12 @@ class Turn:
         replies[request] = (threading.Event(), {})
         publish("question.asked", id=request, sessionID=self.session, questions=[])
         self.answered(request)
+
+
+def printed(line):
+    words = shlex.split(line)
+    words[0] = sys.executable
+    return subprocess.run(words, capture_output=True, text=True, check=True, timeout=60).stdout
 
 
 def steps_of(text):

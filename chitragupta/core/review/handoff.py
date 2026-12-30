@@ -5,6 +5,7 @@ it was written for another run.
 
 import json
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
@@ -42,6 +43,13 @@ def taken(draft: Path, name: str, limit: int, meant: Callable[[object], None] = 
     meant(raw)
     path.unlink()
     return raw
+
+
+def discard(draft: Path, name: str, since: str) -> None:
+    """Deletes one written at `since` or later, by a run that was stopped before it was taken in."""
+    path = dossier_dir(draft) / name
+    if path.is_file() and path.stat().st_mtime >= datetime.fromisoformat(since).timestamp():
+        path.unlink()
 
 
 def _read(path: Path, name: str, limit: int) -> object:

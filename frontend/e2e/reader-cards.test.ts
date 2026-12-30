@@ -86,20 +86,18 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
 
   afterAll(() => app?.close());
 
-  it("asks for a reading from the Checks page, hands the draft over, and sends nothing", async () => {
+  it("asks for a reading from the Checks page, and sends nothing", async () => {
     expect(await words(page, "[data-check-said]")).toBe("Not run yet.");
     await page.locator(`${DETAIL} [data-read-as]`).click();
     await page.waitForFunction(() => document.querySelectorAll("[data-read-as-part] option").length > 1 && document.querySelector('[data-read-as-card] option[value="my-ece"]'), WAIT);
     await page.select("[data-read-as-card]", "my-ece");
-    expect(await words(page, "[data-read-as-hand]")).toContain("you cannot edit the draft until you take it back, with the Take back button under the toolbar of Draft › Content");
-    expect(await words(page, "[data-read-as-add]")).toBe("Hand over and add to prompt");
+    expect(await words(page, "[data-read-as-how]")).toContain("you can keep editing meanwhile");
+    expect(await words(page, "[data-read-as-add]")).toBe("Add to prompt");
     await page.waitForSelector("[data-read-as-add]:not(:disabled)", WAIT);
-    // Both presses before the server answers.
-    await page.$eval("[data-read-as-add]", (found) => ((found as HTMLElement).click(), (found as HTMLElement).click()));
+    await page.locator("[data-read-as-add]").click();
     const asked = await page.waitForFunction(() => (document.querySelector("#agent-prompt") as HTMLTextAreaElement).value, WAIT);
     expect(await asked.jsonValue()).toBe(`Read this draft as the reader on a card with the reader-read-through skill.\nDraft: ${SURVEY}\nCard: my-ece\nPart: the whole draft`);
-    await page.waitForSelector("[data-agent-grant]", WAIT);
-    await textOf(page, "[data-agent-grant]", "Digital Twins");
+    expect([await page.$("[data-held]"), await words(page, "[data-agent-grant]")]).toEqual([null, "Reads only"]);
     expect(await sent(page)).toBe(0);
   });
 
@@ -128,9 +126,6 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
   });
 
   it("settles a term the reader knows and a finding dismissed beside the draft, and both leave the agenda", async () => {
-    await go(page, `${AT}?step=content`, "[data-take-back-here]");
-    await page.locator("[data-take-back-here]").click();
-    await page.waitForFunction(() => !document.querySelector("[data-held]"), WAIT);
     await go(page, EDIT, CARD);
     await cardsAre(page, 3);
     await press(page, "autoencoder", "Reader knows this");

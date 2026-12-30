@@ -18,7 +18,7 @@ from chitragupta.core.policy import guard
 from chitragupta.core.profile.cards import usable
 from chitragupta.core.refusals import NotFound, UsageRefused, WriterBusy
 from chitragupta.core.review import _filed_reports, _reader_report, _reader_run
-from chitragupta.core.review.handoff import taken, waiting
+from chitragupta.core.review.handoff import read_draft, taken, waiting
 from chitragupta.core.review._paths import report_dir
 from chitragupta.core.review._reader_report import (
     Held,
@@ -32,6 +32,7 @@ from chitragupta.core.review.reader import _handover, _merge, _render
 from chitragupta.core.review.reader._handover import MAX_CORRECTIONS, MAX_FILE, MAX_WORDING
 from chitragupta.core.review.reader._render import STALE, counts
 from chitragupta.core.review.reader._shown import Shown, Standing, shown_now
+from chitragupta.core.text_digest import digest
 
 __all__ = [
     "STALE",
@@ -264,6 +265,6 @@ def build_reader_brief(
     return BriefPayload(
         view="brief",
         card=card,
-        text=_render.brief(text, earlier, alone),
+        text=_render.brief(text, earlier, alone, digest(read_draft(path)[1])),
         taught=earlier,
     )

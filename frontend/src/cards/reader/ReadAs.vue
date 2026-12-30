@@ -13,14 +13,11 @@ import { useAgentStore } from "@/stores/agent";
 import { useProfileStore } from "@/stores/profile";
 import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
-import HandMoveDialog from "@/workspace/HandMoveDialog.vue";
-import { useHand } from "@/workspace/useHand";
 
 import { readAsk, readHere } from "./ask";
 import { WAITED } from "./reads";
 
 const WHOLE = -1;
-const HANDS = "The agent reads as this reader and leaves the text as it is. To file what it finds it must hold the draft, so this hands it over: you cannot edit the draft until you take it back, with the Take back button under the toolbar of Draft › Content.";
 
 // `last`: the cards the draft was read with, the newest reading first. `label`: the button's own words.
 const props = withDefaults(defineProps<{ draft: string; dirty: boolean; said: string; last: readonly string[]; label?: string }>(), { label: "Read as…" });
@@ -38,15 +35,13 @@ const usable = computed(() => (profile.cards ?? []).filter((one) => !one.problem
 const card = computed(() => [picked.value, ...props.last].find((name) => name !== null && usable.value.includes(name)) ?? usable.value[0] ?? null);
 // There no other agent can be started (docs/HARNESS.md), and one that wrote the draft must not read it.
 const lone = computed(() => agent.session?.harness === "opencode");
-// With the draft not handed over, `review reader` prints and files nothing, and the reading would be lost.
 const holds = computed(() => agent.holding === props.draft);
-const { hand, handOrAsk, moving, unsaved, bound, busy, problem: unhanded } = useHand(() => props.draft, undefined, put);
-// Said in the form, which a question asked before it has closed.
-watch(unhanded, (now) => now && (open.value = true));
+// While it writes one draft, the agent files no reading of another.
+const other = computed(() => (holds.value ? null : agent.holding));
 const begun = computed(() => Boolean(agent.session?.resumed) || agent.items.some((item) => item.kind === "prompt"));
 
 watch(open, async (now) => {
-  if (!now) return void (unhanded.value = "");
+  if (!now) return;
   problem.value = null;
   [picked.value, parts.value, part.value, inBook.value, alone.value] = [null, null, WHOLE, false, false];
   try {
@@ -61,19 +56,11 @@ watch(open, async (now) => {
 
 const named = ({ title, start, repeated }: Part, wrap: (line: string) => string) => (repeated ? `${title}${wrap(`line ${start}`)}` : title);
 
-// Built when it is pressed, and put in the box once the draft is handed over: the form may have gone by then.
-let request = "";
 function add(): void {
   const chosen = parts.value![part.value];
   const reading = { draft: props.draft, card: card.value!, part: chosen ? named(chosen, (line) => `, ${line}`) : "the whole draft", alone: alone.value };
-  request = lone.value ? readHere(reading, steps.drafts[props.draft]?.entry?.dossier ?? null) : readAsk(reading);
-  if (holds.value) put();
-  else handOrAsk();
-}
-
-function put(): void {
   open.value = false;
-  void fill(request, "Request added to the prompt");
+  void fill(lone.value ? readHere(reading, steps.drafts[props.draft]?.entry?.dossier ?? null) : readAsk(reading), "Request added to the prompt");
 }
 
 // The question is the Agent pane's own, drawn only while that pane is.
@@ -85,7 +72,7 @@ async function startNew(): Promise<void> {
 </script>
 
 <template>
-  <AskForm v-model:open="open" name="read-as" :label="label" title="Read this draft as" :dirty="dirty" :said="said" :ready="parts !== null && card !== null && !(lone && begun) && (holds || agent.canHand) && !busy" :adds="busy ? 'Handing over…' : holds ? undefined : 'Hand over and add to prompt'" :busy="busy" @add="add">
+  <AskForm v-model:open="open" name="read-as" :label="label" title="Read this draft as" :dirty="dirty" :said="said" :ready="parts !== null && card !== null && !(lone && begun) && !other" @add="add">
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <label class="flex flex-col gap-1">
       <span class="text-xs font-medium">Reader card</span>
@@ -111,12 +98,8 @@ async function startNew(): Promise<void> {
           : "OpenCode starts no separate agent here, so this new conversation does the reading: send the request as its first message."
       }}
     </p>
-    <p v-else-if="holds" class="text-muted-foreground text-xs">A separate agent reads. It changes no text.</p>
-    <p v-if="!holds && !(lone && begun)" data-read-as-hand class="bg-accent rounded px-2 py-1 text-xs">
-      {{ agent.session ? (agent.cannotHand ?? HANDS) : "The agent is not connected." }}
-    </p>
-    <p v-if="unhanded" role="alert" class="text-destructive">{{ unhanded }}</p>
+    <p v-if="other" data-read-as-other class="bg-accent rounded px-2 py-1 text-xs">The agent is writing another draft, {{ other }}, and saves what it finds for that one alone. Take that draft back first.</p>
+    <p v-else-if="!lone" data-read-as-how class="text-muted-foreground text-xs">A separate agent reads. It changes no text{{ holds ? "" : ", and you can keep editing meanwhile" }}.</p>
     <template v-if="lone && begun" #action><Button type="button" size="sm" @click="startNew">New conversation…</Button></template>
   </AskForm>
-  <HandMoveDialog v-model:open="moving" v-model:unsaved="unsaved" :draft="draft" :bound="bound" @confirm="hand" @saved="handOrAsk" />
 </template>

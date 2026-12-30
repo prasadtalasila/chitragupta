@@ -29,6 +29,7 @@ class TurnMarks:
     _marks: set[asyncio.Task]
     _last_mark: asyncio.Task | None
     _marked_draft: str | None
+    _read_draft: str | None
     _event: Callable[[dict], None]
 
     def _where(self) -> tuple[str, str | None]:
@@ -65,14 +66,16 @@ class TurnMarks:
         binding, session_id = self.binder.state(), self.adapter.session_id
         if binding is not None:
             self._runs.end(binding["draft"], *self._where())
-        if binding is None or session_id is None:
+        # A reading's tokens are its draft's, though the draft is not handed over.
+        draft = self._read_draft if binding is None else binding["draft"]
+        if draft is None or session_id is None:
             self._marked_draft = None
             return
-        self._marked_draft = binding["draft"]
+        self._marked_draft = draft
         args = (
             TOKEN_HARNESS[self.adapter.harness],
             session_id,
-            binding["draft"],
+            draft,
             self.adapter.environment,
             config.PROJECT_ROOT,
         )

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import threading
 
 import pytest
@@ -425,6 +426,35 @@ def test_a_conversation_that_writes_another_draft_takes_nothing_in(draft):
     assert quotes_of(found) == ["a message broker"]
     assert handoff(draft).is_file()
     assert "this conversation writes another draft" in found["notes"][0]
+
+
+def mark_of(draft):
+    printed = build_reader_brief(draft, card="mine")["text"]
+    return re.search(r"^Text as read: ([0-9a-f]{12})$", printed, re.M).group(1)
+
+
+def test_a_draft_edited_while_it_was_read_makes_the_new_report_stale(draft):
+    mark = mark_of(draft)
+    assert read_as(draft, [wording()], as_read=mark)["states"][0]["stale"] is False
+    draft.write_text(DRAFT + "More.\n", encoding="utf-8")
+    (state,) = read_as(draft, [wording()], as_read=mark)["states"]
+    assert (state["stale"], state["why"]) == (True, "draft")
+    (state,) = read_as(draft, [wording()], as_read=mark_of(draft))["states"]
+    assert state["stale"] is False
+
+
+@pytest.mark.parametrize("said", [None, 3, "", "the text", "3F" * 6])
+def test_a_mark_that_is_not_one_is_passed_over(draft, said):
+    (state,) = read_as(draft, [wording()], as_read=said)["states"]
+    assert state["stale"] is False
+
+
+def test_a_finding_whose_sentence_changed_while_it_was_read_is_left_out(draft):
+    mark = mark_of(draft)
+    draft.write_text(DRAFT.replace("a message broker", "a relay"), encoding="utf-8")
+    found = read_as(draft, [wording(), correction()], as_read=mark)
+    assert quotes_of(found) == ["926 bit/s"]
+    assert len(found["dropped"]) == 1 and found["states"][0]["why"] == "draft"
 
 
 def test_known_settles_the_whole_term_only(draft):

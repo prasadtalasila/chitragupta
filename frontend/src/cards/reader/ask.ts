@@ -30,8 +30,18 @@ export interface Reading {
   alone: boolean;
 }
 
+const opening = () => `Read this draft as the reader on a card with the ${skillFor("reader-read-through")} skill.`;
+const OPENING_HERE = "Read `.claude/skills/reader-read-through/references/reading.md` and do what it says.";
+
+// Whether a request is what the form writes and nothing more, so that stopping it stops only this reading.
+export function onlyReading(request: string, { draft, card }: Pick<Reading, "draft" | "card">): boolean {
+  const [first, ...lines] = request.trim().split("\n");
+  const rest = lines.filter((line) => line !== `Draft: ${draft}` && line !== `Card: ${card}`);
+  return (first === opening() || first === OPENING_HERE) && rest.length === lines.length - 2 && rest.every((line) => /^(Scope|Part|Alone): /.test(line));
+}
+
 export function readAsk({ draft, card, part, alone }: Reading): string {
-  const asked = [`Read this draft as the reader on a card with the ${skillFor("reader-read-through")} skill.`, `Draft: ${draft}`, `Card: ${card}`, `Part: ${part}`];
+  const asked = [opening(), `Draft: ${draft}`, `Card: ${card}`, `Part: ${part}`];
   return [...asked, ...(alone ? ["Alone: yes"] : [])].join("\n");
 }
 
@@ -39,7 +49,7 @@ export function readAsk({ draft, card, part, alone }: Reading): string {
 // that agent, which OpenCode in the webapp may not. Kept as reader-read-through's SKILL.md words it.
 export function readHere({ draft, card, part, alone }: Reading, dossier: string | null): string {
   return [
-    "Read `.claude/skills/reader-read-through/references/reading.md` and do what it says.",
+    OPENING_HERE,
     `Draft: ${draft}`,
     ...(dossier ? [`Scope: ${dossier}/scope.md`] : []),
     `Card: ${card}`,
