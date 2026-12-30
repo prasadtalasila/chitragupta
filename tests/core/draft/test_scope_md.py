@@ -156,7 +156,7 @@ def test_a_stamp_below_the_first_heading_is_still_the_baseline(draft):
 @pytest.mark.parametrize("ending", ["\n", "\r\n"])
 def test_a_filled_scope_is_read_back_with_its_line_ends(draft, ending):
     path = path_of(draft)
-    path.write_bytes(path.read_bytes().replace(b"\n", ending.encode()))
+    path.write_bytes(path.read_text(encoding="utf-8").replace("\n", ending).encode("utf-8"))
     _scope_fill.fill_scope(
         draft,
         {

@@ -203,7 +203,7 @@ class TestScope:
 
     def test_a_crlf_scope_untouched_meanwhile_takes_the_language(self, draft):  # noqa: F811
         path = _scope(draft)
-        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        path.write_bytes(path.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
         _language.set_language(draft, "en-GB")
         written = path.read_bytes()
         assert b"- language: en-GB\r\n" in written
