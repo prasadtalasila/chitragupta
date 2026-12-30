@@ -3,6 +3,7 @@
 from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core import results
+from chitragupta.core.corpus.topic_edges import OverlapEdge, SemanticEdge
 from chitragupta.core.envelope import Envelope
 
 
@@ -103,22 +104,6 @@ class BridgePaper(TypedDict):
     citekey: str
     topics: list[str]
     entry: str
-
-
-class OverlapEdge(TypedDict):
-    a: str
-    b: str
-    jaccard: float
-    overlap_coeff: float
-    p_value: float
-    shared: list[str]
-
-
-class SemanticEdge(TypedDict):
-    a: str
-    b: str
-    similarity: float
-    bridge: list[str]
 
 
 class MutualEdges(TypedDict):

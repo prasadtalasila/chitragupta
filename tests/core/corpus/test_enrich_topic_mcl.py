@@ -20,7 +20,7 @@ def test_every_shared_case_matches():
                 result = topic_mcl.cluster(
                     row["topics"],
                     edges[family],
-                    topic_mcl._WEIGHT_KEY[family],
+                    topic_mcl.WEIGHT_KEY[family],
                     float(inflation),
                 )
                 got = [
