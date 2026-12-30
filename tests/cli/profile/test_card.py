@@ -17,8 +17,8 @@ def test_list_prints_each_card(isolated_config, capsys):
 
 
 def test_list_json(cards, capsys):
-    (cards / "ece.md").write_text(CARD, encoding="utf-8")
-    (cards / "broken.md").write_text("# B\n", encoding="utf-8")
+    (cards / "ece.md").write_text(CARD, encoding="utf-8", newline="\n")
+    (cards / "broken.md").write_text("# B\n", encoding="utf-8", newline="\n")
     assert cli.main(["list", "--json"]) == 0
     rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["cards"]}
     assert rows["ece"]["hides_sample"] is True and rows["broken"]["problems"] == 2
@@ -39,10 +39,10 @@ def test_show_prints_the_text_and_its_json(cards, capsys):
 
 
 def test_check_exits_1_with_problems_and_0_without(cards, capsys):
-    (cards / "mine.md").write_text(CARD, encoding="utf-8")
+    (cards / "mine.md").write_text(CARD, encoding="utf-8", newline="\n")
     assert cli.main(["check", "mine"]) == 0
     assert capsys.readouterr().out == "The card mine has no problems.\n"
-    (cards / "bad.md").write_text("# B\n\n## Use freely\n- a\n", encoding="utf-8")
+    (cards / "bad.md").write_text("# B\n\n## Use freely\n- a\n", encoding="utf-8", newline="\n")
     assert cli.main(["check", "bad"]) == 1
     assert capsys.readouterr().out == "line 1: the card has no Reader\n"
     assert cli.main(["check", "bad", "--json"]) == 1
@@ -79,7 +79,7 @@ def test_the_layer_dispatches_card(isolated_config, capsys):
 
 def test_each_verb_prints_its_text_from_its_document(cards, capsys):
     mine = cards / "mine.md"
-    mine.write_text(CARD, encoding="utf-8")
+    mine.write_text(CARD, encoding="utf-8", newline="\n")
     assert_same_dict("profile card list", [], capsys)
     assert_same_dict("profile card show", ["mine"], capsys)
     assert_same_dict("profile card check", ["mine"], capsys)
@@ -90,20 +90,22 @@ def test_each_verb_prints_its_text_from_its_document(cards, capsys):
         "profile card knows",
         ["mine", "broker"],
         capsys,
-        between=lambda: mine.write_text(CARD, encoding="utf-8"),
+        between=lambda: mine.write_text(CARD, encoding="utf-8", newline="\n"),
     )
     assert_same_dict(
         "profile card delete",
         ["mine"],
         capsys,
-        between=lambda: mine.write_text(CARD, encoding="utf-8"),
+        between=lambda: mine.write_text(CARD, encoding="utf-8", newline="\n"),
     )
 
 
 @pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
 def test_a_symlinked_card_prints_none_of_its_target(cards, tmp_path, capsys):
     target = tmp_path / "secret.md"
-    target.write_text(CARD.replace("A reader.", "TOPSECRET reader."), encoding="utf-8")
+    target.write_text(
+        CARD.replace("A reader.", "TOPSECRET reader."), encoding="utf-8", newline="\n"
+    )
     (cards / "mine.md").symlink_to(target)
     for argv in (["show", "mine"], ["check", "mine"], ["copy", "mine", "x"], ["list"]):
         cli.main(argv)

@@ -172,7 +172,7 @@ def test_delete_removes_the_file(cards):
 @pytest.mark.skipif(os.name == "nt", reason="symlinks need a privilege on Windows")
 def test_a_symlinked_card_or_folder_is_never_written(cards, tmp_path):
     outside = tmp_path / "outside.md"
-    outside.write_text(CARD, encoding="utf-8")
+    outside.write_text(CARD, encoding="utf-8", newline="\n")
     (cards / "linked.md").symlink_to(outside)
     with pytest.raises(OutsideProject):
         save("linked", CARD, file_digest(outside))
@@ -266,7 +266,7 @@ SECRET = CARD.replace("A reader.", "TOPSECRET reader.")
 def linked(request, cards, tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / "ece.md").write_text(SECRET, encoding="utf-8")
+    (outside / "ece.md").write_text(SECRET, encoding="utf-8", newline="\n")
     if request.param == "file":
         (cards / "ece.md").symlink_to(outside / "ece.md")
     else:

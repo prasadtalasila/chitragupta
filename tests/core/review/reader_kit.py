@@ -48,7 +48,7 @@ A sentence in another section. A second one here.
 def made_card(name="mine", text=CARD):
     path = config.READER_CARDS_DIR / f"{name}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     return path
 
 

@@ -175,7 +175,7 @@ def test_a_save_without_expect_makes_a_new_card_and_refuses_a_taken_name(mine, c
 
 def test_a_save_over_a_file_that_changed_is_409_and_keeps_the_file(mine, client):
     stale = _expect(client)
-    mine.write_text(CARD + "- added\n", encoding="utf-8")
+    mine.write_text(CARD + "- added\n", encoding="utf-8", newline="\n")
     answer = _post(client, "save", {"name": "mine", "text": CARD, "expect": stale})
     assert answer.status_code == 409
     assert "changed since it was opened" in _message(answer)
@@ -303,7 +303,7 @@ def damaged(project):
 @pytest.fixture
 def linked(project, tmp_path):
     outside = tmp_path / "elsewhere.md"
-    outside.write_text(CARD, encoding="utf-8")
+    outside.write_text(CARD, encoding="utf-8", newline="\n")
     link = config.READER_CARDS_DIR / "linked.md"
     link.parent.mkdir(parents=True, exist_ok=True)
     link.symlink_to(outside)
