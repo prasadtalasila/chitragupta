@@ -53,7 +53,8 @@ says how they were made, and which have been tried.
 
 ## ✍ Step 1: make a card
 
-Copy the sample nearest to your reader, under a name no card has:
+Copy the sample nearest to your reader, under a name no card has. A name has
+lower-case letters, digits and single hyphens, at most 40 characters:
 
 ```bash
 chitragupta profile card copy ece-me my-ece-me
@@ -97,12 +98,12 @@ The reader hands over two kinds of finding:
 - **wording**: a term or sentence this reader cannot follow, with the words
   to put instead. At most 20 in one reading, the worst first.
 - **correction**: a number, count, reference or statement that looks wrong,
-  with the working and the right value.
+  with the working and the right value. At most 200 are kept.
 
-`review reader` checks each one before it is filed. It leaves out a finding
-whose quote is not in the draft exactly once, and one that names a citekey
-your corpus does not hold, and says so. To see how a filed report stands
-now:
+The agent files them with `chitragupta review reader`, the command you use
+to see them. It checks each finding first, and leaves out a finding whose
+quote is not in the draft exactly once, and one that names a citekey your
+corpus does not hold, and says so. To see how the report stands now:
 
 ```console
 $ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md
@@ -157,8 +158,9 @@ Open findings also stand in the draft's [agenda](AGENDA.md), once you file
 it again. They are always left to you: `agenda-reviser` repairs none of
 them.
 
-**Findings made with a sample.** A sample cannot learn a term. Copy it, then
-give this draft's findings and what you dismissed to the copy:
+**When the draft was read with a sample**, such as `ece-me`: a sample cannot
+learn a term. Copy it, then give this draft's findings, and what you
+dismissed, to the copy:
 
 ```bash
 chitragupta profile card copy ece-me my-ece-me
@@ -172,7 +174,8 @@ The findings of your other drafts stay with the sample.
 A card's part of the report is **stale** when, since it was read:
 
 - the draft changed;
-- the card changed, or is gone. A term added to *Use freely* does not count;
+- the card changed, is gone, or has problems and cannot be used. A term added
+  to *Use freely* does not count;
 - an earlier chapter's definition that the reading used changed, or is gone.
 
 The command says which:
@@ -180,7 +183,7 @@ The command says which:
 ```console
 $ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md
 Reader read-through: content/drafts/dt-overview/staleness-chapter.md
-  my-ece-me: 7 wording, 1 correction; stale: the card changed since
+  my-engineers: 7 wording, 1 correction; stale: the card changed since
 ```
 
 Findings whose sentences are still there are shown all the same. Ask for a

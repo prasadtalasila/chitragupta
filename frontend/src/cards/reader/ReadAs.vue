@@ -20,7 +20,7 @@ import { readAsk, readHere } from "./ask";
 import { WAITED } from "./reads";
 
 const WHOLE = -1;
-const HANDS = "The agent reads as this reader and leaves the text as it is. To file what it finds it must hold the draft, so this hands it over: you cannot edit the draft until you take it back, with Take back under Draft › Content.";
+const HANDS = "The agent reads as this reader and leaves the text as it is. To file what it finds it must hold the draft, so this hands it over: you cannot edit the draft until you take it back, with the Take back button under the toolbar of Draft › Content.";
 
 // `last`: the cards the draft was read with, the newest reading first. `label`: the button's own words.
 const props = withDefaults(defineProps<{ draft: string; dirty: boolean; said: string; last: readonly string[]; label?: string }>(), { label: "Read as…" });

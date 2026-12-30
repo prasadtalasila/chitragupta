@@ -91,7 +91,7 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
     await page.locator(`${DETAIL} [data-read-as]`).click();
     await page.waitForFunction(() => document.querySelectorAll("[data-read-as-part] option").length > 1 && document.querySelector('[data-read-as-card] option[value="my-ece"]'), WAIT);
     await page.select("[data-read-as-card]", "my-ece");
-    expect(await words(page, "[data-read-as-hand]")).toContain("you cannot edit the draft until you take it back, with Take back under Draft › Content");
+    expect(await words(page, "[data-read-as-hand]")).toContain("you cannot edit the draft until you take it back, with the Take back button under the toolbar of Draft › Content");
     expect(await words(page, "[data-read-as-add]")).toBe("Hand over and add to prompt");
     await page.waitForSelector("[data-read-as-add]:not(:disabled)", WAIT);
     // Both presses before the server answers.

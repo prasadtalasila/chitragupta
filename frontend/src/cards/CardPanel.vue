@@ -154,10 +154,10 @@ useEventListener(
                 :data-state="status.state"
                 aria-haspopup="dialog"
                 :aria-label="`${status.text}: open the ${type.name} filters and report`"
-                class="inline-flex items-center gap-1"
+                class="inline-flex items-center gap-1 text-start"
                 @click="menu!.openAt(type.name)"
               >
-                <span aria-hidden="true" :class="['size-2 rounded-full', DOTS[status.state]]" />{{ status.text }}
+                <span aria-hidden="true" :class="['size-2 shrink-0 rounded-full', DOTS[status.state]]" />{{ status.text }}
               </button>
             </span>
           </div>

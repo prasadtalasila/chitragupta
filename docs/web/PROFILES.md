@@ -17,7 +17,9 @@ The screenshots come from the [sample project](../examples/README.md).
 **Profiles** in the top bar lists the cards. A card marked **sample** comes
 with chitragupta and is never changed.
 
-- **Copy to edit**, on a sample, asks for a new name and opens the copy.
+- **Copy to edit**, on a sample, asks for a new name and opens the copy. A
+  name has lower-case letters, digits and single hyphens, at most 40
+  characters.
 - **New card…** asks who the reader is. **Ask agent to write it** puts the
   request in the agent's box: read it and press Send. The agent asks you
   before it saves the file, and the card then shows in the list.
@@ -39,8 +41,9 @@ they are mended.
 
 **Save** checks the card and writes the file. If the file changed on disk
 since you opened it, nothing is written over: you compare the two texts and
-choose. So you may edit the file in your own editor too. **Ask agent to
-revise…** fills the agent's box, and **Delete…** asks first.
+press **Discard mine** or **Keep mine**. So you may edit the file in your
+own editor too. **Ask agent to revise…** fills the agent's box, once the
+card is saved, and **Delete…** asks first.
 
 ## 📖 Step 3: ask for a reading
 
@@ -60,7 +63,8 @@ written the draft. It leaves the text as it is.
 
 **You cannot edit the draft until you take it back.** An agent that *Reads
 only* cannot file what it found, so the form hands it the draft first. When
-the findings are there, press **Take back** under **Draft › Content**.
+the findings are there, press the **Take back** button in the line under the
+toolbar of **Draft › Content**.
 
 **With OpenCode the reading needs a new conversation**, because the webapp
 starts no separate agent there. When the present one has begun, the form
@@ -105,9 +109,9 @@ your other drafts stay with the sample.
 ## 🕰 When a report is out of date
 
 The dot above the cards names the card and the age of its reading. It turns
-amber when the draft, the card or an earlier chapter changed since, and says
-which. Terms marked with Reader knows this do not count. **Read as…** reads
-the draft again.
+amber when the draft, the card or an earlier chapter changed since, or the
+card is gone or has problems, and says which. Terms marked with Reader knows
+this do not count. **Read as…** reads the draft again.
 
 ## 🔍 The same findings under Review
 
