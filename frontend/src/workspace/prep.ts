@@ -6,7 +6,7 @@ export function titleOnly(text: string): boolean {
 }
 
 export function genreOf(scope: string): string | null {
-  return /^- genre:[ \t]*(\S+)/m.exec(scope)?.[1] ?? null;
+  return /^- genre:[ \t]*(\S+)/m.exec(scope.replace(/^## [^]*/m, ""))?.[1] ?? null;
 }
 
 export function topicOf(steering: string): string | null {

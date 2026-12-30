@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft import render_output
+from chitragupta.core.draft import render_output, scope_md
 from chitragupta.core.draft.render_output import _math, _math_findings, _math_symbols
 from tests.core.draft.test_render_output_math import TestImportBoundary
 from tests.conftest import reported
@@ -230,7 +230,7 @@ class TestGlossarySpans:
         assert _math_symbols.glossary_spans(config.REVIEW_DIR / "r.md") == frozenset()
 
     def test_the_section_reader_keeps_the_files_line_numbers(self):
-        first_line, body = _math_symbols.glossary_section(
+        first_line, body = scope_md.glossary_section(
             "# Scope\n\n<!-- a\ncomment -->\n## Glossary\n\n- **A** -- b.\n## Next\n"
         )
         assert first_line == 5  # the heading's line; the body starts below it
@@ -266,8 +266,7 @@ class TestImports:
     def test_stays_inside_the_bare_python_set(self):
         source = Path(_math_symbols.__file__).read_text(encoding="utf-8")
         allowed = {
-            "chitragupta.core.overlay",
-            "chitragupta.core.markup.structure",
+            "chitragupta.core.draft.scope_md",
             "chitragupta.core.draft.render_output._math",
             "chitragupta.core.draft.render_output._math_findings",
         }

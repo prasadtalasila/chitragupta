@@ -8,7 +8,8 @@ from functools import partial
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier_files import EVIDENCE_MD, _ROW_SPLIT, dossier_dir
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, dossier_dir
+from chitragupta.core.draft.dossier_rows import raw_cells
 from chitragupta.core.draft.dossier._citekeys import _KEY_HEADING, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._citekey_tokens import _citekeys
 
@@ -38,7 +39,7 @@ def _without(
     nothing left. An `@old` token (`at_form`) or a bare one (`known`) goes only where
     `rejected_rows` reads the row as naming `old`.
     """
-    cells = _ROW_SPLIT.split(line.strip().strip("|"))
+    cells = raw_cells(line)
     if not line.lstrip().startswith("|") or len(cells) != 3:
         return line
     key = re.escape(f"`{old}`")

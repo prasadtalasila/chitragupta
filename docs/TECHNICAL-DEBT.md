@@ -112,10 +112,10 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
 
 ### Private names used as public API
 
-- **R27.** **`tests/private_imports.toml` lists 175 private modules and 56
+- **R27.** **`tests/private_imports.toml` lists 174 private modules and 55
   private names that code outside their package uses.** Most are builders
   the CLI and the webapp import from a module such as
-  `core/draft/dossier/_prune.py`; `core/draft/dossier/` holds 53 of them
+  `core/draft/dossier/_prune.py`; `core/draft/dossier/` holds 51 of them
   and `core/draft/render_output/` 37. For these an underscore does not
   say what is safe to change. *Refactor:* take one package at a time,
   drop the underscore from what others use or export it from the
@@ -137,14 +137,14 @@ excepted, and that no new pair of packages does.
 
   | Packages | Imports | Imports back |
   | --- | --- | --- |
-  | `core/draft/dossier/` and `core/draft/style/` | 7 | 15 |
-  | `core/draft/dossier/` and `core/review/` | 2 | 46 |
+  | `core/draft/dossier/` and `core/draft/style/` | 4 | 14 |
+  | `core/draft/dossier/` and `core/review/` | 2 | 45 |
   | `core/draft/book/` and `core/draft/spec/` | 11 | 3 |
   | `core/draft/book/` and `core/review/` | 1 | 1 |
   | `core/draft/spec/` and `core/draft/unit/` | 4 | 5 |
   | `core/draft/render_output/` and `core/figure/` | 1 | 8 |
   | `core/draft/` and `core/figure/` | 2 | 12 |
-  | `core/draft/` and `core/review/` | 3 | 111 |
+  | `core/draft/` and `core/review/` | 3 | 113 |
   | `core/draft/` and `core/review/verbatim_check/` | 1 | 7 |
   | `core/draft/` and `core/tokens/` | 11 | 1 |
   | `core/corpus/` and `core/overlap/` | 3 | 2 |

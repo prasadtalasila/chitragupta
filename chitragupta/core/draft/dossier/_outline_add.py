@@ -10,6 +10,7 @@ from chitragupta.core.draft.dossier_files import OUTLINE_MD, dossier_dir, draft_
 from chitragupta.core.draft.dossier._outline import Pick, parse
 from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.wording import ending_of
 
 TWICE = "`{heading}` is in the outline twice. Rename one of them first."
 OPEN_COMMENT = "A comment in the outline section `{heading}` is never closed. Close it first."
@@ -68,10 +69,6 @@ def _section(live: list[str], heading: str) -> tuple[int, int]:
     return headings[places[0]][0], headings[after][0] if after < len(headings) else len(live)
 
 
-def _ending(text: str) -> str:
-    return "\r\n" if "\r\n" in text else "\n"
-
-
 def _inserted(text: str, heading: str, label: str, entries: list[str]) -> str:
     if not entries:
         return text
@@ -90,7 +87,7 @@ def _inserted(text: str, heading: str, label: str, entries: list[str]) -> str:
         if _live([*lines[: last + 1], label])[-1] != label:
             raise Conflict(OPEN_COMMENT.format(heading=heading))
         new = ["", label, *entries]
-    ending = _ending(text)
+    ending = ending_of(text)
     if not lines[last].endswith("\n"):
         lines[last] += ending
     return "".join([*lines[: last + 1], *(line + ending for line in new), *lines[last + 1 :]])
@@ -114,7 +111,7 @@ def with_heading(text: str, heading: str) -> str:
     if heading in parse(text).sections:
         return text
     lines = text.splitlines(keepends=True)
-    ending = _ending(text)
+    ending = ending_of(text)
     close = ending if lines and not lines[-1].endswith("\n") else ""
     gap = ending if lines and lines[-1].strip() else ""
     return f"{text}{close}{gap}## {heading}{ending}"

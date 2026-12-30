@@ -12,14 +12,12 @@ from chitragupta.core.draft.dossier_files import (
     SCOPE_MD,
     DossierError,
     dossier_dir,
-    recorded_genre,
 )
-from chitragupta.core.draft.dossier._language import header_end, read_scope, write_scope
+from chitragupta.core.draft.scope_md import hold, recorded_genre, with_line
 
 GENRES = ("survey", "thesis-chapter", "textbook-chapter")
 
 _LINE = "- figure-conventions: on"
-_LINE_PATTERN = re.compile(r"^- figure-conventions:.*$", re.MULTILINE)
 _BULLETS = re.compile(r"\A#[^\n]*\n\n(?:- [^\n]*\n(?:[ \t]+\S[^\n]*\n)*)+")
 
 _SKELETON = """# Figure conventions
@@ -71,6 +69,13 @@ def check_genre(draft: Path, genre: str) -> None:
         )
 
 
+def _place(text: str, line: str) -> str:
+    bullets = _BULLETS.search(text)
+    end = bullets.end() if bullets else len(text)
+    lead = "" if text[:end].endswith("\n") else "\n"
+    return f"{text[:end]}{lead}{line}\n{text[end:]}"
+
+
 def switch_on(draft: Path, genre: str) -> list[Path]:
     """Returns what it created."""
     check_genre(draft, genre)
@@ -82,14 +87,7 @@ def switch_on(draft: Path, genre: str) -> list[Path]:
     if not path.exists():
         write_draft_file("The change to scope.md", path, _SKELETON)
         created.append(path)
-    text, ending, held = read_scope(scope)
-    end = header_end(text)
-    if _LINE_PATTERN.search(text[:end]):
-        text = _LINE_PATTERN.sub(lambda _: _LINE, text[:end], count=1) + text[end:]
-    else:
-        bullets = _BULLETS.search(text)
-        end = bullets.end() if bullets else len(text)
-        lead = "" if text[:end].endswith("\n") else "\n"
-        text = f"{text[:end]}{lead}{_LINE}\n{text[end:]}"
-    write_scope(scope, text, ending, held)
+    held = hold(target)
+    text = with_line(held.lf(), "figure-conventions", _LINE, _place)
+    held.save_lf("The change to scope.md", text)
     return created

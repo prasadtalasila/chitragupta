@@ -11,13 +11,13 @@ from pathlib import Path
 from chitragupta.core.journal import read_held, write_unchanged
 from chitragupta.core.draft.dossier import (
     REJECTED_MD,
-    _ROW_SPLIT,
     dossier_dir,
     known_citekeys,
     require_own_dossier,
 )
 from chitragupta.core.draft.dossier._citekeys import MARK, rejected_cell_citekeys
 from chitragupta.core.draft.dossier._create import _REJECTED_TEMPLATE
+from chitragupta.core.draft.dossier_rows import raw_cells
 from chitragupta.core.failures import decoded
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review import _filed_reports
@@ -31,7 +31,7 @@ def _cell(text: str) -> str:
 
 
 def _marked(line: str) -> bool:
-    cells = _ROW_SPLIT.split(line.strip().strip("|"))
+    cells = raw_cells(line)
     return len(cells) == 3 and MARK.search(cells[2]) is not None
 
 
@@ -46,7 +46,7 @@ def _rows(draft: Path, citekey: str) -> tuple[Path, list[str], list[int], list[i
     known = (known_citekeys() or set()) | {citekey}
     mine, theirs = [], []
     for index, line in enumerate(lines):
-        cells = _ROW_SPLIT.split(line.strip().strip("|"))
+        cells = raw_cells(line)
         if not line.lstrip().startswith("|") or len(cells) != 3:
             continue
         if citekey in rejected_cell_citekeys(cells[0], known):
@@ -83,7 +83,7 @@ _TABLE = [line for line in _REJECTED_TEMPLATE.splitlines() if line.startswith("|
 
 
 def _three_cells(line: str) -> bool:
-    return line.lstrip().startswith("|") and len(_ROW_SPLIT.split(line.strip().strip("|"))) == 3
+    return line.lstrip().startswith("|") and len(raw_cells(line)) == 3
 
 
 def _table_end(lines: list[str]) -> int | None:
@@ -149,7 +149,7 @@ def amend(draft: Path, citekey: str, reason: str) -> str:
         raise UsageRefused(f"{path.name} has no row this card wrote for {citekey}.")
     line = lines[mine[0]]
     body = line.rstrip("\r\n")
-    cells = _ROW_SPLIT.split(body.strip().strip("|"))
+    cells = raw_cells(body)
     stamp = MARK.search(cells[2])
     marker = (
         f"<!-- coverage-card {stamp.group(1)} -->" if stamp.group(1) else "<!-- coverage-card -->"

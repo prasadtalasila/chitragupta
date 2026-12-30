@@ -4,7 +4,6 @@ from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft import authorship, citation_gate
 from chitragupta.core.draft.dossier_files import (
@@ -13,8 +12,8 @@ from chitragupta.core.draft.dossier_files import (
     DossierError,
     dossier_dir,
     draft_relpath,
-    recorded_genre,
 )
+from chitragupta.core.draft.scope_md import put_back, recorded_genre
 from chitragupta.core.draft.dossier._points_command import (
     PointsReport,
     points_report,
@@ -110,14 +109,13 @@ def _to_skeleton(draft: Path, was: Stage | None) -> str:
     check_genre(recorded_genre(dossier))
     _check_points(points_report(draft))
     _gate(draft)
-    scope = dossier / SCOPE_MD
-    before = scope.read_bytes()
+    before = (dossier / SCOPE_MD).read_bytes()
     # The line first, so a rollback to this snapshot lands on a skeleton.
-    set_stage(dossier, "skeleton")
+    written = set_stage(dossier, "skeleton", before)
     try:
         return take_skeleton(draft, SKELETON).path.name
     except BaseException:
-        write_atomically(scope, before)
+        put_back(dossier, before, written)
         raise
 
 

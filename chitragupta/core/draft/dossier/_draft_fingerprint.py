@@ -7,20 +7,17 @@ that a rewording would not move). Nothing in Python sees a skill's edits, so `dr
 The classes are gated on `changed`, or they would fire on nearly every legacy dossier.
 """
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core.journal import write_unchanged
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section, evidence_blocks
 from chitragupta.core.draft.dossier._sections import sections
 from chitragupta.core.draft.dossier._stage import (
     Stage,
-    read_scope,
     results_left,
     stage_of,
     stamped_stage,
@@ -30,24 +27,14 @@ from chitragupta.core.draft.render_output import _math, _math_findings, _math_sy
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound
+from chitragupta.core.draft.scope_md import hold, recorded_draft_digest, with_line
 from chitragupta.core.text_digest import digest as text_digest
-
-# Any other shape, or absence, means "no baseline", never an error.
-_DRAFT_DIGEST_LINE = re.compile(r"^-\s*draft digest:[^\r\n]*", re.MULTILINE)
-
-_DRAFT_DIGEST_VALUE = re.compile(r"`([0-9a-f]{12})`")
+from chitragupta.core.wording import ending_of
 
 
-def recorded_draft_digest(dossier: Path) -> "str | None":
-    """`None` when there is no baseline."""
-    scope = dossier / SCOPE_MD
-    if not scope.is_file():
-        return None
-    line = _DRAFT_DIGEST_LINE.search(scope.read_text(encoding="utf-8"))
-    if not line:
-        return None
-    value = _DRAFT_DIGEST_VALUE.search(line.group(0))
-    return value.group(1) if value else None
+def _place(text: str, line: str) -> str:
+    ending = ending_of(text)
+    return text.rstrip("\r\n") + ending + line + ending
 
 
 def stamp(draft: Path) -> Path:
@@ -61,14 +48,9 @@ def stamp(draft: Path) -> Path:
         raise FileNotFoundError(f"No scope.md at {scope} -- run `dossier init` before stamping.")
     written = draft.read_text(encoding="utf-8")
     line = f"- draft digest: `{text_digest(written)}`"
-    kept = read_scope(scope.parent)
-    text = with_stage(kept, stamped_stage(draft, written))
-    if _DRAFT_DIGEST_LINE.search(text):
-        text = _DRAFT_DIGEST_LINE.sub(lambda _match: line, text, count=1)
-    else:
-        ending = "\r\n" if "\r\n" in text else "\n"
-        text = text.rstrip("\r\n") + ending + line + ending
-    write_unchanged("The stamp", scope, kept.encode("utf-8"), text.encode("utf-8"))
+    held = hold(scope.parent)
+    text = with_stage(held.text, stamped_stage(draft, written))
+    held.save("The stamp", with_line(text, "draft digest", line, _place))
     return scope
 
 

@@ -4,8 +4,9 @@ import re
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
+from chitragupta.core.draft.scope_md import hold, section_of
 from chitragupta.core.wording import one_line
 
 _ARROW = " -> "
@@ -42,8 +43,7 @@ def _set_list(text: str, key: str, items: list[str]) -> str:
 
 
 def _fill_section(text: str, heading: str, body: str) -> str:
-    pattern = re.compile(rf"^## {re.escape(heading)}\n(.*?)(?=^## |\Z)", re.DOTALL | re.MULTILINE)
-    found = pattern.search(text)
+    found = section_of(text, heading)
     kept = found.group(1).strip()
     joined = "\n\n".join(part for part in (kept, body.strip()) if part)
     return f"{text[: found.start()]}## {heading}\n\n{joined}\n\n{text[found.end() :]}"
@@ -77,8 +77,8 @@ def check_scope(scope: NewScope) -> None:
 
 def fill_scope(draft: Path, scope: NewScope) -> None:
     objections = _objection_lines(scope)
-    target = dossier_dir(draft) / SCOPE_MD
-    text = target.read_text(encoding="utf-8")
+    held = hold(dossier_dir(draft))
+    text = held.lf()
     for name, key in _FIELDS.items():
         if one_line(scope.get(name, "")):
             text = _set_field(text, key, one_line(scope[name]))
@@ -90,4 +90,4 @@ def fill_scope(draft: Path, scope: NewScope) -> None:
     for name, heading in _SECTIONS.items():
         if scope.get(name, "").strip():
             text = _fill_section(text, heading, scope[name])
-    target.write_text(text, encoding="utf-8")
+    held.save_lf("The change to scope.md", text)

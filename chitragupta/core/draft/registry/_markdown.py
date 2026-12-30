@@ -20,7 +20,7 @@ _FILES = {
 
 
 def _cell(value) -> str:
-    """A `|` is escaped as the dossier's `_ROW_SPLIT` expects."""
+    """A `|` is escaped as `dossier_rows.raw_cells` expects."""
     return str(value).replace("|", r"\|")
 
 

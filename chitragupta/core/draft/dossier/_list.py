@@ -9,9 +9,8 @@ from chitragupta.core.draft.dossier_files import (
     all_dossiers,
     draft_relpath,
     find_draft,
-    recorded_genre,
-    recorded_style,
 )
+from chitragupta.core.draft.scope_md import recorded_genre, recorded_style
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation

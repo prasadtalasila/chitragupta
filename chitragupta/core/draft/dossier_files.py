@@ -1,17 +1,16 @@
-"""Where a draft's dossier is, what its files are called, the lines of `scope.md` that identify it,
-and the corpus fingerprint. Beside `dossier/`, not in it: importing a module of that package runs
-the package's `__init__`, which imports the readers of these names.
+"""Where a draft's dossier is, what its files are called, and the corpus fingerprint. Beside
+`dossier/`, not in it: importing a module of that package runs the package's `__init__`, which
+imports the readers of these names.
 """
 
 import hashlib
-import re
 import sqlite3
 from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.ledger_citable import PARSED
-from chitragupta.core.refusals import Conflict, Refusal
+from chitragupta.core.refusals import Refusal
 
 # One constant per dossier filename.
 SCOPE_MD = "scope.md"
@@ -182,58 +181,6 @@ def digest(citekeys: set[str]) -> str:
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:12]
 
 
-# Absent in a hand-written dossier, which just loses the drift check.
-_CORPUS_LINE = re.compile(
-    r"^-\s*corpus:\s*(\d+)\s+citekeys?,\s*digest\s*`?([0-9a-f]+)`?", re.MULTILINE
-)
-
-
-def _recorded(dossier: Path, key: str) -> str | None:
-    """None for no file, no line or no value."""
-    scope = dossier / SCOPE_MD
-    if not scope.is_file():
-        return None
-    for line in scope.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if stripped.startswith(f"- {key}:"):
-            return stripped.split(":", 1)[1].strip() or None
-    return None
-
-
-def recorded_genre(dossier: Path) -> str | None:
-    return _recorded(dossier, "genre")
-
-
-def recorded_style(dossier: Path) -> str | None:
-    return _recorded(dossier, "style")
-
-
-def require_own_dossier(draft: Path) -> None:
-    """`a.md` and `a.tex` in one folder map to one dossier; its `- draft:` line names the file it is
-    of, compared by name alone as review reports are. A dossier naming none is anyone's.
-    """
-    target = dossier_dir(draft)
-    recorded = _recorded(target, "draft")
-    owner = re.split(r"[\\/]", recorded)[-1] if recorded else None
-    if owner is not None and owner != Path(draft).name:
-        raise Conflict(
-            f"{target} is the dossier of {owner}, and {Path(draft).name} would share it: a "
-            "dossier is named by the draft's stem alone. Nothing was written. Rename one of the "
-            "two drafts to give each its own dossier."
-        )
-
-
-def recorded_corpus(dossier: Path) -> tuple[int, str] | None:
-    """(citekey count, digest) as recorded at draft time."""
-    scope = dossier / SCOPE_MD
-    if not scope.is_file():
-        return None
-    match = _CORPUS_LINE.search(scope.read_text(encoding="utf-8"))
-    if not match:
-        return None
-    return int(match.group(1)), match.group(2)
-
-
 _SECTIONS_TEMPLATE = """# Sections and their citekeys
 
 <!-- Rebuildable from the draft, and worth keeping anyway: a revision can
@@ -249,9 +196,6 @@ def draft_relpath(draft: Path) -> str:
         return Path(draft).resolve().relative_to(config.PROJECT_ROOT).as_posix()
     except ValueError:
         return str(draft)
-
-
-_ROW_SPLIT = re.compile(r"(?<!\\)\|")
 
 
 def _resolve_dossier(draft_or_dossier: Path) -> Path:

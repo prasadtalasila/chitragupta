@@ -68,7 +68,7 @@ class Unit:
 
 def genre_of(draft: Path) -> str | None:
     """None for no dossier, no `- genre:` line or an empty value. Mirrors
-    `style.language.language_of`.
+    `scope_md.language_of`.
     """
     try:
         found = dossier.dossier_dir(Path(draft))

@@ -184,11 +184,11 @@ class TestScope:
     @pytest.mark.parametrize(
         ("module", "name", "call"),
         [
-            (_language, "header_end", lambda d: _language.set_language(d, "en-GB")),
-            (_style_scope, "header_end", lambda d: _style_scope.record_style(d, "- style: plain")),
+            (_language, "with_line", lambda d: _language.set_language(d, "en-GB")),
+            (_style_scope, "with_line", lambda d: _style_scope.record_style(d, "- style: plain")),
             (
                 _figure_conventions,
-                "header_end",
+                "with_line",
                 lambda d: _figure_conventions.switch_on(d, "survey"),
             ),
             (_stage, "with_stage", lambda d: _stage.set_stage(dossier_dir(d), "skeleton")),
@@ -203,7 +203,7 @@ class TestScope:
 
     def test_a_crlf_scope_untouched_meanwhile_takes_the_language(self, draft):  # noqa: F811
         path = _scope(draft)
-        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+        path.write_bytes(path.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
         _language.set_language(draft, "en-GB")
         written = path.read_bytes()
         assert b"- language: en-GB\r\n" in written

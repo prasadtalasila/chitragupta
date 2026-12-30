@@ -95,7 +95,6 @@
 ]
 
 "chitragupta.core.draft.dossier" = [
-    "_ROW_SPLIT",
     "_acronyms",
     "_argument",
     "_brief",
@@ -131,7 +130,6 @@
     "_retrieval",
     "_rollback",
     "_runs",
-    "_scope_read",
     "_sections",
     "_skeleton",
     "_stage",

@@ -189,10 +189,6 @@ REGISTER = {
         "draft dossier mark-revision",
         "draft dossier snapshot",
     ),
-    "draft/dossier/_scope_fill.py::fill_scope": (
-        "draft dossier init --title",
-        "draft dossier init --style-like",
-    ),
     "draft/dossier/_runs.py::_delete_old": "authorship",
     "draft/dossier/_versions.py::_claimed": ("draft dossier snapshot",),
     "draft/dossier/_versions.py::_copy_dossier": "person",
@@ -332,9 +328,7 @@ GUARDED = frozenset(
         "draft/authorship/_declare.py::_check",
         "draft/dossier/archive/__init__.py::restore",
         "draft/dossier/_create.py::init",
-        "draft/dossier/_draft_fingerprint.py::stamp",
         "draft/dossier/_figure_conventions.py::switch_on",
-        "draft/dossier/_language.py::write_scope",
         "draft/dossier/_outline_drop.py::build_dossier_drop_pick",
         "draft/dossier/_picks.py::add_pick",
         "draft/dossier/_points_settled.py::record",
@@ -343,10 +337,10 @@ GUARDED = frozenset(
         "draft/dossier/_retrieval.py::log_retrieval",
         "draft/dossier/_retrieval.py::mark_revision",
         "draft/revision_log.py::_append",
+        "draft/scope_md.py::Held.save",
         "draft/dossier/_rollback.py::_apply",
         "draft/dossier/_sections.py::_sections_citekeys",
         "draft/dossier/_skeleton.py::write_skeleton",
-        "draft/dossier/_stage.py::set_stage",
         "draft/dossier/_stage_command.py::build_dossier_stage",
         "draft/dossier/_stage_cuts.py::record_cuts",
         "draft/dossier/_style.py::remeasure",
@@ -369,10 +363,9 @@ UNGUARDED = {
     "draft/dossier/_retrieval.py::append_revision": (
         "its two callers refuse first, before they take a version"
     ),
-    "draft/dossier/_scope_fill.py::fill_scope": "a new draft: create refuses an existing one",
-    "draft/dossier/_stage_command.py::_to_skeleton": (
-        "puts back the scope.md bytes the same command wrote a moment earlier; a refusal there "
-        "would hide the error that undid it"
+    "draft/scope_md.py::put_back": (
+        "replaces only what the same command wrote a moment earlier; a refusal there would hide "
+        "the error that undid it"
     ),
 }
 ATOMIC = {
@@ -394,9 +387,9 @@ ATOMIC = {
     "draft/authorship/_store.py::write_open": "authorship",
     "draft/book/_status.py::Status.flush": "book build",
     "draft/dossier/archive/_authorship.py::_keep": "authorship",
-    "draft/dossier/_stage_command.py::_to_skeleton": "unguarded",
     "draft/query/_store.py::_write": "query store",
     "draft/registry/_pages.py::write": "registry page",
+    "draft/scope_md.py::put_back": "unguarded",
     "draft/spec/_edit.py::keep_signed_text": "sign-off copy",
     "figure/_look.py::_build": "figure look",
     "figure/_look_draft.py::_page": "figure look",

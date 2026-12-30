@@ -13,8 +13,8 @@ from chitragupta.core.draft.dossier_files import (
     dossier_dir,
     draft_relpath,
     known_citekeys,
-    recorded_corpus,
 )
+from chitragupta.core.draft.scope_md import recorded_corpus
 from chitragupta.core.draft.dossier._acronyms import no_file, suggest_acronyms
 from chitragupta.core.draft.dossier._citekeys import duplicate_evidence_keys, evidence_blocks
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, is_clean
