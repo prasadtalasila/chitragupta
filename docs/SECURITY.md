@@ -816,13 +816,14 @@ printed for them:
 - **A draft save is refused when it would lose someone's work.** `POST
   /api/draft/text` writes the person's text as sent, UTF-8, under the 1
   MiB body cap. It is `409` when the file moved since the editor read
-  it, and while a session bound to that draft has a turn or a background
-  subagent running, or a card waiting; the
-  first save of a session, and the first after an outside write, takes
-  a snapshot first. Every save is gated and its result returned. The
-  body may name rewrites of an agent's that the person accepted, each
-  with the run that wrote it, and the action asked for when it rewrites
-  selected words: these decide whom the authorship journal credits and what
+  it, which is checked again just before the write, and while a session
+  bound to that draft has a turn or a background subagent running, or a
+  card waiting; the first save of a session, and the first after an
+  outside write, takes a snapshot first. Every save is gated and its
+  result returned. The body may name rewrites of an agent's that the
+  person accepted, each with the run that wrote it, and the action asked
+  for when it rewrites selected words: these decide whom the authorship
+  journal credits and what
   `revisions.md` lists, never what the draft holds. The
   editor, CodeMirror, is loaded only when it opens, and passes its
   runtime styles this page load's style nonce.
@@ -845,14 +846,15 @@ printed for them:
   folder, under that draft's own dossier, and a symlink below the project
   root is refused with `403`. An absent file is `404`, naming the action
   that creates it (for `outline.md`, Write the outline); a save never
-  creates one. A save is `409` when the file moved since it was read, and
-  while a session bound to that draft has a turn or a background subagent
-  running, or a card waiting. When the bytes on disk are not the ones this
-  server last saved, a snapshot of the draft with its dossier is taken
-  first. No save is gated: the citation gate reads the draft, not these
-  files. After a save of `outline.md` the page reads the outline again with
-  `draft dossier outline` and shows its problems, and marks any pick whose
-  citekey the ledger does not hold. So the person may edit `outline.md` as
+  creates one. A save is `409` when the file moved since it was read,
+  checked twice as for a draft, and while a session bound to that draft
+  has a turn or a background subagent running, or a card waiting. When
+  the bytes on disk are not the ones this server last saved, a snapshot
+  of the draft with its dossier is taken first. No save is gated: the
+  citation gate reads the draft, not these files. After a save of
+  `outline.md` the page reads the outline again with `draft dossier
+  outline` and shows its problems, and marks any pick whose citekey the
+  ledger does not hold. So the person may edit `outline.md` as
   in a text editor, while the pick route above still names a passage and
   never carries its text.
 - **A draft's figures are served as images only.** `GET

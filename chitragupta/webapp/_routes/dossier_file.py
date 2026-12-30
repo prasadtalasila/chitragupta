@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import StringConstraints
 
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.journal import refuse_in_flight
+from chitragupta.core.journal import read_held, refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.refusals import NotFound
@@ -138,20 +138,25 @@ def _list(draft: str) -> DossierFiles:
 
 def _save(saved: dict, body: SaveBody, bound: bool) -> DossierSaved:
     found, path = _located(body.draft, body.name)
+    held, after = read_held(path), body.text.encode("utf-8")
     if fingerprint([path]) != body.expect:
         raise Changed(MOVED)
-    # Before the snapshot: a refused save leaves none behind.
+    # Before the snapshot: a save refused here leaves none behind.
     refuse_in_flight("The save", [path])
     key = (found, body.name)
     label = None
     if saved.get(key) != hashlib.sha256(path.read_bytes()).hexdigest() and Path(found).is_file():
         label = take_webapp_snapshot(Path(found), "edit").label
-    write_atomically(path, body.text.encode("utf-8"))
-    saved[key] = hashlib.sha256(path.read_bytes()).hexdigest()
+    # Again: the snapshot took a while, and an edit made meanwhile would be lost.
+    if read_held(path) != held:
+        raise Changed(MOVED)
+    write_atomically(path, after)
+    # From the bytes written: an edit made since would pass for this save.
+    saved[key] = hashlib.sha256(after).hexdigest()
     return DossierSaved(
         draft=body.draft,
         name=body.name,
-        expect=fingerprint([path]),
+        expect=fingerprint([path], {path: after}),
         snapshot=label,
         agent_bound=bound,
     )

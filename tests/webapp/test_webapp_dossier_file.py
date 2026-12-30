@@ -2,8 +2,10 @@ import os
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.webapp._routes import dossier_file
 from tests.journal_named import refused, unfinished
+from tests.webapp._edited import edited_after
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, SURVEY_DOSSIER
 
@@ -58,6 +60,32 @@ def test_a_file_changed_since_it_was_read_is_409_and_writes_nothing(project, cli
     refusal = answer.json()["refusal"]
     assert (refusal["reason"], refusal["message"]) == ("changed", dossier_file.MOVED)
     assert tree_state(project) == before
+
+
+def test_an_edit_during_the_snapshot_refuses_the_save(project, client):
+    path = project / SURVEY_DOSSIER / "scope.md"
+    found = _read(client)
+    before = snapshots.list_versions(project / SURVEY)
+    with edited_after(dossier_file, "take_webapp_snapshot", path, b"# Theirs\r\n"):
+        answer = _save(client, "# Mine\n", found["expect"])
+    assert answer.status_code == 409, answer.text
+    refusal = answer.json()["refusal"]
+    assert (refusal["reason"], refusal["message"]) == ("changed", dossier_file.MOVED)
+    assert path.read_bytes() == b"# Theirs\r\n"
+    (kept,) = snapshots.list_versions(project / SURVEY)[len(before) :]
+    assert kept.label.startswith("webapp-edit-")
+
+
+def test_an_edit_just_after_the_write_refuses_the_next_save(project, client):
+    path = project / SURVEY_DOSSIER / "scope.md"
+    found = _read(client)
+    with edited_after(dossier_file, "write_atomically", path, b"# Theirs\n"):
+        first = _save(client, "# One\n", found["expect"])
+    assert first.status_code == 200, first.text
+    assert _save(client, "# Two\n", first.json()["expect"]).status_code == 409
+    assert path.read_bytes() == b"# Theirs\n"
+    kept = _save(client, "# Two\n", _read(client)["expect"]).json()
+    assert kept["snapshot"].startswith("webapp-edit-")
 
 
 def test_an_absent_file_is_404_naming_the_action_and_a_save_creates_nothing(project, client):
