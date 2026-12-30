@@ -2765,7 +2765,7 @@ hands over, files it, and shows how the filed report stands now. The
 | `--alone` | off | Read a chapter as if it stood by itself, with nothing taught by earlier ones |
 | `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries, the words marked as known and the mark of the draft's text, and file nothing |
 | `--knows FINDING_ID` | unset | Keep the finding's term in the draft's `scope.md` as one that `--card`'s reader knows |
-| `--forgets WORD` | unset | Take a word off that list again. Given a finding's id, take back what was marked on that finding |
+| `--forgets WORD` | unset | Take a word off that list again, written as `scope.md` has it: `"broker (in another sense)"` for that bullet. Given a finding's id, take back what was marked on that finding |
 | `--formats FORMATS` | `md,tex,pdf` | Formats to render beside the Markdown report |
 | `--json` | off | Machine-readable output |
 
@@ -2812,11 +2812,14 @@ sentence does.
 ([the format](DOSSIER.md#what-the-reader-knows)) and answer with the report
 as it stands. They are a person's to run: an agent is asked first, every time.
 They are refused when `scope.md` is missing, is a symlink, has no `## Reader`
-heading, or changes while the command runs. A wording finding is settled when
+heading, or changes while the command runs, and with `--alone` or
+`--formats`, which belong to a reading. A wording finding is settled when
 its whole term is on the draft's list for that card, or on the list of a
 chapter before it in the book's outline, which is read each time. One with
 `"sense": "other"` is settled only when the draft's own list holds its
-sentence.
+sentence as another sense, never by the card's *Use freely*. A finding settled
+in any of these ways stays in the report when a later reading does not find it
+again; one read with `--alone` keeps none that an earlier chapter settles.
 
 In `--json`, `settled` gives for each settled finding `how` (`known` or
 `dismissed`) and, for a known one, `by`: `draft`, `chapter`, with that

@@ -129,7 +129,7 @@ A tutorial adds a `## Verified environment` section, what it was run on.
 
 #### What the reader knows
 
-Under `## Reader`, below the description, a `###` part for each [reader
+Under `## Reader`, beside the description, a `###` part for each [reader
 card](PROFILES.md) holds the words that this draft's reader knows. **Reader
 knows this** writes them, or `review reader --knows`, and you may:
 
@@ -142,20 +142,27 @@ An engineering graduate, mechanical or electronics.
 
 - broker
   > The report reads from a message broker.
+- broker (in another sense)
+  > The broker sold the shares.
 ```
 
 - The heading is the card's file name, or `draft-reader` when the draft was
-  read as its own reader. A heading that names neither is yours, and counts for
-  nothing.
+  read as its own reader.
 - A word is one bullet. The sentences it was met in stand below it, each on a
-  line with `>`. A word with no sentence counts in its usual meaning.
+  line with `>`. A word may stand without one.
+- `(in another sense)` after a word says that the reader also knows it as those
+  sentences use it. It counts for those sentences alone, and in no later
+  chapter. The bullet without it is the usual sense.
 - In a book the words count in the later chapters too ([what counts
   where](PROFILES.md#-what-the-reader-knows-and-where)).
-- A line that is neither is passed over, and the report says which.
+- Any other line in a part is passed over, and the report says which.
 - Taking off the last word takes the part off.
 
-Whatever reads the description of the reader stops at the first `###`. A skill
-that rewrites `## Reader` leaves these parts as they are.
+**The description of the reader** is the whole of `## Reader` without these
+parts. A `###` heading of your own, such as `### Background`, belongs to it with
+the text under it. So does a part that holds more than words and their
+sentences, though its words count. A skill that rewrites `## Reader` leaves the
+parts as they are.
 
 **The argument fields** are five bullets, shipped empty:
 `problem.condition`, `problem.consequence`, `question`, `key_terms` and

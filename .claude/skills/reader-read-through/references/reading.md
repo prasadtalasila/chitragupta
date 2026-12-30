@@ -36,6 +36,9 @@ With `Card: draft-reader` there are no lists: `--brief` prints what
 `scope.md` says of the draft's reader. Judge from it what such a person
 knows, and quote it in `rule`.
 
+A known word printed as `in another sense` is known only as its sentence uses
+it. In its usual sense it may still be new.
+
 ## Make two lists, worst first
 
 1. **Wording**, at most 20 items: the quote, the card line it breaks, and
@@ -67,9 +70,12 @@ finding included, before you write the hand-over. With no earlier chapter
 listed, pass over the last point:
 
 - **Taught earlier or a known word, in the same sense:** known. Drop the
-  finding.
-- **Taught earlier or a known word, in another sense:** report it with
-  `"sense": "other"`. Say in `why` what it means here and where the reader
+  finding, a reminder of it included. If something else in that sentence needs
+  a fix, leave `term` out: a finding about a known term is settled at once, and
+  nobody sees it.
+- **Taught earlier, a known word or under *Use freely*, in another sense:**
+  report it with `"sense": "other"`. Say in `why` what it means here and where
+  the reader
   met it, and leave `rule` out unless the card itself asks for this word's
   meaning.
 - **Neither:** look for it in the earlier chapters. If one

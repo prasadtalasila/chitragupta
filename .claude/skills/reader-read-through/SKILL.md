@@ -20,8 +20,8 @@ Paths are from the project root. Never edits the draft.
 - **Alone**: no, unless the user asks to read a chapter as if it stood by
   itself. Else its reader has read the earlier chapters.
 
-Several cards or sections mean one reading each, in turn: all hand over
-in the same file.
+Several cards or sections mean one reading each, in turn: all
+use one file.
 
 ## 2. Start one fresh subagent for the reading
 
@@ -44,9 +44,9 @@ For a section, `Part` is its heading's title: `Part: 3.5 Marked reads`, or
 opinion, hint or history of the draft, no remark of the user's about it,
 and nothing another card's reader found. Wait for it to finish.
 
-If you cannot start one, say that a separate agent has to do the reading
-and that none can start here. Give the user the message, filled in, to send
-as the first one of a new conversation, and stop.
+If you cannot start one, say that a separate agent
+has to do the reading. Give the user the message, filled in, to send as the
+first one of a new conversation, and stop. Never read in its place.
 
 ## 3. Report what came back
 
@@ -69,9 +69,9 @@ that a correction is a model's judgement, to be checked first.
 
 ## 4. Act only when asked
 
-When the user says "fix 2", hand that finding's quote and
-its fix to `draft-reviser`, word for word: it gates and logs. A
-glossary line goes there too, for the earlier chapter it names.
+Change no text. When the user says "fix 2", hand that finding's quote and
+its fix to `draft-reviser`, word for word: it gates and logs. A glossary
+line goes there too, for the chapter it names.
 
 To dismiss a finding, or to say that the reader knows a term, the user has
 a button in the webapp, and in a terminal

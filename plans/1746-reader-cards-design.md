@@ -327,22 +327,29 @@ An engineering graduate, mechanical or electronics.
 
 - broker
   > The report reads from a message broker.
+- broker (in another sense)
+  > The broker sold the shares.
 ```
 
 Code writes an entry from the finding: its term, and its place in the draft on
 one line. No model, no definition, no date and no chapter number. A person may
-write one by hand; the sentence may be missing, and then the word counts in its
-usual meaning. A word may hold several sentences, one to a `>` line.
+write one by hand, with or without a sentence. A bullet may hold several, one
+to a
+`>` line. The usual sense and another sense have a bullet each, in plain words,
+so that taking one off never takes the other, and another sense never counts as
+the usual one in a later chapter.
 
 - The same word again for the same card adds nothing. Taking one off removes its
   bullet and its sentences and leaves every other byte; an empty subsection left
   by that goes. So an Undo gives the file back as it was.
 - Both strings are untrusted: one line each, control characters out. A term that
-  reads as a field of the header (`style: x`), and `<!--` in either, get one
-  backslash, which reading takes off again.
-- A line there that cannot be read is said in the notes with its number. A `###`
-  that names no card is left alone. Whoever reads the reader's description
-  takes the text above the first `###`.
+  reads as `draft digest:` or ends in `(in another sense)`, and `<!--` in either,
+  get one backslash, which reading takes off again.
+- Any other line there is said in the notes with its number.
+- **The description** is the whole section without the parts, and a part is a
+  `###` named `draft-reader` or as a card can be named, holding only words and
+  their sentences. The author's own headings, and a named part with prose in it,
+  stay in the description. Code blocks and comments hide what stands in them.
 
 **What counts.**
 
@@ -357,8 +364,12 @@ works this out for the settled state, the agenda, Checks and the brief.
 - A wording finding whose whole term is known is settled: "known", or "known
   since <title of the unit>". A correction never is.
 - A finding with `"sense": "other"` is settled only by the draft's own list, and
-  only when that holds its very sentence. Pressing on it stores the sentence
-  beside the first.
+  only when that holds its very sentence as another sense; the card's *Use
+  freely* never settles one.
+- **A known finding that a later reading misses stays in the report**, as a
+  dismissed one does, so that taking the word off or moving a chapter opens it.
+  A reading `--alone` keeps those the draft or the card settles, and not those
+  known since an earlier chapter.
 - Reordering the outline, or taking a word off, opens the finding again with no
   command. Known words make no report stale.
 - `--brief` prints them after the terms taught, under "Known in this book" or
@@ -367,8 +378,8 @@ works this out for the settled state, the agenda, Checks and the brief.
 
 ## A draft with no card
 
-The text under `## Reader` in a draft's `scope.md`, above its first `###`, stands
-in for a card under the reserved name `draft-reader`: `--card draft-reader`, and
+The description under `## Reader` in a draft's `scope.md` stands in for a card
+under the reserved name `draft-reader`: `--card draft-reader`, and
 `### draft-reader` for its known words. No card may take that name.
 
 - The brief prints the description and says that it lists no terms: the reader
@@ -410,8 +421,11 @@ other card types do. Undo stands on one the draft itself settled. The payload
 says which of these it was, and in which earlier chapter.
 
 **Stale.** The report records the draft's fingerprint and the card as they were
-when each part was read. The time goes in a small file beside it, because review
-reports hold no date. A part is stale when either has changed since, the report
+when each part was read. The time goes in a small file beside it, because the
+data of a report holds no date. The readable report says when it was filed, and
+that later answers show in the webapp and in `review reader`: rendering it alone
+would leave its PDF older than it, which hides the PDF. A part is stale when
+either has changed since, the report
 is stale when any part is, and the dot's age is that of its oldest part. Neither
 known words nor terms added to *Use freely* count as a change; otherwise each
 press of **Reader knows this** would mark every report stale.

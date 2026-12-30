@@ -135,6 +135,10 @@ other chapter after that one.
 
 - **A finding says when the reader knows the word in another sense.** It stays
   open until you mark it too.
+- **A marked finding stays under Settled** when a later reading does not find it
+  again, so you can still take the word off.
+- **A word marked in another tab or a terminal** shows here within half a minute,
+  or as soon as you come back to the window.
 - **While the agent writes the draft**, a word is neither marked nor taken off,
   and the page says why.
 - **The words are lines in Prepare › Scope**, and you can edit them there. When

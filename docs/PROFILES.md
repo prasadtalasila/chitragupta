@@ -88,7 +88,8 @@ title is what the webapp shows, so change it in a copy.
 ## 📄 Read a draft with no card
 
 A card is optional. The text under `## Reader` in the draft's
-[`scope.md`](DOSSIER.md#scopemd-the-boundary) can stand in for one, and you
+[`scope.md`](DOSSIER.md#scopemd-the-boundary), your own `###` headings
+included, can stand in for one, and you
 then need neither step above. Ask for a reading and name no card: the skill
 reads the draft as this draft's own reader. In a command, that reader is
 called `draft-reader`:
@@ -140,7 +141,9 @@ Reader read-through: content/drafts/dt-overview/staleness-chapter.md
   my-engineers: 7 wording, 1 correction
 ```
 
-It then prints the path of the report, which has every finding in full.
+It then prints the path of the report, which has every finding in full. That
+file says when it was filed; what you answer later shows in the webapp and in
+this command.
 Read a draft with several cards and the one report holds a part for each.
 
 ## 📚 What earlier chapters teach
@@ -211,8 +214,12 @@ one there yourself.
 - The outline is read each time. Move a chapter, and its words count from its
   new place; a finding that this opens or settles needs no new reading.
 - A draft that you add to an outline later brings its words with it.
-- A word used in another sense is reported all the same. Mark that finding too,
-  and its sentence is kept beside the first.
+- A word used in another sense is reported all the same, and only this draft can
+  settle it. Mark that finding too, and its sentence is kept apart from the
+  usual sense.
+- A finding you marked stays in the report when a later reading does not find it
+  again, as a dismissed one does. Take the word off and it is open again. A
+  chapter read alone keeps only what it or the card settles.
 - A term that the reader knows in every draft belongs on the card: move it to
   *Use freely* there.
 
