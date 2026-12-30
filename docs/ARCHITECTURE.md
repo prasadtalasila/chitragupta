@@ -441,9 +441,10 @@ shows.
 
 ### 🚦 Routes are data, in four tiers
 
-A route is a row naming a builder and its arguments; one handler per tier
-runs every row of that tier, so a route holds no logic of its own. The
-tiers are the approval model's:
+A route that runs one command is a row naming a builder and its
+arguments, and the button's words and field names where the page needs
+them. One handler per tier runs the rows of that tier, so a row holds no
+logic of its own. The tiers are the approval model's:
 
 | Tier | What it writes | Handler | What a request needs |
 | --- | --- | --- | --- |
@@ -455,6 +456,27 @@ tiers are the approval model's:
 `tests/feature-parity/` runs each route beside its command and compares
 the two documents, so a route cannot answer differently from the CLI.
 
+**Ten reads have a second handler in `_routes/_reads.py`.** The rows of
+`_routes/legacy_reads.py` are `LegacyReadRoute`s: they were written by
+hand before the rows existed, and a bad request to one still gets the
+answer it got then. A new read is a `ReadRoute`, never one of these.
+
+**Six reads are still written by hand,** each because no row can say what
+it does:
+
+| Route | Where | Why it is not a row |
+| --- | --- | --- |
+| `/api/corpus/ledger` | `webapp/corpus.py` | Its key `in` is a Python keyword, which no query model can name |
+| `/api/draft/dossier/status` | `webapp/drafts.py` | With `all` it runs in a process of its own and waits for a run already under way; otherwise it is a quick read |
+| `/api/draft/gate` | `webapp/drafts.py` | It takes a draft or a book, never both, and turns a book into its `book.tex` |
+| `/api/paper` | `webapp/paper.py` | The paper pane reads it without the command's envelope, and no form lists it |
+| `/api/paper/figure`, `/api/paper/pdf` | `webapp/paper.py` | They answer with a file, not a document |
+
+The first three carry a `HandRoute`, so the page's lists hold them too.
+The other modules of `_routes/` serve what is no single command's
+answer: the editor's text and dossier files, a pick, a carry, the Query
+page, an upload, and the jobs.
+
 ### 🧬 The page is generated from the core's types
 
 The page computes nothing the core can compute, and types nothing by
@@ -464,7 +486,8 @@ hand that the core already declares:
    parser.
 2. `python -m scripts.gen_schemas` writes `assets/schemas/`: one JSON
    Schema per `--json` document, one parameter spec per leaf command, and
-   the lists of read and write views the page may offer.
+   the lists of read and write views the page may offer, which
+   `webapp/_routes/_views.py` builds from the routes' own records.
    `tests/test_schemas_current.py` fails on a file that differs from a
    fresh run.
 3. `frontend/scripts/gen-api.mjs` reads only `assets/schemas/`, never

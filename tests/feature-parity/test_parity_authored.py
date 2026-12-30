@@ -15,10 +15,10 @@ from chitragupta.core.draft.dossier._stage_command import build_dossier_stage
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.policy import rows, scope
 from chitragupta.core.review.agenda._accept import ACCEPTABLE
-from chitragupta.webapp._routes import write_views
+from chitragupta.webapp._routes import _views
 from tests.webapp.conftest import AUTH
 
-ROUTES = {route.path: route for module in write_views.MODULES for route in module.ROUTES}
+ROUTES = {route.path: route for route in _views.write_routes()}
 CUT = f"**Point:** A budget.\nIt is set [@{SYNC}].\n"
 SKELETON = f"# Fresh\n\n## One\n\n**Point:** Kept.\nState moves [@{SYNC}].\n\n{CUT}"
 SNAPSHOTS = (

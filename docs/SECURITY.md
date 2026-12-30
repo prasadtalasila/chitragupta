@@ -580,7 +580,7 @@ printed for them:
   so it records nothing, and a test compares the whole project tree
   before and after every input.
 - **Every other read view takes only what its command reads.**
-  The routes under `chitragupta/webapp/_routes/` share one
+  Their rows under `chitragupta/webapp/_routes/` share one
   handler. It refuses, with `422`, a query parameter the route does
   not declare before anything else runs, so `write`, `apply`, `log`,
   `origin`, `formats`, `accept` and `baseline` never reach a builder

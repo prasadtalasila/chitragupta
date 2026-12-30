@@ -73,6 +73,8 @@ ROUTES = (
         },
         _said,
         _watched,
+        label="Search and log",
+        order=("query", "log", "k", "chars", "unit", "collection", "y_prev", "origin", "section"),
     ),
     AuthoredRoute(
         "/api/draft/retrieve/evidence/log",
@@ -87,5 +89,7 @@ ROUTES = (
         },
         _said,
         _watched,
+        label="Read evidence and log",
+        order=("query", "citekey", "log", "chars", "windows", "origin"),
     ),
 )

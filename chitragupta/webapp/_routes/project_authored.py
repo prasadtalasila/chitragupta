@@ -185,6 +185,7 @@ ROUTES = (
         _overwritten_drafts,
         _overwritten_drafts,
         slow_confirm=True,
+        label="Restore",
     ),
     AuthoredRoute(
         "/api/draft/tldr/write",
@@ -197,6 +198,7 @@ ROUTES = (
             "This records your summary of {citekey}, replacing any summary it had.",
         ),
         lambda arguments: [sidecar_path(arguments["citekey"])],
+        label=None,
     ),
     AuthoredRoute(
         "/api/review/agenda/accept",
@@ -210,6 +212,7 @@ ROUTES = (
             f"`{arguments['draft']}`, so the agenda stops raising them, and files it again.",
         ),
         _agenda_watch,
+        label="Accept findings",
     ),
     AuthoredRoute(
         "/api/review/agenda/unaccept",
@@ -223,6 +226,7 @@ ROUTES = (
             f"`{arguments['draft']}`, so the agenda raises them again, and files it again.",
         ),
         _agenda_watch,
+        label="Un-accept findings",
     ),
     AuthoredRoute(
         "/api/review/coverage/reject",
@@ -237,6 +241,7 @@ ROUTES = (
         ),
         _rejected_watch,
         writes=_named_draft,
+        label="Reject the paper",
     ),
     AuthoredRoute(
         "/api/review/coverage/unreject",
@@ -251,6 +256,7 @@ ROUTES = (
         ),
         _rejected_watch,
         writes=_named_draft,
+        label="Unreject the paper",
     ),
     AuthoredRoute(
         "/api/figure/sync/write",
@@ -269,6 +275,7 @@ ROUTES = (
         ),
         lambda arguments: list(arguments["paths"]),
         writes=_figure_folders,
+        label="Sync the figures",
     ),
     AuthoredRoute(
         "/api/figure/new",
@@ -288,5 +295,6 @@ ROUTES = (
             arguments["figures_dir"] / f"{arguments['name']}{suffix}" for suffix in (".tex", ".txt")
         ],
         writes=lambda arguments: (str(arguments["figures_dir"]),),
+        label="Draw the figure",
     ),
 )
