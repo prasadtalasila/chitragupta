@@ -211,7 +211,6 @@ REGISTER = {
     ("_routes/profile_cards.py", "chitragupta.core.profile.cards.exact"): AUTHORED,
     ("_routes/profile_cards.py", "chitragupta.core.profile.cards.free"): AUTHORED,
     ("_routes/profile_cards.py", "chitragupta.core.profile.cards.own"): AUTHORED,
-    ("_routes/profile_cards.py", "chitragupta.core.profile.sections"): CARDS,
     ("_routes/profile_cards.py", "chitragupta.core.profile.cards.save"): CARDS,
     ("_routes/profile_cards.py", "chitragupta.core.review.report_path"): AUTHORED,
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.draft_relpath"): REVIEW_FILES,

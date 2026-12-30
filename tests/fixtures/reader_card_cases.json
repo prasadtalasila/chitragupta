@@ -300,5 +300,35 @@
         11
       ]
     ]
+  },
+  {
+    "name": "below a stray line, where a heading comes twice",
+    "text": "# T\r\nstray\r\n## Reader\r\nx\r\n## Odd\r\n## Reader\r\n",
+    "term": "new term",
+    "after": "# T\r\nstray\r\n## Reader\r\nx\r\n## Odd\r\n## Reader\r\n\r\n## Use freely\r\n- new term\r\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        4
+      ],
+      [
+        "Odd",
+        5,
+        5
+      ],
+      [
+        "Reader",
+        6,
+        7
+      ]
+    ]
+  },
+  {
+    "name": "in a card with no section",
+    "text": "# T\nno sections",
+    "term": "new term",
+    "after": "# T\nno sections\n\n## Use freely\n- new term",
+    "sections": []
   }
 ]

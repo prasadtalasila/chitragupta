@@ -212,39 +212,18 @@ def test_a_save_needs_the_token_and_the_origin(mine, client):
     assert _post(client, "problems", {"text": CARD}, AUTH).status_code == 403
 
 
-def test_the_problems_of_text_not_saved_come_with_the_card_and_each_sections_lines(mine, client):
+def test_the_problems_of_text_not_saved_come_with_their_lines(mine, client):
     before = tree_state(config.READER_CARDS_DIR)
     answer = _post(client, "problems", {"text": STRAY})
     assert answer.status_code == 200, answer.text
     found = answer.json()
-    assert found["card"]["reader"] == "A reader."
-    assert [(t["term"], t["line"]) for t in found["card"]["free"]] == [("calculus", 9)]
-    assert found["problems"] == [{"line": p.line, "text": p.text} for p in parse(STRAY)[1]]
+    assert found == {"problems": [{"line": p.line, "text": p.text} for p in parse(STRAY)[1]]}
     assert any("Odd" in each["text"] for each in found["problems"])
-    assert [(s["heading"], s["line"], s["end"]) for s in found["sections"]] == [
-        ("Reader", 5, 7),
-        ("Use freely", 8, 10),
-        ("Odd", 11, 12),
-        ("Explain at first use", 13, 14),
-    ]
     assert tree_state(config.READER_CARDS_DIR) == before
 
 
-def test_the_ranges_let_a_section_change_and_the_text_come_back_whole(mine, client):
-    found = _post(client, "problems", {"text": STRAY}).json()
-    lines = STRAY.split("\n")
-    first = found["sections"][0]["line"] - 1
-    pieces = [lines[:first]]
-    for each in found["sections"]:
-        body = lines[each["line"] - 1 : each["end"]]
-        pieces.append(body)
-    assert "\n".join(line for piece in pieces for line in piece) == STRAY
-    assert lines[:first] == ["﻿# Mine\r", "stray words\r", "<!-- a note -->\r", "\r"]
-
-
 def test_the_problems_of_a_good_card_are_empty(mine, client):
-    found = _post(client, "problems", {"text": CARD}).json()
-    assert found["problems"] == [] and found["card"]["title"] == "Mine"
+    assert _post(client, "problems", {"text": CARD}).json() == {"problems": []}
 
 
 def test_a_text_of_one_term_repeated_is_answered_quickly_and_briefly(project, client):
@@ -254,9 +233,7 @@ def test_a_text_of_one_term_repeated_is_answered_quickly_and_briefly(project, cl
     assert time.perf_counter() - started < 3
     assert answer.status_code == 200
     assert len(answer.content) < 100_000
-    found = answer.json()
-    assert len(found["problems"]) == MAX_PROBLEMS
-    assert len(found["card"]["free"]) == profile_cards.MAX_SHOWN
+    assert len(answer.json()["problems"]) == MAX_PROBLEMS
 
 
 BLOCKED = [

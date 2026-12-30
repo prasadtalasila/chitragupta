@@ -2194,7 +2194,7 @@ lower-case letters, digits and single hyphens, at most 40 characters.
 
 | Command | Does | Exit |
 | --- | --- | --- |
-| `list` | every card, the samples and yours, with its reader and its problems | 0 |
+| `list` | every card, the samples and yours, with its reader and its problems; a note names each file whose name no card can have | 0 |
 | `show <name>` | the card's text | 1 when there is no such card |
 | `check <name>` | each problem in the card, with its line | 1 when there is one |
 | `copy <name> <new-name>` | copy a card, a sample too, under a name no card has | 1 when the name is taken |

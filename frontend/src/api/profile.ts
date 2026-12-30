@@ -29,7 +29,7 @@ export async function checkCard(name: string): Promise<ProblemRow[]> {
   return (await getPayload(at("/api/profile/card/check", { name }), validateCheck)).problems;
 }
 
-// Those of a text not saved yet. The card beside them is cut to a length, so nothing is ever rebuilt from it.
+// Those of a text not saved yet.
 export async function problemsOf(text: string): Promise<ProblemRow[]> {
   return (await postJson("/api/profile/card/problems", { text }, validateProblems))!.problems;
 }

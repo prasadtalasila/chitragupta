@@ -74,7 +74,7 @@ export function cardServer(files: Record<string, File> = { mine: { text: MINE, s
     "/api/profile/card/list": () => answer({ ...ENVELOPE, verb: "profile card list", cards: Object.keys(files).sort().map(row) }),
     "/api/profile/card/show": (_, name) => (files[name] ? answer({ ...ENVELOPE, verb: "profile card show", row: row(name), text: files[name].text, path: `/p/${name}.md`, expect: digest(files[name].text) }) : missing(name)),
     "/api/profile/card/check": (_, name) => answer({ ...ENVELOPE, verb: "profile card check", name, problems: problemsIn(files[name]!.text) }),
-    "/api/profile/card/problems": ({ text }) => answer({ card: { title: "", reader: "", free: [], remind: [], explain: [], meanings: [], start: [], beliefs: [], chapters: "" }, problems: problemsIn(text!), sections: [] }),
+    "/api/profile/card/problems": ({ text }) => answer({ problems: problemsIn(text!) }),
     "/api/profile/card/save": save,
     "/api/profile/card/copy": ({ name, new_name }) => {
       files[new_name!] = { text: files[name!]!.text, sample: false };

@@ -74,9 +74,7 @@ FIGURE_PROOF = (
 )
 CARD_TESTS = "tests/webapp/test_profile_cards_routes.py::"
 CARD_SAVE_PROOF = CARD_TESTS + "test_a_save_writes_the_text_as_sent"
-CARD_PROBLEMS_PROOF = (
-    CARD_TESTS + "test_the_problems_of_text_not_saved_come_with_the_card_and_each_sections_lines"
-)
+CARD_PROBLEMS_PROOF = CARD_TESTS + "test_the_problems_of_text_not_saved_come_with_their_lines"
 CONVERSATION = "the agent's conversation: what the agent runs meets the approval policy"
 
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {

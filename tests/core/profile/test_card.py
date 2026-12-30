@@ -6,12 +6,11 @@ import pytest
 from chitragupta.core.profile import (
     MAX_PROBLEMS,
     HEADINGS,
-    Section,
+    Card,
     Term,
     basis,
     changed,
     parse,
-    sections,
     term_key,
     with_known,
 )
@@ -208,25 +207,6 @@ def test_a_bom_stays_when_a_term_is_added():
     assert with_known("﻿# T\n## Use freely\n- a", "b") == "﻿# T\n## Use freely\n- a\n- b"
 
 
-def test_every_heading_line_opens_a_section_to_the_line_before_the_next():
-    text = "# T\r\nstray\r\n## Reader\r\nx\r\n## Odd\r\n## Reader\r\n"
-    assert sections(text) == [
-        Section("Reader", 3, 4),
-        Section("Odd", 5, 5),
-        Section("Reader", 6, 7),
-    ]
-    assert sections("# T\nno sections") == []
-
-
-def test_the_ranges_rebuild_the_text_whatever_it_holds():
-    text = "\ufeff# T\r\n<!-- note -->\r\n## Reader\r\nx\r\n\r\n## Use freely\r\n- a"
-    lines = text.split("\n")
-    found = sections(text)
-    pieces = [lines[: found[0].line - 1]]
-    pieces += [lines[each.line - 1 : each.end] for each in found]
-    assert "\n".join(line for piece in pieces for line in piece) == text
-
-
 def test_a_term_repeated_thousands_of_times_is_read_in_linear_time_and_listed_briefly():
     text = "# T\n\n## Reader\nx\n\n## Use freely\n" + "- a\n" * 25_000
     started = time.perf_counter()
@@ -244,7 +224,29 @@ def test_a_normal_cards_problems_are_all_listed():
     assert not any("not listed" in each.text for each in problems)
 
 
-@pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
+cases = pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
+FIELDS = dict(zip(HEADINGS, Card._fields[1:], strict=True))
+
+
+def holders(lines, at):
+    card = parse("\n".join([*lines[: at - 1], "- a probe", *lines[at:]]))[0]
+    return [name for name, field in FIELDS.items() if "a probe" in str(getattr(card, field))]
+
+
+@cases
 def test_the_webapps_editor_and_the_core_put_a_term_in_the_same_place(case):
     assert with_known(case["text"], case["term"]) == case["after"]
-    assert [list(each) for each in sections(case["text"])] == case["sections"]
+
+
+@cases
+def test_the_webapps_editor_and_the_core_give_each_line_to_the_same_section(case):
+    lines = case["text"].split("\n")
+    owners, seen = {}, set()
+    for name, line, end in case["sections"]:
+        assert lines[line - 1].removeprefix("\ufeff").strip() == f"## {name}"
+        held = [name] if name in FIELDS and name not in seen else []
+        owners |= {no: held for no in range(line, end + 1)}
+        seen.add(name)
+    heads = {line for _, line, _ in case["sections"]}
+    asked = [no for no in range(1, len(lines) + 1) if no not in heads]
+    assert {no: holders(lines, no) for no in asked} == {no: owners.get(no, []) for no in asked}

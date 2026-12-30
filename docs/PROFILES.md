@@ -76,6 +76,9 @@ $ chitragupta profile card check my-ece-me
 The card my-ece-me has no problems.
 ```
 
+A file whose name no card can have, such as `Civil_Engineers.md`, is not a
+card: `profile card list` names it, for you to rename.
+
 A problem is printed with its line. A card with problems can still be
 shown and mended, but no draft is read with it until `check` passes. The
 title is what the webapp shows, so change it in a copy.

@@ -4,92 +4,18 @@
   "title": "CardProblems",
   "type": "object",
   "properties": {
-    "card": {
-      "$ref": "#/$defs/CardView"
-    },
     "problems": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/ProblemRow"
       }
-    },
-    "sections": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/SectionRange"
-      }
     }
   },
   "required": [
-    "card",
-    "problems",
-    "sections"
+    "problems"
   ],
   "additionalProperties": false,
   "$defs": {
-    "CardView": {
-      "title": "CardView",
-      "type": "object",
-      "properties": {
-        "title": {
-          "type": "string"
-        },
-        "reader": {
-          "type": "string"
-        },
-        "free": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/TermView"
-          }
-        },
-        "remind": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/TermView"
-          }
-        },
-        "explain": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/TermView"
-          }
-        },
-        "meanings": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "start": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "beliefs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "chapters": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "title",
-        "reader",
-        "free",
-        "remind",
-        "explain",
-        "meanings",
-        "start",
-        "beliefs",
-        "chapters"
-      ],
-      "additionalProperties": false
-    },
     "ProblemRow": {
       "title": "ProblemRow",
       "type": "object",
@@ -104,56 +30,6 @@
       "required": [
         "line",
         "text"
-      ],
-      "additionalProperties": false
-    },
-    "SectionRange": {
-      "title": "SectionRange",
-      "type": "object",
-      "description": "A `## ` heading's line and the last line it holds, counted from 1 in the text split at each newline; the lines before the first section's are the part before every section.",
-      "properties": {
-        "heading": {
-          "type": "string"
-        },
-        "line": {
-          "type": "integer"
-        },
-        "end": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "heading",
-        "line",
-        "end"
-      ],
-      "additionalProperties": false
-    },
-    "TermView": {
-      "title": "TermView",
-      "type": "object",
-      "properties": {
-        "term": {
-          "type": "string"
-        },
-        "group": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "line": {
-          "type": "integer"
-        }
-      },
-      "required": [
-        "term",
-        "group",
-        "line"
       ],
       "additionalProperties": false
     }

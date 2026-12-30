@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from chitragupta.core import config
+from chitragupta.core import config, events
 from chitragupta.core.profile.cards import (
     MAX_NAME,
     build_card_check,
@@ -12,6 +12,7 @@ from chitragupta.core.profile.cards import (
     build_card_list,
     build_card_show,
     held,
+    labels,
     save,
     usable,
 )
@@ -79,10 +80,32 @@ def test_no_cards_folder_lists_the_six_samples(isolated_config):
     assert all(row["sample"] and row["problems"] == 0 for row in rows)
 
 
-def test_a_file_with_a_name_a_card_cannot_have_is_not_listed(cards):
-    _own(cards, "Bad Name")
+def test_a_file_with_a_name_a_card_cannot_have_is_named_in_the_notes_and_not_listed(cards):
+    _own(cards, "Civil_Engineers")
     _own(cards, "x" * (MAX_NAME + 1))
-    assert [row["name"] for row in build_card_list()["cards"]] == SAMPLES
+    found = build_card_list()
+    assert [row["name"] for row in found["cards"]] == SAMPLES
+    assert [note.split(":")[0] for note in found["notes"]] == [
+        "Civil_Engineers.md is not listed",
+        f"{'x' * (MAX_NAME + 1)}.md is not listed",
+    ]
+    assert all(f"at most {MAX_NAME} characters" in note for note in found["notes"])
+    assert "lower-case letters, digits and single hyphens" in found["notes"][0]
+
+
+def test_the_list_says_nothing_of_what_is_no_card(cards):
+    _own(cards, ".#mine")
+    (cards / "Some_Folder.md").mkdir()
+    (cards / "Notes.txt").write_text("x", encoding="utf-8")
+    _own(cards, "Civil_Engineers")
+    assert len(build_card_list()["notes"]) == 1
+    assert labels()["ece"] == "ECE"
+
+
+def test_only_the_list_of_cards_names_a_file_that_cannot_be_one(cards):
+    _own(cards, "Civil_Engineers")
+    with events.sink(lambda event: pytest.fail(str(event))):
+        assert "ece" in labels()
 
 
 def test_a_card_with_problems_is_listed_shown_and_checked_but_not_usable(cards):

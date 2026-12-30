@@ -67,7 +67,7 @@ class CardWritten(Envelope, results.Noted):
 
 
 def named(name: str) -> str:
-    if len(name) > MAX_NAME or not NAME.fullmatch(name):
+    if not _can_name(name):
         shown = printable(name[: MAX_NAME + 1])
         raise UsageRefused(
             f"`{shown}` cannot name a card: use lower-case letters, digits and single hyphens, "
@@ -139,16 +139,29 @@ def usable(name: str) -> tuple[Held, Card]:
     return found, card
 
 
+def _files(folder: Path) -> list[Path]:
+    # A name that starts with a dot is a tool's own file, such as an editor's lock.
+    return [
+        path
+        for path in sorted(folder.glob("*.md"))
+        if (path.is_file() or path.is_symlink()) and not path.name.startswith(".")
+    ]
+
+
+def _can_name(stem: str) -> bool:
+    return len(stem) <= MAX_NAME and NAME.fullmatch(stem) is not None
+
+
 def _names(folder: Path) -> set[str]:
-    if not folder.is_dir():
-        return set()
-    return {
-        path.stem
-        for path in folder.glob("*.md")
-        if (path.is_file() or path.is_symlink())
-        and len(path.stem) <= MAX_NAME
-        and NAME.fullmatch(path.stem)
-    }
+    return {path.stem for path in _files(folder) if _can_name(path.stem)}
+
+
+def _note_misnamed() -> None:
+    for path in _files(config.READER_CARDS_DIR):
+        try:
+            named(path.stem)
+        except UsageRefused as refused:
+            events.note(f"{printable(path.name)} is not listed: {refused}")
 
 
 def _row(found: Held) -> CardRow:
@@ -179,6 +192,7 @@ def _rows() -> list[CardRow]:
 
 @results.command(Invocation("profile card list"))
 def build_card_list() -> CardListPayload:
+    _note_misnamed()
     return CardListPayload(cards=_rows())
 
 

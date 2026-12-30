@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import AfterValidator, Field
 
 from chitragupta.core import config
-from chitragupta.core.profile import Card, Section, parse, sections
+from chitragupta.core.profile import parse
 from chitragupta.core.profile.cards import (
     ProblemRow,
     build_card_copy,
@@ -35,7 +35,6 @@ from chitragupta.webapp._routes.draft_authored import OnDraft, dossier_files, dr
 MAX_CARD = 100_000
 MAX_TERM = 512
 MAX_TERMS = 64
-MAX_SHOWN = 500
 
 
 def _written(limit: int, least: int = 0) -> Callable[[str], str]:
@@ -61,38 +60,8 @@ CardText = Annotated[str, AfterValidator(_written(MAX_CARD))]
 Term = Annotated[str, AfterValidator(_written(MAX_TERM, 1))]
 
 
-class TermView(TypedDict):
-    term: str
-    group: str | None
-    line: int
-
-
-class CardView(TypedDict):
-    title: str
-    reader: str
-    free: list[TermView]
-    remind: list[TermView]
-    explain: list[TermView]
-    meanings: list[str]
-    start: list[str]
-    beliefs: list[str]
-    chapters: str
-
-
-class SectionRange(TypedDict):
-    """A `## ` heading's line and the last line it holds, counted from 1 in the text split at each
-    newline; the lines before the first section's are the part before every section.
-    """
-
-    heading: str
-    line: int
-    end: int
-
-
 class CardProblems(TypedDict):
-    card: CardView
     problems: list[ProblemRow]
-    sections: list[SectionRange]
 
 
 class CardSaved(TypedDict):
@@ -241,37 +210,9 @@ ROUTES = (
 )
 
 
-def _terms(found: tuple[Any, ...]) -> list[TermView]:
-    return [
-        TermView(term=each.term, group=each.group, line=each.line) for each in found[:MAX_SHOWN]
-    ]
-
-
-def _view(card: Card) -> CardView:
-    return CardView(
-        title=card.title,
-        reader=card.reader,
-        free=_terms(card.free),
-        remind=_terms(card.remind),
-        explain=_terms(card.explain),
-        meanings=list(card.meanings),
-        start=list(card.start),
-        beliefs=list(card.beliefs),
-        chapters=card.chapters,
-    )
-
-
-def _range(each: Section) -> SectionRange:
-    return SectionRange(heading=each.heading, line=each.line, end=each.end)
-
-
 def _problems(text: str) -> CardProblems:
-    card, problems = parse(text)
-    return CardProblems(
-        card=_view(card),
-        problems=[ProblemRow(line=each.line, text=each.text) for each in problems],
-        sections=[_range(each) for each in sections(text)],
-    )
+    rows = [ProblemRow(line=each.line, text=each.text) for each in parse(text)[1]]
+    return CardProblems(problems=rows)
 
 
 def _saved(body: SaveBody) -> CardSaved:
