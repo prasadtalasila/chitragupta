@@ -8,7 +8,7 @@ import pytest
 
 from chitragupta.core import config, verdicts
 from chitragupta.core.draft import dossier, spec
-from chitragupta.webapp import book, drafts, review
+from chitragupta.webapp import drafts
 from tests.conftest import REPO_ROOT, run_python
 from tests.document_schemas import mismatch
 from tests.webapp._papers import KEYS, SAMPLE, write
@@ -242,17 +242,7 @@ def test_the_steps_with_no_ledger_mark_the_gate_unknown(client, project):
         (BOOK_STATUS, {}),
     ],
 )
-def test_a_parameter_out_of_bounds_is_422_before_the_core(client, monkeypatch, path, params):
-    for module, name in (
-        (drafts, "build_dossier_outline"),
-        (drafts, "build_gate"),
-        (review, "build_synthesis"),
-        (book, "build_spec_status"),
-        (book, "build_spec_show"),
-        (book, "build_unit_status"),
-        (book, "build_book_status"),
-    ):
-        monkeypatch.setattr(module, name, lambda *a, **kw: pytest.fail(str(kw)))
+def test_a_parameter_out_of_bounds_is_422_before_the_core(client, no_core_call, path, params):
     assert _get(client, path, params).status_code == 422
 
 
@@ -271,22 +261,14 @@ def test_every_new_route_refuses_a_request_without_the_token(client):
         assert client.get(path, params=params).status_code == 401
 
 
-def test_every_new_route_runs_on_the_core_thread(client, monkeypatch):
-    seen = []
+def test_every_new_route_runs_on_the_core_thread(legacy_threads, monkeypatch):
+    client, seen = legacy_threads
 
     def recorded(*args, **kwargs):
         seen.append(threading.current_thread().name)
         return {}
 
-    for module, name in (
-        (drafts, "build_dossier_outline"),
-        (drafts, "build_gate"),
-        (review, "build_synthesis"),
-        (book, "build_spec_status"),
-        (book, "build_spec_show"),
-        (book, "build_unit_status"),
-    ):
-        monkeypatch.setattr(module, name, recorded)
+    monkeypatch.setattr(drafts, "build_gate", recorded)
     assert _get(client, OUTLINE, {"draft": SURVEY}).json() == {}
     assert _get(client, GATE, {"draft": SURVEY}).json() == {}
     assert _get(client, SYNTHESIS, {"draft": SURVEY}).json() == {}

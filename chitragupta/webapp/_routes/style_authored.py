@@ -110,6 +110,7 @@ ROUTES = (
         ),
         watched,
         the_draft,
+        label="Measure the style",
     ),
     AuthoredRoute(
         "/api/draft/dossier/init/style",
@@ -131,6 +132,7 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Create the dossier with a learnt style",
     ),
     AuthoredRoute(
         "/api/draft/style-notes/write",
@@ -143,6 +145,7 @@ ROUTES = (
             "This records your note on {citekey}'s prose, replacing any note it had.",
         ),
         lambda arguments: list(note_places(arguments["citekey"])),
+        label=None,
     ),
     AuthoredRoute(
         "/api/draft/style/fix",
@@ -155,6 +158,7 @@ ROUTES = (
         writes=the_draft,
         # It runs the check, which takes seconds on a long draft.
         slow_confirm=True,
+        label="Fix",
     ),
     AuthoredRoute(
         "/api/draft/style/dismiss",
@@ -169,6 +173,8 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Dismiss",
+        order=("draft", "id", "reason", "language"),
     ),
     AuthoredRoute(
         "/api/draft/style/restore",
@@ -182,5 +188,6 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Restore",
     ),
 )

@@ -155,6 +155,7 @@ ROUTES = (
         said("Create the dossier?", INIT),
         watched,
         writes=the_draft,
+        label="Create the dossier",
     ),
     AuthoredRoute(
         "/api/draft/dossier/mark-revision",
@@ -169,6 +170,7 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Mark a revision",
     ),
     AuthoredRoute(
         "/api/draft/dossier/snapshot",
@@ -183,6 +185,7 @@ ROUTES = (
         snapshot_said,
         lambda a: [*watched(a), *compared_files(Path(a["draft"]))],
         writes=the_draft,
+        label="Snapshot",
     ),
     AuthoredRoute(
         "/api/draft/dossier/stamp",
@@ -198,6 +201,7 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Stamp",
     ),
     AuthoredRoute(
         "/api/draft/dossier/skeleton",
@@ -208,6 +212,7 @@ ROUTES = (
         skeleton_said,
         watched,
         writes=the_draft,
+        label="Write the outline",
     ),
     AuthoredRoute(
         "/api/draft/dossier/apply-renames",
@@ -224,6 +229,7 @@ ROUTES = (
         watched,
         the_draft,
         the_draft,
+        label="Apply",
     ),
     AuthoredRoute(
         "/api/draft/dossier/prune/apply",
@@ -238,6 +244,8 @@ ROUTES = (
         ),
         watched,
         the_draft,
+        label="Prune",
+        renamed={"citekeys": "citekey"},
     ),
     AuthoredRoute(
         "/api/draft/references",
@@ -249,6 +257,8 @@ ROUTES = (
         watched,
         the_draft,
         the_draft,
+        label="Write the references",
+        renamed={"draft": "input"},
     ),
     AuthoredRoute(
         "/api/draft/dossier/set-language",
@@ -259,6 +269,7 @@ ROUTES = (
         language_said,
         watched,
         writes=the_draft,
+        label="Set the language",
     ),
     AuthoredRoute(
         "/api/draft/dossier/acronyms-suggest/apply",
@@ -272,6 +283,7 @@ ROUTES = (
             "to that file.",
         ),
         lambda arguments: [*dossier_files(arguments["draft"]), config.ACRONYMS_PATH],
+        label="Add the acronyms",
     ),
     AuthoredRoute(
         "/api/draft/dossier/rollback/force",
@@ -282,5 +294,6 @@ ROUTES = (
         _rollback_said,
         _rollback_watch,
         gate=the_draft,
+        label="Roll back",
     ),
 )

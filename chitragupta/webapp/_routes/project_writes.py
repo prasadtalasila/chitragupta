@@ -12,6 +12,7 @@ from chitragupta.webapp._routes._reads import Count, Many, Some, Text, given
 from chitragupta.webapp._routes._writes import Body, WriteRoute
 
 MAX_INFLATION = 100.0
+LOOK_FILES = ("look.pdf", "look.png", "page.png", "pdf")
 
 Pair = Annotated[tuple[Text, ...], Field(min_length=2, max_length=2)]
 
@@ -80,13 +81,30 @@ def _figure(body: Look) -> Path:
 
 
 ROUTES = (
-    WriteRoute("/api/corpus/discover/out", 7, Discover, build_discover, _discover),
-    WriteRoute("/api/figure/look", 94, Look, build_figure_look, lambda b: {"figure": _figure(b)}),
+    WriteRoute(
+        "/api/corpus/discover/out",
+        7,
+        Discover,
+        build_discover,
+        _discover,
+        label="Write the overview",
+    ),
+    WriteRoute(
+        "/api/figure/look",
+        94,
+        Look,
+        build_figure_look,
+        lambda b: {"figure": _figure(b)},
+        label="Look",
+        files=LOOK_FILES,
+    ),
     WriteRoute(
         "/api/figure/look/draft",
         95,
         LookInDraft,
         build_figure_look,
         lambda b: {"figure": _figure(b), "draft": Path(confined(b.draft, "draft"))},
+        label="Look in the draft",
+        files=LOOK_FILES,
     ),
 )

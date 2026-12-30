@@ -58,5 +58,6 @@ ROUTES = (
         _said,
         lambda arguments: decided_by(Path(arguments["draft"])),
         slow_confirm=True,
+        label="Declare author",
     ),
 )

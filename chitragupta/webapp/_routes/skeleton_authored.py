@@ -101,6 +101,7 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Record your answer",
     ),
     AuthoredRoute(
         "/api/draft/dossier/stage",
@@ -111,6 +112,7 @@ ROUTES = (
         _stage_said,
         watched,
         writes=the_draft,
+        label="Move the skeleton on",
     ),
     AuthoredRoute(
         "/api/draft/dossier/init/skeleton",
@@ -121,6 +123,7 @@ ROUTES = (
         _planned_said,
         watched,
         writes=the_draft,
+        label="Ask for a skeleton first",
     ),
     AuthoredRoute(
         "/api/draft/dossier/rename-heading/apply",
@@ -131,6 +134,7 @@ ROUTES = (
         _renamed_said,
         watched,
         writes=the_draft,
+        label="Use the draft's heading",
     ),
     AuthoredRoute(
         "/api/draft/dossier/drop-pick/apply",
@@ -147,5 +151,6 @@ ROUTES = (
         _dropped_said,
         watched,
         writes=the_draft,
+        label="Drop the pick",
     ),
 )

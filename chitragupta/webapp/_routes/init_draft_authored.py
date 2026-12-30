@@ -119,6 +119,7 @@ ROUTES = (
         _outline_said,
         watched,
         writes=the_draft,
+        label="Create the dossier and its outline",
     ),
     AuthoredRoute(
         "/api/draft/dossier/init/draft",
@@ -140,6 +141,20 @@ ROUTES = (
         _created,
         watched,
         writes=the_draft,
+        label="Create the draft",
+        renamed={"scope": "prepare", "sections": "prepare"},
+        order=(
+            "draft",
+            "genre",
+            "title",
+            "topic",
+            "style_from",
+            "style_like",
+            "figure_conventions",
+            "skeleton",
+            "scope",
+            "sections",
+        ),
     ),
     AuthoredRoute(
         "/api/draft/dossier/figure-conventions",
@@ -155,5 +170,6 @@ ROUTES = (
         ),
         watched,
         writes=the_draft,
+        label="Switch on figure conventions",
     ),
 )

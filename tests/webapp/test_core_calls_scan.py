@@ -62,6 +62,8 @@ REGISTER = {
     ("setup/serve.py", "chitragupta.core.webapp_runtime.serving"): STARTS,
     ("_executor.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_reads.py", "chitragupta.core.results.slow"): VERBS,
+    ("_routes/_reads.py", "chitragupta.core.results.verb_of"): VERBS,
+    ("_routes/hand_reads.py", "chitragupta.core.results.verb_of"): VERBS,
     ("_routes/_writes.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_writes.py", "chitragupta.core.results.unprinted"): VERBS,
     ("_app.py", "chitragupta.core.version.version"): PURE,

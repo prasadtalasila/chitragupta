@@ -21,11 +21,9 @@ from chitragupta.webapp import (
     _routes,
     _searcher,
     _spare,
-    book,
     corpus,
     drafts,
     paper,
-    review,
 )
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 from chitragupta.webapp._status import StatusPayload
@@ -86,8 +84,6 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
     paper.add(app)
     drafts.add(app)
     corpus.add(app)
-    review.add(app)
-    book.add(app)
     _routes.add(app)
     # A sync or enrich needs the GPU the models sit on.
     app.state.jobs.before = lambda lane: app.state.searcher.release() if lane == "sync" else None

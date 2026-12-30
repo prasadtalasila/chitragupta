@@ -3,24 +3,32 @@ import inspect
 import json
 import typing
 from pathlib import Path
+from typing import Annotated
 
 import pytest
+from fastapi import Query
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from chitragupta.core.policy.rows import ROWS
+from chitragupta.core.doctor import build_doctor
+from chitragupta.core.draft.dossier._sections import build_dossier_sections
+from chitragupta.core.draft.style.check import build_style
 from chitragupta.core.refusals import OutsideProject
+from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import (
     citation_reads,
     draft_reads,
+    legacy_reads,
+    page_views,
     paper_pdf_reads,
     project_reads,
     review_reads,
     topic_reads,
 )
-from chitragupta.webapp._routes.read_views import VIEWS, ReadView
+from chitragupta.webapp._routes.hand_reads import HandRoute
 from tests.conftest import REPO_ROOT
 from tests.webapp.conftest import AUTH, PORT, TOKEN, idle_sessions, make_app_dir
 
@@ -61,9 +69,13 @@ ROUTES = {
         topic_reads,
         citation_reads,
         paper_pdf_reads,
+        legacy_reads,
     )
     for route in module.ROUTES
 }
+READ_ROUTES = page_views.read_routes()
+VIEWS = {route.path: page_views.read_view(route) for route in READ_ROUTES}
+LEGACY = {route.path for route in legacy_reads.ROUTES}
 PATHLESS = {
     "/api/draft/retrieve/evidence",
     "/api/review/verbatim/locate",
@@ -77,6 +89,10 @@ PATHLESS = {
     "/api/doctor",
     "/api/draft/style-notes/show",
     "/api/draft/tokens/show",
+    "/api/draft/retrieve/search",
+    "/api/draft/tldr/show",
+    "/api/draft/figures",
+    "/api/draft/dossier/list",
 }
 LONG = "x" * 513
 OUTSIDE = "../outside"
@@ -98,16 +114,18 @@ def _gets(app):
     }
 
 
-def _fields(route: APIRoute) -> dict[str, object]:
+def _fields(route) -> dict[str, object]:
     if route.path in ROUTES:
-        return {n: f.annotation for n, f in ROUTES[route.path].query.model_fields.items()}
-    return {param.alias: param.field_info.annotation for param in route.dependant.query_params}
+        return {n: f.annotation for n, f in route.query.model_fields.items()}
+    params = APIRoute(route.path, route.endpoint).dependant.query_params
+    return {param.alias: param.field_info.annotation for param in params}
 
 
-def _required(route: APIRoute) -> set[str]:
+def _required(route) -> set[str]:
     if route.path in ROUTES:
-        return {n for n, f in ROUTES[route.path].query.model_fields.items() if f.is_required()}
-    return {param.alias for param in route.dependant.query_params if param.field_info.is_required()}
+        return {n for n, f in route.query.model_fields.items() if f.is_required()}
+    params = APIRoute(route.path, route.endpoint).dependant.query_params
+    return {param.alias for param in params if param.field_info.is_required()}
 
 
 def _choices(annotation) -> list | None:
@@ -139,130 +157,148 @@ def _writes(leaf: str) -> set[str]:
     }
 
 
-def _field_problems(view: ReadView, fields: dict[str, object], required: set[str]) -> list[str]:
-    spec, problems = _spec(view.leaf), []
-    if set(fields) != {*view.fields, *view.only}:
-        problems.append(f"{view.path}: the route takes {sorted(fields)}")
-    for name, dest in view.fields.items():
+def _field_problems(route, fields: dict[str, object], required: set[str]) -> list[str]:
+    view = page_views.read_view(route)
+    leaf, spec, problems = view["leaf"], _spec(view["leaf"]), []
+    for name, dest in view["fields"].items():
         if dest not in spec:
-            problems.append(f"{view.path}: `{name}` is no parameter of `{view.leaf}`")
-        elif _choices(fields.get(name)) not in (None, sorted(spec[dest]["choices"] or ())):
-            problems.append(f"{view.path}: `{name}` offers other choices than `{view.leaf}`")
-        if {name, dest} & _writes(view.leaf):
-            problems.append(f"{view.path}: `{name}` selects a write row of `{view.leaf}`")
-        problems += _single_problems(view, name, spec.get(dest), fields.get(name))
+            problems.append(f"{route.path}: `{name}` is no parameter of `{leaf}`")
+        elif _choices(fields[name]) not in (None, sorted(spec[dest]["choices"] or ())):
+            problems.append(f"{route.path}: `{name}` offers other choices than `{leaf}`")
+        if {name, dest} & _writes(leaf):
+            problems.append(f"{route.path}: `{name}` selects a write row of `{leaf}`")
+        problems += _single_problems(view, name, spec.get(dest), fields[name])
         problems += _optional_problems(view, name, spec.get(dest), name in required)
     return problems
 
 
-def _optional_problems(view: ReadView, name: str, parameter, route_requires: bool) -> list[str]:
+def _optional_problems(view: dict, name: str, parameter, route_requires: bool) -> list[str]:
     left_out = parameter is not None and parameter["required"] and not route_requires
-    if left_out and name not in view.optional:
-        return [f"{view.path}: `{name}` may be left out; name it in `optional`"]
-    if name in view.optional and not left_out:
-        return [f"{view.path}: `{name}` is not optional"]
+    if left_out and name not in view["optional"]:
+        return [f"{view['path']}: `{name}` may be left out; name it in `optional`"]
+    if name in view["optional"] and not left_out:
+        return [f"{view['path']}: `{name}` is not optional"]
     return []
 
 
-def _single_problems(view: ReadView, name: str, parameter, annotation) -> list[str]:
+def _single_problems(view: dict, name: str, parameter, annotation) -> list[str]:
     once = parameter is not None and parameter["many"] and not _repeats(annotation)
-    if once and name not in view.single:
-        return [f"{view.path}: `{name}` takes one value; name it in `single`"]
-    if name in view.single and not once:
-        return [f"{view.path}: `{name}` is not single"]
+    if once and name not in view["single"]:
+        return [f"{view['path']}: `{name}` takes one value; name it in `single`"]
+    if name in view["single"] and not once:
+        return [f"{view['path']}: `{name}` is not single"]
     return []
 
 
-def disagreements(views, gets) -> list[str]:
+def disagreements(routes, gets) -> list[str]:
     problems = [
-        f"{p}: a GET with no view" for p in set(gets) - {v.path for v in views} - set(NO_VIEW)
+        f"{p}: a GET with no view" for p in set(gets) - {r.path for r in routes} - set(NO_VIEW)
     ]
-    for view in views:
-        if view.path not in gets:
-            problems.append(f"{view.path}: no such GET route")
+    for route in routes:
+        if route.path not in gets:
+            problems.append(f"{route.path}: no such GET route")
             continue
-        route = gets[view.path]
-        problems += _field_problems(view, _fields(route), _required(route))
-        problems += [f"{view.path}: `{n}` has no reason" for n, why in view.only.items() if not why]
+        problems += _field_problems(route, _fields(route), _required(route))
+        only = page_views.read_view(route)["only"]
+        problems += [f"{route.path}: `{n}` has no reason" for n, why in only.items() if not why]
     return problems
 
 
 def test_every_view_agrees_with_its_route_its_spec_and_the_tier_table(app):
-    assert disagreements(VIEWS, _gets(app)) == []
+    assert disagreements(READ_ROUTES, _gets(app)) == []
 
 
 def test_only_the_gate_has_a_field_its_leaf_lacks():
-    assert {view.path: set(view.only) for view in VIEWS if view.only} == {
+    assert {path: set(view["only"]) for path, view in VIEWS.items() if view["only"]} == {
         "/api/draft/gate": {"book"}
     }
 
 
 def test_only_the_gate_takes_one_value_where_its_leaf_takes_many():
-    assert {view.path: view.single for view in VIEWS if view.single} == {
-        "/api/draft/gate": ("draft",)
+    assert {path: view["single"] for path, view in VIEWS.items() if view["single"]} == {
+        "/api/draft/gate": ["draft"]
     }
 
 
 def test_only_the_gate_lets_a_required_field_be_left_out():
-    assert {view.path: view.optional for view in VIEWS if view.optional} == {
-        "/api/draft/gate": ("draft",)
+    assert {path: view["optional"] for path, view in VIEWS.items() if view["optional"]} == {
+        "/api/draft/gate": ["draft"]
     }
 
 
 def test_each_view_is_one_route_and_one_leaf():
-    assert len({view.path for view in VIEWS}) == len(VIEWS)
+    assert len(VIEWS) == len(READ_ROUTES)
+
+
+def test_a_route_that_renames_a_field_it_does_not_take_is_refused():
+    route = dataclasses.replace(ROUTES["/api/draft/style"], renamed={"draft": "draft"})
+    with pytest.raises(ValueError, match="^/api/draft/style renames `draft`, which it does not"):
+        page_views.read_view(route)
 
 
 def _planted(path: str, **change) -> tuple:
-    return tuple(dataclasses.replace(v, **change) if v.path == path else v for v in VIEWS)
+    return tuple(dataclasses.replace(r, **change) if r.path == path else r for r in READ_ROUTES)
+
+
+async def _many_drafts(drafts: Annotated[list[str], Query()], language: str | None = None):
+    pass
+
+
+async def _writing(write: bool = False):
+    pass
+
+
+async def _nothing():
+    pass
+
+
+STYLE = {"endpoint": _many_drafts, "builder": build_style, "renamed": {"drafts": "draft"}}
+
+
+def _hand_style(**change) -> tuple:
+    style = HandRoute("/api/draft/style-by-hand", **STYLE, **change)
+    return (*READ_ROUTES, style)
 
 
 @pytest.mark.parametrize(
-    "views, problem",
+    "routes, problem",
     [
-        (_planted("/api/draft/style", fields={"drafts": "draft"}), "the route takes"),
+        (_planted("/api/draft/style", renamed=None), "`drafts` is no parameter of `draft style`"),
         (
-            _planted("/api/draft/style", fields={"drafts": "drafts", "language": "language"}),
-            "`drafts` is no parameter of `draft style`",
-        ),
-        (
-            _planted("/api/review/synthesis", leaf="review uncited"),
+            _planted("/api/review/synthesis", builder=build_uncited),
             "`unit` is no parameter of `review uncited`",
         ),
         (_planted("/api/draft/gate", only={"book": ""}), "`book` has no reason"),
-        (_planted("/api/draft/gate", only={}), "the route takes"),
+        (_planted("/api/draft/gate", only={}), "`book` is no parameter of `draft gate`"),
         (_planted("/api/draft/gate", single=()), "`draft` takes one value"),
-        (_planted("/api/draft/style", single=("drafts",)), "`drafts` is not single"),
-        (_planted("/api/draft/dossier/brief", single=("draft",)), "`draft` is not single"),
+        (_hand_style(single=("drafts",)), "`drafts` is not single"),
+        (_planted("/api/corpus/ledger", single=("find",)), "`find` is not single"),
         (_planted("/api/draft/gate", optional=()), "`draft` may be left out"),
-        (_planted("/api/draft/style", optional=("drafts",)), "`drafts` is not optional"),
-        (VIEWS[1:], "a GET with no view"),
-        ((*VIEWS, ReadView("/api/nowhere", "doctor", {})), "/api/nowhere: no such GET route"),
+        (_hand_style(optional=("drafts",)), "`drafts` is not optional"),
+        (READ_ROUTES[1:], "a GET with no view"),
+        (
+            (*READ_ROUTES, HandRoute("/api/nowhere", _nothing, build_doctor)),
+            "/api/nowhere: no such GET route",
+        ),
     ],
 )
-def test_the_agreement_check_finds_a_planted_disagreement(app, views, problem):
-    assert any(problem in found for found in disagreements(views, _gets(app)))
+def test_the_agreement_check_finds_a_planted_disagreement(app, routes, problem):
+    by_hand = {route.path: route for route in routes if route.path.endswith("-by-hand")}
+    gets = {**_gets(app), **by_hand}
+    assert any(problem in found for found in disagreements(routes, gets))
 
 
-def test_the_agreement_check_finds_a_literal_unlike_the_specs_choices(app):
-    gets = _gets(app)
-    fields = _fields(gets["/api/review/synthesis"])
-    fields["unit"] = typing.Literal["paragraph"] | None
-    view = next(v for v in VIEWS if v.path == "/api/review/synthesis")
-    required = _required(gets["/api/review/synthesis"])
-    assert _field_problems(view, fields, required) == [
+def test_the_agreement_check_finds_a_literal_unlike_the_specs_choices():
+    route = ROUTES["/api/review/synthesis"]
+    fields = {**_fields(route), "unit": typing.Literal["paragraph"] | None}
+    assert _field_problems(route, fields, _required(route)) == [
         "/api/review/synthesis: `unit` offers other choices than `review synthesis`"
     ]
 
 
 def test_the_agreement_check_finds_a_field_selecting_a_write_row():
-    view = ReadView("/api/draft/dossier/sections", "draft dossier sections", {"write": "write"})
-    assert "`write` selects a write row" in " ".join(_field_problems(view, {"write": bool}, set()))
-
-
-def test_read_views_json_lists_each_view_in_order():
-    written = json.loads((SPECS / "webapp" / "read-views.json").read_text("utf-8"))
-    assert written == [view.document() for view in VIEWS]
+    route = HandRoute("/api/draft/sections-by-hand", _writing, build_dossier_sections)
+    assert "`write` selects a write row" in " ".join(_field_problems(route, {"write": bool}, set()))
 
 
 def _value(annotation):
@@ -281,9 +317,9 @@ def _model(route, **values):
 
 
 def _paths_of(path: str) -> list[str]:
-    view = next(view for view in VIEWS if view.path == path)
-    spec = _spec(view.leaf)
-    return [name for name, dest in view.fields.items() if spec[dest]["kind"] == "path"]
+    view = VIEWS[path]
+    spec = _spec(view["leaf"])
+    return [name for name, dest in view["fields"].items() if spec[dest]["kind"] == "path"]
 
 
 @pytest.mark.parametrize("path", sorted(ROUTES))
@@ -320,7 +356,7 @@ def client(app, monkeypatch):
 
 
 REFUSED_KEYS = [
-    *((path, "write") for path in sorted(ROUTES)),
+    *((path, "write") for path in sorted(set(ROUTES) - LEGACY)),
     ("/api/draft/dossier/sections", "write"),
     ("/api/draft/dossier/acronyms-suggest", "apply"),
     ("/api/draft/retrieve/evidence", "log"),

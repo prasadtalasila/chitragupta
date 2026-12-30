@@ -174,13 +174,18 @@ def envelope_of(built: Callable[..., Any], *args: Any, **kwargs: Any) -> envelop
     return _envelope(INVOCATIONS[verb], inspect.signature(built).bind(*args, **kwargs))
 
 
-def slow(fn: Callable[..., Any]) -> bool:
+def verb_of(fn: Callable[..., Any] | None) -> str | None:
     while fn is not None:
         verb = next((verb for verb, found in REGISTRY.items() if fn in found), None)
         if verb is not None:
-            return INVOCATIONS[verb].slow
+            return verb
         fn = getattr(fn, "__wrapped__", None)
-    return False
+    return None
+
+
+def slow(fn: Callable[..., Any]) -> bool:
+    verb = verb_of(fn)
+    return verb is not None and INVOCATIONS[verb].slow
 
 
 def refused(exc: Refusal, built: Callable[..., Any], *args: Any, **kwargs: Any) -> Refusal:

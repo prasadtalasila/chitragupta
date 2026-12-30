@@ -173,6 +173,7 @@ ROUTES = (
         lambda b: {"book": _book(b), "title": b.title, "author": b.author},
         said("Start the book?", "This writes `{book}`'s spec.md, an outline to fill in."),
         _spec_files,
+        label="Start the book",
     ),
     AuthoredRoute(
         "/api/draft/spec/write",
@@ -182,6 +183,7 @@ ROUTES = (
         lambda b: {"book": _book(b), "text": b.text, **({"base": b.base} if b.base else {})},
         _write_said,
         _spec_files,
+        label=None,
     ),
     AuthoredRoute(
         "/api/draft/spec/seed",
@@ -196,6 +198,7 @@ ROUTES = (
         ),
         _seeded_files,
         writes=_chapters,
+        label="Seed the chapters",
     ),
     AuthoredRoute(
         "/api/draft/spec/sign",
@@ -205,6 +208,7 @@ ROUTES = (
         lambda b: {"book": _book(b), "by": b.by or ""},
         _sign_said,
         _spec_files,
+        label="Sign the outline",
     ),
     AuthoredRoute(
         "/api/draft/unit/accept",
@@ -214,6 +218,8 @@ ROUTES = (
         lambda b: {"book": _book(b), "unit": b.unit, "sources": list(b.sources)},
         _accept_said,
         _unit_files,
+        label="Accept",
+        renamed={"sources": "source"},
     ),
     AuthoredRoute(
         "/api/draft/unit/accept-many",
@@ -223,5 +229,6 @@ ROUTES = (
         lambda b: {"book": _book(b), "units": list(b.units)},
         _many_said,
         _many_files,
+        label="Accept units",
     ),
 )

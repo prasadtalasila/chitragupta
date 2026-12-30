@@ -175,13 +175,23 @@ def _back_matter(body: BackMatter) -> dict:
 
 
 ROUTES = (
-    WriteRoute("/api/draft/dossier/export", 30, Export, build_dossier_export, _export),
+    WriteRoute(
+        "/api/draft/dossier/export",
+        30,
+        Export,
+        build_dossier_export,
+        _export,
+        label="Export",
+        files=("archive",),
+    ),
     WriteRoute(
         "/api/draft/dossier/sections/write",
         20,
         DraftBody,
         build_dossier_sections,
         lambda b: {"draft": _draft(b), "citekeys": True, "write": True},
+        label="Write sections.md",
+        beside=True,
     ),
     WriteRoute(
         "/api/draft/evidence",
@@ -189,13 +199,35 @@ ROUTES = (
         Evidence,
         build_evidence,
         lambda b: {"draft": _draft(b), **given(output_format=b.output_format)},
+        label="Write the evidence sidecar",
+        renamed={"draft": "input"},
+        files=("path",),
     ),
-    WriteRoute("/api/draft/render", 39, Render, build_render, _render),
     WriteRoute(
-        "/api/draft/registry/build", 51, Book, build_registry_build, lambda b: {"book": _book(b)}
+        "/api/draft/render",
+        39,
+        Render,
+        build_render,
+        _render,
+        label="Render",
+        renamed={"input_path": "input"},
+        files=("output",),
     ),
     WriteRoute(
-        "/api/draft/registry/build/back-matter", 52, BackMatter, build_registry_build, _back_matter
+        "/api/draft/registry/build",
+        51,
+        Book,
+        build_registry_build,
+        lambda b: {"book": _book(b)},
+        label="Build",
+    ),
+    WriteRoute(
+        "/api/draft/registry/build/back-matter",
+        52,
+        BackMatter,
+        build_registry_build,
+        _back_matter,
+        label="Build the back matter",
     ),
     WriteRoute(
         "/api/draft/registry/index",
@@ -203,7 +235,27 @@ ROUTES = (
         Index,
         build_registry_index,
         lambda b: {"book": _book(b), "idx": _rendered(b.idx, "idx")},
+        label="Build the index",
     ),
-    WriteRoute("/api/draft/diff", 59, Diff, build_diff, _diff("md")),
-    WriteRoute("/api/draft/diff/redline", 60, Diff, build_diff, _diff("pdf")),
+    WriteRoute(
+        "/api/draft/diff",
+        59,
+        Diff,
+        build_diff,
+        _diff("md"),
+        label="Write the change report",
+        files=("report_file",),
+    ),
+    WriteRoute(
+        "/api/draft/diff/redline",
+        60,
+        Diff,
+        build_diff,
+        _diff("pdf"),
+        label="Redline",
+        files=(
+            "redline",
+            "report_file",
+        ),
+    ),
 )

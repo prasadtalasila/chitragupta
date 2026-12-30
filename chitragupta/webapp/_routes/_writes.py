@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
 from chitragupta.core import results
+from chitragupta.core.policy import rows
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._routes._reads import Text
@@ -43,7 +44,28 @@ class WriteRoute:
     # A run of one of these routes on the same draft refuses this one;
     # both sides must list each other.
     excludes: tuple[str, ...] = field(default=(), kw_only=True)
+    # The words of the page's button. None where the CLI reads the text from stdin, so the command's
+    # spec has no field for it and the page has no form.
+    label: str | None = field(kw_only=True)
+    # A field's parameter in the command's generated spec, where the two names differ.
+    renamed: Mapping[str, str] | None = field(default=None, kw_only=True)
+    # Every field as the form shows them, where the body has another order: a bad body's errors come
+    # in the body's.
+    order: tuple[str, ...] | None = field(default=None, kw_only=True)
+    # The payload keys (a dotted path into a nested one) that name a file `GET /api/output` serves.
+    files: tuple[str, ...] = field(default=(), kw_only=True)
+    # Drawn as a second button on the read view of the same command, which sends that view's values
+    # the route takes; otherwise its own entry.
+    beside: bool = field(default=False, kw_only=True)
     mode = "write"
+
+    @property
+    def leaf(self) -> str:
+        return rows.BY_NUMBER[self.row].verb
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(self.body.model_fields)
 
     @property
     def unprinted(self) -> tuple[str, ...]:
