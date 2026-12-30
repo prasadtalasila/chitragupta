@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { askConfirm, postAuthored } from "@/api/authored";
-import { listCards } from "@/api/profile";
+import { getCard, listCards } from "@/api/profile";
 import { getReading, markKnown, moveFindings } from "@/api/reader";
 import { useConsoleStore } from "@/stores/console";
 
 import { submit, type } from "./profiles-dom";
-import { CARD_ROWS, cardRow, FINDINGS, hoursAgo, part, readAs, reading, state, TERM, wrote } from "./reader-data";
+import { CARD_ROWS, CARD_TEXT, cardRow, FINDINGS, hoursAgo, part, readAs, reading, shownCard, state, TERM, wrote } from "./reader-data";
 import { dot, left, NONE_YET, openCard, refused, runs, setUpReader, shownIds, toast } from "./reader-dom";
 import { DRAFT } from "./sources-data";
 import { button, click, opened, reopened, tearDown, text } from "./sources-dom";
@@ -142,6 +142,21 @@ describe("Reader knows this on a sample", () => {
     await click(button(await openCard("bbbb"), "Reader knows this"));
     expect(markKnown).toHaveBeenCalledWith("my-ece", ["synchronisation", "trust"]);
     expect(text(toast())).toBe("“synchronisation” and “trust” are now under Use freely Undo");
+  });
+
+  it("offers no Undo for several terms when the card had one of them under Use freely before", async () => {
+    const findings = [TERM, { ...FINDINGS[1]!, term: "trust" }];
+    const parts = (card: string) => [part(card, { basis: { text: "t", free: ["trust"], remind: [], explain: ["synchronisation"] } })];
+    const as = (card: string) => readAs(card, { findings: findings.map((one) => ({ ...one, card })), parts: parts(card) });
+    vi.mocked(getReading).mockResolvedValue(as("ece"));
+    vi.mocked(moveFindings).mockRejectedValueOnce(refused("no"));
+    await opened();
+    await copies();
+    vi.mocked(moveFindings).mockImplementation(async () => (vi.mocked(getReading).mockResolvedValue(as("my-ece")), { verb: "review reader" }));
+    vi.mocked(getCard).mockResolvedValue(shownCard("my-ece", CARD_TEXT.replace("- calculus\n", "- calculus\n- trust\n")));
+    await click(button(await openCard("bbbb"), "Reader knows this"));
+    expect(markKnown).toHaveBeenCalledWith("my-ece", ["synchronisation", "trust"]);
+    expect(text(toast())).toBe("“synchronisation” and “trust” are now under Use freely");
   });
 
   it("leaves the copy for a newer reading by another card", async () => {

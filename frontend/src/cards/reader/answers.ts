@@ -20,13 +20,16 @@ import type { ReaderReads } from "./reads";
 const SHOWN = 8000;
 const BUSY = "another command is filing it";
 const NO_LIST = "The reader report is gone, so the list this term came from is not known. Move the term on the card itself, under Profiles.";
+const usedFreely = (term: string) => `The card already used “${term}” freely when the draft was read, so its line stays. Move the term on the card itself, under Profiles.`;
 
 // What an Undo takes back: a dismissal by its id, terms by their card.
-interface Answer {
+export interface Answer {
   how: Settled;
   id: string;
   card: string;
   terms: readonly string[];
+  // The part whose reading the terms come from; any part of the card where it is not one finding's.
+  part?: Pick<ReaderFinding, "section" | "nth">;
 }
 
 // The person's answers to a finding. After each, whether it was taken or refused, the report is read again.
@@ -87,14 +90,14 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
     );
   }
 
-  async function mark(card: string, terms: readonly string[]): Promise<Answer & { says: string }> {
+  async function mark(card: string, terms: readonly string[], part?: Answer["part"]): Promise<Answer & { says: string }> {
     const { text } = await getCard(card);
     // An earlier try marked it and only its answer was lost: this text is not the one before.
     const marked = terms.some((term) => whereIs(text, term) === "free");
     const written = await markKnown(card, terms);
     log.payload(written, false);
     before = marked ? null : { card, terms, text, expect: written.expect };
-    return { how: "known", id: "", card, terms, says: `${named(terms)} now under Use freely` };
+    return { how: "known", id: "", card, terms, part, says: `${named(terms)} now under Use freely` };
   }
 
   // The steps after the copy, each done once whatever stops the next.
@@ -129,7 +132,7 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
     }
     if (!profile.cards) await profile.load();
     if (profile.cards?.find((one) => one.name === card)?.sample) return false;
-    await act(`Marking “${term}” as known…`, "profile card knows", () => mark(card, [term]));
+    await act(`Marking “${term}” as known…`, "profile card knows", () => mark(card, [term], finding));
     return true;
   }
 
@@ -138,29 +141,44 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
     await carryOn(lefts.keep({ draft, from: finding.card, to, terms: [finding.term!], moved: false, says: "" }));
   }
 
-  // The list the card held the term in when the draft was read; null where it held it in neither.
-  function listOf(card: string, term: string): List | null {
-    const part = reads.state.payload?.parts.find((one) => one.card === card);
-    if (!part) throw new Refusal("conflict", "", { reason: "conflict", message: NO_LIST, exit_code: 1 });
-    return (["remind", "explain"] as const).find((list) => part.basis[list].some((one) => termKey(one) === termKey(term))) ?? null;
+  // The list the card held the term in when the draft was read: null where it held it in none, undefined where no
+  // reading says.
+  function listOf({ card, part }: Answer, term: string): List | null | undefined {
+    const parts = (reads.state.payload?.parts ?? []).filter((one) => one.card === card && (!part || (one.section === part.section && one.nth === part.nth)));
+    if (!parts.length) return undefined;
+    return (["free", "remind", "explain"] as const).find((list) => parts.some(({ basis }) => basis[list].some((one) => termKey(one) === termKey(term)))) ?? null;
   }
 
-  function without(text: string, card: string, term: string): string {
-    const [left, list] = [removeTerm(text, "free", term), listOf(card, term)];
+  // Whether the card's text from before these terms were marked is still held.
+  const held = ({ card, terms }: Answer) => before?.card === card && before.terms.join() === terms.join();
+
+  // Whether an Undo would put the card back. A term under Use freely before the press has a line the person wrote.
+  function reversible(answer: Answer): boolean {
+    const lists = answer.terms.map((term) => listOf(answer, term));
+    return answer.how === "dismissed" || held(answer) || !(lists.includes(undefined) || lists.includes("free"));
+  }
+
+  function without(text: string, answer: Answer, term: string): string {
+    const list = listOf(answer, term);
+    if (list === undefined) throw new Refusal("conflict", "", { reason: "conflict", message: NO_LIST, exit_code: 1 });
+    if (list === "free") throw new Refusal("conflict", "", { reason: "conflict", message: usedFreely(term), exit_code: 1 });
+    const left = removeTerm(text, "free", term);
     return list ? addTerm(left, list, term) : left;
   }
 
-  async function forget(card: string, terms: readonly string[]): Promise<void> {
+  async function forget(answer: Answer): Promise<void> {
+    const { card, terms } = answer;
     const now = await getCard(card);
-    const untouched = before?.card === card && before.expect === now.expect && before.terms.join() === terms.join();
-    await saveCard(card, untouched ? before!.text : terms.reduce((text, term) => without(text, card, term), now.text), now.expect);
+    const untouched = held(answer) && before!.expect === now.expect;
+    await saveCard(card, untouched ? before!.text : terms.reduce((text, term) => without(text, answer, term), now.text), now.expect);
     log.webapp(`${terms.join(", ")} taken out of Use freely in ${card}`);
   }
 
-  function undo({ how, id, card, terms }: Answer): Promise<boolean> {
-    if (how === "known") return act(`Changing ${title(card)} back…`, "webapp: Save", () => forget(card, terms).then(() => null));
+  function undo(answer: Answer): Promise<boolean> {
+    const { how, id, card } = answer;
+    if (how === "known") return act(`Changing ${title(card)} back…`, "webapp: Save", () => forget(answer).then(() => null));
     return act("Bringing the finding back…", "review agenda", async () => (log.payload(await unacceptSources(draft, [id]), false), null), true);
   }
 
-  return { state, dismiss, knows, copied, carryOn, undo, stop: () => clearTimeout(timer) };
+  return { state, dismiss, knows, copied, carryOn, reversible, undo, stop: () => clearTimeout(timer) };
 }

@@ -8,7 +8,7 @@ import type { CardRow } from "@/cards/types";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { useProfileStore } from "@/stores/profile";
 
-import { readerAnswers } from "./answers";
+import { type Answer, readerAnswers } from "./answers";
 import { fixAsk, glossaryAsk } from "./ask";
 import { onReading } from "./filed";
 import { type Settled, settledSays } from "./labels";
@@ -38,6 +38,8 @@ function createShared(draft: string, enabled: boolean) {
 }
 
 const useSharedReader = perDraft<ReaderSource, ReturnType<typeof createShared>>(createShared);
+
+const answerOf = ({ finding, state }: ReaderRow): Answer => ({ how: state as Settled, id: finding.id, card: finding.card, terms: [finding.term!], part: finding });
 
 export function readerContext(source: ReaderSource) {
   const { reads, answers } = useSharedReader(source);
@@ -76,7 +78,8 @@ export function readerContext(source: ReaderSource) {
     title: (card: string) => profile.labelOf(card),
     // Whether Reader knows this would settle it.
     teachable: ({ kind, term }: ReaderFinding) => kind === "wording" && term !== null && usable.value,
-    undoable: ({ finding, state }: ReaderRow) => state === "dismissed" || (usable.value && !isSample(finding.card)),
+    undoable: (row: ReaderRow) => row.state === "dismissed" || (usable.value && !isSample(row.finding.card) && answers.reversible(answerOf(row))),
+    reversible: answers.reversible,
     dismiss: answers.dismiss,
     knows: async (finding: ReaderFinding) => {
       if (!(await answers.knows(finding))) Object.assign(own, { copying: finding, asking: true });
@@ -85,7 +88,7 @@ export function readerContext(source: ReaderSource) {
     carryOn: answers.carryOn,
     leave: lefts.drop,
     undo: answers.undo,
-    undoRow: ({ finding, state }: ReaderRow) => answers.undo({ how: state as Settled, id: finding.id, card: finding.card, terms: [finding.term!] }),
+    undoRow: (row: ReaderRow) => answers.undo(answerOf(row)),
     fix: (finding: ReaderFinding) => fill(fixAsk(source.draft, finding), "Request added to the prompt"),
     addLine: (line: GlossaryLine) => fill(glossaryAsk(source.draft, line), "Request added to the prompt"),
   });

@@ -92,8 +92,10 @@ so check it first.
 | **Dismiss** | hides the finding until its sentence changes; a correction for every card, a wording for this one |
 
 **Undo** shows for a few seconds after each of the last two, and stays on
-the finding under the filter **Settled**. The other filters are **All**,
-**Wording** and **Errors**, which holds the corrections.
+the finding under the filter **Settled**. A term that was already under
+*Use freely* when the draft was read has no Undo: that line is yours. The
+other filters are **All**, **Wording** and **Errors**, which holds the
+corrections.
 
 **On a sample, Reader knows this asks for a copy first.** Give the copy a
 name, and this draft's findings move to it with what you dismissed. Those of
