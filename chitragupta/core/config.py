@@ -65,6 +65,7 @@ STYLE_NOTES_DIR = STYLE_DIR / "citekeys"
 OLD_STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 PREFERENCES_PATH = STYLE_DIR / "preferences.json"
 READER_CARDS_DIR = CONTENT_DIR / "profiles" / "readers" / "cards"
+OWN_TECHNIQUES_PATH = CONTENT_DIR / "profiles" / "writing" / "techniques.toml"
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 
 
@@ -216,6 +217,7 @@ RENDER_COLLAPSE_CITATIONS = _get_bool(
 ACRONYMS_DEFAULT_PATH = shipped("assets", "style", "acronyms.toml")
 STYLE_CONFLICTS_PATH = shipped("assets", "style", "style-conflicts.toml")
 SAMPLE_CARDS_DIR = shipped("assets", "profiles", "readers", "cards")
+CATALOGUE_DIR = shipped("assets", "profiles", "writing", "catalogue")
 _ACRONYMS = _get("ACRONYMS", "style", "acronyms", default="")
 ACRONYMS_PATH = (PROJECT_ROOT / _ACRONYMS) if _ACRONYMS else ACRONYMS_DEFAULT_PATH
 

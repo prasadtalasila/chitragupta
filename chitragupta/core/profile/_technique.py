@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Mapping
+from functools import partial
 from typing import NamedTuple, cast
 
 from chitragupta.core.profile._fields import (
@@ -15,6 +16,7 @@ from chitragupta.core.profile._fields import (
     line,
     matching,
     one_of,
+    sorted_out,
     table,
 )
 
@@ -96,7 +98,8 @@ def _wrong(id: str, entry: object, own: bool) -> str | None:
     return wrong
 
 
-def _built(id: str, entry: dict) -> Technique | Alias:
+def _built(id: str, given: object) -> Technique | Alias:
+    entry = cast(dict, given)
     if "alias" in entry:
         return Alias(id, entry["name"], entry["alias"])
     return Technique(
@@ -118,11 +121,4 @@ def _built(id: str, entry: dict) -> Technique | Alias:
 def techniques(
     raw: Mapping[str, object], *, own: bool = False
 ) -> tuple[dict[str, Technique | Alias], list[Fault]]:
-    found: dict[str, Technique | Alias] = {}
-    faults: list[Fault] = []
-    for id, entry in raw.items():
-        if (wrong := _wrong(id, entry, own)) is not None:
-            faults.append(Fault(id, f"[{id}] {wrong}."))
-        else:
-            found[id] = _built(id, cast(dict, entry))
-    return found, faults
+    return sorted_out(raw, partial(_wrong, own=own), _built)

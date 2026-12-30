@@ -79,3 +79,22 @@ def table(required: Mapping[str, Check], optional: Mapping[str, Check]) -> Check
         return f"has no `{missing[0]}`" if missing else None
 
     return checked
+
+
+def filled(check: Check) -> Check:
+    return lambda value: "must not be empty" if value == [] else check(value)
+
+
+def sorted_out[Entry](
+    raw: Mapping[str, object],
+    wrong: Callable[[str, object], str | None],
+    built: Callable[[str, object], Entry],
+) -> tuple[dict[str, Entry], list[Fault]]:
+    found: dict[str, Entry] = {}
+    faults: list[Fault] = []
+    for id, entry in raw.items():
+        if (said := wrong(id, entry)) is not None:
+            faults.append(Fault(id, f"[{id}] {said}."))
+        else:
+            found[id] = built(id, entry)
+    return found, faults
