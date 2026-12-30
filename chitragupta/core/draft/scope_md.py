@@ -4,10 +4,12 @@
 
 import re
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core import overlay
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.failures import decoded
 from chitragupta.core.journal import write_unchanged
@@ -122,8 +124,11 @@ class Held(NamedTuple):
     def lf(self) -> str:
         return self.text.replace("\r\n", "\n")
 
-    def save(self, what: str, text: str) -> None:
-        write_unchanged(what, self.path, self.raw, text.encode("utf-8"))
+    def save(self, what: str, text: str) -> bytes:
+        """The bytes written."""
+        raw = text.encode("utf-8")
+        write_unchanged(what, self.path, self.raw, raw)
+        return raw
 
     def save_lf(self, what: str, text: str) -> None:
         self.save(what, text.replace("\n", ending_of(self.text)))
@@ -134,6 +139,16 @@ def hold(dossier: Path, raw: bytes | None = None) -> Held:
     path = dossier / SCOPE_MD
     held = path.read_bytes() if raw is None else raw
     return Held(path, held, decoded(held, path))
+
+
+def put_back(dossier: Path, raw: bytes, written: bytes) -> None:
+    """After a failure, `raw` again in place of what the same command wrote; what someone saved
+    since is kept. Raises nothing, or it would hide the error that undid the command.
+    """
+    path = dossier / SCOPE_MD
+    with suppress(OSError):
+        if path.read_bytes() == written:
+            write_atomically(path, raw)
 
 
 def text_of(dossier: Path) -> str:

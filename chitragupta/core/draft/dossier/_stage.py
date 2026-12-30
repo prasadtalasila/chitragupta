@@ -85,9 +85,10 @@ def with_stage(text: str, stage: Stage) -> str:
     return with_line(text, "stage", f"- stage: {stage}", _place)
 
 
-def set_stage(dossier: Path, stage: Stage, raw: bytes | None = None) -> None:
+def set_stage(dossier: Path, stage: Stage, raw: bytes | None = None) -> bytes:
+    """The bytes written."""
     held = hold(dossier, raw)
-    held.save("The stage", with_stage(held.text, stage))
+    return held.save("The stage", with_stage(held.text, stage))
 
 
 def _newest(draft: Path, trigger: str) -> Snapshot | None:

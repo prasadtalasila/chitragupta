@@ -363,9 +363,9 @@ UNGUARDED = {
     "draft/dossier/_retrieval.py::append_revision": (
         "its two callers refuse first, before they take a version"
     ),
-    "draft/dossier/_stage_command.py::_to_skeleton": (
-        "puts back the scope.md bytes the same command wrote a moment earlier; a refusal there "
-        "would hide the error that undid it"
+    "draft/scope_md.py::put_back": (
+        "replaces only what the same command wrote a moment earlier; a refusal there would hide "
+        "the error that undid it"
     ),
 }
 ATOMIC = {
@@ -387,9 +387,9 @@ ATOMIC = {
     "draft/authorship/_store.py::write_open": "authorship",
     "draft/book/_status.py::Status.flush": "book build",
     "draft/dossier/archive/_authorship.py::_keep": "authorship",
-    "draft/dossier/_stage_command.py::_to_skeleton": "unguarded",
     "draft/query/_store.py::_write": "query store",
     "draft/registry/_pages.py::write": "registry page",
+    "draft/scope_md.py::put_back": "unguarded",
     "draft/spec/_edit.py::keep_signed_text": "sign-off copy",
     "figure/_look.py::_build": "figure look",
     "figure/_look_draft.py::_page": "figure look",
