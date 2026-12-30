@@ -50,7 +50,6 @@ async function create(): Promise<void> {
           <DialogTitle>Copy {{ title }} to edit</DialogTitle>
           <DialogDescription>The copy is yours to change, and {{ title }} stays as it is. The copy keeps that title until you change it in its Title box.</DialogDescription>
         </DialogHeader>
-        <slot />
         <div class="flex flex-col gap-1 text-sm">
           <label for="copy-card-name" class="font-semibold">Name of the copy</label>
           <input id="copy-card-name" v-model="typed" name="new_name" autocomplete="off" autocapitalize="none" spellcheck="false" :aria-invalid="Boolean(typed) && !fits" aria-describedby="copy-card-hint" class="border-input bg-background aria-invalid:border-destructive rounded-md border px-2 py-1" />

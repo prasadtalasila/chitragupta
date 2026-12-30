@@ -1397,6 +1397,16 @@
             }
           ]
         },
+        "reader": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "references_heading": {
           "anyOf": [
             {
@@ -1435,6 +1445,7 @@
         "stage",
         "skeleton",
         "language",
+        "reader",
         "references_heading",
         "next"
       ],

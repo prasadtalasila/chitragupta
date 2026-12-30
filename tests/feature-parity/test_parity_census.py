@@ -96,8 +96,8 @@ def test_every_job_body_runs_the_command_of_its_row():
 
 
 def test_the_census_sizes_are_pinned():
-    assert len(rows.ROWS) == 175
-    assert len(_routed()) == 157
+    assert len(rows.ROWS) == 174
+    assert len(_routed()) == 156
     assert Counter(entry.kind for entry in NO_ROUTE.values()) == {
         "CLI_ONLY": 6,
         "SETUP_MODE": 2,

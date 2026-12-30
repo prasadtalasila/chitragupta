@@ -7,6 +7,7 @@ import pytest
 
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.dossier.known_words import mark_known
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _steps, _steps_facts
 from chitragupta.core.draft.dossier._draft_fingerprint import stamp
@@ -605,6 +606,18 @@ class TestWhatThePageStartsFrom:
         assert entry_of(draft)["language"] is None
         set_language(draft, "en-GB")
         assert entry_of(draft)["language"] == "en-GB"
+
+    def test_the_reader_is_the_first_line_scope_says_of_them_or_none(self, draft):
+        assert entry_of(draft)["reader"] is None
+        dossier.init(draft, "survey")
+        assert entry_of(draft)["reader"] is None
+        mark_known(draft, "ece-me", "broker", "It reads from a broker.", False)
+        assert entry_of(draft)["reader"] is None
+        scope = dossier.dossier_dir(draft) / "scope.md"
+        said = scope.read_text(encoding="utf-8")
+        said = said.replace("### ece-me", "A plant engineer.\nNew to twins.\n\n### ece-me")
+        scope.write_text(said, encoding="utf-8")
+        assert entry_of(draft)["reader"] == "A plant engineer."
 
     def test_the_references_heading_is_the_drafts_own_or_none(self, draft):
         draft.write_text("# D\n\nText.\n", encoding="utf-8")

@@ -14,6 +14,7 @@ from chitragupta.webapp._routes import (
     draft_authored,
     profile_cards,
     project_authored,
+    reader_known,
     init_draft_authored,
     retrieve_authored,
     skeleton_authored,
@@ -32,6 +33,7 @@ MODULES = (
     declare_authored,
     skeleton_authored,
     profile_cards,
+    reader_known,
 )
 ALSO = {"/api/draft/dossier/init/draft": {103, 114, 156}}
 ROUTES = [route for module in MODULES for route in module.ROUTES]
@@ -52,7 +54,8 @@ SAMPLES = {
     "digest": "0123456789ab",
     "new_name": "a-copy",
     "card": "a-card",
-    "move_to": "a-copy",
+    "knows": "3fa9c21a",
+    "forgets": "broker",
 }
 
 

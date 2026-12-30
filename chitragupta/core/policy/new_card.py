@@ -10,10 +10,11 @@ from chitragupta.core.policy.actions import Layout
 # `core/profile`'s rule, pinned to it by a test, since the policy imports no layer.
 _NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _LONGEST = 40
+DRAFT_READER = "draft-reader"
 
 
 def can_name(stem: str) -> bool:
-    return len(stem) <= _LONGEST and _NAME.fullmatch(stem) is not None
+    return stem != DRAFT_READER and len(stem) <= _LONGEST and _NAME.fullmatch(stem) is not None
 
 
 # The harness writes just after the answer, and nothing holds the name meanwhile: a card made in

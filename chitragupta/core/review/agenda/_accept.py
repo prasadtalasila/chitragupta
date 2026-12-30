@@ -11,16 +11,14 @@ from `_item.CLASSES`.
 import contextlib
 import json
 import shlex
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypeVar
 
 from chitragupta.core import _file_lock, review
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.refusals import Refusal, UsageRefused, WriterBusy
 
-T = TypeVar("T")
 
 # Not derived from `Item.unattended`, which says whether a tool may act,
 # not whether a person has a judgement to record.
@@ -206,23 +204,6 @@ def write(draft: Path, records: list[dict], command: str) -> Path:
     except OSError as exc:
         raise RecordUnwritable(f"The acceptance record {path} was not written: {exc}") from exc
     return path
-
-
-def renamed(draft: Path, ids: Mapping[str, str], filing: Callable[[], T]) -> T:
-    """`filing` gives accepted findings the new ids. The record holds both ids while it runs,
-    so a failure in it loses no judgement.
-    """
-    if not ids:
-        return filing()
-    source = readable(draft)
-    old = [record for record in source.records if record["id"] in ids]
-    if not old:
-        return filing()
-    new = [{**record, "id": ids[record["id"]]} for record in old]
-    write(draft, [*source.records, *new], accept_command(draft, [each["id"] for each in new]))
-    filed = filing()
-    unaccept(draft, [record["id"] for record in old])
-    return filed
 
 
 def check_unaccept(draft: Path, ids: Sequence[str], accepting: Sequence[str] = ()) -> None:

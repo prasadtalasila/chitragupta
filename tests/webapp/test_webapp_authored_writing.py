@@ -55,11 +55,11 @@ WRITES_ITS_FILES = {
     "/api/draft/style/restore",
     "/api/figure/sync/write",
     "/api/figure/new",
-    "/api/review/reader/move",
+    "/api/review/reader/knows",
+    "/api/review/reader/forgets",
 }
 LEAVES_THE_DRAFT_ALONE = {
     "/api/profile/card/copy",
-    "/api/profile/card/knows",
     "/api/profile/card/delete",
     "/api/draft/spec/init",
     "/api/draft/spec/write",

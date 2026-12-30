@@ -33,7 +33,7 @@ const findings = computed(() => (route.query.check === "reader" ? null : { path:
 const EDITS = " You can keep editing. If you change a sentence before it is done, a finding about it will not show.";
 
 function says({ id, card, started, state, says: over }: ReadingEvent): string {
-  const reader = profile.labelOf(card);
+  const reader = profile.readerOf(card);
   if (over !== null) return `Reading as ${reader}: ${over}`;
   if (state === "saving") return `Saving the findings of the reading as ${reader}.`;
   if (state === "stopping") return `Stopping the reading as ${reader}…`;

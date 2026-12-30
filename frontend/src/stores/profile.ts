@@ -7,6 +7,10 @@ import { Flights } from "./flights";
 
 const flights = new Flights();
 
+// Whom a draft's own scope.md describes: read as a card is, under a name that no card has.
+export const DRAFT_READER = "draft-reader";
+const OWN = "This draft's reader";
+
 export const useProfileStore = defineStore("profile", {
   state: () => ({
     // Null until the first answer.
@@ -15,13 +19,17 @@ export const useProfileStore = defineStore("profile", {
     problem: null as string | null,
   }),
   getters: {
-    titleOf: (state) => (name: string): string => state.cards?.find((card) => card.name === name)?.title ?? name,
+    titleOf: (state) => (name: string): string => (name === DRAFT_READER ? OWN : (state.cards?.find((card) => card.name === name)?.title ?? name)),
     // Its title, and its name too while another card has that title, as a copy and its sample do at first.
     labelOf(state): (name: string) => string {
       return (name) => {
         const title = this.titleOf(name);
         return state.cards?.some((card) => card.name !== name && card.title === title) ? `${title} (${name})` : title;
       };
+    },
+    // Inside a sentence.
+    readerOf(): (name: string) => string {
+      return (name) => (name === DRAFT_READER ? "this draft's reader" : this.labelOf(name));
     },
   },
   actions: {

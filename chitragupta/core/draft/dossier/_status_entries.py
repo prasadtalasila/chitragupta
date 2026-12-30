@@ -196,6 +196,8 @@ class StepsEntry(TypedDict):
     # Whether the skeleton the author approved is kept, to read or to roll back to.
     skeleton: bool
     language: str | None
+    # The first line of what scope.md says of the draft's reader; null when it says nothing.
+    reader: str | None
     # What the draft calls its reference section, number and all: the heading a rewrite keeps.
     references_heading: str | None
     # None while the steps are not known.

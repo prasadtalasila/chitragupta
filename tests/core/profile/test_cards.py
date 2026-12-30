@@ -4,15 +4,16 @@ import pytest
 
 from chitragupta.core import config, events
 from chitragupta.core.profile.cards import (
+    DRAFT_READER,
     MAX_NAME,
     build_card_check,
     build_card_copy,
     build_card_delete,
-    build_card_knows,
     build_card_list,
     build_card_show,
     held,
     labels,
+    reader_named,
     save,
     usable,
 )
@@ -55,7 +56,6 @@ def test_a_card_that_is_not_there_is_not_found(cards):
 
 def test_a_sample_is_never_written(cards):
     for write in (
-        lambda: build_card_knows("ece", ["broker"]),
         lambda: build_card_delete("ece"),
         lambda: save("ece", CARD, None),
     ):
@@ -133,15 +133,20 @@ def test_show_gives_the_path_and_the_digest_a_save_expects(cards):
     assert shown["row"]["title"] == "Mine"
 
 
-def test_knows_moves_terms_and_keeps_crlf_and_a_bom(cards):
-    raw = "﻿" + CARD.replace("\n", "\r\n")
-    path = _own(cards, text=raw)
-    build_card_knows("mine", ["broker", "message queue"])
-    after = path.read_bytes().decode("utf-8")
-    assert after.startswith("﻿")
-    assert "\r\n" in after and "\n" not in after.replace("\r\n", "")
-    assert "- message queue" in after
-    assert "## Explain at first use\r\n- broker" not in after
+def test_no_card_takes_the_name_that_stands_for_a_drafts_own_reader(cards):
+    path = _own(cards, DRAFT_READER)
+    for act in (
+        lambda: build_card_copy("ece", DRAFT_READER),
+        lambda: save(DRAFT_READER, CARD, None),
+        lambda: build_card_check(DRAFT_READER),
+        lambda: held(DRAFT_READER),
+    ):
+        with pytest.raises(UsageRefused, match="stands for the reader"):
+            act()
+    notes = build_card_list()["notes"]
+    assert [note for note in notes if "draft-reader.md is not listed" in note]
+    assert (reader_named(DRAFT_READER), reader_named("ece")) == (DRAFT_READER, "ece")
+    assert path.read_text(encoding="utf-8") == CARD
 
 
 def test_a_save_creates_then_updates_with_the_digest(cards):
@@ -201,8 +206,6 @@ def test_a_symlinked_card_or_folder_is_never_written(cards, tmp_path):
         save("linked", CARD, file_digest(outside))
     assert outside.read_text(encoding="utf-8") == CARD
     with pytest.raises(OutsideProject):
-        build_card_knows("linked", ["broker"])
-    with pytest.raises(OutsideProject):
         build_card_delete("linked")
     assert outside.exists()
 
@@ -257,7 +260,6 @@ def test_a_card_that_is_not_utf8_is_never_copied_used_or_changed(cards):
     for act in (
         lambda: build_card_copy("bad", "other"),
         lambda: usable("bad"),
-        lambda: build_card_knows("bad", ["broker"]),
     ):
         with pytest.raises(UsageRefused, match="not UTF-8"):
             act()

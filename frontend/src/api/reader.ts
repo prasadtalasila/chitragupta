@@ -1,8 +1,6 @@
 import { getPayload, postJson } from "@/api/client";
 import { confirmed } from "@/api/draftText";
-import type { CardWritten } from "@/api/generated/profile/card/knows";
-import validateKnows from "@/api/generated/profile/card/knows.validate.js";
-import type { BriefPayload, ReaderPayload, Taught } from "@/api/generated/review/reader";
+import type { BriefPayload, MarkedPayload, ReaderPayload, Taught } from "@/api/generated/review/reader";
 import validateReader from "@/api/generated/review/reader.validate.js";
 import { getReviewFiles } from "@/api/reviewFiles";
 import { at } from "@/api/steps";
@@ -19,12 +17,15 @@ export async function getTaught(draft: string, card: string): Promise<Taught> {
   return ((await getPayload(at("/api/review/reader/brief", { draft, card }), validateReader)) as BriefPayload).taught;
 }
 
-export function markKnown(name: string, terms: readonly string[]): Promise<CardWritten> {
-  return confirmed("/api/profile/card/knows", { name, terms }, validateKnows);
+export const FORGETS = "/api/review/reader/forgets";
+
+export async function markKnown(draft: string, card: string, finding: string): Promise<MarkedPayload> {
+  return (await confirmed("/api/review/reader/knows", { draft, card, knows: finding }, validateReader)) as MarkedPayload;
 }
 
-export function moveFindings(draft: string, card: string, to: string): Promise<object> {
-  return confirmed("/api/review/reader/move", { draft, card, move_to: to }, validateReader);
+// `word`: the word itself, or the id of a finding, to take back what was marked on that one.
+export function forgetKnown(draft: string, card: string, word: string): Promise<object> {
+  return confirmed(FORGETS, { draft, card, forgets: word }, validateReader);
 }
 
 export async function fileAgenda(draft: string): Promise<void> {

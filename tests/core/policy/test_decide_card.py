@@ -148,3 +148,9 @@ def test_the_terminals_layout_names_both_folders(isolated_config, tmp_path):
 )
 def test_a_cards_name_is_judged_as_the_core_judges_it(name):
     assert new_card.can_name(name) is cards._can_name(name)
+
+
+def test_the_drafts_own_reader_is_no_card_an_agent_may_save(project):
+    assert new_card.DRAFT_READER == cards.DRAFT_READER
+    assert not new_card.can_name(cards.DRAFT_READER)
+    assert verdict(project, f"{FOLDER}/{cards.DRAFT_READER}.md") == "ask"

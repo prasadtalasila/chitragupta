@@ -2,8 +2,7 @@
 
 from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.profile import term_key
-from chitragupta.core.refusals import Conflict, NotFound
-from chitragupta.core.review._reader_checks import ReaderFinding, carried, finding_id
+from chitragupta.core.review._reader_checks import ReaderFinding, carried
 from chitragupta.core.review._reader_report import (
     Held,
     Now,
@@ -11,9 +10,9 @@ from chitragupta.core.review._reader_report import (
     cards_of,
     named_in_ledger,
     section_key,
-    settled,
     standing,
 )
+from chitragupta.core.review._reader_settled import settled
 from chitragupta.core.review.reader._handover import Reading
 
 
@@ -51,13 +50,16 @@ def _replaced(found: ReaderFinding, reading: Reading, gone: dict[str, None]) -> 
     return first <= found["span"]["from_line"] and found["span"]["to_line"] <= last
 
 
-def replaced(held: Held, reading: Reading, at: Now, accepted: set[str]) -> int | None:
-    """How many open findings a reading that found nothing replaces; None for any other."""
-    if reading.findings:
-        return None
+def replaced(held: Held, reading: Reading, at: Now, accepted: set[str]) -> int:
+    """How many open findings a reading takes the place of and did not find again."""
     earlier, gone = standing(named_in_ledger(held.findings, at), at)
-    here = [f for f in earlier if f["id"] not in gone and _replaced(f, reading, gone)]
-    return len(here) - len(settled(here, cards_of(here), accepted))
+    again = {found["id"] for found in carried(reading.findings, earlier)}
+    here = [
+        f
+        for f in earlier
+        if f["id"] not in gone and f["id"] not in again and _replaced(f, reading, gone)
+    ]
+    return len(here) - len(settled(held, here, cards_of(here, at.draft), at, accepted))
 
 
 def _in_order(found: Held, before: Held) -> Held:
@@ -93,25 +95,3 @@ def merged(held: Held, reading: Reading, at: Now, accepted: set[str]) -> Held:
     glossary = {(line["unit"], term_key(line["term"])): line for line in lines}
     found = Held([*parts, reading.part], [*kept, *new, *dismissed], list(glossary.values()))
     return _in_order(found, held)
-
-
-def moved(held: Held, card: str, to: str) -> tuple[Held, dict[str, str]]:
-    """With the new id of each finding whose id names its card."""
-    if not any(part["card"] == card for part in held.parts):
-        raise NotFound(f"The report holds nothing read as `{card}`.")
-    if any(part["card"] == to for part in held.parts):
-        raise Conflict(f"This draft was already read as `{to}`; copy the card under a new name.")
-    ids: dict[str, str] = {}
-    findings = []
-    for found in held.findings:
-        if found["card"] == card:
-            new = ReaderFinding(**{**found, "card": to})
-            if found["kind"] == "wording":
-                new["id"] = finding_id(
-                    "wording", to, new["section"], new["place"], new["term"], new["quote"]
-                )
-                ids[found["id"]] = new["id"]
-            found = new
-        findings.append(found)
-    parts = [Part(**{**p, "card": to}) if p["card"] == card else p for p in held.parts]
-    return Held(parts, findings, held.glossary), ids

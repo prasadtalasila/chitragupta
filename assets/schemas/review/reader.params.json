@@ -22,7 +22,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "The reader card, as `profile card list` prints it"
+      "help": "The reader card, as `profile card list` prints it, or draft-reader: whom the draft's own scope.md describes under `## Reader`"
     },
     {
       "dest": "alone",
@@ -44,18 +44,29 @@
       "choices": null,
       "default": false,
       "default_from": null,
-      "help": "Print the card with the terms earlier chapters taught, and file nothing"
+      "help": "Print the card with what earlier chapters taught and the words marked as known, and file nothing"
     },
     {
-      "dest": "move_to",
-      "flag": "--move-to",
+      "dest": "knows",
+      "flag": "--knows",
       "kind": "str",
       "many": false,
       "required": false,
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "Give this draft's findings for --card, with their dismissals, to a copy of it"
+      "help": "Keep the finding's term in this draft's scope.md as one the card's reader knows"
+    },
+    {
+      "dest": "forgets",
+      "flag": "--forgets",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Take a word off that list again; a finding's id takes back what was marked on it"
     },
     {
       "dest": "formats",

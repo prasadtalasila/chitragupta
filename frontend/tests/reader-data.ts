@@ -1,4 +1,5 @@
-import type { ReaderFinding, ReaderPayload, ReaderState } from "@/api/generated/review/reader";
+import type { Settled } from "@/cards/reader/labels";
+import type { MarkedPayload, ReaderFinding, ReaderPayload, ReaderState } from "@/api/generated/review/reader";
 import type { CardRow } from "@/api/profile";
 
 import { DRAFT, OPENED, spanOf } from "./sources-data";
@@ -10,8 +11,13 @@ export const hoursAgo = (hours: number) => new Date(NOW - hours * HOUR).toISOStr
 export function finding(id: string, fields: Partial<ReaderFinding> = {}): ReaderFinding {
   const place = fields.place ?? "A twin is only as trustworthy as its last synchronisation.";
   const span = spanOf(place, TEXT);
-  return { id, kind: "wording", card: "mine", section: null, nth: null, line: span.from_line, span, place, quote: place, term: null, rule: null, why: "New to this reader.", fix: "as its last update", ...fields };
+  return { id, kind: "wording", card: "mine", section: null, nth: null, line: span.from_line, span, place, quote: place, term: null, sense: null, rule: null, why: "New to this reader.", fix: "as its last update", ...fields };
 }
+
+export const DISMISSED: Settled = { how: "dismissed", by: null, title: null, draft: null };
+export const KNOWN: Settled = { how: "known", by: "draft", title: null, draft: null };
+export const SINCE: Settled = { how: "known", by: "chapter", title: "What a twin is", draft: "content/drafts/book/ch-one.md" };
+export const ON_CARD: Settled = { how: "known", by: "card", title: null, draft: null };
 
 export const TERM = finding("aaaa", { term: "synchronisation", rule: "Explain at first use: synchronisation" });
 export const LOOSE = finding("bbbb", { place: "Trust is behavioural as much as technical.", why: "Which trust is meant?", fix: "An operator's trust is behavioural" });
@@ -38,11 +44,19 @@ export function reading(fields: Partial<ReaderPayload> = {}): ReaderPayload {
     gone: [],
     fingerprint: OPENED,
     dropped: [],
+    found: null,
     replaced: null,
     written: {},
     notes: [],
     ...fields,
   };
+}
+
+// The report once a word is marked.
+export function marked(changed = true): MarkedPayload {
+  const { notice, aid, verb, draft, command, version, parts, findings, glossary, states, settled, gone, fingerprint, notes } = reading();
+  const standing = { notice, aid, verb, draft, command, version, parts, findings, glossary, states, settled, gone, fingerprint, notes };
+  return { ...standing, view: "marked", marked: { card: "mine", term: "synchronisation", knows: true, changed } };
 }
 
 // The same report as another card's reader left it.
@@ -53,7 +67,3 @@ export const LINE = { term: "event log", definition: "a record of each change, i
 
 export const cardRow = (name: string, title: string, fields: Partial<CardRow> = {}): CardRow => ({ name, title, reader: "An engineer.", sample: false, hides_sample: false, problems: 0, ...fields });
 export const CARD_ROWS = [cardRow("ece", "ECE", { sample: true }), cardRow("mine", "ECE + ME"), cardRow("broken", "Broken", { problems: 2 })];
-
-export const CARD_TEXT = "# ECE + ME\n\n## Reader\nAn engineer.\n\n## Use freely\n- calculus\n\n## Explain at first use\n### software\n- synchronisation\n- broker\n### machines\n- bearing\n";
-export const shownCard = (name: string, text: string, expect = "1") => ({ verb: "profile card show" as const, command: "c", version: "1", row: cardRow(name, "ECE + ME"), text, path: `/p/${name}.md`, expect: expect.repeat(64), notes: [] });
-export const wrote = (verb: string, expect = "2") => ({ verb, command: "c", version: "1", name: "mine", path: "/p/mine.md", expect: expect.repeat(64), notes: [] });

@@ -13,12 +13,15 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.failures import decoded
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.printable import printable
-from chitragupta.core.profile._card import Card, Problem, parse, with_known
+from chitragupta.core.profile._card import Card, Problem, parse
 from chitragupta.core.refusals import Conflict, NotFound, OutsideProject, UsageRefused
 from chitragupta.core.text_digest import file_digest
 
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 MAX_NAME = 40
+# The reader a draft's own `scope.md` describes, which no card may be taken for.
+DRAFT_READER = "draft-reader"
+OWN_TITLE = "This draft's reader"
 NOT_UTF8 = "is not UTF-8 text; save it as UTF-8."
 
 
@@ -67,6 +70,11 @@ class CardWritten(Envelope, results.Noted):
 
 
 def named(name: str) -> str:
+    if name == DRAFT_READER:
+        raise UsageRefused(
+            f"`{DRAFT_READER}` stands for the reader a draft's own scope.md describes, so no card "
+            "has that name. Choose another name."
+        )
     if not _can_name(name):
         shown = printable(name[: MAX_NAME + 1])
         raise UsageRefused(
@@ -74,6 +82,11 @@ def named(name: str) -> str:
             f"at most {MAX_NAME} characters."
         )
     return name
+
+
+def reader_named(name: str) -> str:
+    """Whom a draft may be read as: a card, or the draft's own reader."""
+    return name if name == DRAFT_READER else named(name)
 
 
 def _real(path: Path) -> Path:
@@ -149,7 +162,7 @@ def _files(folder: Path) -> list[Path]:
 
 
 def _can_name(stem: str) -> bool:
-    return len(stem) <= MAX_NAME and NAME.fullmatch(stem) is not None
+    return stem != DRAFT_READER and len(stem) <= MAX_NAME and NAME.fullmatch(stem) is not None
 
 
 def _names(folder: Path) -> set[str]:
@@ -197,10 +210,10 @@ def build_card_list() -> CardListPayload:
 
 
 def labels() -> dict[str, str]:
-    """Each card's title, and its name too while another card has that title, as a copy and its
-    sample do at first. The webapp's `labelOf` says the same.
+    """Each reader's title, and its name too while another has that title, as a copy and its sample
+    do at first. The webapp's `labelOf` says the same.
     """
-    titles = {row["name"]: row["title"] for row in _rows()}
+    titles = {DRAFT_READER: OWN_TITLE, **{row["name"]: row["title"] for row in _rows()}}
     held_by = Counter(titles.values())
     return {
         name: f"{title} ({name})" if held_by[title] > 1 else title for name, title in titles.items()
@@ -256,14 +269,6 @@ def free(name: str) -> str:
 def build_card_copy(name: str, new_name: str) -> CardWritten:
     source = exact(held(name))
     return _put(free(new_name), source.text)
-
-
-@results.command(Invocation("profile card knows", Positional("name"), Positional("terms")))
-def build_card_knows(name: str, terms: Sequence[str]) -> CardWritten:
-    text = exact(own(name)).text
-    for term in terms:
-        text = with_known(text, term)
-    return _put(name, text)
 
 
 @results.command(Invocation("profile card delete", Positional("name")))

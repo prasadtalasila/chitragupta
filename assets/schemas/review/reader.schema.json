@@ -8,6 +8,9 @@
     },
     {
       "$ref": "#/$defs/BriefPayload"
+    },
+    {
+      "$ref": "#/$defs/MarkedPayload"
     }
   ],
   "$defs": {
@@ -72,6 +75,12 @@
         "taught": {
           "$ref": "#/$defs/Taught"
         },
+        "known": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KnownWord"
+          }
+        },
         "notes": {
           "type": "array",
           "items": {
@@ -87,6 +96,7 @@
         "card",
         "text",
         "taught",
+        "known",
         "notes"
       ],
       "additionalProperties": false
@@ -142,6 +152,163 @@
         "unit",
         "title",
         "sentence"
+      ],
+      "additionalProperties": false
+    },
+    "KnownWord": {
+      "title": "KnownWord",
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string"
+        },
+        "sentences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "term",
+        "sentences",
+        "title",
+        "draft"
+      ],
+      "additionalProperties": false
+    },
+    "Marked": {
+      "title": "Marked",
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string"
+        },
+        "term": {
+          "type": "string"
+        },
+        "knows": {
+          "type": "boolean"
+        },
+        "changed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "card",
+        "term",
+        "knows",
+        "changed"
+      ],
+      "additionalProperties": false
+    },
+    "MarkedPayload": {
+      "title": "MarkedPayload",
+      "type": "object",
+      "description": "The report as it stands once the word is marked, or taken off.",
+      "properties": {
+        "notice": {
+          "type": "string"
+        },
+        "aid": {
+          "type": "string"
+        },
+        "verb": {
+          "const": "review reader",
+          "type": "string"
+        },
+        "draft": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReaderState"
+          }
+        },
+        "settled": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Settled"
+          }
+        },
+        "gone": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "view": {
+          "const": "marked",
+          "type": "string"
+        },
+        "marked": {
+          "$ref": "#/$defs/Marked"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Part"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReaderFinding"
+          }
+        },
+        "glossary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GlossaryLine"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "notice",
+        "aid",
+        "verb",
+        "draft",
+        "command",
+        "version",
+        "states",
+        "settled",
+        "gone",
+        "fingerprint",
+        "view",
+        "marked",
+        "parts",
+        "findings",
+        "glossary",
+        "notes"
       ],
       "additionalProperties": false
     },
@@ -258,6 +425,17 @@
             }
           ]
         },
+        "sense": {
+          "anyOf": [
+            {
+              "const": "other",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rule": {
           "anyOf": [
             {
@@ -286,6 +464,7 @@
         "place",
         "quote",
         "term",
+        "sense",
         "rule",
         "why",
         "fix"
@@ -346,11 +525,7 @@
         "settled": {
           "type": "object",
           "additionalProperties": {
-            "enum": [
-              "known",
-              "dismissed"
-            ],
-            "type": "string"
+            "$ref": "#/$defs/Settled"
           }
         },
         "gone": {
@@ -367,6 +542,16 @@
           "items": {
             "type": "string"
           }
+        },
+        "found": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "replaced": {
           "anyOf": [
@@ -407,6 +592,7 @@
         "gone",
         "fingerprint",
         "dropped",
+        "found",
         "replaced",
         "written",
         "notes"
@@ -432,6 +618,7 @@
                 "card unreadable",
                 "draft",
                 "card",
+                "reader",
                 "earlier chapters"
               ],
               "type": "string"
@@ -468,6 +655,61 @@
         "why",
         "read",
         "latest"
+      ],
+      "additionalProperties": false
+    },
+    "Settled": {
+      "title": "Settled",
+      "type": "object",
+      "properties": {
+        "how": {
+          "enum": [
+            "known",
+            "dismissed"
+          ],
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "enum": [
+                "draft",
+                "chapter",
+                "card"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "how",
+        "by",
+        "title",
+        "draft"
       ],
       "additionalProperties": false
     },

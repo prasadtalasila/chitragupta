@@ -17,10 +17,16 @@ from chitragupta.core.review.reader import (
     build_reader_brief,
     counts,
 )
+from chitragupta.core.review.reader_of import called
+from chitragupta.core.review.reader.marking import Marked, MarkedPayload, build_reader_known
 from chitragupta.core.review.reader.saved import replaces
 from chitragupta.core.wording import counted, one_line
 
-BUILDS = {"reader": build_reader, "brief": build_reader_brief}  # pylint: disable=invalid-name
+BUILDS = {  # pylint: disable=invalid-name
+    "reader": build_reader,
+    "brief": build_reader_brief,
+    "known": build_reader_known,
+}
 
 # The webapp's agent stream cuts a command's output at 16 KiB, so the lists are cut here and the
 # report holds the rest.
@@ -40,7 +46,7 @@ dossier is checked, filed and deleted; with none, the filed report is printed:
  "line": <the heading's line; needed only when two headings share the title>,
  "as_read": "<what --brief printed after `Text as read:`>",
  "findings": [{{"kind": "wording", "term": "...", "quote": "...", "rule": "...",
-               "why": "...", "fix": "..."}}],
+               "sense": "other", "why": "...", "fix": "..."}}],
  "glossary": [{{"term": "...", "unit": "<an earlier chapter's id>",
                "sentence": "...", "definition": "..."}}]}}
 
@@ -48,7 +54,8 @@ as_read: optional; it lets the report say that the draft was edited meanwhile.
 card: optional; a file written for another card is refused and left where it is.
 kind: wording or correction. quote: words copied from anywhere in the draft,
 long enough to appear once. rule: the card line a wording finding breaks. term:
-the term it is about, if any. glossary: a term an earlier chapter explains and
+the term it is about, if any. sense: only when the reader knows the word and
+it means something else here. glossary: a term an earlier chapter explains and
 its own glossary lacks. A read keeps its first {MAX_WORDING} wording findings and
 {MAX_CORRECTIONS} corrections. No finding changes the draft.
 """
@@ -59,7 +66,11 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         parser = ClickParser(description="A draft read as the reader on a card.")
     parser.epilog = EPILOG
     parser.add_argument("draft", help="Path to the draft")
-    parser.add_argument("--card", help="The reader card, as `profile card list` prints it")
+    parser.add_argument(
+        "--card",
+        help="The reader card, as `profile card list` prints it, or draft-reader: whom the "
+        "draft's own scope.md describes under `## Reader`",
+    )
     parser.add_argument(
         "--alone",
         action="store_true",
@@ -69,12 +80,18 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
     mode.add_argument(
         "--brief",
         action="store_true",
-        help="Print the card with the terms earlier chapters taught, and file nothing",
+        help="Print the card with what earlier chapters taught and the words marked as known, "
+        "and file nothing",
     )
     mode.add_argument(
-        "--move-to",
-        metavar="NEW_CARD",
-        help="Give this draft's findings for --card, with their dismissals, to a copy of it",
+        "--knows",
+        metavar="FINDING_ID",
+        help="Keep the finding's term in this draft's scope.md as one the card's reader knows",
+    )
+    mode.add_argument(
+        "--forgets",
+        metavar="WORD",
+        help="Take a word off that list again; a finding's id takes back what was marked on it",
     )
     parser.add_argument("--json", action="store_true", help="Machine-readable output")
     _emit.add_formats(parser)
@@ -89,15 +106,25 @@ def run(args: argparse.Namespace) -> int:
     if args.brief:
         build = partial(build_reader_brief, args.draft, card=args.card, alone=args.alone)
         return _run.run("review reader", build, _brief, as_json=args.json)
-    build = partial(
-        build_reader,
-        args.draft,
-        card=args.card,
-        alone=args.alone,
-        move_to=args.move_to,
-        formats=_emit.formats(args),
-    )
-    return _run.run("review reader", build, render_text, as_json=args.json)
+    render = render_text
+    if args.knows is not None or args.forgets is not None:
+        render = render_marked
+        build = partial(
+            build_reader_known,
+            args.draft,
+            card=args.card,
+            knows=args.knows,
+            forgets=args.forgets,
+        )
+    else:
+        build = partial(
+            build_reader,
+            args.draft,
+            card=args.card,
+            alone=args.alone,
+            formats=_emit.formats(args),
+        )
+    return _run.run("review reader", build, render, as_json=args.json)
 
 
 def _brief(payload: BriefPayload) -> str:
@@ -114,22 +141,43 @@ def _listed(title: str, lines: list[str]) -> list[str]:
     )
 
 
-def render_text(payload: ReaderPayload) -> str:
+def _marked(marked: Marked) -> str:
+    said = "is known to" if marked["knows"] else "is no longer known to"
+    already = "" if marked["changed"] else ", as it was before"
+    return f"{one_line(marked['term'])} {said} {called(marked['card'])} in this draft{already}."
+
+
+def _standing(payload: ReaderPayload | MarkedPayload) -> list[str]:
     lines = [f"Reader read-through: {payload['draft']}"]
     for state in payload["states"]:
         stale = f"; stale: {STALE[state['why']]}" if state["why"] else ""
-        lines.append(f"  {state['card']}: {counts(state['card'], payload)}{stale}")
+        lines.append(f"  {called(state['card'])}: {counts(state['card'], payload)}{stale}")
     if payload["gone"]:
         lines.append(f"  not shown: {counted(len(payload['gone']), 'finding')} on changed words")
-    if payload["replaced"] is not None:
-        lines.append(f"  The hand-over held no findings.{replaces(payload['replaced'])}")
+    return lines
+
+
+def _ended(payload: ReaderPayload | MarkedPayload, lines: list[str]) -> str:
+    report = review.report_path(payload["draft"], "reader")
+    return "\n".join([*lines, "", f"Report: {report}"]) + "\n"
+
+
+def render_text(payload: ReaderPayload) -> str:
+    lines = _standing(payload)
+    if payload["found"] is not None:
+        gone = replaces(payload["replaced"], payload["found"])
+        said = f"{'' if payload['found'] else 'The hand-over held no findings.'}{gone}".strip()
+        lines += [f"  {said}"] if said else []
     lines += _listed("Left out", [one_line(why) for why in payload["dropped"]])
     lines += _listed(
         "Glossary lines earlier chapters lack",
         [f"{g['term']} ({g['title']}): {g['definition']}" for g in payload["glossary"]],
     )
-    report = review.report_path(payload["draft"], "reader")
-    return "\n".join([*lines, "", f"Report: {report}"]) + "\n"
+    return _ended(payload, lines)
 
 
-RENDERS = {"reader": render_text, "brief": _brief}  # pylint: disable=invalid-name
+def render_marked(payload: MarkedPayload) -> str:
+    return _ended(payload, [*_standing(payload), f"  {_marked(payload['marked'])}"])
+
+
+RENDERS = {"reader": render_text, "brief": _brief, "known": render_marked}  # pylint: disable=invalid-name

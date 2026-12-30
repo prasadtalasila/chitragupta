@@ -14,6 +14,7 @@ from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.rows import ROWS
 from chitragupta.core.policy.scope import READ, TERMINAL
 from chitragupta.core.profile import HEADINGS, parse
+from chitragupta.core.profile.cards import DRAFT_READER
 from chitragupta.core.review._reader_checks import KINDS, Place, checked, glossary_line
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.reader import build_reader
@@ -130,6 +131,26 @@ def test_the_reader_is_told_to_ask_for_no_agent_and_to_brief_first():
     assert "--brief" in said and "--alone" in said
     assert f"at most {MAX_WORDING} items" in said
     assert f"at most {MAX_TEXT} characters each" in said
+
+
+def test_the_reader_is_told_what_a_known_word_is_and_when_it_means_something_else():
+    said = collapsed(READING.read_text(encoding="utf-8"))
+    assert '`"sense": "other"`' in said and "the known words | known |" in said
+    assert "in the same sense:** known. Drop the finding" in said
+
+
+@harnesses
+def test_with_no_card_named_the_drafts_own_reader_reads_it(harness):
+    said = collapsed(text(harness, READER))
+    assert f"Otherwise `{DRAFT_READER}`, whom `scope.md` describes under `## Reader`" in said
+    assert f"`Card: {DRAFT_READER}`" in collapsed(READING.read_text(encoding="utf-8"))
+
+
+@harnesses
+@pytest.mark.parametrize("name", ["draft-reviser", "corpus-reviser"])
+def test_a_reviser_keeps_the_words_its_reader_knows(harness, name):
+    said = collapsed(text(harness, name))
+    assert re.search(r"(Keep the|Leave each) `###` parts? (of|under its) `## Reader`", said)
 
 
 def search_line():

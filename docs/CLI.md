@@ -501,7 +501,7 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-157 of the 175 commands and modes have a route in the webapp; 18 do not,
+156 of the 174 commands and modes have a route in the webapp; 18 do not,
 and each line says why. A test renders this table from the parity census
 in `tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
@@ -683,10 +683,9 @@ Book screen).
 | `profile card show` | nothing | `GET /api/profile/card/show` |
 | `profile card check` | nothing | `GET /api/profile/card/check` |
 | `profile card copy` | authored content, after a confirmation | `POST /api/profile/card/copy` |
-| `profile card knows` | authored content, after a confirmation | `POST /api/profile/card/knows` |
 | `profile card delete` | authored content, after a confirmation | `POST /api/profile/card/delete` |
 | `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
-| `review reader --move-to` | authored content, after a confirmation | `POST /api/review/reader/move` |
+| `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
 
 ## ⌨ Every command and flag
 
@@ -2190,7 +2189,9 @@ Reader cards: who a draft is written for, and what that reader already knows
 ([PROFILES.md](PROFILES.md)). Six samples ship with the package and are
 read-only. Your own live in `content/profiles/readers/cards/<name>.md`, one
 file each, and a card of yours hides a sample of the same name. A name is
-lower-case letters, digits and single hyphens, at most 40 characters.
+lower-case letters, digits and single hyphens, at most 40 characters. No card
+is called `draft-reader`, which stands for the reader a draft's own `scope.md`
+describes.
 
 | Command | Does | Exit |
 | --- | --- | --- |
@@ -2198,19 +2199,16 @@ lower-case letters, digits and single hyphens, at most 40 characters.
 | `show <name>` | the card's text | 1 when there is no such card |
 | `check <name>` | each problem in the card, with its line | 1 when there is one |
 | `copy <name> <new-name>` | copy a card, a sample too, under a name no card has | 1 when the name is taken |
-| `knows <name> <term>...` | move each term to *Use freely*, or add it there | 2 for a sample |
 | `delete <name>` | delete one of your cards | 2 for a sample |
 
 ```text
 $ chitragupta profile card copy ece-me my-ece-me
 Copied to my-ece-me: /home/you/thesis/content/profiles/readers/cards/my-ece-me.md
-$ chitragupta profile card knows my-ece-me broker "message queue"
-Updated my-ece-me: /home/you/thesis/content/profiles/readers/cards/my-ece-me.md
 $ chitragupta profile card check my-ece-me
 The card my-ece-me has no problems.
 ```
 
-`knows`, `copy` and `delete` are a person's to run: an agent is asked
+`copy` and `delete` are a person's to run: an agent is asked
 first, every time. A write goes to a real file inside `content/` and never
 through a symlink. A card with problems can still be listed, shown and
 mended, but nothing uses it until `check` passes. The `reader-card-writer`
@@ -2763,10 +2761,11 @@ hands over, files it, and shows how the filed report stands now. The
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `<draft>` | required | The draft |
-| `--card NAME` | unset | The reader card, as `profile card list` prints it. With a `reader.json` waiting in the draft's dossier, the file is checked, filed and deleted; with none, the filed report is printed |
+| `--card NAME` | unset | The reader card, as `profile card list` prints it, or `draft-reader` for the reader that the draft's own `scope.md` describes under `## Reader`. With a `reader.json` waiting in the draft's dossier, the file is checked, filed and deleted; with none, the filed report is printed |
 | `--alone` | off | Read a chapter as if it stood by itself, with nothing taught by earlier ones |
-| `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries and the mark of the draft's text, and file nothing |
-| `--move-to NEW_CARD` | unset | Give this draft's findings for `--card`, with their dismissals, to a copy of it |
+| `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries, the words marked as known and the mark of the draft's text, and file nothing |
+| `--knows FINDING_ID` | unset | Keep the finding's term in the draft's `scope.md` as one that `--card`'s reader knows |
+| `--forgets WORD` | unset | Take a word off that list again. Given a finding's id, take back what was marked on that finding |
 | `--formats FORMATS` | `md,tex,pdf` | Formats to render beside the Markdown report |
 | `--json` | off | Machine-readable output |
 
@@ -2788,7 +2787,9 @@ refused (exit 2) and left where it is. `section` is a heading's title, or
 `null` for the whole draft; `line` gives the heading meant when two share
 a title. `as_read` is optional: the mark of the draft's text that `--brief`
 printed, so that the report is stale when the draft was edited while it was
-read. `kind` is `wording` or `correction`. A finding is left out, with
+read. `kind` is `wording` or `correction`. `"sense": "other"` on a wording
+finding says that the reader knows the `term`, and that it means something
+else here. A finding is left out, with
 the reason, when its quote is not in the draft exactly once, when it names
 a citekey the ledger does not hold, when its `why`, `fix`, `rule` or `term`
 is longer than 2000 characters, or when it says the same as one before it.
@@ -2806,6 +2807,24 @@ changed is not shown, one that names a paper no longer in the ledger is
 hidden until the paper is back, one whose term the card now lists under
 *Use freely* is settled, and one you dismissed stays settled while its
 sentence does.
+
+**Known words.** `--knows` and `--forgets` write the draft's `scope.md`
+([the format](DOSSIER.md#what-the-reader-knows)) and answer with the report
+as it stands. They are a person's to run: an agent is asked first, every time.
+They are refused when `scope.md` is missing, is a symlink, has no `## Reader`
+heading, or changes while the command runs. A wording finding is settled when
+its whole term is on the draft's list for that card, or on the list of a
+chapter before it in the book's outline, which is read each time. One with
+`"sense": "other"` is settled only when the draft's own list holds its
+sentence.
+
+In `--json`, `settled` gives for each settled finding `how` (`known` or
+`dismissed`) and, for a known one, `by`: `draft`, `chapter`, with that
+chapter's `title` and `draft`, or `card`. `--brief` has the words under
+`known`. After `--knows` or `--forgets` the `view` is `marked`, and `marked`
+names the word and whether anything `changed`. After a hand-over, `found`
+counts its findings, and `replaced` the open ones it took the place of and did
+not find again.
 
 ### 🧩 `chitragupta review synthesis`
 

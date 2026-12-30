@@ -8,6 +8,7 @@ export const STALE: Readonly<Record<NonNullable<ReaderState["why"]>, string>> = 
   "card unreadable": "its card cannot be used",
   draft: "the draft changed since",
   card: "the card changed since",
+  reader: "the draft's reader changed since",
   "earlier chapters": "what the earlier chapters teach changed since",
 };
 
@@ -15,10 +16,6 @@ export const aged = ({ read }: ReaderState) => (read === null ? "age unknown" : 
 
 export function partSays({ section, alone }: ReaderPayload["parts"][number]): string {
   return `${section === null ? "the whole draft" : `the section ${section}`}${alone ? ", by itself" : ""}`;
-}
-
-export function named(terms: readonly string[]): string {
-  return `${terms.map((term) => `“${term}”`).join(" and ")} ${terms.length > 1 ? "are" : "is"}`;
 }
 
 // A number is right or wrong for every reader; wording is one reader's.
@@ -33,10 +30,17 @@ function cut(words: string): string {
 }
 
 // The row's words; its detail says the whole, with settledWhole.
-export function settledSays(how: Settled, { term, quote, kind }: ReaderFinding, title: string): string {
-  return how === "known" ? `${named([cut(term!)])} under Use freely` : `“${cut(term ?? quote)}” dismissed for ${kind === "correction" ? "all" : title}`;
+export function settledSays(why: Settled, { term, quote, kind }: ReaderFinding, reader: string): string {
+  const about = `“${cut(term ?? quote)}”`;
+  if (why.by === "draft") return `${about} known in this draft`;
+  if (why.by === "chapter") return `${about} known since ${cut(why.title!)}`;
+  if (why.by === "card") return `${about} under Use freely`;
+  return `${about} dismissed for ${kind === "correction" ? "all" : reader}`;
 }
 
-export function settledWhole(how: Settled, { term, kind }: ReaderFinding, title: string): string {
-  return how === "known" ? `${named([term!])} under Use freely on ${title}.` : `Dismissed for ${readerOf(kind, title)} until this sentence changes.`;
+export function settledWhole(why: Settled, { term, kind }: ReaderFinding, reader: string): string {
+  if (why.by === "draft") return `“${term}” is among the words this draft says ${reader} knows.`;
+  if (why.by === "chapter") return `Known since ${why.title}.`;
+  if (why.by === "card") return `“${term}” is under Use freely on the card ${reader}.`;
+  return `Dismissed for ${readerOf(kind, reader)} until this sentence changes.`;
 }

@@ -38,7 +38,8 @@ Two of its rules bind harder here than in a fresh draft, because a
 revision is the moment they break:
 
 - **The reader is already fixed.** `scope.md` names them. A revision that
-  quietly writes for someone else produces a draft with two audiences.
+  quietly writes for someone else produces a draft with two audiences. Keep
+  the `###` parts of `## Reader`: words to use unexplained.
 - **Terminology is already fixed.** `scope.md`'s glossary is the
   definition the rest of the draft uses, so read it before editing, not
   after: a second name for a concept in the one section you touched is

@@ -63,6 +63,7 @@ _HUMAN = {"every_time": True}
 _W = {"when": _when(write=True), "flags": ("--write",)}
 _PARTS = ("glossary", "notation", "index", "solutions")
 _PART_FLAGS = tuple(f"--{part}" for part in _PARTS)
+_MARKS, _MARK_FLAGS = ("knows", "forgets"), ("--knows", "--forgets")
 
 ROWS = (
     Row(1, "corpus sync", 3),
@@ -265,12 +266,11 @@ ROWS = (
     Row(171, "profile card show", 1, **_RD),
     Row(172, "profile card check", 1, **_RD),
     Row(173, "profile card copy", 4, **_HUMAN),
-    Row(174, "profile card knows", 4, **_HUMAN),
-    Row(175, "profile card delete", 4, **_HUMAN),
+    Row(174, "profile card delete", 4, **_HUMAN),
     # Its report leaves the draft alone, so a reading need not take the draft from the person.
-    Row(176, "review reader", 2, filed_under_read=True, **_UNFILED),
-    # It renames what a person dismissed.
-    Row(177, "review reader", 4, _when(move_to=True), flags=("--move-to",), **_HUMAN),
+    Row(175, "review reader", 2, filed_under_read=True, **_UNFILED),
+    # What the draft's reader knows is the person's to say.
+    Row(176, "review reader", 4, when_any=_MARKS, flags=_MARK_FLAGS, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

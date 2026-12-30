@@ -868,7 +868,7 @@ def _card(row, path, name, verb, status=200):
 
 def _brief(request, *argv, status=200):
     return Case(
-        row=176,
+        row=175,
         method="GET",
         path=f"{READER}/brief",
         request=request,
@@ -887,7 +887,7 @@ CARD_CASES = (
 
 READER_CASES = (
     Case(
-        row=176,
+        row=175,
         method="GET",
         path=READER,
         request={"draft": SURVEY},
@@ -896,6 +896,7 @@ READER_CASES = (
     ),
     _brief({"draft": SURVEY, "card": "ece"}, "--card", "ece"),
     _brief({"draft": SURVEY, "card": "cs", "alone": "true"}, "--card", "cs", "--alone"),
+    _brief({"draft": SURVEY, "card": "draft-reader"}, "--card", "draft-reader"),
     _brief({"draft": SURVEY, "card": "nope"}, "--card", "nope", status=404),
 )
 

@@ -119,7 +119,7 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
 
   it("lists them on the agenda once it is filed again, with Dismiss and the card's name", async () => {
     await go(page, `${AT}?step=report`, "[data-agenda-item]");
-    await page.locator('[data-run="POST /api/review/agenda"]').click();
+    // It lists them by itself: it was filed before anyone read the draft.
     await agendaShows(page, 3);
     expect(await onAgenda(page)).toHaveLength(filedItems(app).length);
     expect(await page.$$eval("[data-agenda-item]", (rows) => rows.filter((row) => row.textContent!.includes("reader-")).map((row) => row.querySelector("button")!.textContent!.trim()))).toEqual(["Dismiss", "Dismiss", "Dismiss"]);
@@ -133,8 +133,7 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
     await cardsAre(page, 2);
     await press(page, "Looks wrong", "Dismiss");
     await cardsAre(page, 1);
-    const card = cliJson<{ text: string }>(app.project, ["chitragupta.profile", "card", "show", "my-ece"]).text;
-    expect(card.slice(card.indexOf("## Use freely"), card.indexOf("## Remind"))).toContain("- autoencoder\n");
+    expect(readFileSync(join(app.project, HANDOFF.replace("reader.json", "scope.md")), "utf8")).toContain("### my-ece\n\n- autoencoder\n");
     await go(page, `${AT}?step=report`, "[data-agenda-item]");
     await agendaShows(page, 1);
     expect(filedItems(app)).toHaveLength(1);
@@ -147,14 +146,14 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
     await go(page, EDIT, '[data-edit-side] [data-status-dot="Reader"]');
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, CARD);
     expect(filedItems(app)).toEqual([]);
-    const report = cliJson<{ settled: Record<string, string> }>(app.project, ["chitragupta.review", "reader", SURVEY]);
-    expect(Object.values(report.settled).sort()).toEqual(["dismissed", "dismissed", "known"]);
+    const report = cliJson<{ settled: Record<string, { how: string }> }>(app.project, ["chitragupta.review", "reader", SURVEY]);
+    expect(Object.values(report.settled).map(({ how }) => how).sort()).toEqual(["dismissed", "dismissed", "known"]);
   });
 
   it("brings a finding dismissed on the agenda back with its Undo", async () => {
     // Another tab's or the command line's Undo.
-    const { settled, findings } = cliJson<{ settled: Record<string, string>; findings: { id: string; quote: string }[] }>(app.project, ["chitragupta.review", "reader", SURVEY]);
-    cli(app, "chitragupta.review", "agenda", SURVEY, "--unaccept", findings.find((found) => settled[found.id] === "dismissed" && found.quote.startsWith("Trust"))!.id);
+    const { settled, findings } = cliJson<{ settled: Record<string, { how: string }>; findings: { id: string; quote: string }[] }>(app.project, ["chitragupta.review", "reader", SURVEY]);
+    cli(app, "chitragupta.review", "agenda", SURVEY, "--unaccept", findings.find((found) => settled[found.id]?.how === "dismissed" && found.quote.startsWith("Trust"))!.id);
     await go(page, `${AT}?step=report`, "[data-agenda-item]");
     await page.reload();
     await agendaShows(page, 1);

@@ -71,6 +71,6 @@ and the terms you were least sure of, for the user to move. The card is
 theirs to edit, in a text editor or the webapp. Mark nothing in the file as
 proposed.
 
-Copying, deleting, and `python -m chitragupta.profile card knows`, which
-moves a term to *Use freely*, are the user's own commands. Then offer
+Copying and deleting a card are the user's own commands. A term that only one
+draft's reader knows stays with that draft. Then offer
 `reader-read-through-opencode`, to read a draft with the card, and stop.

@@ -34,7 +34,7 @@ export function useReading(draft: string, result: () => CheckResult | null) {
 
   const states = computed(() => payload.value?.states ?? []);
   const old = computed(() => {
-    const known = states.value.flatMap(({ card, why }) => (why ? [`Out of date for ${profile.labelOf(card)}: ${STALE[why]}.`] : []));
+    const known = states.value.flatMap(({ card, why }) => (why ? [`Out of date for ${profile.readerOf(card)}: ${STALE[why]}.`] : []));
     return known.length ? known : [`Out of date: ${CHANGED} it was read.`];
   });
 

@@ -14,11 +14,11 @@ from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _reader_run
 from chitragupta.core.review.handoff import read_draft
 from chitragupta.core.review._reader_checks import ReaderFinding, showable
+from chitragupta.core.review._reader_settled import open_findings
 from chitragupta.core.review._reader_report import (
     Now,
     cards_of,
     held,
-    open_findings,
     states,
     unshown,
 )
@@ -47,7 +47,7 @@ def age(draft: Path, report: Mapping) -> Age | None:
         return None
     if not parts:
         return None
-    found = states(parts, cards_of(parts), at, _reader_run.last(draft))
+    found = states(parts, cards_of(parts, draft), at, _reader_run.last(draft))
     oldest = min((state["read"] for state in found if state["read"]), default=None)
     return Age(any(state["stale"] for state in found), _utc(oldest) if oldest else None)
 

@@ -12,7 +12,6 @@ from chitragupta.core.profile import (
     changed,
     parse,
     term_key,
-    with_known,
 )
 from tests.conftest import REPO_ROOT
 
@@ -119,54 +118,14 @@ def test_terms_compare_without_case_or_white_space():
     assert term_key("a,b (c)") == "a,b (c)"
 
 
-def test_a_known_term_moves_and_nothing_else_changes():
-    after = with_known(CARD, "Broker")
-    assert "- broker\n" in after.split("## Remind")[0]
-    assert "broker" not in after.split("## Explain")[1].split("## Say")[0]
-    assert after.replace("- broker\n", "") == CARD.replace("- broker\n", "")
-
-
-def test_a_term_on_no_list_is_added_and_line_ends_are_kept():
-    crlf = CARD.replace("\n", "\r\n")
-    after = with_known(crlf, "  small   programs ")
-    assert after.replace("- small programs\r\n", "") == crlf
-    assert "- small programs\r\n- calculus" not in after
-    assert after.split("## Remind")[0].endswith("- Bayes' theorem\r\n- small programs\r\n\r\n")
-    assert "\n" not in after.replace("\r\n", "")
-
-
-def test_a_term_already_free_changes_nothing():
-    assert with_known(CARD, "CALCULUS") == CARD
-
-
-def test_a_card_without_use_freely_gets_the_section_before_the_next_one():
-    text = CARD.replace("## Use freely\n- calculus\n- Bayes' theorem\n\n", "")
-    after = with_known(text, "queue")
-    head = "## Reader\nAn engineering graduate, mechanical or electronics. ...\n\n"
-    assert f"{head}## Use freely\n- queue\n\n## Remind" in after
-    assert parse(after)[0].free == (Term("queue", None, 7),)
-    tight = with_known("# T\n## Reader\nx\n## Explain at first use\n- a\n", "b")
-    assert tight == "# T\n## Reader\nx\n\n## Use freely\n- b\n\n## Explain at first use\n- a\n"
-
-
-def test_a_card_with_no_later_section_gets_it_at_the_end():
-    assert with_known("# T\n## Reader\nx\n", "b") == "# T\n## Reader\nx\n\n## Use freely\n- b\n"
-    assert with_known("# T\n## Reader\nx", "b") == "# T\n## Reader\nx\n\n## Use freely\n- b"
-    assert with_known("", "b") == "\n## Use freely\n- b\n"
-
-
-def test_a_last_line_without_a_newline_leaves_no_stray_return():
-    text = "# T\r\n## Reader\r\nx\r\n## Explain at first use\r\n- a\r\n- b"
-    after = with_known(text, "b")
-    assert not after.endswith("\r") and parse(after)[0].free[0].term == "b"
-    assert with_known("# T\n## Use freely\n- a", "b") == "# T\n## Use freely\n- a\n- b"
-    assert with_known("# T\r\n## Use freely\r\n- a", "b").endswith("- b")
+def freed(term):
+    return CARD.replace(f"- {term}\n", "").replace("- calculus\n", f"- calculus\n- {term}\n")
 
 
 def test_only_a_new_free_term_is_no_change():
     was = basis(parse(CARD)[0])
-    assert not changed(was, basis(parse(with_known(CARD, "broker"))[0]))
-    assert not changed(was, basis(parse(with_known(CARD, "queue"))[0]))
+    assert not changed(was, basis(parse(freed("broker"))[0]))
+    assert not changed(was, basis(parse(freed("queue"))[0]))
     assert changed(was, basis(parse(CARD.replace("- calculus\n", ""))[0]))
     assert changed(was, basis(parse(CARD.replace("- API\n", "- API\n- cache\n"))[0]))
 
@@ -190,21 +149,6 @@ def test_a_regrouped_term_is_no_change():
     was = basis(parse(CARD)[0])
     assert not changed(was, basis(parse(CARD.replace("### software\n", ""))[0]))
     assert was["free"] == ["calculus", "bayes' theorem"] and len(was["text"]) == 64
-
-
-def test_a_crlf_file_without_a_final_newline_keeps_one_line_end_throughout():
-    text = "# T\r\n## Reader\r\nx\r\n## Use freely\r\n- a"
-    after = with_known(text, "b")
-    assert after == "# T\r\n## Reader\r\nx\r\n## Use freely\r\n- a\r\n- b"
-    assert after.count("\n") == after.count("\r\n")
-
-
-def test_a_bom_stays_when_a_term_is_added():
-    text = "﻿" + CARD.replace("\n", "\r\n")
-    after = with_known(text, "queue")
-    assert after.startswith("﻿# ECE + ME\r\n")
-    assert parse(after)[0].free[-1].term == "queue"
-    assert with_known("﻿# T\n## Use freely\n- a", "b") == "﻿# T\n## Use freely\n- a\n- b"
 
 
 def test_a_term_repeated_thousands_of_times_is_read_in_linear_time_and_listed_briefly():
@@ -231,11 +175,6 @@ FIELDS = dict(zip(HEADINGS, Card._fields[1:], strict=True))
 def holders(lines, at):
     card = parse("\n".join([*lines[: at - 1], "- a probe", *lines[at:]]))[0]
     return [name for name, field in FIELDS.items() if "a probe" in str(getattr(card, field))]
-
-
-@cases
-def test_the_webapps_editor_and_the_core_put_a_term_in_the_same_place(case):
-    assert with_known(case["text"], case["term"]) == case["after"]
 
 
 @cases

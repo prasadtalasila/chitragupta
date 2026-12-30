@@ -57,7 +57,7 @@ describe("the step catalogue", () => {
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
     expect(found.get("GET /api/review/authorship")).toEqual(["step checks"]);
     expect(found.get("POST /api/draft/dossier/declare-author")).toEqual(["step checks"]);
-    for (const run of ["GET /api/review/reader", "GET /api/review/reader/brief", "POST /api/review/reader/move", "POST /api/profile/card/knows"]) expect(found.get(run)).toEqual(["step checks"]);
+    for (const run of ["GET /api/review/reader", "GET /api/review/reader/brief", "POST /api/review/reader/knows", "POST /api/review/reader/forgets"]) expect(found.get(run)).toEqual(["step checks"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });

@@ -11,7 +11,7 @@ from chitragupta.core.draft.dossier import READER_JSON, _versions, dossier_dir, 
 from chitragupta.core.draft.dossier.archive import bundle_members
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.policy import scope
-from chitragupta.core.profile.cards import build_card_copy, build_card_delete, build_card_knows
+from chitragupta.core.profile.cards import build_card_delete
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused, WriterBusy
 from chitragupta.core.review import _reader_run, reader
 from chitragupta.core.review.feedback import MAX_TEXT
@@ -23,6 +23,8 @@ from chitragupta.core.review.results_view import build_results
 from tests.conftest import add_citable
 from tests.core.review.reader_kit import (
     draft,
+    uses_freely,
+    why_settled,
     CARD,
     DRAFT,
     KEY,
@@ -296,7 +298,7 @@ def test_a_repeat_does_not_reopen_a_dismissed_finding(draft):
     dismiss(draft, one)
     found = read_as(draft, [wording("cold-path report"), wording()])
     assert [f["id"] for f in found["findings"]] == [one]
-    assert found["settled"] == {one: "dismissed"}
+    assert why_settled(found) == {one: "dismissed"}
 
 
 def test_a_second_card_adds_a_part_and_keeps_the_first(draft):
@@ -319,7 +321,7 @@ def test_one_error_is_one_id_under_every_card(draft):
     found = read_as(draft, [correction("926 bit/s")], card="other")
     assert [f["id"] for f in found["findings"]] == [first, first]
     dismiss(draft, first)
-    assert shown(draft)["settled"] == {first: "dismissed"}
+    assert why_settled(shown(draft)) == {first: "dismissed"}
 
 
 def test_a_section_read_replaces_only_that_section(draft):
@@ -466,7 +468,8 @@ def test_what_a_reading_saved_is_read_from_the_filed_report(draft):
     assert said_of(draft, card="other") is None
     assert said_of(draft, since=utc_instant()) is None
     read_as(draft, [wording()], as_read="0" * 12)
-    assert said_of(draft) == ("Saved: 1 wording, 0 corrections. The draft changed since.", 1)
+    says = "Saved: 1 wording, 0 corrections. It replaces 1 earlier one it did not find again."
+    assert said_of(draft) == (f"{says} The draft changed since.", 1)
 
 
 def test_a_reading_filed_in_the_second_the_last_one_was_is_told_from_it(draft):
@@ -506,7 +509,7 @@ def test_an_empty_section_counts_only_what_it_read(draft):
     read_as(draft, [wording(), wording("It is cheap.", term=None)])
     assert read_as(draft, [], section="Money")["replaced"] == 1
     assert said_of(draft)[0] == "Saved: no findings. It replaces 1 earlier one."
-    assert read_as(draft, [wording()])["replaced"] is None
+    assert read_as(draft, [wording()])["replaced"] == 0
 
 
 def test_a_report_whose_filing_was_cut_short_is_not_vouched_for(draft):
@@ -573,16 +576,16 @@ def test_a_finding_whose_sentence_changed_while_it_was_read_is_left_out(draft):
 
 def test_known_settles_the_whole_term_only(draft):
     one = read_as(draft, [wording("state machine", term="state machine")])["findings"][0]["id"]
-    build_card_knows("mine", ["state"])
+    uses_freely("state")
     assert shown(draft)["settled"] == {}
-    build_card_knows("mine", ["State  Machine"])
-    assert shown(draft)["settled"] == {one: "known"}
+    uses_freely("State  Machine")
+    assert why_settled(shown(draft)) == {one: "card"}
     assert shown(draft)["states"][0]["stale"] is False
 
 
 def test_a_term_the_reader_knows_settles_no_correction(draft):
     read_as(draft, [correction(term="broker"), wording(term=None)])
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     assert shown(draft)["settled"] == {}
 
 
@@ -661,7 +664,7 @@ def test_reading_one_section_again_leaves_the_others_stale(draft):
 
 def test_a_deleted_card_leaves_a_report_that_says_so(draft):
     found = read_as(draft, [wording()])
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     assert shown(draft)["settled"] != {}
     build_card_delete("mine")
     after = shown(draft)
@@ -690,7 +693,7 @@ def _folder(path):
 @pytest.mark.parametrize("spoil", [_latin, _link, _folder])
 def test_a_card_that_cannot_be_read_leaves_a_report_that_says_so(draft, spoil):
     read_as(draft, [wording()])
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     spoil(config.READER_CARDS_DIR / "mine.md")
     after = shown(draft)
     assert (after["states"][0]["why"], after["settled"]) == ("card unreadable", {})
@@ -740,7 +743,7 @@ def test_a_finding_naming_a_paper_that_left_the_ledger_is_hidden_until_it_return
     ledger_con.commit()
     back = shown(draft)
     assert [f["id"] for f in back["findings"]] == [f["id"] for f in found["findings"]]
-    assert back["settled"] == {found["findings"][0]["id"]: "dismissed"}
+    assert why_settled(back) == {found["findings"][0]["id"]: "dismissed"}
 
 
 def during(monkeypatch, act):
@@ -763,7 +766,7 @@ def decide(draft, *ids):
 
 def agree(draft, found):
     accepted = _accept.accepted_ids(_accept.load(draft))
-    assert found["settled"] == shown(draft)["settled"] == dict.fromkeys(accepted, "dismissed")
+    assert why_settled(found) == why_settled(shown(draft)) == dict.fromkeys(accepted, "dismissed")
     text = review.report_path(draft, "reader").read_text(encoding="utf-8")
     assert text.count(": dismissed") == len(accepted)
 
@@ -772,25 +775,7 @@ def test_a_dismissal_made_while_a_read_is_filed_keeps_its_finding(draft, monkeyp
     one = read_as(draft, [wording()])["findings"][0]["id"]
     during(monkeypatch, lambda: decide(draft, one))
     found = read_as(draft, [])
-    assert found["settled"] == {one: "dismissed"}
-    agree(draft, found)
-
-
-def test_a_dismissal_made_while_a_move_is_filed_goes_to_the_copy(draft, monkeypatch):
-    one = read_as(draft, [wording()])["findings"][0]["id"]
-    build_card_copy("mine", "copy")
-    during(monkeypatch, lambda: decide(draft, one))
-    found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
-    assert list(found["settled"]) == [found["findings"][0]["id"]] != [one]
-    agree(draft, found)
-
-
-def test_an_undo_made_while_a_move_is_filed_opens_the_copys_finding(draft, monkeypatch):
-    dismiss(draft, read_as(draft, [wording()])["findings"][0]["id"])
-    build_card_copy("mine", "copy")
-    during(monkeypatch, lambda: decide(draft))
-    found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
-    assert (found["settled"], len(found["findings"])) == ({}, 1)
+    assert why_settled(found) == {one: "dismissed"}
     agree(draft, found)
 
 
@@ -803,23 +788,12 @@ def test_a_note_of_a_render_started_again_is_filed_once(draft, monkeypatch, ledg
     assert len(read_as(draft, [], card="other")["notes"]) == len(filed(draft)["notes"]) == 1
 
 
-def test_a_move_with_a_record_nobody_can_read_changes_nothing(draft):
-    dismiss(draft, read_as(draft, [wording()])["findings"][0]["id"])
-    build_card_copy("mine", "copy")
-    _accept.accepted_path(draft).write_text("{", encoding="utf-8")
-    folder = report_json(draft).parent
-    before = {p.name: p.read_bytes() for p in folder.iterdir()}
-    with pytest.raises(_accept.RecordUnreadable):
-        build_reader(draft, card="mine", move_to="copy")
-    assert {p.name: p.read_bytes() for p in folder.iterdir()} == before
-
-
 def test_a_dismissed_finding_survives_a_read_that_misses_it(draft):
     one, two = (f["id"] for f in read_as(draft, [wording(), correction()])["findings"])
     dismiss(draft, one)
     found = read_as(draft, [])
     assert [f["id"] for f in found["findings"]] == [one]
-    assert found["settled"] == {one: "dismissed"} and two not in found["settled"]
+    assert why_settled(found) == {one: "dismissed"} and two not in found["settled"]
     draft.write_text(DRAFT.replace("should not", "must not"), encoding="utf-8")
     assert read_as(draft, [])["findings"] == []
 
@@ -830,64 +804,6 @@ def test_an_acceptance_record_nobody_can_read_dismisses_nothing_and_says_so(draf
     after = shown(draft)
     assert after["settled"] == {}
     assert "No finding shows as dismissed" in after["notes"][0]
-
-
-def test_moving_gives_the_findings_and_dismissals_to_the_copy(draft):
-    made_card("other")
-    kept = read_as(draft, [wording("cold-path", term=None)], card="other")["findings"][0]
-    found = read_as(draft, [wording(), correction()])
-    before = [f for f in found["findings"] if f["card"] == "mine"]
-    dismiss(draft, before[0]["id"], kept["id"])
-    build_card_copy("mine", "copy")
-    found = build_reader(draft, card="mine", move_to="copy", formats=("md",))
-    moved = [f for f in found["findings"] if f["card"] == "copy"]
-    assert [p["card"] for p in found["parts"]] == ["other", "copy"]
-    assert [f["quote"] for f in moved] == ["a message broker", "926 bit/s"]
-    assert moved[0]["id"] != before[0]["id"] and moved[1]["id"] == before[1]["id"]
-    assert found["settled"] == {kept["id"]: "dismissed", moved[0]["id"]: "dismissed"}
-    assert _accept.accepted_ids(_accept.load(draft)) == {kept["id"], moved[0]["id"]}
-    assert [s["why"] for s in found["states"]] == [None, None]
-    assert found["states"][1]["read"] is not None
-    assert "--card mine --move-to copy" in filed(draft)["command"]
-    build_card_knows("copy", ["broker"])
-    assert shown(draft)["states"][1]["stale"] is False
-    # The copy's own read hashes to the ids the move gave.
-    assert read_as(draft, [wording()], card="copy")["findings"][-1]["id"] == moved[0]["id"]
-
-
-def test_a_move_that_cannot_file_loses_no_dismissal(draft, monkeypatch):
-    one = read_as(draft, [wording()])["findings"][0]["id"]
-    dismiss(draft, one)
-    build_card_copy("mine", "copy")
-
-    def fails(*_):
-        raise Conflict("no")
-
-    monkeypatch.setattr(review, "write_json", fails)
-    with pytest.raises(Conflict):
-        build_reader(draft, card="mine", move_to="copy")
-    assert shown(draft)["settled"] == {one: "dismissed"}
-
-
-def test_a_move_is_refused_where_it_would_mix_two_reads(draft):
-    made_card("other")
-    read_as(draft, [wording()])
-    before = report_json(draft).read_bytes()
-    for card, to, refusal in (
-        (None, "other", UsageRefused),
-        ("mine", "ece", UsageRefused),
-        ("mine", "nobody", NotFound),
-        ("other", "other", NotFound),
-        ("mine", "mine", Conflict),
-    ):
-        with pytest.raises(refusal):
-            build_reader(draft, card=card, move_to=to)
-    assert report_json(draft).read_bytes() == before
-
-
-def test_a_move_with_no_report_is_not_found(draft):
-    with pytest.raises(NotFound):
-        build_reader(draft, card="ece", move_to="mine")
 
 
 def test_two_writers_keep_both_parts(draft, monkeypatch):

@@ -13,8 +13,9 @@ Run this first, with `--alone` added when you were told `Alone: yes`:
 python -m chitragupta.review reader <draft> --card <name> --brief
 ```
 
-It prints the card, the terms the book's earlier chapters taught, and the
-paths of those chapters, and a mark of the text for the hand-over. Run it
+It prints the card, the terms the book's earlier chapters taught, the
+paths of those chapters, the words this reader is known to know, and a mark
+of the text for the hand-over. Run it
 once: a second time marks a later text. If it refuses, return its message and stop.
 
 Then read `scope.md` and the draft: all of it, even when you report on one
@@ -23,13 +24,17 @@ reader is still the one in `scope.md`; the card's reader reads it too.
 
 | On the card | For this reader |
 | --- | --- |
-| Use freely, and the terms taught earlier | known |
+| Use freely, the terms taught earlier, and the known words | known |
 | Remind in one clause | met before: needs a clause at first use |
 | Explain at first use | new: needs an explanation at first use |
 | Say which meaning is intended | needs the meaning said once |
 | Start from | a familiar case an explanation can begin with |
 | Wrong beliefs | report where the text would leave one standing |
 | By chapter | use the entry that fits this draft, pass over the rest |
+
+With `Card: draft-reader` there are no lists: `--brief` prints what
+`scope.md` says of the draft's reader. Judge from it what such a person
+knows, and quote it in `rule`.
 
 ## Make two lists, worst first
 
@@ -55,17 +60,19 @@ Report a correction only when your working, or a reason you can state, shows
 the error, and leave out what you checked and found right. An empty list
 is a good answer. Never write a citekey you have not seen in the draft.
 
-## Check each term against the earlier chapters
+## Check each term against what the reader knows
 
-With no earlier chapter listed, pass over this. Otherwise do it for every
-term you are about to report, each of several in one finding included, before
-you write the hand-over:
+Do this for every term you are about to report, each of several in one
+finding included, before you write the hand-over. With no earlier chapter
+listed, pass over the last point:
 
-- **Taught earlier, in the same sense:** known. Drop the finding.
-- **Taught earlier, in another sense:** ask which meaning is intended, name
-  the earlier chapter in `why`, and leave `rule` out unless the card itself
-  asks for this word's meaning.
-- **Not among the terms taught:** look for it in the earlier chapters. If one
+- **Taught earlier or a known word, in the same sense:** known. Drop the
+  finding.
+- **Taught earlier or a known word, in another sense:** report it with
+  `"sense": "other"`. Say in `why` what it means here and where the reader
+  met it, and leave `rule` out unless the card itself asks for this word's
+  meaning.
+- **Neither:** look for it in the earlier chapters. If one
   explains the term, drop the finding and hand over a glossary line, since
   that chapter's glossary lacks it. If they only use it, keep the finding.
 
@@ -128,8 +135,10 @@ that writes it.
   bullet. When no bullet names the term, give the sentence under *Reader*
   that it breaks, never a bullet about something else. `term` is the term as
   the card or the draft writes it. Leave it out when the finding is about
-  none, as with a wrong belief: a finding whose term the card lists under *Use
-  freely* is not shown as open.
+  none, as with a wrong belief: a finding whose term is known is not shown as
+  open.
+- `sense` is `"other"` when the reader knows the word and it means something
+  else here. Leave it out otherwise.
 - `fix` holds the words to use, not advice about them.
 - `why`, `fix`, `rule`, `term` and a glossary `definition` have at most 2000
   characters each.

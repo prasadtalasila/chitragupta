@@ -23,7 +23,7 @@ TOP_LEVEL = {
 
 PACKAGE_COMMANDS = {"init", "doctor", "install", "figure"}
 FIGURE_VERBS = {"list", "sync", "check", "new", "look"}
-PROFILE_CARD_VERBS = {"list", "show", "check", "copy", "knows", "delete"}
+PROFILE_CARD_VERBS = {"list", "show", "check", "copy", "delete"}
 
 DRAFT_SUBCOMMANDS = {
     "retrieve": {"search", "evidence"},

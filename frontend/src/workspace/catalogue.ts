@@ -65,7 +65,7 @@ export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
 };
 
 // The Reader cards' own.
-const READER_RUNS: readonly Run[] = ["POST /api/review/reader/move", "POST /api/profile/card/knows"];
+const READER_RUNS: readonly Run[] = ["POST /api/review/reader/knows", "POST /api/review/reader/forgets"];
 
 // The Checks page's own: Figures has the check on figures.
 const CHECKED = Object.keys(CHECK_RUNS).filter((aid) => aid !== "figure");

@@ -163,50 +163,6 @@ def parse(text: str) -> tuple[Card, list[Problem]]:
     return card, _listed(sorted(problems))
 
 
-def _free_end(lines: list[str], at: int) -> int:
-    end = at + 1
-    for i in range(at + 1, len(lines)):
-        if _heading_name(lines[i]) is not None:
-            break
-        if lines[i].strip():
-            end = i + 1
-    return end
-
-
-def _placement(lines: list[str], bullet: str) -> tuple[int, list[str]]:
-    free = next((i for i, line in enumerate(lines) if _heading_name(line) == HEADINGS[1]), None)
-    if free is not None:
-        return _free_end(lines, free), [bullet]
-    later = next((i for i, line in enumerate(lines) if _heading_name(line) in HEADINGS[2:]), None)
-    block = [f"## {HEADINGS[1]}", bullet]
-    if later is not None:
-        block.append("")
-        return later, ([""] + block if later and lines[later - 1].strip() else block)
-    return max((i for i, line in enumerate(lines) if line.strip()), default=-1) + 1, ["", *block]
-
-
-def with_known(text: str, term: str) -> str:
-    card = parse(text)[0]
-    key = term_key(term)
-    if any(term_key(t.term) == key for t in card.free):
-        return text
-    found = [t for t in card.remind + card.explain if term_key(t.term) == key]
-    word = found[0].term if found else " ".join(term.split())
-    raw, gone = text.split("\n"), {t.line - 1 for t in found}
-    index, block = _placement(_split(text), f"- {word}")
-    added = [f"{new}\r" if "\r\n" in text else new for new in block]
-    out: list[str] = []
-    for i, line in enumerate(raw):
-        if i == index:
-            out += added
-        if i not in gone:
-            out.append(line)
-    if index == len(raw):
-        out[-1] += "\r" if added[0].endswith("\r") else ""
-        out += added
-    return "\n".join(out).removesuffix("\r")
-
-
 def _digest(card: Card) -> str:
     parts = [card.title, card.reader, card.meanings, card.start, card.beliefs, card.chapters]
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()

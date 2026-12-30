@@ -40,8 +40,9 @@ def _ask(draft: str | None, card: str | None) -> Decision:
 
 
 def command(rest: tuple[str, ...], scope: Scope, layout: Layout) -> Decision:
-    # With no card nothing is filed, and `--move-to` has its own row, which asks.
-    if not _carries(rest, "--card") or _carries(rest, "--move-to"):
+    # With no card nothing is filed, and what the reader knows has its own row, which asks.
+    marks = _carries(rest, "--knows") or _carries(rest, "--forgets")
+    if marks or not _carries(rest, "--card"):
         return allow("listed")
     found = asked(rest, layout)
     if found is None:
@@ -57,7 +58,8 @@ def _card(text: str | None) -> str | None:
     except (ValueError, RecursionError):
         return None
     card = said.get("card") if isinstance(said, dict) else None
-    return card if isinstance(card, str) and new_card.can_name(card) else None
+    named = isinstance(card, str) and (card == new_card.DRAFT_READER or new_card.can_name(card))
+    return card if named else None
 
 
 def hand_over(path: Path, text: str | None, scope: Scope, layout: Layout) -> Decision | None:

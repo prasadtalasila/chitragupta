@@ -4,15 +4,16 @@ from typing import get_args
 
 import pytest
 
-from chitragupta.core.profile.cards import build_card_knows
 from chitragupta.core import config
 from chitragupta.core.review import _reader_report
 from chitragupta.core.review.reader._render import STALE, _nth, render_markdown
-from chitragupta.core.review._reader_report import held, open_findings
+from chitragupta.core.review._reader_report import held
+from chitragupta.core.review._reader_settled import open_findings
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.draft.render_output import RenderRequest, render
 from tests.core.review.reader_kit import (
     draft,
+    uses_freely,
     DRAFT,
     KEY,
     correction,
@@ -30,7 +31,7 @@ def raw(draft):
 def test_open_findings_are_neither_gone_nor_known_and_a_dismissed_one_is_left_to_the_agenda(draft):
     said = [wording(), wording("cheap", term=None), correction(), wording("state machine", "FSM")]
     found = read_as(draft, said)["findings"]
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     _accept.write(draft, [{"id": found[2]["id"]}], "command")
     draft.write_text("# New\n\n" + DRAFT.replace("cheap", "dear"), encoding="utf-8")
     (one, two) = open_findings(draft, raw(draft), {KEY})
@@ -75,14 +76,14 @@ def test_the_markdown_groups_a_card_and_marks_what_is_settled(draft):
     assert "Read: the whole draft. 3 wording, 1 correction." in text
     assert text.index("### Corrections") < text.index("### Wording")
     assert "The card: `Explain at first use.`" in text and "Instead: `920 bit/s`" in text
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     _accept.write(draft, [{"id": found["findings"][1]["id"]}], "command")
     after = DRAFT.replace("cheap", "dear")
     draft.write_text(after, encoding="utf-8")
     after = shown(draft)
     text = render_markdown(after, after)
     assert "1 wording, 0 corrections, 2 settled" in text
-    assert "`broker`): the reader knows the term" in text and "): dismissed" in text
+    assert "`broker`): the card lists the term under Use freely" in text and "): dismissed" in text
     assert "### Corrections" not in text and "cheap" not in text
     assert "Stale: the draft changed since." in text
 

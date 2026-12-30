@@ -33,7 +33,7 @@ SQL_WRITES = ("insert", "update", "delete", "create", "drop", "replace", "alter"
 WRITE_MODES = frozenset("wax+")
 
 SYNC = (1, 2, 3)
-REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85, 176, 177)
+REPORTS = (61, 64, 68, 70, 72, 74, 76, 78, 80, 81, 82, 84, 85, 175)
 RENDERS = (38, 39, 60, *REPORTS)
 CATEGORIES = frozenset(
     {
@@ -211,17 +211,17 @@ REGISTER = {
     "overlap/_tier_files.py::_atomic_write_bytes": "cache",
     "policy/guard.py::_use_once": "guard",
     "policy/scope.py::_regular_text": "read",
-    "profile/cards.py::build_card_delete": (175,),
-    "profile/cards.py::_put": (173, 174),
+    "profile/cards.py::build_card_delete": (174,),
+    "profile/cards.py::_put": (173,),
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
-    "review/handoff.py::taken": (136, 176),
+    "review/handoff.py::taken": (136, 175),
     "review/handoff.py::discard": "person",
-    "review/_run_record.py::write": (64, 68, 78, 176, 177),
+    "review/_run_record.py::write": (64, 68, 78, 175),
     "review/citation_coverage/_reject.py::reject": (126,),
     "review/agenda/__init__.py::_drop_renders": (83, 123),
-    "review/agenda/_accept.py::write": (83, 177),
+    "review/agenda/_accept.py::write": (83,),
     "review/agenda/_refresh.py::_restore": (82,),
     "tikz/_probe.py::measure": "temp",
     "_file_lock.py::_open": "journal",

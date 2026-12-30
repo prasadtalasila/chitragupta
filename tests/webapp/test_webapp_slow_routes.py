@@ -65,7 +65,8 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/review/agenda/accept",
         "/api/review/agenda/unaccept",
         "/api/draft/dossier/declare-author",
-        "/api/review/reader/move",
+        "/api/review/reader/knows",
+        "/api/review/reader/forgets",
     }
     kinds = _routes.READS + _routes.WRITES + _routes.AUTHORED
     routed = {route.builder for module in kinds for route in module.ROUTES}

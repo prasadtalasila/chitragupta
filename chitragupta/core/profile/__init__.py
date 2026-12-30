@@ -11,7 +11,6 @@ from chitragupta.core.profile._card import (
     changed,
     parse,
     term_key,
-    with_known,
 )
 
 __all__ = [
@@ -25,5 +24,4 @@ __all__ = [
     "changed",
     "parse",
     "term_key",
-    "with_known",
 ]

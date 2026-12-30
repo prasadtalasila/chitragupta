@@ -32,7 +32,7 @@ export function useReaderType(source: ReaderSource): CardType<ReaderRow> {
       { key: "settled", label: "Settled", test: (row) => !open(row), settled: true },
     ],
     rows: () => context.rows().map((row) => ({ id: keyOf(row.finding), line: row.finding.line, worst: open(row) ? WORST[row.finding.kind] : 0, hide: open(row) ? row.finding.id : undefined, ...row })),
-    active: () => context.payload !== null || context.unread !== null || context.left.length > 0,
+    active: () => context.payload !== null || context.unread !== null,
     unused: () => context.payload === null && context.unread === null,
     attrs: (row) => ({ "data-reader-card": row.id, "data-kind": row.finding.kind, "data-state": row.state, "data-edited": row.edited || undefined, class: row.edited && "rounded border border-dashed px-1" }),
     status: () => statusOf(context),

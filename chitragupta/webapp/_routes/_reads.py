@@ -20,7 +20,7 @@ from pydantic import (
 
 from chitragupta.core.policy.scope import READ
 from chitragupta.core import results
-from chitragupta.core.profile.cards import named
+from chitragupta.core.profile.cards import named, reader_named
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
@@ -34,6 +34,7 @@ Some = Annotated[tuple[Text, ...], Field(min_length=1, max_length=MAX_ITEMS)]
 Count = Annotated[int, Field(ge=1, le=MAX_COUNT)]
 # Checked before any file is read or named; a refusal that does not echo a hostile name.
 CardName = Annotated[str, AfterValidator(named)]
+ReaderName = Annotated[str, AfterValidator(reader_named)]
 
 
 class Query(BaseModel):

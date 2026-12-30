@@ -146,10 +146,11 @@ An agent does the reading: ask it to "read `<draft>` as my-ece-me"
 | Read one | `chitragupta profile card show ece-me` |
 | Check one for problems | `chitragupta profile card check my-ece-me` |
 | Make a sample your own | `chitragupta profile card copy ece-me my-ece-me` |
-| Say the reader knows terms | `chitragupta profile card knows my-ece-me broker "message queue"` |
 | Delete a card of yours | `chitragupta profile card delete my-ece-me` |
 | See what the readers found | `chitragupta review reader <draft>` |
 | See what earlier chapters teach | `chitragupta review reader <draft> --card my-ece-me --brief` |
+| Say the reader knows a finding's term | `chitragupta review reader <draft> --card my-ece-me --knows <id>` |
+| Take a word off again | `chitragupta review reader <draft> --card my-ece-me --forgets broker` |
 | Dismiss a finding | `chitragupta review agenda <draft> --accept <id>` |
 
 ## 🧾 Look up

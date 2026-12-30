@@ -8,8 +8,9 @@ from pathlib import Path
 from chitragupta.core import config, events, review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier_files import draft_relpath
+from chitragupta.core.draft.dossier_files import SCOPE_MD, draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
+from chitragupta.core.draft.dossier._scope_read import filled_fields, reader_text
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
     AgendaItemEntry,
@@ -138,3 +139,13 @@ def references_heading(draft: Path | None) -> str | None:
     if draft is None or citation_gate.is_latex(draft):
         return None
     return own_heading(draft.read_text(encoding="utf-8"))
+
+
+def scope_filled(dossier: Path, draft: Path) -> set[str]:
+    return filled_fields((dossier / SCOPE_MD).read_text(encoding="utf-8"), draft)
+
+
+def reader_line(dossier: Path) -> str | None:
+    scope = dossier / SCOPE_MD
+    text = reader_text(scope.read_text(encoding="utf-8")) if scope.is_file() else ""
+    return text.partition("\n")[0].strip() or None

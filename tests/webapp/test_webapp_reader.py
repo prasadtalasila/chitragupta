@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core.draft.dossier import READER_JSON, dossier_dir
-from chitragupta.core.profile.cards import build_card_copy
 from chitragupta.core.review.reader import build_reader, build_reader_brief
 from tests.core.review.reader_kit import hand_over, made_card, wording
 from tests.kits.cards import CARD
@@ -21,6 +20,7 @@ from tests.webapp.authored import (
 from tests.webapp.conftest import AUTH
 
 READER = "/api/review/reader"
+KNOWS, FORGETS = f"{READER}/knows", f"{READER}/forgets"
 CARDS = CARD.replace("broker\n- message queue", "digital shadow")
 SAID = wording("a digital shadow", term="digital shadow")
 HOSTILE = ["a/b", "..", "a\x00b", "\ud800", "x" * 10_000]
@@ -75,8 +75,8 @@ def test_a_waiting_handover_with_no_report_is_still_404_and_still_waiting(projec
     assert (dossier_dir(Path(SURVEY)) / READER_JSON).is_file()
 
 
-@pytest.mark.parametrize("extra", [{"card": "mine"}, {"move_to": "x"}, {"write": "1"}])
-def test_the_report_takes_no_card_and_no_move(read, client, extra):
+@pytest.mark.parametrize("extra", [{"card": "mine"}, {"knows": "x"}, {"write": "1"}])
+def test_the_report_takes_no_card_and_marks_nothing(read, client, extra):
     assert _get(client, **extra).status_code in (400, 422)
 
 
@@ -101,44 +101,94 @@ def test_a_hostile_card_name_is_a_400_on_the_brief(read, client, card):
     assert client.get(f"{READER}/brief?{query}", headers=AUTH).status_code == 400
 
 
-def _move(client, **more):
-    body = {"draft": SURVEY, "card": "mine", "move_to": "copy", **more}
-    return confirmed(client, READER + "/move", body)
+def _knows(client, finding, **more):
+    return confirmed(client, KNOWS, {"draft": SURVEY, "card": "mine", "knows": finding, **more})
 
 
-def test_a_move_gives_the_findings_to_the_copy_after_its_confirmation(read, client):
-    build_card_copy("mine", "copy")
-    said = confirm(client, READER + "/move", {"draft": SURVEY, "card": "mine", "move_to": "copy"})
-    assert said.status_code == 200
-    assert "mine" in said.json()["text"] and "copy" in said.json()["text"]
-    answer = _move(client)
+def _scope():
+    return dossier_dir(Path(SURVEY)) / "scope.md"
+
+
+def test_a_word_is_marked_and_taken_off_each_with_one_confirmation(read, client):
+    before, one = _scope().read_bytes(), read["findings"][0]["id"]
+    asked = {"draft": SURVEY, "card": "mine", "knows": one}
+    said = confirm(client, KNOWS, asked).json()
+    assert SURVEY in said["text"] and "No card is changed" in said["text"]
+    answer = _knows(client, one)
     assert answer.status_code == 200, answer.text
-    cards = {f["card"] for f in answer.json()["payload"]["findings"]}
-    assert cards == {"copy"}
-    assert _get(client).json()["findings"][0]["card"] == "copy"
+    assert answer.json()["payload"]["settled"][one]["by"] == "draft"
+    assert _get(client).json()["settled"][one]["by"] == "draft"
+    assert b"### mine" in _scope().read_bytes()
+    body = {"draft": SURVEY, "card": "mine", "forgets": "digital shadow"}
+    said = confirm(client, FORGETS, body).json()["text"]
+    assert said == f"`digital shadow` then no longer counts as known to Mine in `{SURVEY}`."
+    assert confirmed(client, FORGETS, body).json()["payload"]["settled"] == {}
+    assert _scope().read_bytes() == before
+    assert confirmed(client, FORGETS, body).status_code == 404
 
 
-def test_a_move_to_a_sample_or_a_card_that_is_not_there_is_refused(read, client):
-    assert _move(client, move_to="ece").status_code == 400
-    assert _move(client, move_to="nope").status_code == 404
+def test_a_chapters_word_is_asked_about_by_its_title(project, client):
+    chapter = "content/drafts/twin-basics/ch-staleness.md"
+    body = {"draft": chapter, "card": "draft-reader", "forgets": "broker"}
+    assert confirm(client, FORGETS, {**body, "forgets": "a {b}"}).json()["text"] == (
+        "`a {b}` then no longer counts as known to this draft's reader in Synchronisation and "
+        f"staleness (`{chapter}`) and in the chapters after it."
+    )
+
+
+def test_a_scope_that_moved_after_the_confirmation_is_left_as_it_is(read, client):
+    body = {"draft": SURVEY, "card": "mine", "knows": read["findings"][0]["id"]}
+    expect = confirm(client, KNOWS, body).json()["expect"]
+    _scope().write_text("# Scope\n\n## Reader\n\nMine.\n", encoding="utf-8")
+    answer = client.post(KNOWS, json={**body, "expect": expect}, headers=HEADERS)
+    assert answer.status_code == 409
+    assert _scope().read_text(encoding="utf-8") == "# Scope\n\n## Reader\n\nMine.\n"
 
 
 @pytest.mark.parametrize("name", HOSTILE)
-def test_a_hostile_name_is_a_400_on_a_move(read, client, name):
-    for body in ({"card": name}, {"move_to": name}):
-        sent = {"draft": SURVEY, "card": "mine", **body}
-        answer = confirm_as_text(client, READER + "/move", sent)
+def test_a_hostile_card_is_a_400_on_both(read, client, name):
+    for path, more in ((KNOWS, {"knows": "a"}), (FORGETS, {"forgets": "a"})):
+        answer = confirm_as_text(client, path, {"draft": SURVEY, "card": name, **more})
         assert answer.status_code == 400, answer.text
 
 
-def test_a_move_in_a_draft_the_agent_holds_is_refused(read, client, monkeypatch):
-    build_card_copy("mine", "copy")
-    body = {"draft": SURVEY, "card": "mine", "move_to": "copy"}
-    answer = confirm(client, READER + "/move", body)
+@pytest.mark.parametrize("word", ["a\ud800", "a\x00", "", " ", "x" * 2001])
+def test_a_word_no_file_could_hold_is_refused(read, client, word):
+    body = {"draft": SURVEY, "card": "mine", "forgets": word}
+    assert confirm_as_text(client, FORGETS, body).status_code == 400
+
+
+@pytest.mark.parametrize("path, more", [(KNOWS, {"knows": "a"}), (FORGETS, {"forgets": "a"})])
+def test_neither_is_done_in_a_draft_the_agent_holds(read, client, monkeypatch, path, more):
+    body = {"draft": SURVEY, "card": "mine", **more}
+    expect = confirm(client, path, body).json()["expect"]
 
     def save():
-        return client.post(
-            READER + "/move", json={**body, "expect": answer.json()["expect"]}, headers=HEADERS
-        )
+        return client.post(path, json={**body, "expect": expect}, headers=HEADERS)
 
     check_bound_save(client, monkeypatch, True, 409, save)
+
+
+def test_the_brief_is_given_for_the_drafts_own_reader(read, client):
+    answer = _get(client, "/brief", card="draft-reader")
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["text"].startswith("# This draft's reader")
+
+
+def test_the_scope_page_shows_and_saves_the_words_as_they_are(read, client):
+    _knows(client, read["findings"][0]["id"])
+    held = _scope().read_bytes()
+    asked = {"draft": SURVEY, "name": "scope.md"}
+    shown = client.get("/api/draft/dossier/file", params=asked, headers=AUTH).json()
+    assert "### mine" in shown["text"]
+    sent = {**asked, "text": shown["text"], "expect": shown["expect"]}
+    saved = client.post("/api/draft/dossier/file", json=sent, headers=HEADERS)
+    assert saved.status_code == 200 and _scope().read_bytes() == held
+    _knows(client, read["findings"][0]["id"])
+    sent = {**sent, "expect": shown["expect"], "text": "mine"}
+    marked = _scope().read_bytes()
+    confirmed(client, FORGETS, {"draft": SURVEY, "card": "mine", "forgets": "digital shadow"})
+    after = _scope().read_bytes()
+    assert after != marked
+    refused = client.post("/api/draft/dossier/file", json=sent, headers=HEADERS)
+    assert refused.json()["refusal"]["reason"] == "changed" and _scope().read_bytes() == after

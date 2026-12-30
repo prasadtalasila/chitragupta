@@ -211,8 +211,8 @@ variable is set.
   names them only while it follows that reading and a page can show its
   line. Any other run files nothing, unless you approved exactly that
   command. It writes only `<stem>.reader.*` and its run record under
-  `content/review/`, and takes in `reader.json`. `review reader --move-to`
-  refuses.
+  `content/review/`, and takes in `reader.json`. `review reader --knows`
+  and `--forgets`, which change the draft's `scope.md`, refuse.
 - **Under `draft:<path>`**, only the draft scope's rows may write, and
   only to the bound draft's paths. `core/policy/binding.py` names, per
   row, the arguments that say where it writes. Each must resolve, links
@@ -322,8 +322,8 @@ that asks every time keeps its own card. A search query is a word too:
 one spelled exactly `.env`, `.git` or `config.toml` is refused, and
 `"git workflows"` or `environment` is not.
 
-The tier table has 175 rows (128 commands, 47 flag-selected modes) in
-five classes: 76 read, 28 regenerable output, 4 pipeline writers, 61
+The tier table has 174 rows (127 commands, 47 flag-selected modes) in
+five classes: 76 read, 28 regenerable output, 4 pipeline writers, 60
 authored content, 6 excluded. A write whose only effect is a
 rebuildable cache (`retrieval_index.json`,
 `retrieval_passage_index.json`, `content/overlap/`, and chromadb's
@@ -485,7 +485,8 @@ draft's own paths; in a terminal a path after `--against` must be
 among the named draft's paths, or the line asks.
 
 **These ask every time, under any scope:** `review agenda --accept` and
-`--unaccept`, `review reader --move-to`, `review coverage --reject` and `--unreject`,
+`--unaccept`, `review reader --knows` and `--forgets` (what the draft's
+reader knows is yours to say), `review coverage --reject` and `--unreject`,
 `draft dossier set-language`, `acronyms-suggest --apply`,
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts

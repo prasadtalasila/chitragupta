@@ -1,4 +1,5 @@
 import { skillFor } from "@/agent/skill";
+import { DRAFT_READER } from "@/stores/profile";
 import type { GlossaryLine, ReaderFinding } from "@/api/generated/review/reader";
 
 export function fixAsk(draft: string, { kind, line, quote, why, fix }: ReaderFinding): string {
@@ -30,18 +31,18 @@ export interface Reading {
   alone: boolean;
 }
 
-const opening = () => `Read this draft as the reader on a card with the ${skillFor("reader-read-through")} skill.`;
+const opening = (card: string) => `Read this draft as ${card === DRAFT_READER ? "its own reader" : "the reader on a card"} with the ${skillFor("reader-read-through")} skill.`;
 const OPENING_HERE = "Read `.claude/skills/reader-read-through/references/reading.md` and do what it says.";
 
 // Whether a request is what the form writes and nothing more, so that stopping it stops only this reading.
 export function onlyReading(request: string, { draft, card }: Pick<Reading, "draft" | "card">): boolean {
   const [first, ...lines] = request.trim().split("\n");
   const rest = lines.filter((line) => line !== `Draft: ${draft}` && line !== `Card: ${card}`);
-  return (first === opening() || first === OPENING_HERE) && rest.length === lines.length - 2 && rest.every((line) => /^(Scope|Part|Alone): /.test(line));
+  return (first === opening(card) || first === OPENING_HERE) && rest.length === lines.length - 2 && rest.every((line) => /^(Scope|Part|Alone): /.test(line));
 }
 
 export function readAsk({ draft, card, part, alone }: Reading): string {
-  const asked = [opening(), `Draft: ${draft}`, `Card: ${card}`, `Part: ${part}`];
+  const asked = [opening(card), `Draft: ${draft}`, `Card: ${card}`, `Part: ${part}`];
   return [...asked, ...(alone ? ["Alone: yes"] : [])].join("\n");
 }
 

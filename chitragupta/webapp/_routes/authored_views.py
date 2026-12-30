@@ -193,14 +193,14 @@ AUTHORED = (
         "draft",
     ),
     _asks("/api/profile/card/copy", "profile card copy", "Copy to edit", "name", "new_name"),
-    _asks("/api/profile/card/knows", "profile card knows", "Reader knows this", "name", "terms"),
     _asks("/api/profile/card/delete", "profile card delete", "Delete", "name"),
     _asks(
-        "/api/review/reader/move",
+        "/api/review/reader/knows", "review reader", "Reader knows this", "draft", "card", "knows"
+    ),
+    _asks(
+        "/api/review/reader/forgets",
         "review reader",
-        "Move the findings to the copy",
-        "draft",
-        "card",
-        "move_to",
+        "Take a known word off",
+        *("draft", "card", "forgets"),
     ),
 )

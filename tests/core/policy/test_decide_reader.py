@@ -56,6 +56,7 @@ def test_a_tex_drafts_reading_is_followed_by_its_own_name(project):
         (READ, HANDOFF, '{"card": "ece"}', [DRAFT, "`ece`"]),
         (FOLLOWED, THEIRS, None, [OTHER]),
         (FOLLOWED, HANDOFF, '{"card": "mine"}', [DRAFT, "`mine`"]),
+        (FOLLOWED, HANDOFF, '{"card": "draft-reader"}', [DRAFT, "`draft-reader`"]),
     ],
 )
 def test_a_hand_over_of_no_followed_reading_asks_naming_the_draft_and_its_card(
@@ -176,8 +177,9 @@ def test_what_only_prints_is_allowed_with_no_reading(project, rest):
 @pytest.mark.parametrize(
     ("line", "reason"),
     [
-        (f"{READS} --move-to my-ece", "every_time"),
-        (f"{READS} --mov my-ece", "every_time"),
+        (f"{READS} --knows 3fa9c21a", "every_time"),
+        (f"{READS} --forgets broker", "every_time"),
+        (f"{READS} --forg broker", "every_time"),
         (f"{READS} | head", "not_plain"),
         (f"{READS} > notes.md", "not_plain"),
         (f"{READS} && rm {DRAFT}", "not_plain"),
@@ -220,11 +222,14 @@ def test_the_guard_files_a_followed_reading_alone(project, monkeypatch, current,
             assert not guard.files()
 
 
+@pytest.mark.parametrize("said", [{"knows": "3fa9c21a"}, {"forgets": "broker"}])
 @pytest.mark.parametrize("current", [READ, Scope(DRAFT)])
-def test_the_guard_never_lets_an_agent_move_findings(project, monkeypatch, current):
+def test_the_guard_never_lets_an_agent_say_what_the_reader_knows(
+    project, monkeypatch, current, said
+):
     monkeypatch.chdir(project.root)
-    given = {"draft": DRAFT, "move_to": "my-ece"}
-    with scope.override(current), pytest.raises(guard.WriteScopeRefused, match="--move-to"):
+    given = {"draft": DRAFT, **said}
+    with scope.override(current), pytest.raises(guard.WriteScopeRefused, match="--knows/--forgets"):
         with guard.admit("review reader", given, lambda: project.roots):
             pass
 

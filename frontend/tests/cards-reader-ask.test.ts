@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getSections } from "@/api/feedback";
 import { listCards } from "@/api/profile";
 import { getReading, getTaught } from "@/api/reader";
+import { onlyReading } from "@/cards/reader/ask";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
 import { useShellStore } from "@/stores/shell";
@@ -19,7 +20,7 @@ import { DRAFT } from "./sources-data";
 import { button, buttons, click, opened as shownInEdit, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), moveFindings: vi.fn(), markKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 
@@ -67,6 +68,26 @@ describe("Read as…", () => {
     expect(field("card").value).toBe("ece");
     await click(button(form(), "Cancel"));
     expect(form()).toBeNull();
+  });
+
+  it("lists the draft's own reader first, and starts on it until the draft was read as another", async () => {
+    vi.mocked(getReading).mockResolvedValue(null);
+    await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { reader: "A plant engineer." } as never, problem: null };
+    await ask();
+    expect(names("card")[0]).toEqual(["This draft's reader: A plant engineer.", false]);
+    expect(field("card").value).toBe("draft-reader");
+    expect(getTaught).toHaveBeenCalledWith(DRAFT, "draft-reader");
+    await add();
+    expect(prompt()).toBe(["Read this draft as its own reader with the reader-read-through skill.", `Draft: ${DRAFT}`, "Card: draft-reader", "Part: the whole draft"].join("\n"));
+    expect([onlyReading(prompt(), { draft: DRAFT, card: "draft-reader" }), onlyReading(prompt(), { draft: DRAFT, card: "ece" })]).toEqual([true, false]);
+  });
+
+  it("starts on the card it was read with last, though the draft describes a reader", async () => {
+    await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { reader: "A plant engineer." } as never, problem: null };
+    await ask();
+    expect(field("card").value).toBe("mine");
   });
 
   it("names a part by its title, and by its line too where the title repeats", async () => {

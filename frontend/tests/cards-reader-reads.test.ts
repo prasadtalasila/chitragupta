@@ -18,7 +18,7 @@ import { button, click, FULL, opened, tearDown, text } from "./sources-dom";
 import { BUSY } from "./verbatim-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(async () => ({ verb: "review agenda" })), unacceptSources: vi.fn() }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), moveFindings: vi.fn(), markKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 vi.mock("@/api/verbatim", () => ({ getVerbatimCards: vi.fn(() => new Promise(() => undefined)), refileVerbatim: vi.fn(), runVerbatim: vi.fn() }));

@@ -2,21 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { h, reactive } from "vue";
 
 import type { AgendaEntry, AgendaItemEntry } from "@/api/generated/draft/dossier/status";
-import { getReading } from "@/api/reader";
+import { listCards } from "@/api/profile";
+import { fileAgenda, getReading } from "@/api/reader";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import AgendaList from "@/steps/AgendaList.vue";
 import { useConsoleStore } from "@/stores/console";
+import { useProfileStore } from "@/stores/profile";
 import { useStepsStore } from "@/stores/steps";
 
 import { mountWithApp, unmountAll } from "./helpers";
 import { settle } from "./landing-dom";
-import { FINDINGS, reading } from "./reader-data";
+import { cardRow, DISMISSED, FINDINGS, KNOWN, reading } from "./reader-data";
 import { card, chips, openCard, refused, report, setUpReader, shownIds } from "./reader-dom";
 import { DRAFT } from "./sources-data";
-import { button, buttons, chip, click, opened, tearDown, text } from "./sources-dom";
+import { button, buttons, chip, click, deferred, opened, tearDown, text } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), moveFindings: vi.fn(), markKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 
@@ -37,9 +39,10 @@ async function page(items = [WRONG, TERM, PROSE]) {
   const changed = vi.fn(() => void (props.agenda = agendaOf(items.filter((one) => !accepted.has(one.id)))));
   vi.mocked(acceptSources).mockImplementation(async (_, ids) => (ids.forEach((id) => accepted.add(id)), { verb: "review agenda", command: "python -m chitragupta.review agenda x" }));
   vi.mocked(unacceptSources).mockImplementation(async (_, ids) => (ids.forEach((id) => accepted.delete(id)), { verb: "review agenda", command: "python -m chitragupta.review agenda x" }));
-  vi.mocked(getReading).mockImplementation(async () => reading({ settled: Object.fromEntries(FINDINGS.filter((one) => accepted.has(one.id)).map((one) => [one.id, "dismissed" as const])) }));
+  vi.mocked(getReading).mockImplementation(async () => reading({ settled: Object.fromEntries(FINDINGS.filter((one) => accepted.has(one.id)).map((one) => [one.id, DISMISSED])) }));
   await mountWithApp({ setup: () => () => h(AgendaList, { ...props, onAccepted: changed }) });
   await settle();
+  changed.mockClear();
   return { changed, show: (found: AgendaItemEntry[]) => void (props.agenda = agendaOf(found)) };
 }
 
@@ -58,6 +61,22 @@ describe("a reader's findings on the agenda", () => {
     expect(text(rowOf("cccc").querySelector("[data-agenda-about]"))).toBe("reader-correction · 2. Trust · found by ECE + ME, ECE");
     expect(text(rowOf("aaaa").querySelector("[data-agenda-about]"))).toBe("reader-wording · found by ECE + ME");
     expect(text(rowOf("p").querySelector("[data-agenda-about]"))).toBe("prose");
+  });
+
+  it("names a card by its file while the cards cannot be read, or once it is gone", async () => {
+    vi.mocked(listCards).mockRejectedValueOnce(refused("The folder cannot be read."));
+    await page();
+    expect(text(rowOf("aaaa").querySelector("[data-agenda-about]"))).toBe("reader-wording · found by mine");
+    vi.mocked(listCards).mockResolvedValue({ verb: "profile card list", command: "c", version: "1", cards: [], notes: [] });
+    await useProfileStore().load();
+    await settle();
+    expect(text(rowOf("aaaa").querySelector("[data-agenda-about]"))).toBe("reader-wording · found by mine");
+  });
+
+  it("tells two cards of one title apart by their files", async () => {
+    vi.mocked(listCards).mockResolvedValue({ verb: "profile card list", command: "c", version: "1", cards: [cardRow("mine", "ECE"), cardRow("ece", "ECE")], notes: [] });
+    await page();
+    expect(text(rowOf("cccc").querySelector("[data-agenda-about]"))).toContain("found by ECE (mine), ECE (ece)");
   });
 
   it("gives the whole quote, the whole reason and the suggested words, and leaves the other classes as they are", async () => {
@@ -186,5 +205,61 @@ describe("a reader's findings on the agenda", () => {
     await click(button(await openCard("aaaa"), "Dismiss"));
     expect(vi.mocked(acceptSources).mock.lastCall).toEqual([DRAFT, ["aaaa"]]);
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledWith(DRAFT));
+  });
+});
+
+describe("the agenda and what the reader knows now", () => {
+  const report = (settled = {}, gone: string[] = []) => vi.mocked(getReading).mockResolvedValue(reading({ findings: FINDINGS.filter((one) => one.id !== "bbbb"), settled, gone }));
+  const mounted = async (props: { agenda: AgendaEntry | null; draft: string }, onAccepted = vi.fn()) => {
+    await mountWithApp({ setup: () => () => h(AgendaList, { ...props, onAccepted }) });
+    await settle();
+    return onAccepted;
+  };
+  beforeEach(setUpReader);
+  afterEach(unmountAll);
+
+  it.each([
+    ["a word an earlier chapter marked", () => report({ aaaa: KNOWN }), [WRONG, TERM, PROSE]],
+    ["a finding opened again", () => report(), [WRONG, PROSE]],
+    ["a sentence that is gone", () => report({}, ["cccc"]), [WRONG, TERM]],
+  ])("files the agenda once more for %s, and only once", async (_, given, items) => {
+    given();
+    const props = reactive({ agenda: agendaOf(items), draft: DRAFT });
+    const filed = await mounted(props);
+    expect([vi.mocked(fileAgenda).mock.calls, filed.mock.calls.length]).toEqual([[[DRAFT]], 1]);
+    props.agenda = { ...props.agenda, filed_at: "later" };
+    await settle();
+    expect(fileAgenda).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an agenda alone that lists what is open, that nobody filed, or whose draft nobody read", async () => {
+    report();
+    await mounted({ agenda: agendaOf([WRONG, TERM, PROSE]), draft: DRAFT });
+    await mounted({ agenda: null, draft: DRAFT });
+    vi.mocked(getReading).mockResolvedValue(null);
+    await mounted({ agenda: agendaOf([PROSE]), draft: DRAFT });
+    vi.mocked(getReading).mockRejectedValue(refused("The report cannot be read."));
+    await mounted({ agenda: agendaOf([PROSE]), draft: DRAFT });
+    expect(fileAgenda).not.toHaveBeenCalled();
+  });
+
+  it("keeps the list as it was filed when the agenda cannot be filed, and Dismiss works after it", async () => {
+    report();
+    vi.mocked(fileAgenda).mockRejectedValue(refused("The folder cannot be written."));
+    const filed = await mounted({ agenda: agendaOf([TERM]), draft: DRAFT });
+    expect(filed).not.toHaveBeenCalled();
+    expect(button(rowOf("aaaa"), "Dismiss").getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("says nothing to a page that has left the agenda meanwhile", async () => {
+    report();
+    const { promise, done } = deferred();
+    vi.mocked(fileAgenda).mockImplementation(() => promise.then(() => undefined));
+    const filed = await mounted({ agenda: agendaOf([TERM]), draft: DRAFT });
+    expect(fileAgenda).toHaveBeenCalled();
+    unmountAll();
+    done();
+    await settle();
+    expect(filed).not.toHaveBeenCalled();
   });
 });

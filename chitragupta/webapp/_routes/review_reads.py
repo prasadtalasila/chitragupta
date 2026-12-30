@@ -37,7 +37,7 @@ from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from chitragupta.core.review.verbatim_digest import build_digest
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import (
-    CardName,
+    ReaderName,
     MAX_COUNT,
     Count,
     Draft,
@@ -93,7 +93,7 @@ class Locate(Query):
 
 
 class Brief(Draft):
-    card: CardName
+    card: ReaderName
     alone: bool = False
 
 

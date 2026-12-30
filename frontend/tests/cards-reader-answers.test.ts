@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Refusal } from "@/api/client";
-import { askConfirm, postAuthored } from "@/api/authored";
-import { getCard, listCards, saveCard } from "@/api/profile";
-import { fileAgenda, getReading, markKnown, moveFindings } from "@/api/reader";
+import { fileAgenda, forgetKnown, getReading, markKnown } from "@/api/reader";
 import { acceptSources, unacceptSources } from "@/api/sources";
+import { confirmThen } from "@/authored/confirm";
 import { useStepsStore } from "@/stores/steps";
 
-import { CARD_TEXT, LOOSE, part, readAs, reading, shownCard, TERM, wrote } from "./reader-data";
-import { alert, card, NONE_YET, openCard, refused, runs, setUpReader, shownIds, toast } from "./reader-dom";
+import { DISMISSED, KNOWN, LOOSE, marked, ON_CARD, readAs, reading, SINCE, TERM } from "./reader-data";
+import { alert, card, dot, openCard, refused, setUpReader, shownIds, toast } from "./reader-dom";
 import { DRAFT } from "./sources-data";
 import { button, buttons, chip, click, deferred, opened, tearDown, text } from "./sources-dom";
 
@@ -19,14 +17,12 @@ vi.mock("@/api/sources", () => ({
   acceptSources: vi.fn(async () => ({ verb: "review agenda" })),
   unacceptSources: vi.fn(async () => ({ verb: "review agenda" })),
 }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), moveFindings: vi.fn(), markKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn(), FORGETS: "/api/review/reader/forgets" }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
-vi.mock("@/api/authored", () => ({ askConfirm: vi.fn(), postAuthored: vi.fn() }));
+vi.mock("@/authored/confirm", () => ({ confirmThen: vi.fn() }));
 
 const then = (fields: Parameters<typeof reading>[0]) => vi.mocked(getReading).mockResolvedValue(reading(fields));
-const HELD = { text: "t", free: [], remind: [], explain: [] };
-const dialog = () => document.querySelector<HTMLElement>("[data-copy-card]");
 const settledSays = (id: string) => text(card(id).querySelector("[data-row-toggle]"));
 
 function agendaOnFile() {
@@ -38,15 +34,14 @@ function agendaOnFile() {
 describe("answering a reader's finding", () => {
   beforeEach(() => {
     setUpReader();
-    vi.mocked(askConfirm).mockResolvedValue({ expect: "e".repeat(64), blocked: false } as never);
-    vi.mocked(postAuthored).mockResolvedValue({ payload: wrote("profile card copy") } as never);
+    vi.mocked(confirmThen).mockReset();
   });
   afterEach(tearDown);
 
   it("dismisses a wording finding by its id in one click, for its card, with Undo", async () => {
     await opened();
     const refresh = agendaOnFile();
-    then({ settled: { aaaa: "dismissed" } });
+    then({ settled: { aaaa: DISMISSED } });
     await click(button(await openCard("aaaa"), "Dismiss"));
     expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["aaaa"]);
     expect(refresh).toHaveBeenCalledWith(DRAFT);
@@ -65,7 +60,7 @@ describe("answering a reader's finding", () => {
 
   it("dismisses a correction for every reader, and undoes it from its row", async () => {
     await opened();
-    then({ settled: { cccc: "dismissed" } });
+    then({ settled: { cccc: DISMISSED } });
     await click(button(await openCard("cccc"), "Dismiss"));
     expect(text(toast())).toBe("Dismissed for every reader Undo");
     await chip("settled", "Reader");
@@ -111,20 +106,19 @@ describe("answering a reader's finding", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-reader-doing]")).toBeNull());
   });
 
-  it("moves a term of the author's own card to Use freely, and files the agenda again", async () => {
+  it("keeps a term with the draft in one click, and files the agenda again", async () => {
     await opened();
     const refresh = agendaOnFile();
-    then({ settled: { aaaa: "known" } });
+    then({ settled: { aaaa: KNOWN } });
     await click(button(await openCard("aaaa"), "Reader knows this"));
-    expect(dialog()).toBeNull();
-    expect(markKnown).toHaveBeenCalledWith("mine", ["synchronisation"]);
-    expect(moveFindings).not.toHaveBeenCalled();
+    expect(confirmThen).not.toHaveBeenCalled();
+    expect(markKnown).toHaveBeenCalledWith(DRAFT, "mine", "aaaa");
     expect(fileAgenda).toHaveBeenCalledWith(DRAFT);
     expect(vi.mocked(fileAgenda).mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0]!);
-    expect(text(toast())).toBe("“synchronisation” is now under Use freely Undo");
+    expect(text(toast())).toBe("“synchronisation” is now known in this draft Undo");
     await chip("settled", "Reader");
-    expect(text(await openCard("aaaa"))).toContain("“synchronisation” is under Use freely on ECE + ME.");
-    expect(settledSays("aaaa")).toBe("“synchronisation” is under Use freely line 22");
+    expect(text((await openCard("aaaa")).querySelector("[data-settled-why]"))).toBe("“synchronisation” is among the words this draft says ECE + ME knows.");
+    expect(settledSays("aaaa")).toBe("“synchronisation” known in this draft line 22");
   });
 
   it("sends the next answer only once the agenda is filed again, which would refuse it meanwhile", async () => {
@@ -148,32 +142,9 @@ describe("answering a reader's finding", () => {
     await vi.waitFor(() => expect(text(alert())).toBe("The review agenda was not filed again, so it may still list this: The folder cannot be written."));
   });
 
-  it("puts the card back as it was on Undo, when nothing changed it since", async () => {
-    await opened();
-    await click(button(await openCard("aaaa"), "Reader knows this"));
-    vi.mocked(getCard).mockResolvedValue(shownCard("mine", "changed", "2"));
-    await click(button(toast()!, "Undo"));
-    expect(saveCard).toHaveBeenCalledWith("mine", CARD_TEXT, "2".repeat(64));
-    expect(toast()).toBeNull();
-  });
-
-  it.each([
-    [{ remind: [], explain: ["synchronisation"] }, "## Explain at first use\n- broker\n- synchronisation\n"],
-    [{ remind: ["synchronisation"], explain: [] }, "## Remind in one clause\n- synchronisation\n\n## Explain at first use\n- broker\n"],
-    [{ remind: [], explain: [] }, "## Explain at first use\n- broker\n"],
-  ])("takes a known term back to the list it was read in: %j", async (lists, ending) => {
-    const text_ = "# M\n\n## Reader\nx\n\n## Use freely\n- calculus\n- Synchronisation\n\n## Explain at first use\n- broker\n";
-    vi.mocked(getCard).mockResolvedValue(shownCard("mine", text_));
-    then({ settled: { aaaa: "known" }, parts: [part("mine", { basis: { text: "t", free: [], ...lists } })] });
-    await opened();
-    await chip("settled", "Reader");
-    await click(button(card("aaaa"), "Undo"));
-    expect(saveCard).toHaveBeenCalledWith("mine", `# M\n\n## Reader\nx\n\n## Use freely\n- calculus\n\n${ending}`, "1".repeat(64));
-  });
-
   it("says a long quote by its start alone", async () => {
     const quote = "This survey groups the sample corpus into three themes -- keeping the\ntwin true to its asset";
-    then({ findings: [{ ...LOOSE, quote }], settled: { bbbb: "dismissed" } });
+    then({ findings: [{ ...LOOSE, quote }], settled: { bbbb: DISMISSED } });
     await opened();
     await chip("settled", "Reader");
     expect(settledSays("bbbb")).toContain("“This survey groups the…” dismissed for ECE + ME");
@@ -182,83 +153,97 @@ describe("answering a reader's finding", () => {
     expect(text(found)).toContain("Dismissed for ECE + ME until this sentence changes.");
   });
 
-  it("takes the term out on Undo when a first try had marked it and only its answer was lost", async () => {
-    const known = CARD_TEXT.replace("- calculus\n", "- calculus\n- synchronisation\n").replace("### software\n- synchronisation\n", "### software\n");
+  it("takes a word off again by its finding, beside the message and on its row", async () => {
     await opened();
-    vi.mocked(getCard).mockResolvedValue(shownCard("mine", known, "2"));
+    then({ settled: { aaaa: KNOWN } });
     await click(button(await openCard("aaaa"), "Reader knows this"));
     await click(button(toast()!, "Undo"));
-    expect(saveCard).toHaveBeenCalledWith("mine", `${CARD_TEXT.replace("- synchronisation\n", "")}- synchronisation\n`, "2".repeat(64));
-  });
-
-  it("names the Save when an Undo could not write the card", async () => {
-    await opened();
-    await click(button(await openCard("aaaa"), "Reader knows this"));
-    vi.mocked(saveCard).mockRejectedValueOnce(new Refusal("500", "boom", null, true));
-    await click(button(toast()!, "Undo"));
-    expect(text(alert())).toBe("The Save failed (500: boom).");
-  });
-
-  it("changes no card on Undo when the report that says where the term was is gone", async () => {
-    await opened();
-    await click(button(await openCard("aaaa"), "Reader knows this"));
-    vi.mocked(getReading).mockRejectedValue(NONE_YET);
-    await runs(`python -m chitragupta.review reader ${DRAFT} --card mine`);
-    vi.mocked(getCard).mockResolvedValue(shownCard("mine", "changed", "9"));
-    await click(button(toast()!, "Undo"));
-    expect(text(alert())).toBe("The reader report is gone, so the list this term came from is not known. Move the term on the card itself, under Profiles.");
-    expect(saveCard).not.toHaveBeenCalled();
-  });
-
-  it("offers no Undo for a term the card used freely when the draft was read, whose line the person wrote", async () => {
-    then({ settled: { aaaa: "known" }, parts: [part("mine", { basis: { ...HELD, free: ["synchronisation"] } })] });
-    await opened();
+    expect(forgetKnown).toHaveBeenCalledWith(DRAFT, "mine", "aaaa");
+    expect(toast()).toBeNull();
     await chip("settled", "Reader");
-    expect(buttons(card("aaaa")).slice(1)).toEqual([]);
-    expect(buttons(await openCard("aaaa")).slice(1)).toEqual([]);
+    await click(button(card("aaaa"), "Undo"));
+    expect(forgetKnown).toHaveBeenCalledTimes(2);
   });
 
-  it("judges a term by the part its finding was read in, and offers no Undo when the report lacks that part", async () => {
-    const findings = [TERM, { ...TERM, id: "bbbb", section: "Trust", nth: 1 }, { ...TERM, id: "cccc", section: "Cost", nth: 1 }];
-    const later = part("mine", { section: "Trust", nth: 1, basis: { ...HELD, free: ["synchronisation"] } });
-    then({ findings, settled: { aaaa: "known", bbbb: "known", cccc: "known" }, parts: [part("mine"), later] });
-    await opened();
-    await chip("settled", "Reader");
-    expect(["aaaa", "bbbb", "cccc"].map((id) => buttons(card(id)).slice(1))).toEqual([["Undo"], [], []]);
-  });
-
-  it("offers no Undo beside its message when the term was under Use freely before the press", async () => {
-    then({ parts: [part("mine", { basis: { ...HELD, free: ["synchronisation"] } })] });
-    await opened();
-    vi.mocked(getCard).mockResolvedValue(shownCard("mine", CARD_TEXT.replace("- calculus\n", "- calculus\n- synchronisation\n")));
-    await click(button(await openCard("aaaa"), "Reader knows this"));
-    expect(text(toast())).toBe("“synchronisation” is now under Use freely");
-  });
-
-  it("changes no card on Undo when the card changed since the press and used the term freely when it was read", async () => {
-    then({ parts: [part("mine", { basis: { ...HELD, free: ["synchronisation"] } })] });
+  it("offers no Undo of a press that found the word there already", async () => {
+    vi.mocked(markKnown).mockResolvedValueOnce(marked(false));
     await opened();
     await click(button(await openCard("aaaa"), "Reader knows this"));
-    vi.mocked(getCard).mockResolvedValue(shownCard("mine", "changed", "9"));
-    await click(button(toast()!, "Undo"));
-    expect(text(alert())).toBe("The card already used “synchronisation” freely when the draft was read, so its line stays. Move the term on the card itself, under Profiles.");
-    expect(saveCard).not.toHaveBeenCalled();
+    expect([toast(), alert()]).toEqual([null, null]);
   });
 
-  it("offers no Undo for a term a sample already uses freely", async () => {
-    vi.mocked(getReading).mockResolvedValue(readAs("ece", { settled: { aaaa: "known" } }));
+  it("says why a word was not marked, and keeps the finding", async () => {
+    vi.mocked(markKnown).mockRejectedValueOnce(refused("The agent is still working on this draft."));
     await opened();
-    await chip("settled", "Reader");
-    expect(buttons(card("aaaa")).slice(1)).toEqual([]);
-    expect(buttons(await openCard("aaaa")).slice(1)).toEqual([]);
+    await click(button(await openCard("aaaa"), "Reader knows this"));
+    expect([text(alert()), toast()]).toEqual(["The agent is still working on this draft.", null]);
+    expect(shownIds()).toContain("mine:aaaa");
   });
 
-  it("asks the list of cards again when it could not be read before", async () => {
-    vi.mocked(listCards).mockRejectedValueOnce(refused("no"));
+  it("marks a word on a sample as on any card", async () => {
     vi.mocked(getReading).mockResolvedValue(readAs("ece"));
     await opened();
     await click(button(await openCard("aaaa"), "Reader knows this"));
-    expect(dialog()).not.toBeNull();
-    expect(markKnown).not.toHaveBeenCalled();
+    expect(markKnown).toHaveBeenCalledWith(DRAFT, "ece", "aaaa");
+  });
+
+  it("names the earlier chapter that marked a word, and takes it off there after one question", async () => {
+    then({ settled: { aaaa: SINCE } });
+    await opened();
+    await chip("settled", "Reader");
+    expect(settledSays("aaaa")).toBe("“synchronisation” known since What a twin is line 22");
+    expect(buttons(card("aaaa")).slice(1)).toEqual([]);
+    const found = await openCard("aaaa");
+    expect(text(found.querySelector("[data-settled-why]"))).toBe("Known since What a twin is.");
+    expect(buttons(found).slice(1)).toEqual(["Remove it there"]);
+    vi.mocked(confirmThen).mockResolvedValueOnce(null);
+    await click(button(found, "Remove it there"));
+    expect(confirmThen).toHaveBeenCalledWith("/api/review/reader/forgets", { draft: SINCE.draft, card: "mine", forgets: "synchronisation" }, { action: "Remove it there" });
+    expect(getReading).toHaveBeenCalledTimes(1);
+    agendaOnFile();
+    then({});
+    vi.mocked(confirmThen).mockResolvedValueOnce({ payload: {}, snapshot: null, gate: null });
+    await click(button(found, "Remove it there"));
+    expect(getReading).toHaveBeenCalledTimes(2);
+    expect([shownIds(), fileAgenda]).toEqual([[], expect.anything()]);
+    await vi.waitFor(() => expect(fileAgenda).toHaveBeenCalledWith(DRAFT));
+  });
+
+  it("says why a word was not taken off there", async () => {
+    then({ settled: { aaaa: SINCE } });
+    await opened();
+    await chip("settled", "Reader");
+    vi.mocked(confirmThen).mockRejectedValueOnce(refused("The agent is still working on this draft."));
+    await click(button(await openCard("aaaa"), "Remove it there"));
+    expect(text(alert())).toBe("The agent is still working on this draft.");
+  });
+
+  it("says that the card lists a term, which is changed on the card", async () => {
+    then({ settled: { aaaa: ON_CARD } });
+    await opened();
+    await chip("settled", "Reader");
+    expect(settledSays("aaaa")).toBe("“synchronisation” under Use freely line 22");
+    const found = await openCard("aaaa");
+    expect(text(found.querySelector("[data-settled-why]"))).toBe("“synchronisation” is under Use freely on the card ECE + ME.");
+    expect(buttons(found).slice(1)).toEqual([]);
+  });
+
+  it("says that a word means something else here", async () => {
+    then({ findings: [{ ...TERM, sense: "other" }] });
+    await opened();
+    expect(text((await openCard("aaaa")).querySelector("[data-sense]"))).toBe("The reader knows this word in another sense.");
+  });
+
+  it("calls the draft's own reader so", async () => {
+    vi.mocked(getReading).mockResolvedValue(readAs("draft-reader", { settled: { aaaa: KNOWN } }));
+    await opened();
+    expect(text(dot())).toMatch(/^Reader: This draft's reader, /);
+    const wrong = await openCard("cccc");
+    expect(text(wrong.querySelector("[data-where]"))).toMatch(/^This draft's reader · /);
+    await click(button(await openCard("bbbb"), "Dismiss"));
+    expect(text(toast())).toBe("Dismissed for this draft's reader Undo");
+    await chip("settled", "Reader");
+    expect(text((await openCard("aaaa")).querySelector("[data-settled-why]"))).toBe("“synchronisation” is among the words this draft says this draft's reader knows.");
+    expect(text(card("aaaa"))).toContain("The reader: Explain at first use: synchronisation");
   });
 });

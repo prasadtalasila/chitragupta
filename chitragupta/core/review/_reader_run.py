@@ -10,16 +10,14 @@ Part = tuple[str, str | None, int | None]
 
 
 def record(
-    draft: Path, read: Mapping[Part, str], replaced: Mapping[Part, int | None] | None = None
+    draft: Path, read: Mapping[Part, str], filed: Mapping[Part, Mapping[str, int]] | None = None
 ) -> None:
-    """`replaced`: of a reading that found nothing, how many open findings it took the place of."""
+    """`filed`: of the reading just taken in, the findings it `found` and the open ones it
+    `replaced`.
+    """
     rows = [
         {"card": card, "section": section, "nth": nth, "at": at}
-        | (
-            {"replaced": count}
-            if (count := (replaced or {}).get((card, section, nth))) is not None
-            else {}
-        )
+        | (filed or {}).get((card, section, nth), {})
         for (card, section, nth), at in read.items()
     ]
     _run_record.write(draft, "reader", {"read": rows})
@@ -42,7 +40,8 @@ def last(draft: Path) -> dict[Part, str]:
     return {(row["card"], row.get("section"), row.get("nth")): row["at"] for row in _rows(draft)}
 
 
-def emptied(draft: Path, card: str, at: str) -> int | None:
-    """What the reading of `card` at `at` took the place of; None when it found something."""
-    found = (row.get("replaced") for row in _rows(draft) if (row["card"], row["at"]) == (card, at))
-    return next((count for count in found if isinstance(count, int)), None)
+def filed(draft: Path, card: str, at: str) -> tuple[int, int] | None:
+    """What `record` was told of the reading of `card` at `at`."""
+    rows = (row for row in _rows(draft) if (row["card"], row["at"]) == (card, at))
+    counts = [(row.get("found"), row.get("replaced")) for row in rows]
+    return next((each for each in counts if all(isinstance(n, int) for n in each)), None)

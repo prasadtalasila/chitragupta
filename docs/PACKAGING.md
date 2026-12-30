@@ -106,7 +106,7 @@ one section.
 
 ### 🪪 `profile` -- the cards that say who a draft is for
 
-`chitragupta profile card` takes `list`, `show`, `check`, `copy`, `knows` and
+`chitragupta profile card` takes `list`, `show`, `check`, `copy` and
 `delete`.
 
 ### 🧠 `enrich` -- optional, whole-corpus

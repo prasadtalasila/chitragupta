@@ -1,14 +1,15 @@
 import json
 
 from chitragupta import review as review_main
-from chitragupta.core.profile.cards import build_card_copy
 from chitragupta.core.review import report_path
 from tests.cli._same_dict import assert_same_dict
 from tests.core.review.reader_kit import (
     draft,
     DRAFT,
     correction,
+    described,
     hand_over,
+    read_as,
     wording,
 )
 
@@ -76,6 +77,7 @@ def test_the_glossary_lines_are_printed_and_cut(draft, capsys):
         "gone": [],
         "settled": {},
         "dropped": [],
+        "found": None,
         "replaced": None,
     }
     out = render_text({"draft": str(draft), **empty, "glossary": [line]})
@@ -103,13 +105,30 @@ def test_the_brief_is_printed_and_files_nothing(draft, capsys):
     assert not report_path(draft, "reader").exists()
 
 
-def test_the_findings_move_to_a_copy(draft, capsys):
-    hand_over(draft, [wording()])
-    ran(draft, "--card", "mine", "--formats", "md", "--json")
-    assert json.loads(capsys.readouterr().out)["parts"][0]["card"] == "mine"
-    build_card_copy("mine", "copy")
-    ran(draft, "--card", "mine", "--move-to", "copy", "--formats", "md")
-    assert "  copy: 1 wording, 0 corrections" in capsys.readouterr().out
+def test_a_word_is_marked_and_taken_off(draft, capsys):
+    described(draft)
+    one = read_as(draft, [wording(), wording("state machine", term=None)])["findings"][0]["id"]
+    for argv, said in (
+        (("--knows", one), "broker is known to mine in this draft."),
+        (("--knows", one), "broker is known to mine in this draft, as it was before."),
+        (("--forgets", "Broker"), "Broker is no longer known to mine in this draft."),
+    ):
+        ran(draft, "--card", "mine", *argv)
+        out = capsys.readouterr().out
+        assert f"\n  {said}\n" in out and "  mine: " in out
+    ran(draft, "--card", "mine", "--forgets", "broker", code=1)
+    assert "not among the words" in capsys.readouterr().err
+    argv = [str(draft), "--card", "mine", "--knows", one]
+    ran(*argv)
+    capsys.readouterr()
+    assert assert_same_dict("review reader", argv, capsys, key="known")["marked"]["knows"] is True
+
+
+def test_a_reading_that_did_not_find_an_earlier_one_again_says_so(draft, capsys):
+    read_as(draft, [wording(), correction()])
+    hand_over(draft, [correction()])
+    ran(draft, "--card", "mine", "--formats", "md")
+    assert "\n  It replaces 1 earlier one it did not find again.\n" in capsys.readouterr().out
 
 
 def test_refusals_are_one_line_and_a_code(draft, capsys):
@@ -119,7 +138,8 @@ def test_refusals_are_one_line_and_a_code(draft, capsys):
     captured = capsys.readouterr()
     assert json.loads(captured.out)["refusal"]["reason"] == "usage"
     assert "--brief needs --card" in captured.err
-    ran(draft, "--move-to", "copy", code=2)
+    ran(draft, "--knows", "x", code=2)
+    assert "need --card" in capsys.readouterr().err
     hand_over(draft, [wording()], section=3)
     ran(draft, "--card", "mine", code=2)
     assert "`section`" in capsys.readouterr().err

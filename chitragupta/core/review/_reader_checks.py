@@ -38,6 +38,8 @@ class ReaderFinding(TypedDict):
     place: str
     quote: str
     term: str | None
+    # "other": the reader knows the word, and it means something else here.
+    sense: Literal["other"] | None
     # The card line a wording finding breaks; a correction breaks none.
     rule: str | None
     why: str
@@ -101,6 +103,13 @@ def _text(said: Mapping, key: str, *, needed: bool = True) -> str | None:
     return value.strip() or None
 
 
+def _sense(said: Mapping, kind: Kind, term: str | None) -> Literal["other"] | None:
+    given = said.get("sense")
+    if given not in (None, "other"):
+        raise LeftOut('its `sense` is unknown; give "other", or leave it out.')
+    return "other" if given and term and kind == "wording" else None
+
+
 def _unheld(texts: list[str | None], citable: set[str]) -> str | None:
     keys = (key for text in texts for key in named(text or ""))
     return next((key for key in keys if key not in citable), None)
@@ -139,6 +148,7 @@ def checked(said: Mapping, at: Place) -> ReaderFinding:
     quote, why, fix = (_text(said, key) for key in ("quote", "why", "fix"))
     term = _text(said, "term", needed=False)
     rule = _text(said, "rule", needed=False) if kind == "wording" else None
+    sense = _sense(said, kind, term)
     _named([why, fix, term, rule], at.citable)
     start, end = _located(quote, at)
     first, last = at.layout.place(start, end)
@@ -154,6 +164,7 @@ def checked(said: Mapping, at: Place) -> ReaderFinding:
         place=at.text[first:last],
         quote=at.text[start:end],
         term=term,
+        sense=sense,
         rule=rule,
         why=why,
         fix=fix,

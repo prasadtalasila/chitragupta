@@ -153,26 +153,34 @@ def _own_card(root):
 
 def _read(root):
     _own_card(root)
-    done = run_cli(root, "profile", "card", "copy", "mine", "copy")
-    assert done.returncode == 0, done.stderr
     said = {
         "kind": "wording",
         "quote": "a digital shadow",
-        "term": None,
+        "term": "digital shadow",
         "why": "New here.",
         "fix": "a one-way copy",
         "rule": "Explain at first use.",
     }
     handoff = dossier.dossier_dir(root / SURVEY) / READER_JSON
     handoff.write_text(json.dumps({"section": None, "findings": [said]}), encoding="utf-8")
-    done = run_cli(root, "review", "reader", SURVEY, "--card", "mine", "--formats", "md")
+    argv = ("--card", "mine", "--formats", "md", "--json")
+    done = run_cli(root, "review", "reader", SURVEY, *argv)
     assert done.returncode == 0, done.stderr
-    return {}
+    return {"{finding}": json.loads(done.stdout)["findings"][0]["id"]}
+
+
+def _known(root):
+    found = _read(root)
+    argv = ("--card", "mine", "--knows", found["{finding}"])
+    done = run_cli(root, "review", "reader", SURVEY, *argv)
+    assert done.returncode == 0, done.stderr
+    return found
 
 
 SETUPS = {
     "own_card": _own_card,
     "read": _read,
+    "known": _known,
     "titled": _titled,
     "reworded": _reworded,
     "cut": _cut,
@@ -272,7 +280,7 @@ def test_two_snapshots_that_differ_only_in_when_they_were_taken_compare_equal(tm
 def test_a_filed_reader_report_is_read_as_the_cli_prints_it(client, recorder, project):
     _read(project)
     case = Case(
-        row=176,
+        row=175,
         method="GET",
         path=READER,
         request={"draft": SURVEY},

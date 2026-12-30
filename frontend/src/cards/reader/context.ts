@@ -1,4 +1,4 @@
-import { computed, type InjectionKey, reactive, toRefs, watch } from "vue";
+import { type InjectionKey, reactive, toRefs, watch } from "vue";
 
 import type { GlossaryLine, ReaderFinding } from "@/api/generated/review/reader";
 import { perDraft } from "@/cards/perDraft";
@@ -12,14 +12,14 @@ import { type Answer, readerAnswers } from "./answers";
 import { fixAsk, glossaryAsk } from "./ask";
 import { onReading } from "./filed";
 import { type Settled, settledSays } from "./labels";
-import { useReaderLeft } from "./left";
 import { keyOf, READER_NAME, readerReads, type ReaderSource } from "./reads";
 
 export { keyOf, READER_NAME, type ReaderSource } from "./reads";
 
 export interface ReaderRow extends CardRow {
   finding: ReaderFinding;
-  state: "open" | Settled;
+  state: "open" | Settled["how"];
+  why: Settled | null;
   edited: boolean;
 }
 
@@ -39,54 +39,44 @@ function createShared(draft: string, enabled: boolean) {
 
 const useSharedReader = perDraft<ReaderSource, ReturnType<typeof createShared>>(createShared);
 
-const answerOf = ({ finding, state }: ReaderRow): Answer => ({ how: state as Settled, id: finding.id, card: finding.card, terms: [finding.term!], part: finding });
+const answerOf = ({ finding, why }: ReaderRow): Answer => ({ how: why!.how, id: finding.id, card: finding.card });
 
 export function readerContext(source: ReaderSource) {
   const { reads, answers } = useSharedReader(source);
-  const [profile, lefts, fill] = [useProfileStore(), useReaderLeft(), useFillPrompt()];
-  // The finding a copy of its sample is asked for, and whether the dialog asking is open.
-  const own = reactive({ copying: null as ReaderFinding | null, asking: false });
+  const [profile, fill] = [useProfileStore(), useFillPrompt()];
 
   // Edited since the cards were placed: not yet saved, or saved and not yet read again.
   const settled = (finding: ReaderFinding) => settledBy(source.editor!.unsaved(READER_NAME, keyOf(finding)), source.editor!.saved(READER_NAME, keyOf(finding)));
-  const answer = (finding: ReaderFinding, how: Settled) => settledSays(how, finding, profile.labelOf(finding.card));
-  function rows(): Pick<ReaderRow, "finding" | "state" | "edited" | "settled" | "answered">[] {
+  function rows(): Pick<ReaderRow, "finding" | "state" | "why" | "edited" | "settled" | "answered">[] {
     void source.revision;
     if (!source.editor) return [];
     return reads.findings.value.map((finding) => {
-      const [how, edited] = [reads.state.payload!.settled[finding.id], settled(finding)];
-      return { finding, state: how ?? "open", edited: edited !== null, settled: edited ?? (how ? answer(finding, how) : null), answered: edited === null && how !== undefined };
+      const [why, edited] = [reads.state.payload!.settled[finding.id] ?? null, settled(finding)];
+      const says = why && settledSays(why, finding, profile.readerOf(finding.card));
+      return { finding, state: why?.how ?? "open", why, edited: edited !== null, settled: edited ?? says, answered: edited === null && why !== null };
     });
   }
 
   watch(() => source.enabled && source.reads, (now) => now && reads.join(source), { immediate: true });
   watch(() => source.saves, () => void reads.load());
 
-  const usable = computed(() => reads.now.value?.why !== "card gone" && reads.now.value?.why !== "card unreadable");
-  const isSample = (card: string) => Boolean(profile.cards?.find((one) => one.name === card)?.sample);
-
   return reactive({
     ...toRefs(reads.state),
     ...toRefs(answers.state),
-    ...toRefs(own),
     states: reads.states,
     now: reads.now,
     parts: reads.parts,
-    left: computed(() => lefts.of(source.draft)),
     rows,
     load: reads.load,
     title: (card: string) => profile.labelOf(card),
+    reader: (card: string) => profile.readerOf(card),
     // Whether Reader knows this would settle it.
-    teachable: ({ kind, term }: ReaderFinding) => kind === "wording" && term !== null && usable.value,
-    undoable: (row: ReaderRow) => row.state === "dismissed" || (usable.value && !isSample(row.finding.card) && answers.reversible(answerOf(row))),
-    reversible: answers.reversible,
+    teachable: ({ kind, term }: ReaderFinding) => kind === "wording" && term !== null,
+    // Whether this draft settled it: a word an earlier chapter marked goes from there, and one on the card, from the card.
+    undoable: ({ why }: ReaderRow) => why?.how === "dismissed" || why?.by === "draft",
     dismiss: answers.dismiss,
-    knows: async (finding: ReaderFinding) => {
-      if (!(await answers.knows(finding))) Object.assign(own, { copying: finding, asking: true });
-    },
-    copied: (to: string) => answers.copied(own.copying!, to),
-    carryOn: answers.carryOn,
-    leave: lefts.drop,
+    knows: answers.knows,
+    forgetThere: answers.forgetThere,
     undo: answers.undo,
     undoRow: (row: ReaderRow) => answers.undo(answerOf(row)),
     fix: (finding: ReaderFinding) => fill(fixAsk(source.draft, finding), "Request added to the prompt"),

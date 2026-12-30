@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { useConsoleStore } from "@/stores/console";
 import { useProfileStore } from "@/stores/profile";
 
+import { useReaderAgenda } from "./useReaderAgenda";
+
 const props = defineProps<{ agenda: AgendaEntry | null; draft: string }>();
 const emit = defineEmits<{ accepted: [] }>();
 const profile = useProfileStore();
@@ -23,6 +25,7 @@ const answered = ref<{ id: string; at: number; left: boolean; words: string; pro
 // The finding an Undo is bringing back, whose row takes the focus.
 const back = ref<string | null>(null);
 const root = ref<HTMLElement | null>(null);
+useReaderAgenda(() => props.draft, () => props.agenda, busy, () => emit("accepted"));
 
 const items = computed(() => props.agenda?.items ?? []);
 const rows = computed(() => {
@@ -34,7 +37,7 @@ const has = (id: string) => items.value.some((item) => item.id === id);
 const placeOf = (id: string) => items.value.findIndex((item) => item.id === id);
 const titleOf = ({ summary, reading }: AgendaItemEntry) => reading?.term ?? reading?.quote ?? summary;
 const byReader = ({ class: kind }: AgendaItemEntry) => kind === "reader-correction" || kind === "reader-wording";
-const about = (item: AgendaItemEntry) => [item.class, item.section, item.citekey, item.reading ? `found by ${item.reading.cards.map((card) => profile.labelOf(card)).join(", ")}` : null].filter(Boolean).join(" · ");
+const about = (item: AgendaItemEntry) => [item.class, item.section, item.citekey, item.reading ? `found by ${item.reading.cards.map((card) => profile.readerOf(card)).join(", ")}` : null].filter(Boolean).join(" · ");
 
 watch(
   () => items.value.some((item) => item.reading),

@@ -9,7 +9,6 @@ from chitragupta.core.profile.cards import (
     build_card_check,
     build_card_copy,
     build_card_delete,
-    build_card_knows,
     build_card_list,
     build_card_show,
     held,
@@ -120,7 +119,6 @@ def test_a_hostile_name_is_a_400_on_every_write(mine, client, name):
     bodies = {
         "copy": {"name": name, "new_name": "yours"},
         "copy ": {"name": "mine", "new_name": name},
-        "knows": {"name": name, "terms": ["x"]},
         "delete": {"name": name},
     }
     for path, body in bodies.items():
@@ -128,23 +126,6 @@ def test_a_hostile_name_is_a_400_on_every_write(mine, client, name):
         assert answer.status_code == 400, (path, answer.text)
     save = {"name": name, "text": CARD, "expect": None}
     assert _post(client, "save", save).status_code == 400
-    assert tree_state(config.READER_CARDS_DIR) == before
-
-
-def test_knows_moves_a_term_and_refuses_a_sample(mine, client):
-    answer = confirmed(client, f"{BASE}/knows", {"name": "mine", "terms": ["broker"]})
-    assert answer.status_code == 200, answer.text
-    assert "- broker" in held("mine").text.split("## Use freely")[1].split("## Explain")[0]
-    refused = confirmed(client, f"{BASE}/knows", {"name": "ece", "terms": ["broker"]})
-    assert refused.status_code == 400
-    assert "copy it first" in _message(refused)
-
-
-@pytest.mark.parametrize("terms", [["a\ud800"], ["a\x00"], [], [" "], ["x" * 513], ["x"] * 65])
-def test_a_term_that_cannot_be_kept_is_refused_before_anything_is_written(mine, client, terms):
-    before = tree_state(config.READER_CARDS_DIR)
-    answer = confirm_as_text(client, f"{BASE}/knows", {"name": "mine", "terms": terms})
-    assert answer.status_code in (400, 422)
     assert tree_state(config.READER_CARDS_DIR) == before
 
 
@@ -252,15 +233,12 @@ def test_a_text_of_one_term_repeated_is_answered_quickly_and_briefly(project, cl
 BLOCKED = [
     ("copy", {"name": "nope", "new_name": "yours"}, "no card named"),
     ("copy", {"name": "mine", "new_name": "ece"}, "already the name of a card"),
-    ("knows", {"name": "ece", "terms": ["x"]}, "copy it first"),
-    ("knows", {"name": "nope", "terms": ["x"]}, "no card named"),
     ("delete", {"name": "ece"}, "copy it first"),
     ("delete", {"name": "nope"}, "no card named"),
 ]
 OPEN = [
     ("copy", {"name": "mine", "new_name": "yours"}),
     ("copy", {"name": "ece", "new_name": "yours"}),
-    ("knows", {"name": "mine", "terms": ["x"]}),
     ("delete", {"name": "mine"}),
 ]
 
@@ -307,37 +285,16 @@ def test_a_card_that_is_not_utf8_can_be_deleted_end_to_end(damaged, client):
     assert not damaged.exists()
 
 
-@pytest.mark.parametrize(
-    "path, body, build, args",
-    [
-        ("copy", {"name": "damaged", "new_name": "yours"}, build_card_copy, ("damaged", "yours")),
-        ("knows", {"name": "damaged", "terms": ["x"]}, build_card_knows, ("damaged", ["x"])),
-    ],
-)
-def test_copy_and_knows_on_a_card_that_is_not_utf8_say_what_the_core_says(
-    damaged, client, path, body, build, args
-):
-    said = confirm(client, f"{BASE}/{path}", body).json()
+def test_a_copy_of_a_card_that_is_not_utf8_says_what_the_core_says(damaged, client):
+    said = confirm(client, f"{BASE}/copy", {"name": "damaged", "new_name": "yours"}).json()
     assert said["blocked"] is True
-    assert said["text"] == _core_says(build, *args)
-
-
-def test_knows_on_a_sample_that_is_not_utf8_names_the_sample_first(project, client, monkeypatch):
-    sample = config.SAMPLE_CARDS_DIR / "ece.md"
-    real = sample.read_bytes()
-    monkeypatch.setattr(config, "SAMPLE_CARDS_DIR", project / "samples")
-    (project / "samples").mkdir()
-    (project / "samples" / "ece.md").write_bytes(real + b"\xff")
-    said = confirm(client, f"{BASE}/knows", {"name": "ece", "terms": ["x"]}).json()
-    assert said["text"] == _core_says(build_card_knows, "ece", ["x"])
-    assert "sample" in said["text"]
+    assert said["text"] == _core_says(build_card_copy, "damaged", "yours")
 
 
 @pytest.mark.parametrize(
     "path, body, build, args",
     [
         ("copy", {"name": "linked", "new_name": "yours"}, build_card_copy, ("linked", "yours")),
-        ("knows", {"name": "linked", "terms": ["x"]}, build_card_knows, ("linked", ["x"])),
         ("delete", {"name": "linked"}, build_card_delete, ("linked",)),
         ("copy", {"name": "ece", "new_name": "linked"}, build_card_copy, ("ece", "linked")),
     ],

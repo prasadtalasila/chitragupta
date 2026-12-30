@@ -60,23 +60,22 @@ EVERY_TIME = {
     160,
     173,
     174,
-    175,
-    177,
+    176,
 }
 SIGN_OFF = {43, 49}
-UNFILED = {61, 81, 84, 176}
+UNFILED = {61, 81, 84, 175}
 
 
 def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_175_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 178) if n not in (8, 9)]
+def test_the_table_holds_174_rows_numbered_in_order():
+    assert [row.number for row in rows.ROWS] == [n for n in range(1, 177) if n not in (8, 9)]
 
 
 def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 76, 2: 28, 3: 4, 4: 61, "X": 6}
+    assert Counter(row.tier for row in rows.ROWS) == {1: 76, 2: 28, 3: 4, 4: 60, "X": 6}
 
 
 def test_77_rows_are_on_the_read_list_and_115_on_the_draft_list():

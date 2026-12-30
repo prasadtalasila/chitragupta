@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { useShowPane } from "@/composables/useShowPane";
 import { useAgentStore } from "@/stores/agent";
-import { useProfileStore } from "@/stores/profile";
+import { DRAFT_READER, useProfileStore } from "@/stores/profile";
 import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
 
@@ -19,7 +19,7 @@ import { WAITED } from "./reads";
 
 const WHOLE = -1;
 
-// `last`: the cards the draft was read with, the newest reading first. `label`: the button's own words.
+// `last`: the readers the draft was read as, the newest reading first. `label`: the button's own words.
 const props = withDefaults(defineProps<{ draft: string; dirty: boolean; said: string; last: readonly string[]; label?: string }>(), { label: "Read as…" });
 const [agent, profile, shell, steps] = [useAgentStore(), useProfileStore(), useShellStore(), useStepsStore()];
 const [fill, showPane] = [useFillPrompt(), useShowPane()];
@@ -31,7 +31,9 @@ const inBook = ref(false);
 const alone = ref(false);
 const problem = ref<string | null>(null);
 
-const usable = computed(() => (profile.cards ?? []).filter((one) => !one.problems).map((one) => one.name));
+// Whom scope.md says the draft is for.
+const own = computed(() => steps.drafts[props.draft]?.entry?.reader ?? null);
+const usable = computed(() => [...(own.value === null ? [] : [DRAFT_READER]), ...(profile.cards ?? []).filter((one) => !one.problems).map((one) => one.name)]);
 const card = computed(() => [picked.value, ...props.last].find((name) => name !== null && usable.value.includes(name)) ?? usable.value[0] ?? null);
 // There no other agent can be started (docs/HARNESS.md), and one that wrote the draft must not read it.
 const lone = computed(() => agent.session?.harness === "opencode");
@@ -75,8 +77,9 @@ async function startNew(): Promise<void> {
   <AskForm v-model:open="open" name="read-as" :label="label" title="Read this draft as" :dirty="dirty" :said="said" :ready="parts !== null && card !== null && !(lone && begun) && !other" @add="add">
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <label class="flex flex-col gap-1">
-      <span class="text-xs font-medium">Reader card</span>
+      <span class="text-xs font-medium">Reader</span>
       <select data-read-as-card :value="card" :disabled="card === null" class="border-input bg-background w-full rounded-md border p-1.5" @change="picked = ($event.target as HTMLSelectElement).value">
+        <option v-if="own" :value="DRAFT_READER">This draft's reader: {{ own }}</option>
         <option v-for="one in profile.cards" :key="one.name" :value="one.name" :disabled="one.problems > 0">{{ profile.labelOf(one.name) }} ({{ one.problems ? "has problems" : one.sample ? "sample" : "yours" }})</option>
       </select>
     </label>

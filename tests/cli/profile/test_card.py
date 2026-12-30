@@ -49,20 +49,17 @@ def test_check_exits_1_with_problems_and_0_without(cards, capsys):
     assert json.loads(capsys.readouterr().out)["problems"][0]["line"] == 1
 
 
-def test_copy_then_knows_takes_two_terms_then_delete(cards, capsys):
+def test_copy_then_delete(cards, capsys):
     assert cli.main(["copy", "ece-me", "mine"]) == 0
     assert "Copied to mine" in capsys.readouterr().out
-    assert cli.main(["knows", "mine", "broker", "message queue"]) == 0
-    assert "Updated mine" in capsys.readouterr().out
-    text = (cards / "mine.md").read_text(encoding="utf-8")
-    assert "- broker" in text and "- message queue" in text
+    assert (cards / "mine.md").exists()
     assert cli.main(["delete", "mine"]) == 0
     assert "Deleted mine" in capsys.readouterr().out
     assert not (cards / "mine.md").exists()
 
 
 def test_a_refusal_is_a_line_and_its_exit_code(cards, capsys):
-    assert cli.main(["knows", "ece", "broker"]) == 2
+    assert cli.main(["delete", "ece"]) == 2
     assert "copy it first" in capsys.readouterr().err
     assert cli.main(["show", "nope"]) == 1
     assert "no card named" in capsys.readouterr().err
@@ -85,12 +82,6 @@ def test_each_verb_prints_its_text_from_its_document(cards, capsys):
     assert_same_dict("profile card check", ["mine"], capsys)
     assert_same_dict(
         "profile card copy", ["mine", "other"], capsys, between=(cards / "other.md").unlink
-    )
-    assert_same_dict(
-        "profile card knows",
-        ["mine", "broker"],
-        capsys,
-        between=lambda: mine.write_text(CARD, encoding="utf-8", newline="\n"),
     )
     assert_same_dict(
         "profile card delete",

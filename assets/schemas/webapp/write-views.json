@@ -1235,22 +1235,6 @@
     "confirm": true
   },
   {
-    "path": "/api/profile/card/knows",
-    "leaf": "profile card knows",
-    "label": "Reader knows this",
-    "fields": {
-      "name": "name",
-      "terms": "terms"
-    },
-    "only": {},
-    "single": [],
-    "optional": [],
-    "files": [],
-    "unprinted": [],
-    "beside": false,
-    "confirm": true
-  },
-  {
     "path": "/api/profile/card/delete",
     "leaf": "profile card delete",
     "label": "Delete",
@@ -1266,13 +1250,30 @@
     "confirm": true
   },
   {
-    "path": "/api/review/reader/move",
+    "path": "/api/review/reader/knows",
     "leaf": "review reader",
-    "label": "Move the findings to the copy",
+    "label": "Reader knows this",
     "fields": {
       "draft": "draft",
       "card": "card",
-      "move_to": "move_to"
+      "knows": "knows"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/reader/forgets",
+    "leaf": "review reader",
+    "label": "Take a known word off",
+    "fields": {
+      "draft": "draft",
+      "card": "card",
+      "forgets": "forgets"
     },
     "only": {},
     "single": [],

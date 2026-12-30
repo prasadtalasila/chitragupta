@@ -34,6 +34,7 @@ from chitragupta.webapp._routes import (
     project_reads,
     project_writes,
     query,
+    reader_known,
     render_files,
     review_files,
     review_reads,
@@ -67,6 +68,7 @@ AUTHORED = (
     declare_authored,
     skeleton_authored,
     profile_cards,
+    reader_known,
 )
 
 

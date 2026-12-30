@@ -126,7 +126,9 @@ under a flat draft land in `content/drafts/figures/`, shared with every
 other flat draft.
 
 **Fill in `scope.md` while you decide it**: **Reader**, **Covers**,
-**Does not cover** and **Glossary**.
+**Does not cover** and **Glossary**. Leave a `###` part that stands under
+`## Reader` as it is: the author marked its words as ones the reader knows,
+so use them without explaining them.
 
 **Settle the dialect in the same breath** and write it to `scope.md`'s
 `language:` line, which ships unset. A draft for an IEEE submission is

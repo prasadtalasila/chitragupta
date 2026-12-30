@@ -30,14 +30,15 @@ def _cut_short(draft: Path, since: str) -> bool:
 
 
 def _says(draft: Path, card: str, latest: str, report: Mapping) -> str:
-    replaced = _reader_run.emptied(draft, card, latest)
-    if replaced is None:
-        return f"Saved: {counts(card, report)}."
-    return f"Saved: no findings.{replaces(replaced)}"
+    found, replaced = _reader_run.filed(draft, card, latest) or (None, 0)
+    said = "no findings" if found == 0 else counts(card, report)
+    return f"Saved: {said}.{replaces(replaced, found)}"
 
 
-def replaces(count: int) -> str:
-    return f" It replaces {counted(count, 'earlier one')}." if count else ""
+def replaces(count: int, found: int | None) -> str:
+    """What is said of the open findings a reading took the place of; empty for none."""
+    again = " it did not find again" if found else ""
+    return f" It replaces {counted(count, 'earlier one')}{again}." if count else ""
 
 
 def saved_since(draft: Path, card: str, since: str) -> Saved | None:

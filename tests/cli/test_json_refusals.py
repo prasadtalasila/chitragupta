@@ -113,7 +113,6 @@ ARGV = {
     "profile card show": ["x"],
     "profile card check": ["x"],
     "profile card copy": ["x", "y"],
-    "profile card knows": ["x", "t"],
     "profile card delete": ["x"],
     "doctor": [],
     "config list": [],

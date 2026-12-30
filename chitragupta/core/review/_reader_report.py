@@ -11,8 +11,8 @@ from typing import Literal, NamedTuple, TypedDict, get_args
 from chitragupta.core import review
 from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.fingerprint import fingerprint
-from chitragupta.core.profile import Basis, Card, basis, changed, term_key
-from chitragupta.core.profile.cards import NAME, usable
+from chitragupta.core.profile import Basis, Card, basis, changed
+from chitragupta.core.profile.cards import DRAFT_READER, NAME
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 from chitragupta.core.review._claim_span import line_at, span_at
 from chitragupta.core.review._named import LeftOut
@@ -26,7 +26,9 @@ from chitragupta.core.review._reader_checks import (
 )
 from chitragupta.core.review._reader_places import Layout, Span
 from chitragupta.core.review._holds import holds
-from chitragupta.core.review._taught import Taught, fingerprints, moved, taught
+from chitragupta.core.review._known import Known, known
+from chitragupta.core.review.reader_of import reader_of
+from chitragupta.core.review._taught import Before, Taught, before, fingerprints, moved, taught_by
 from chitragupta.core.text_digest import digest
 from chitragupta.core.wording import counted, one_line
 
@@ -46,7 +48,7 @@ class Part(TypedDict):
     taught: dict[str, str]
 
 
-Why = Literal["card gone", "card unreadable", "draft", "card", "earlier chapters"]
+Why = Literal["card gone", "card unreadable", "draft", "card", "reader", "earlier chapters"]
 
 
 # Worked out on every read, never filed.
@@ -123,7 +125,11 @@ def section_key(row: Part | ReaderFinding) -> tuple[str, str | None, int | None]
 def held(raw: Mapping) -> Held:
     return Held(
         [part for part in _rows(raw, "parts", _PART) if _based(part)],
-        [found for found in _rows(raw, "findings", _FINDING) if found["kind"] in KINDS],
+        [
+            {**found, "sense": "other" if found.get("sense") == "other" else None}
+            for found in _rows(raw, "findings", _FINDING)
+            if found["kind"] in KINDS
+        ],
         _rows(raw, "glossary", _LINE),
     )
 
@@ -144,8 +150,22 @@ class Now:
         return digest(self.text)
 
     @cached_property
+    def before(self) -> Before:
+        return before(self.draft)
+
+    @cached_property
     def earlier(self) -> Taught:
-        return taught(self.draft)
+        return taught_by(self.before)
+
+    @cached_property
+    def _known(self) -> dict[tuple[str, bool], Known]:
+        return {}
+
+    def known(self, card: str, alone: bool) -> Known:
+        """What the reader on `card` knows, worked out once for each card."""
+        if (card, alone) not in self._known:
+            self._known[card, alone] = known(self.draft, card, self.before, alone)
+        return self._known[card, alone]
 
 
 def now(draft: Path) -> Now:
@@ -200,17 +220,18 @@ def unshown(count: int, readable: bool = True) -> str:
 Cards = dict[str, Card | Why]
 
 
-def _card(name: str) -> Card | Why:
+def _card(name: str, draft: Path) -> Card | Why:
+    own = name == DRAFT_READER
     try:
-        return usable(name)[1]
+        return reader_of(name, draft).card
     except NotFound:
         return "card gone"
-    except (UsageRefused, OutsideProject, OSError):
-        return "card unreadable"
+    except (UsageRefused, OutsideProject, OSError, UnicodeDecodeError):
+        return "reader" if own else "card unreadable"
 
 
-def cards_of(rows: Iterable[Part | ReaderFinding]) -> Cards:
-    return {name: _card(name) for name in dict.fromkeys(row["card"] for row in rows)}
+def cards_of(rows: Iterable[Part | ReaderFinding], draft: Path) -> Cards:
+    return {name: _card(name, draft) for name in dict.fromkeys(row["card"] for row in rows)}
 
 
 def _why(part: Part, card: Card | Why, at: Now) -> Why | None:
@@ -219,7 +240,7 @@ def _why(part: Part, card: Card | Why, at: Now) -> Why | None:
     if part["draft"] != at.digest:
         return "draft"
     if changed(part["basis"], basis(card)):
-        return "card"
+        return "reader" if part["card"] == DRAFT_READER else "card"
     # What was read alone took nothing from the earlier chapters.
     if part["taught"] and moved(part["taught"], fingerprints(at.earlier)):
         return "earlier chapters"
@@ -248,22 +269,6 @@ def states(
     ]
 
 
-def _known(finding: ReaderFinding, card: Card | Why) -> bool:
-    """The whole term, never a part of one. A correction is right or wrong for every reader, so
-    what one of them knows settles none.
-    """
-    if finding["kind"] != "wording" or not finding["term"] or not isinstance(card, Card):
-        return False
-    return term_key(finding["term"]) in {term_key(each.term) for each in card.free}
-
-
-def settled(
-    findings: Iterable[ReaderFinding], cards: Cards, accepted: set[str]
-) -> dict[str, Literal["known", "dismissed"]]:
-    found = {f["id"]: "known" for f in findings if _known(f, cards[f["card"]])}
-    return found | {f["id"]: "dismissed" for f in findings if f["id"] in accepted}
-
-
 def missing(lines: Iterable[GlossaryLine], at: Now) -> list[GlossaryLine]:
     """Those whose chapter still explains the term and still lacks it in its glossary."""
     found = []
@@ -273,13 +278,3 @@ def missing(lines: Iterable[GlossaryLine], at: Now) -> list[GlossaryLine]:
         except LeftOut:
             continue
     return found
-
-
-def open_findings(draft: Path, report: Mapping, citable: set[str]) -> list[ReaderFinding]:
-    """Neither gone nor known to its reader. A dismissed one is still among them: the agenda sets
-    those aside itself.
-    """
-    at = Now(Path(draft), read_draft(Path(draft))[1], citable)
-    shown, gone = standing(named_in_ledger(held(report).findings, at), at)
-    cards = cards_of(shown)
-    return [f for f in shown if f["id"] not in gone and not _known(f, cards[f["card"]])]

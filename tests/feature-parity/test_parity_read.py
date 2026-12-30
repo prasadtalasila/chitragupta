@@ -67,7 +67,7 @@ TOPIC_ROWS = {6}
 CITATION_ROWS = {134}
 QUERY_ROWS = {138, 140, 146}
 PREFERENCE_ROWS = {149}
-PROFILE_ROWS = {170, 171, 172, 176}
+PROFILE_ROWS = {170, 171, 172, 175}
 UNVIEWED = {
     "/api/paper",
     "/api/draft/dossier/pick-targets",

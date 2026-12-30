@@ -9,11 +9,10 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SCOPE_MD, SECTIONS_MD, draft_relpath
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, SECTIONS_MD, draft_relpath
 from chitragupta.core.draft.dossier_files import recorded_genre
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.dossier._outline import Outline, declares_something
-from chitragupta.core.draft.dossier._scope_read import filled_fields
 from chitragupta.core.draft.dossier._stage import UNWRITTEN
 from chitragupta.core.draft.dossier._status_facts import Status, status
 from chitragupta.core.draft.dossier._status_entries import (
@@ -30,9 +29,11 @@ from chitragupta.core.draft.dossier._steps_facts import (
     local_time,
     read_agenda,
     read_gate,
+    reader_line,
     reason_unknown,
     references_heading,
     references_state,
+    scope_filled,
     sections_state,
 )
 from chitragupta.core.draft.dossier._steps_next import NextFacts, next_entry
@@ -56,8 +57,7 @@ class _Facts:
         return next((f.entries for f in self.report.files if f.name == name and f.present), 0)
 
     def scope_filled(self) -> set[str]:
-        text = (self.report.dossier / SCOPE_MD).read_text(encoding="utf-8")
-        return filled_fields(text, self.draft)
+        return scope_filled(self.report.dossier, self.draft)
 
 
 def _plural(count: int, one: str, many: str) -> str:
@@ -300,6 +300,7 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
         stage=report.stage,
         skeleton=keeps_skeleton(report.draft),
         language=language_of(draft),
+        reader=reader_line(report.dossier),
         references_heading=references_heading(report.draft),
         next=None if reason else _next(facts),
     )

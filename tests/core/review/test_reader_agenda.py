@@ -7,7 +7,7 @@ from chitragupta.core import config, review
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.style import check as style_check
 from chitragupta.core.mtime import iso_at
-from chitragupta.core.profile.cards import build_card_delete, build_card_knows
+from chitragupta.core.profile.cards import build_card_delete
 from chitragupta.core.review import _reader_filed, _reader_run, agenda
 from chitragupta.core.review.results_view import _shape
 from chitragupta.core.review._report_files import report_files
@@ -16,6 +16,8 @@ from chitragupta.core.review.agenda import _item
 from chitragupta.core.review.results_view import build_results
 from tests.core.review.reader_kit import (
     draft,
+    uses_freely,
+    why_settled,
     CARD,
     DRAFT,
     KEY,
@@ -118,7 +120,7 @@ def test_accepting_an_item_settles_its_card_and_unaccepting_opens_it(draft):
     read_as(draft, [wording(), correction()])
     ids = [item["id"] for item in items(draft)]
     assert items(draft, accept=ids) == []
-    assert shown(draft)["settled"] == dict.fromkeys(ids, "dismissed")
+    assert why_settled(shown(draft)) == dict.fromkeys(ids, "dismissed")
     assert [item["id"] for item in items(draft, unaccept=ids)] == ids
     assert shown(draft)["settled"] == {}
 
@@ -141,7 +143,7 @@ def test_wording_two_readers_cannot_follow_is_an_item_for_each(draft):
 
 def test_a_known_term_is_no_item(draft):
     read_as(draft, [wording(), wording("state machine", "FSM")])
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     assert [item["detail"]["term"] for item in items(draft)] == ["FSM"]
 
 
@@ -325,7 +327,7 @@ def test_a_title_shared_with_a_card_that_read_nothing_takes_the_name_too(draft):
 def test_a_settled_or_gone_finding_is_not_listed_among_the_checks(draft):
     said = [wording(), wording("cheap", term=None), wording("machine", "FSM"), correction()]
     found = read_as(draft, said)["findings"]
-    build_card_knows("mine", ["broker"])
+    uses_freely("broker")
     listed(draft, accept=[found[3]["id"]])
     draft.write_text("# New\n\n" + DRAFT.replace("cheap", "dear"), encoding="utf-8")
     check = result(draft, "reader")

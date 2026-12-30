@@ -12,7 +12,6 @@ from chitragupta.core.profile.cards import (
     build_card_check,
     build_card_copy,
     build_card_delete,
-    build_card_knows,
     build_card_list,
     build_card_show,
 )
@@ -23,7 +22,6 @@ HELP = {
     "show": "One card's text",
     "check": "Report each problem in one card, with its line; exits 1 when there is one",
     "copy": "Copy a card under a new name, so it can be edited",
-    "knows": "Move terms to Use freely on one of your cards, or add them there",
     "delete": "Delete one of your cards",
 }
 
@@ -41,8 +39,6 @@ def build_parser() -> argparse.ArgumentParser:
             each.add_argument("name", help="A card, as `list` prints it")
         if command == "copy":
             each.add_argument("new_name", help="Lower-case letters, digits and hyphens")
-        if command == "knows":
-            each.add_argument("terms", nargs="+", help="Each term, quoted when it has spaces")
         each.add_argument("--json", action="store_true", help="Machine-readable output")
     return parser
 
@@ -56,8 +52,6 @@ def _build(args: argparse.Namespace) -> dict:
         return build_card_check(args.name)
     if args.command == "copy":
         return build_card_copy(args.name, args.new_name)
-    if args.command == "knows":
-        return build_card_knows(args.name, args.terms)
     return build_card_delete(args.name)
 
 
@@ -86,10 +80,6 @@ def _copied(payload: CardWritten) -> str:
     return f"Copied to {payload['name']}: {payload['path']}\n"
 
 
-def _updated(payload: CardWritten) -> str:
-    return f"Updated {payload['name']}: {payload['path']}\n"
-
-
 def _deleted(payload: CardWritten) -> str:
     return f"Deleted {payload['name']}: {payload['path']}\n"
 
@@ -99,7 +89,6 @@ BUILDS = {  # pylint: disable=invalid-name
     "show": build_card_show,
     "check": build_card_check,
     "copy": build_card_copy,
-    "knows": build_card_knows,
     "delete": build_card_delete,
 }
 RENDERS = {  # pylint: disable=invalid-name
@@ -107,7 +96,6 @@ RENDERS = {  # pylint: disable=invalid-name
     "show": _show,
     "check": _check,
     "copy": _copied,
-    "knows": _updated,
     "delete": _deleted,
 }
 

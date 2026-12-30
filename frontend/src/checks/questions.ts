@@ -39,7 +39,7 @@ export const QUESTIONS: readonly { asks: string; checks: readonly Check[] }[] = 
       {
         aid: "reader",
         label: "Reader",
-        asks: "What can the reader on a card not follow, and what looks wrong to them? An agent reads the draft as that reader.",
+        asks: "What can the draft's reader, or the one on a card, not follow, and what looks wrong to them? An agent reads the draft as that reader.",
         finds: "Quote",
         run: null,
         left: "Not among those run: an agent does the reading, when you ask for one.",

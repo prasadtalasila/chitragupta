@@ -10,13 +10,13 @@ import { useAgentStore } from "@/stores/agent";
 
 import { mountWithApp } from "./helpers";
 import { settle } from "./landing-dom";
-import { CARD_ROWS, FINDINGS, hoursAgo, LINE, LOOSE, part, readAs, reading, state, TERM, WRONG } from "./reader-data";
+import { CARD_ROWS, DISMISSED, FINDINGS, hoursAgo, KNOWN, LINE, LOOSE, part, readAs, reading, state, TERM, WRONG } from "./reader-data";
 import { alert, card, change, chips, dot, NONE_YET, openCard, prompt, refused, report, setUpReader, shownIds } from "./reader-dom";
 import { DRAFT, OPENED } from "./sources-data";
 import { button, buttons, chip, click, opened, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), moveFindings: vi.fn(), markKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 
@@ -37,7 +37,7 @@ describe("the Reader card type", () => {
   afterEach(tearDown);
 
   it("is named Reader in both views, filters the open ones first, and ranks a correction above a wording above a settled one", async () => {
-    says({ settled: { bbbb: "dismissed" } });
+    says({ settled: { bbbb: DISMISSED } });
     const { type, track } = await typeOf();
     expect([type.name, type.views, type.tracked]).toEqual(["Reader", ["edit", "read"], true]);
     expect(type.filters.map((filter) => filter.key)).toEqual(["all", "wording", "correction", "settled"]);
@@ -65,7 +65,7 @@ describe("the Reader card type", () => {
   });
 
   it("shows each open finding beside its sentence, names the card and its age, and offers its filters", async () => {
-    says({ findings: [TERM, { ...LOOSE, term: "trust" }, WRONG], settled: { bbbb: "known" } });
+    says({ findings: [TERM, { ...LOOSE, term: "trust" }, WRONG], settled: { bbbb: KNOWN } });
     await opened();
     expect(new Set(shownIds())).toEqual(new Set(["mine:aaaa", "mine:cccc"]));
     expect([text(dot()), dot()!.dataset.state]).toEqual(["Reader: ECE + ME, 2 h ago", "ok"]);
@@ -105,10 +105,10 @@ describe("the Reader card type", () => {
     expect(text(wrong.querySelector("blockquote"))).toBe(WRONG.quote);
   });
 
-  it.each(["card gone", "card unreadable"] as const)("offers no Reader knows this with its %s", async (why) => {
+  it.each(["card gone", "card unreadable"] as const)("still offers Reader knows this with its %s, since the draft keeps the word", async (why) => {
     says({ states: [state("mine", { stale: true, why })] });
     await opened();
-    expect(buttons(await openCard("aaaa")).slice(1)).toEqual(["Ask agent to fix", "Dismiss"]);
+    expect(buttons(await openCard("aaaa")).slice(1)).toEqual(["Ask agent to fix", "Reader knows this", "Dismiss"]);
   });
 
   it("shows a model's words as text", async () => {

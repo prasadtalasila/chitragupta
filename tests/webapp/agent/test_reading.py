@@ -133,7 +133,7 @@ def test_any_spelling_the_policy_reads_starts_one(made, line):
         "python -m chitragupta.review reader notes.md --card mine --brief",
         "python -m chitragupta.review reader ../survey.md --card mine --brief",
         "python -m chitragupta.review feedback content/drafts/dt/survey.md",
-        f"{READS} --move-to other",
+        f"{READS} --knows 3fa9c21a",
         f"{READS} --what --brief",
         f"{READS} --brief --card other",
         READS,
@@ -581,7 +581,8 @@ def test_two_readers_of_one_draft_and_card_end_with_the_last(made, draft):  # no
     last = [command(READS, "d2", "agent-2"), filing(draft, correction()), result("d2")]
     found = live(made, *BEGUN, *other, *first, *last, ended())
     assert states(found) == ["reading", "saving", "reading", "saving", "done"]
-    assert found[-1]["says"] == "Saved: 0 wording, 1 correction."
+    again = "It replaces 1 earlier one it did not find again."
+    assert found[-1]["says"] == f"Saved: 0 wording, 1 correction. {again}"
 
 
 def test_a_reader_that_saved_nothing_beside_one_that_did_is_said(made, draft):  # noqa: F811

@@ -210,7 +210,8 @@ Done when the user has the report.
   `evidence.md`, or in a `search()` result you just read. A long run is
   exactly where the temptation shows up.
 - **Never silently change scope, reader or terminology.** Change them
-  only as the user agreed in step 2, and record it in `scope.md`.
+  only as the user agreed in step 2, and record it in `scope.md`. Leave
+  each `###` part under its `## Reader` as it is: words that reader knows.
 - **The gate is the exit.** Never present a draft that hasn't passed
   `python -m chitragupta.draft gate`.
 - **Report what the pass actually changed** -- including the sections you

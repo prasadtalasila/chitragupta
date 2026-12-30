@@ -9,7 +9,7 @@ from tests.webapp.conftest import AUTH
 
 BAD = "\ud800"
 CARDS = "/api/profile/card"
-READER = "/api/review/reader/move"
+READER = "/api/review/reader/knows"
 
 
 def _post(client, path, body):
@@ -24,19 +24,18 @@ def _answered(response):
 
 
 DIRECT = [
-    (READER, {"draft": BAD, "card": "mine", "move_to": "copy", "expect": "0" * 64}),
+    (READER, {"draft": BAD, "card": "mine", "knows": "3fa9c21a", "expect": "0" * 64}),
     (f"{CARDS}/save", {"name": "mine", "text": CARD, "expect": BAD}),
     (f"{CARDS}/problems", {"text": CARD, BAD: 1}),
     (f"{CARDS}/problems", {"text": CARD, "more": BAD}),
     ("/api/draft/dossier/file", {"draft": SURVEY, "name": "scope.md", "text": "x", BAD: 1}),
 ]
 CONFIRMED = [
-    (READER, {"draft": BAD, "card": "mine", "move_to": "copy"}),
-    (f"{CARDS}/knows", {"name": "mine", "terms": BAD}),
+    (READER, {"draft": BAD, "card": "mine", "knows": "3fa9c21a"}),
+    ("/api/review/reader/forgets", {"draft": SURVEY, "card": "mine", "forgets": "x", BAD: 1}),
     (f"{CARDS}/copy", {"name": "mine", "new_name": "yours", BAD: 1}),
-    (f"{CARDS}/knows", {"name": "mine", "terms": ["x"], BAD: 1}),
     (f"{CARDS}/delete", {"name": "mine", BAD: 1}),
-    (READER, {"draft": SURVEY, "card": "mine", "move_to": "copy", BAD: 1}),
+    (READER, {"draft": SURVEY, "card": "mine", "knows": "3fa9c21a", BAD: 1}),
 ]
 
 

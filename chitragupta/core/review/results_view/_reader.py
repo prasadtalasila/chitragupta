@@ -6,9 +6,10 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from chitragupta.core import events
-from chitragupta.core.profile.cards import labels
+from chitragupta.core.profile.cards import DRAFT_READER, labels
 from chitragupta.core.review import _reader_filed
 from chitragupta.core.review.handoff import read_draft
+from chitragupta.core.review.reader_of import called
 from chitragupta.core.review._reader_report import Now, held, unshown
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.reader import counts, shown_now
@@ -22,7 +23,8 @@ def _found_by(key: str, shown: Mapping, titles: Mapping[str, str]) -> str:
     if len(titles) == 1:
         return ""
     cards = dict.fromkeys(found["card"] for found in shown["findings"] if found["id"] == key)
-    return f" found by {', '.join(titles[card] for card in cards)}"
+    named = [called(card) if card == DRAFT_READER else titles[card] for card in cards]
+    return f" found by {', '.join(named)}"
 
 
 def as_it_stands(draft: Path, report: Mapping) -> tuple[dict, list[dict]]:
