@@ -157,7 +157,12 @@ describe("the card panel", () => {
     expect(one("[data-cards-status]").textContent!.replace(/\s+/g, "")).toBe("Notesstale·Other2d");
     expect([...one("[data-cards-status]").children].map((item) => item.textContent!.replace(/\s+/g, ""))).toEqual(["Notesstale", "·Other2d"]);
     expect([one('[data-status-dot="Other"]').getAttribute("aria-haspopup"), one('[data-status-dot="Other"]').getAttribute("aria-label")]).toEqual(["dialog", "Other 2 d: open the Other filters and report"]);
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
     await click('[data-status-dot="Other"]');
+    await vi.waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+    expect(scrolled.mock.contexts).toEqual([one('[data-menu-section="Other"]')]);
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
     expect(document.activeElement).toBe(one(`${MENU} [data-menu-section="Other"] [data-type-chip]`));
     document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await settle();

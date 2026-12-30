@@ -16,6 +16,8 @@ class Standing(TypedDict):
     settled: dict[str, Literal["known", "dismissed"]]
     # The ids of those whose place is not in the draft any more.
     gone: list[str]
+    # Of the draft the findings' lines and spans are in.
+    fingerprint: str
 
 
 class Shown(Standing):
@@ -47,4 +49,5 @@ def shown_now(held: Held, at: Now, accepted: set[str], read: Mapping) -> Shown:
         states=_reader_report.states(held.parts, cards, at, read),
         settled=_reader_report.settled(here, cards, accepted),
         gone=list(gone),
+        fingerprint=at.fingerprint,
     )

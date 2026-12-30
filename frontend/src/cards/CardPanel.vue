@@ -191,7 +191,7 @@ useEventListener(
                     </template>
                     <component :is="one.type.summary" v-else :row="one.row" />
                   </button>
-                  <component :is="one.type.quick" v-if="!one.row.settled && !isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
+                  <component :is="one.type.quick" v-if="(!one.row.settled || one.row.answered) && !isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
                   <Button v-if="one.row.hide !== undefined && !one.row.settled" size="icon-xs" variant="ghost" aria-label="Hide for now" title="Hide for now: it comes back when you reload, or press Show" @click="hide(one.type, one.row, $event)"><X aria-hidden="true" /></Button>
                 </div>
                 <div v-if="isOpen(group, one.key)" class="mt-1">

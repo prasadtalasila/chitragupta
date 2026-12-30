@@ -21,10 +21,6 @@ const NEW_DRAFT: readonly Run[] = [
   "POST /api/draft/spec/init",
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
-  "POST /api/profile/card/knows": "The Reader card on a draft marks a term known; no step does.",
-  "GET /api/review/reader": "The Reader card and the Checks page read the report; they come with those screens.",
-  "GET /api/review/reader/brief": "Read as... asks for the card's brief; it comes with that dialog.",
-  "POST /api/review/reader/move": "Reader knows this moves a draft's findings to a copy; it comes with that card.",
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
   "GET /api/draft/figures": "The paper reader shows a paper's figures among its passages.",
   "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
@@ -61,6 +57,7 @@ describe("the step catalogue", () => {
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
     expect(found.get("GET /api/review/authorship")).toEqual(["step checks"]);
     expect(found.get("POST /api/draft/dossier/declare-author")).toEqual(["step checks"]);
+    for (const run of ["GET /api/review/reader", "GET /api/review/reader/brief", "POST /api/review/reader/move", "POST /api/profile/card/knows"]) expect(found.get(run)).toEqual(["step checks"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });

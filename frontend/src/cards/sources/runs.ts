@@ -22,6 +22,21 @@ export const busy = (error: unknown) => says(error, BUSY);
 export const full = (error: unknown) => says(error, FULL);
 export const later = () => new Promise((done) => setTimeout(done, POLL));
 
+// A slow read, asked again while the same one runs elsewhere or the queue of slow commands is full. Null once `wanted`
+// no longer holds; `waited` is what is said when it never got its turn.
+export async function patiently<T>(ask: () => Promise<T>, wanted: () => boolean, waited: string): Promise<T | null> {
+  for (let tries = 0; wanted(); tries++) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (!busy(error) && (!full(error) || tries >= TRIES)) throw error;
+      if (tries >= TRIES) throw new Refusal("conflict", "", { reason: "conflict", message: waited, exit_code: 1 });
+    }
+    await later();
+  }
+  return null;
+}
+
 // Per draft, so a re-check or a support run outlives the editor that started it, and a page that comes back finds
 // it still running. `finished` moves each time one ends, for the cards to read again.
 export const useSourceRuns = defineStore("source-runs", {

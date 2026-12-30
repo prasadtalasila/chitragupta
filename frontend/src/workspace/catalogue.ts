@@ -63,6 +63,9 @@ export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
   figure: filed("figure"),
 };
 
+// The Reader cards' own.
+const READER_RUNS: readonly Run[] = ["GET /api/review/reader", "GET /api/review/reader/brief", "POST /api/review/reader/move", "POST /api/profile/card/knows"];
+
 // The Checks page's own: Figures has the check on figures.
 const CHECKED = Object.keys(CHECK_RUNS).filter((aid) => aid !== "figure");
 
@@ -103,7 +106,7 @@ export const CATALOGUE: readonly Step[] = [
   step("carries", "draft", "Carries", "carries", []),
   step("checks", "review", "Checks", "checks", [], {
     ...GUIDED,
-    also: ["GET /api/review/results", ...CHECKED.flatMap((aid) => CHECK_RUNS[aid]!), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author"],
+    also: ["GET /api/review/results", ...CHECKED.flatMap((aid) => CHECK_RUNS[aid]!), "POST /api/review/coverage/reject", "POST /api/review/coverage/unreject", "POST /api/draft/dossier/declare-author", ...READER_RUNS],
   }),
   step("style", "review", "Style", "style", [], {
     ...GUIDED,

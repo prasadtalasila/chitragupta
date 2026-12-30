@@ -7,6 +7,7 @@ import pytest
 from chitragupta.core import _file_lock, config, review
 from chitragupta.core.draft.dossier import _versions, dossier_dir
 from chitragupta.core.draft.dossier.archive import bundle_members
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.policy import scope
 from chitragupta.core.profile.cards import build_card_copy, build_card_delete, build_card_knows
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused, WriterBusy
@@ -60,6 +61,14 @@ def test_a_hand_over_is_checked_filed_and_deleted(draft):
     assert_matches_schema(json.loads(json.dumps(found)))
     assert "926 bit/s" in review.report_path(draft, "reader").read_text(encoding="utf-8")
     assert found["states"][0]["stale"] is False
+
+
+def test_the_report_names_the_draft_its_lines_and_spans_are_in(draft):
+    read_as(draft, [wording()])
+    assert shown(draft)["fingerprint"] == fingerprint([draft])
+    draft.write_text(DRAFT + "More.\n", encoding="utf-8")
+    assert shown(draft)["fingerprint"] == fingerprint([draft])
+    assert "fingerprint" not in filed(draft)
 
 
 def test_the_draft_is_never_changed(draft):

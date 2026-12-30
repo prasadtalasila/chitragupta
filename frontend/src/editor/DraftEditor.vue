@@ -7,14 +7,15 @@ import { getDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem } from "@/api/problems";
+import AgentAsks from "@/cards/AgentAsks.vue";
 import CardPanel from "@/cards/CardPanel.vue";
 import { useSourcesType } from "@/cards/sourcesType";
 import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import CitePreview from "@/cards/sources/CitePreview.vue";
 import SeeSource from "@/cards/sources/SeeSource.vue";
-import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
 import { useFeedbackType } from "@/cards/feedbackType";
+import { useReaderType } from "@/cards/readerType";
 import { useRewriteType } from "@/cards/rewriteType";
 import { saveCrediting } from "@/cards/save";
 import { useSkeletonType } from "@/cards/skeletonType";
@@ -80,7 +81,7 @@ const source = reactive({ draft: computed(() => props.draft), findings: style.fi
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
 const { type: sourcesType, sources } = useSourcesType(source);
-const types = [...(props.skeleton ? [useSkeletonType(source)] : []), useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [...(props.skeleton ? [useSkeletonType(source)] : []), useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source), useReaderType(source)] as CardType[];
 const cites = useCitekeys(sources, view, host);
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
@@ -258,7 +259,7 @@ defineExpose({
       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
       <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
-      <FeedbackAsk v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
+      <AgentAsks v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
     </div>
     <CardPanel :draft="draft" view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />

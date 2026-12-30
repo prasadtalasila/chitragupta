@@ -91,7 +91,7 @@ function pointOf(line: string): string | null {
 const pointsUnder = (text: string, heading: string) => rowsUnder(text, heading).flatMap(({ at, line }) => (pointOf(line) ? [{ at, point: pointOf(line)! }] : []));
 
 // Python's casefold as far as JavaScript has it: by way of the capitals, which join ß with ss and ς with σ.
-function termKey(term: string): string {
+export function termKey(term: string): string {
   return [...term.trim().replace(/\s+/g, " ").toUpperCase()].map((letter) => letter.toLowerCase()).join("");
 }
 

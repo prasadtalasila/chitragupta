@@ -236,6 +236,7 @@ def build_reader(
         states=done.shown["states"],
         settled=done.shown["settled"],
         gone=done.shown["gone"],
+        fingerprint=done.shown["fingerprint"],
         dropped=done.dropped,
         written=done.written,
     )

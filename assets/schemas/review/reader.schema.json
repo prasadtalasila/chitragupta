@@ -359,6 +359,9 @@
             "type": "string"
           }
         },
+        "fingerprint": {
+          "type": "string"
+        },
         "dropped": {
           "type": "array",
           "items": {
@@ -392,6 +395,7 @@
         "states",
         "settled",
         "gone",
+        "fingerprint",
         "dropped",
         "written",
         "notes"

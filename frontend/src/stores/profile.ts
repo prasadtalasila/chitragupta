@@ -16,6 +16,13 @@ export const useProfileStore = defineStore("profile", {
   }),
   getters: {
     titleOf: (state) => (name: string): string => state.cards?.find((card) => card.name === name)?.title ?? name,
+    // Its title, and its name too while another card has that title, as a copy and its sample do at first.
+    labelOf(state): (name: string) => string {
+      return (name) => {
+        const title = this.titleOf(name);
+        return state.cards?.some((card) => card.name !== name && card.title === title) ? `${title} (${name})` : title;
+      };
+    },
   },
   actions: {
     // A failed read leaves the cards last read in place.

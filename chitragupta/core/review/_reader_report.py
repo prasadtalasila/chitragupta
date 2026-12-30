@@ -10,6 +10,7 @@ from typing import Literal, NamedTuple, TypedDict, get_args
 
 from chitragupta.core import review
 from chitragupta.core.draft import citation_gate, quotes
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.profile import Basis, Card, basis, changed, term_key
 from chitragupta.core.profile.cards import NAME, usable
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
@@ -128,6 +129,7 @@ class Now:
     draft: Path
     text: str
     citable: set[str]
+    fingerprint: str = ""
 
     @cached_property
     def layout(self) -> Layout:
@@ -143,7 +145,8 @@ class Now:
 
 
 def now(draft: Path) -> Now:
-    return Now(draft, read_draft(draft)[1], citation_gate.citable()[0])
+    data, text = read_draft(draft)
+    return Now(draft, text, citation_gate.citable()[0], fingerprint([draft], {draft: data}))
 
 
 def _spot(finding: ReaderFinding, layout: Layout) -> Span | None:
