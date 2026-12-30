@@ -11,7 +11,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._scope_read import filled_fields
-from chitragupta.core.draft.dossier.known_words import reader_text
+from chitragupta.core.draft.dossier.known_words import first_said, reader_text
 from chitragupta.core.draft.scope_md import text_of
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
@@ -150,4 +150,4 @@ def scope_filled(dossier: Path, draft: Path) -> set[str]:
 
 
 def reader_line(dossier: Path) -> str | None:
-    return reader_text(text_of(dossier)).partition("\n")[0].strip() or None
+    return first_said(reader_text(text_of(dossier))) or None

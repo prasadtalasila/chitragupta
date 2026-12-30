@@ -626,6 +626,22 @@ class TestWhatThePageStartsFrom:
         scope.write_text(said, encoding="utf-8")
         assert entry_of(draft)["reader"] == "A plant engineer."
 
+    @pytest.mark.parametrize(
+        ("described", "line"),
+        [
+            ("### Background\n\nShe welds.", "She welds."),
+            ("```\ncode\n```\n\nShe welds.", "She welds."),
+            ("- She welds.\n- And solders.", "She welds."),
+            ("### Background", "Background"),
+            ("### draft-reader\n\nShe welds.", "She welds."),
+        ],
+    )
+    def test_the_reader_is_shown_without_markdown(self, draft, described, line):
+        dossier.init(draft, "survey")
+        scope = dossier.dossier_dir(draft) / "scope.md"
+        scope.write_text(f"## Reader\n\n{described}\n\n## Covers\n", encoding="utf-8")
+        assert entry_of(draft)["reader"] == line
+
     def test_the_references_heading_is_the_drafts_own_or_none(self, draft):
         draft.write_text("# D\n\nText.\n", encoding="utf-8")
         assert entry_of(draft)["references_heading"] is None

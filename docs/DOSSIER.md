@@ -159,10 +159,11 @@ An engineering graduate, mechanical or electronics.
 - Taking off the last word takes the part off.
 
 **The description of the reader** is the whole of `## Reader` without these
-parts. A `###` heading of your own, such as `### Background`, belongs to it with
-the text under it. So does a part that holds more than words and their
-sentences, though its words count. A skill that rewrites `## Reader` leaves the
-parts as they are.
+words and their sentences, so marking a word never makes a reading stale.
+Text of yours in a card's part stays in the description; a part that holds
+only words, or nothing, does not. A `###` heading of your own, such as
+`### Background`, belongs to it with all the text under it. A skill that
+rewrites `## Reader` leaves the parts as they are.
 
 **The argument fields** are five bullets, shipped empty:
 `problem.condition`, `problem.consequence`, `question`, `key_terms` and

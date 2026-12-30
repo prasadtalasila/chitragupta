@@ -77,6 +77,25 @@ describe("the agenda and what the reader knows now", () => {
     expect(button(rowOf("aaaa"), "Dismiss").getAttribute("aria-disabled")).toBeNull();
   });
 
+  it("files again at the next look after a refusal, and stops asking when it stays refused", async () => {
+    const look = async () => {
+      window.dispatchEvent(new Event("focus"));
+      await settle();
+    };
+    report();
+    vi.mocked(fileAgenda).mockRejectedValueOnce(refused("Another command is filing."));
+    const filed = await mounted({ agenda: agendaOf([TERM]), draft: DRAFT });
+    expect([vi.mocked(fileAgenda).mock.calls.length, filed.mock.calls.length]).toEqual([1, 0]);
+    await look();
+    await look();
+    expect([vi.mocked(fileAgenda).mock.calls.length, filed.mock.calls.length]).toEqual([2, 1]);
+    unmountAll();
+    vi.mocked(fileAgenda).mockClear().mockRejectedValue(refused("The folder cannot be written."));
+    await mounted({ agenda: agendaOf([TERM]), draft: DRAFT });
+    for (let looks = 0; looks < 6; looks += 1) await look();
+    expect(fileAgenda).toHaveBeenCalledTimes(3);
+  });
+
   it("says nothing to a page that has left the agenda meanwhile", async () => {
     report();
     const { promise, done } = deferred();

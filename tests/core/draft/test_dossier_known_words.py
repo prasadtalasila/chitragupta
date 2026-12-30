@@ -225,7 +225,7 @@ They know this:
 def test_a_heading_of_the_authors_own_stays_in_the_description():
     assert reader_text(OWN).split("\n") == [
         *("An engineer.", "", "### Background", "", "He welds.", "", "- and solders", ""),
-        *("### ece", "", "They know this:", "- volt", "", "### notes"),
+        *("### ece", "", "They know this:"),
     ]
     found = words_in(OWN, "ece")
     assert found.words == [Word("volt", ())]
@@ -316,3 +316,75 @@ def test_a_linked_scope_is_not_written_through(draft, tmp_path):
     with pytest.raises(DossierError, match="symlink"):
         mark_known(draft, "ece-me", "broker", SAID, False)
     assert real.read_text(encoding="utf-8") == SCOPE
+
+
+MIXED = {
+    "prose under the draft's own reader": "### draft-reader\n\nShe runs a plant.\n",
+    "an empty heading": "### draft-reader\n",
+    "an empty heading, then more": "### draft-reader\n\n### Background\n\nHe welds.\n",
+    "prose under another card": "### ece\n\nThey know this:\n- volt\n  > A volt.\n\nAnd more.\n",
+    "a code block": "### draft-reader\n\n```\nx = 1\n```\n",
+    "a comment that starts at a word": "### ece\n\nProse.\n\n- volt <!-- why\n\nlater -->\n",
+}
+
+
+@pytest.mark.parametrize("card", ["draft-reader", "ece"])
+@pytest.mark.parametrize("other", [False, True])
+@pytest.mark.parametrize("shape", MIXED)
+def test_a_press_and_its_undo_leave_the_description_as_it_was(shape, other, card):
+    before = SCOPE.replace("## Covers", f"{MIXED[shape]}\n## Covers")
+    told = reader_text(before)
+    after = with_word(before, card, "broker", SAID, other)
+    assert Word("broker", (SAID,), other) in words_in(after, card).words
+    assert reader_text(after) == told
+    assert reader_text(without_word(after, card, "broker", other, SAID)) == told
+
+
+@pytest.mark.parametrize(
+    ("shape", "told"),
+    [
+        ("prose under the draft's own reader", "### draft-reader\n\nShe runs a plant."),
+        ("an empty heading", ""),
+        ("prose under another card", "### ece\n\nThey know this:\n\nAnd more."),
+        ("a code block", "### draft-reader\n\n```\nx = 1\n```"),
+        ("a comment that starts at a word", "### ece\n\nProse."),
+    ],
+)
+def test_prose_beside_known_words_stays_in_the_description(shape, told):
+    assert reader_text(f"## Reader\n\n{MIXED[shape]}") == told
+
+
+def test_undo_keeps_a_bullet_a_person_wrote_without_a_sentence():
+    before = SCOPE.replace(
+        "\n## Covers", "\n### ece-me\n\n- broker (in another sense)\n\n## Covers"
+    )
+    once = with_word(before, "ece-me", "broker", SAID, True)
+    twice = with_word(once, "ece-me", "broker", "Of peace.", True)
+    assert words_in(twice, "ece-me").words == [Word("broker", (SAID, "Of peace."), True)]
+    assert with_word(twice, "ece-me", "broker", "Of peace.", True) == twice
+    assert without_word(twice, "ece-me", "broker", True, "Of peace.") == once
+    assert without_word(once, "ece-me", "broker", True, SAID) == before
+    assert "- broker" not in without_word(once, "ece-me", "broker", True)
+
+
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        ("# Scope\n\n```\nx\n\n## Reader\n\nAn engineer.\n", 3),
+        ("```\nx\n```\n~~~\n\n## Reader\n", 4),
+        ("## Reader\n\nAn engineer.\n```\n", 4),
+    ],
+)
+def test_a_code_block_that_is_not_closed_is_named_with_its_line(draft, text, line):
+    path = scope_of(draft, text)
+    with pytest.raises(
+        DossierError, match=f"code block that opens on line {line} of scope.md is not closed"
+    ):
+        mark_known(draft, "ece-me", "broker", SAID)
+    assert path.read_text(encoding="utf-8") == text
+
+
+def test_a_code_block_that_is_not_closed_does_not_hide_that_there_is_no_heading(draft):
+    scope_of(draft, "# Scope\n\n```\nx\n")
+    with pytest.raises(DossierError, match="has no `## Reader` heading"):
+        mark_known(draft, "ece-me", "broker", SAID)

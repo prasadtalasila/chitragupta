@@ -253,17 +253,37 @@ class Section(NamedTuple):
     end: int
 
 
-def _seen(text: str) -> list[str]:
-    text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
-    rows, mark = [], None
-    for line in text.removeprefix("\ufeff").split("\n"):
-        was, mark = mark, fence(mark, line)
-        rows.append(line.rstrip() if was is None and mark is None else "")
-    return rows
+# On each row that only goes on with a comment, while the comments are taken out.
+_GOES_ON = "\0"
+
+
+def described_rows(text: str) -> list[str | None]:
+    """Each row without its line end and its comments; None for one a comment above goes on over."""
+    text = COMMENT.sub(lambda m: f"\n{_GOES_ON}" * m.group(0).count("\n"), text)
+    rows = [row.removesuffix("\r") for row in text.split("\n")]
+    return [None if row == _GOES_ON else row.replace(_GOES_ON, "") for row in rows]
+
+
+def _seen(text: str) -> tuple[list[str], int | None]:
+    """The rows, and the line, from 1, of the code block that is not closed."""
+    rows, mark, opened = [], None, None
+    for number, line in enumerate(described_rows(text.removeprefix("\ufeff")), 1):
+        was, mark = mark, fence(mark, line or "")
+        if was is None:
+            opened = number
+        rows.append((line or "").rstrip() if was is None and mark is None else "")
+    return rows, opened if mark else None
+
+
+def left_open(text: str, heading: str) -> int | None:
+    """The line, from 1, where a code block opens that hides `heading` or the end of its section."""
+    opened = _seen(text)[1]
+    rows = [(row or "").rstrip() for row in described_rows(text.removeprefix("\ufeff"))]
+    return opened if f"## {heading}" in rows else None
 
 
 def section_rows(text: str, heading: str) -> Section | None:
-    seen = _seen(text)
+    seen = _seen(text)[0]
     first = next((row for row, line in enumerate(seen) if line == f"## {heading}"), None)
     if first is None:
         return None
@@ -276,9 +296,9 @@ def section_text(text: str, heading: str, without: Collection[int] = ()) -> str:
     found = section_rows(text, heading)
     if found is None:
         return ""
-    rows = [line.removesuffix("\r") for line in text.split("\n")]
-    kept = (row for row in range(found.first + 1, found.end) if row not in without)
-    return uncommented("\n".join(rows[row] for row in kept))
+    rows = described_rows(text)
+    kept = (rows[row] for row in range(found.first + 1, found.end) if row not in without)
+    return "\n".join(row for row in kept if row is not None).strip()
 
 
 def glossary_section(text: str) -> tuple[int, str] | None:

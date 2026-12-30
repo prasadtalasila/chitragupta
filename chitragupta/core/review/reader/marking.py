@@ -58,7 +58,11 @@ def _known_now(draft: Path, card: str, knows: str | None, forgets: str | None) -
         return Marked(card=card, term=term, knows=True, changed=changed)
     held = held_report(draft) or Held([], [], [])
     pressed = next((f for f in held.findings if (f["card"], f["id"]) == (card, forgets)), None)
-    if pressed and pressed["term"]:
+    if pressed and not _names_a_word(pressed):
+        raise UsageRefused(
+            f"The finding `{pressed['id']}` marks no word, so there is none to take back."
+        )
+    if pressed:
         term, other = pressed["term"], pressed["sense"] is not None
         only = pressed["place"] if other else None
     else:
@@ -73,11 +77,15 @@ def _known_now(draft: Path, card: str, knows: str | None, forgets: str | None) -
     return Marked(card=card, term=term, knows=False, changed=True)
 
 
+def _names_a_word(found: ReaderFinding) -> bool:
+    return found["kind"] == "wording" and bool(found["term"])
+
+
 def _pressable(held: Held, card: str, found_id: str) -> ReaderFinding:
     found = next((f for f in held.findings if (f["card"], f["id"]) == (card, found_id)), None)
     if found is None:
         raise NotFound(f"The report holds no finding `{printable(found_id)}` for `{card}`.")
-    if found["kind"] != "wording" or not found["term"]:
+    if not _names_a_word(found):
         raise UsageRefused("Only a wording finding about a term names a word a reader can know.")
     return found
 

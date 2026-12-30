@@ -425,3 +425,21 @@ def test_a_reading_says_how_many_open_findings_it_did_not_find_again(draft):
     marks(draft, knows=first["findings"][0]["id"])
     after = read_as(draft, [correction()])
     assert (after["found"], after["replaced"]) == (1, 1)
+
+
+@pytest.mark.parametrize("where", ["She runs a plant.", ""])
+def test_a_press_under_the_drafts_own_heading_leaves_its_reading_current(draft, where):
+    described(draft, f"An engineer.\n\n### draft-reader\n\n{where}")
+    (one,) = filed_ids(read_as(draft, [wording(rule="An engineer.")], card=DRAFT_READER))
+    marks(draft, card=DRAFT_READER, knows=one)
+    assert shown(draft)["states"][0]["why"] is None
+    marks(draft, card=DRAFT_READER, forgets=one)
+    assert shown(draft)["states"][0]["why"] is None
+
+
+def test_a_finding_that_marks_no_word_is_said_to_mark_none(draft):
+    described(draft)
+    found = read_as(draft, [wording(term=None), correction()])
+    for each in found["findings"]:
+        with pytest.raises(UsageRefused, match=f"`{each['id']}` marks no word"):
+            marks(draft, forgets=each["id"])

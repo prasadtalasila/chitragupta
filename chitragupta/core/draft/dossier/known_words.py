@@ -12,12 +12,15 @@ from typing import NamedTuple
 
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.scope_md import (
+    described_rows,
     hold,
     is_digest_line,
+    left_open,
     section_rows,
     section_text,
     text_of,
 )
+from chitragupta.core.markup._prose_lines import _prose_lines
 from chitragupta.core.profile import term_key
 from chitragupta.core.profile.cards import may_be_read_as
 from chitragupta.core.progname import prog_for
@@ -26,6 +29,8 @@ from chitragupta.core.wording import one_line
 
 _BULLET = re.compile(r"[-*+][ \t]+(\S.*)")
 _SENTENCE = re.compile(r"[ \t]*>[ \t]*(\S.*)")
+_HEADING = re.compile(r"[ \t]*#{1,6}[ \t]")
+_MARK = re.compile(r"[ \t]*(?:#{1,6}|[-*+>]|\d+[.)])[ \t]+")
 _OTHER = " (in another sense)"
 # A comment would hide the lines after it, `- draft digest:` is read wherever it stands, and a term
 # may end as the bullet of another sense does. One more backslash is written before the sign, and
@@ -150,17 +155,30 @@ def words_in(text: str, card: str) -> Words:
     return Words(list(held.values()), unread)
 
 
+def _known_rows(rows: list[str | None], part: _Part) -> set[int]:
+    """All of a part that holds nothing but words, or nothing at all."""
+    words = {row for entry in part.entries for row in _rows_of(entry, None)}
+    others = (rows[row] or "" for row in range(part.first + 1, part.end) if row not in words)
+    if any(row.strip() and not is_digest_line(row) for row in others):
+        return words
+    return set(range(part.first, part.end))
+
+
 def reader_text(text: str) -> str:
-    """Whom the draft is for: the section without the parts that hold only words its reader knows.
-    A heading of the author's own is theirs, with what stands under it.
+    """Whom the draft is for: the section without the words its reader knows, so that marking one
+    never changes it. A heading of the author's own is theirs, with what stands under it.
     """
-    known = {
-        row
-        for part in _parts(text)
-        if part.entries and not part.unread and may_be_read_as(part.card)
-        for row in range(part.first, part.end)
-    }
-    return section_text(text, "Reader", known)
+    rows = described_rows(text)
+    parts = (part for part in _parts(text) if may_be_read_as(part.card))
+    return section_text(text, "Reader", {row for part in parts for row in _known_rows(rows, part)})
+
+
+def first_said(description: str) -> str:
+    """Its first line of prose; where there is none, the first line."""
+    lines = description.splitlines()
+    said = [line.strip() for _, line in _prose_lines(lines) if line.strip()] or lines or [""]
+    first = next((line for line in said if not _HEADING.match(line)), said[0])
+    return first.removeprefix(mark[0]) if (mark := _MARK.match(first)) else first
 
 
 def _put(lines: list[str], at: int, new: list[str], ending: str) -> str:
@@ -179,11 +197,22 @@ def _last_said(lines: list[str], part: _Part) -> int:
     )
 
 
+def _open_block(text: str) -> str | None:
+    line = left_open(text, "Reader")
+    return line and (
+        f"The code block that opens on line {line} of {SCOPE_MD} is not closed, and hides where "
+        "the word goes. Close it first."
+    )
+
+
 def with_word(text: str, card: str, term: str, sentence: str, other: bool) -> str:
     """`other`: the word means something else in `sentence` than the reader knows it to."""
     lines, section = text.split("\n"), section_rows(text, "Reader")
     if section is None:
-        raise DossierError(f"{SCOPE_MD} has no `## Reader` heading to keep the word under; add it.")
+        raise DossierError(
+            _open_block(text)
+            or f"{SCOPE_MD} has no `## Reader` heading to keep the word under; add it."
+        )
     end = section[2]
     ending = "\r" if lines[section[1]].endswith("\r") else ""
     said = f"  > {_written(sentence, _COMMENT_SIGN)}"
@@ -193,8 +222,10 @@ def with_word(text: str, card: str, term: str, sentence: str, other: bool) -> st
         met = {key for entry in same for _, key in entry.sentences}
         if not other or cleaned(sentence) in met:
             return text
-        last = max([same[0].row, *(row for row, _ in same[0].sentences)])
-        return _put(lines, last + 1, [said], ending)
+    # A bullet without a sentence is a person's own. Under it, the sentence would take it along when
+    # it is taken off.
+    if quoted := next((entry for entry in same if entry.sentences), None):
+        return _put(lines, quoted.sentences[-1][0] + 1, [said], ending)
     new = [_bullet(term, other), said]
     if parts:
         return _put(lines, _last_said(lines, parts[0]) + 1, new, ending)
@@ -266,8 +297,8 @@ def mark_known(draft: Path, card: str, term: str, sentence: str, other: bool = F
         after = with_word(text, card, term, sentence, other)
         if after != text and words_in(after, card) == words_in(text, card):
             raise DossierError(
-                f"A code block or comment in {SCOPE_MD} is not closed, and would hide the word. "
-                "Close it first."
+                _open_block(text)
+                or f"A comment in {SCOPE_MD} is not closed, and would hide the word. Close it."
             )
         return after
 
