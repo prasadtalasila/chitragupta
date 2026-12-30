@@ -4,7 +4,7 @@ import { EVERY } from "@/composables/useLookAgain";
 
 import { type stubResizeObserver, unmountAll } from "./helpers";
 import { button, stubLanding } from "./landing-dom";
-import { add, alerts, CARD, cardServer, field, find, LIST, listed, MINE, press, pressed, profilesAt, save, SAVE, shown, state, terms, turnEnds, words } from "./profiles-dom";
+import { add, alerts, all, CARD, cardServer, field, find, LIST, listed, MINE, press, pressed, profilesAt, save, SAVE, shown, state, terms, turnEnds, words } from "./profiles-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 let cards: ReturnType<typeof cardServer>;
@@ -15,6 +15,9 @@ beforeEach(() => {
 });
 
 afterEach(unmountAll);
+
+const SHOW = "/api/profile/card/show";
+const GONE = "The card's file was moved or deleted. Its text is kept here: save it as a new file, or leave it.";
 
 describe("a card changed on disk", () => {
   const THEIRS = MINE.replace("statics", "dynamics").replace("bridges", "tunnels");
@@ -39,10 +42,13 @@ describe("a card changed on disk", () => {
 
   it("offers both texts when a save finds another", async () => {
     await refused();
-    expect(alerts()[0]).toContain("changed since it was opened");
+    expect(alerts()).toEqual(["The card changed on disk since you opened it, so nothing was saved. Compare the two texts, then choose Discard mine or Keep mine."]);
     await press(button("Compare"));
     expect(find('[aria-label="Yours"]').textContent).toContain("- soil");
     expect(find('[aria-label="On disk"]').textContent).toBe(THEIRS);
+    expect(words("[data-moved-texts] figcaption")).toEqual(["Yours", "On disk"]);
+    await add("free", "rock");
+    expect(find('[aria-label="Yours"]').textContent).toContain("- soil\n- rock");
     await press(button("Discard mine"));
     expect([terms("free"), state(), alerts()]).toEqual([["calculus", "dynamics"], "Saved on disk", []]);
   });
@@ -101,12 +107,66 @@ describe("a card changed on disk", () => {
     await add("free", "soil");
     delete cards.files.mine;
     await save();
-    expect(alerts()[0]).toContain("it was moved or deleted");
+    expect(alerts()).toEqual([GONE]);
     expect(find("[data-moved]")).toBeNull();
     await press(button("Save it as a new file"));
     expect(cards.bodies(SAVE).at(-1)!.expect).toBeNull();
     expect(cards.files.mine!.text).toContain("- soil");
     expect(button("Save it as a new file")).toBeUndefined();
+  });
+
+  it("says that the file of a card nobody edited is gone, until a look finds it back", async () => {
+    await profilesAt(observer, CARD);
+    delete cards.files.mine;
+    await turnEnds();
+    expect([state(), alerts()]).toEqual(["Not on disk", [GONE]]);
+    expect(button("Ask agent to revise…").getAttribute("aria-disabled")).toBe("true");
+    expect(terms("free")).toEqual(["calculus", "statics"]);
+    cards.files.mine = { text: MINE, sample: false };
+    await turnEnds();
+    expect([state(), alerts(), button("Save it as a new file")]).toEqual(["Saved on disk", [], undefined]);
+  });
+
+  it("offers both texts when the file came back as another while words were typed", async () => {
+    await profilesAt(observer, CARD);
+    await add("free", "soil");
+    delete cards.files.mine;
+    await save();
+    cards.files.mine = { text: THEIRS, sample: false };
+    await turnEnds();
+    expect(button("Save it as a new file")).toBeUndefined();
+    expect(find("[data-moved]")).not.toBeNull();
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("takes a look that met its own save for no one else's writing", async () => {
+    await profilesAt(observer, CARD);
+    await add("free", "soil");
+    const read = cards.hold(SHOW);
+    window.dispatchEvent(new Event("focus"));
+    await shown();
+    const answer = cards.hold(SAVE);
+    find("[data-card-save]").click();
+    await shown();
+    cards.files.mine!.text = MINE.replace("- statics\n", "- statics\n- soil\n");
+    await read();
+    const reads = cards.asked.filter((one) => one.path === SHOW).length;
+    await turnEnds();
+    expect(cards.asked.filter((one) => one.path === SHOW)).toHaveLength(reads);
+    cards.files.mine!.text = MINE;
+    await answer();
+    expect([alerts(), state(), all("[data-moved]")]).toEqual([[], "Saved on disk", []]);
+  });
+
+  it("offers no choice any more once the words typed were taken back and the file shown", async () => {
+    await profilesAt(observer, CARD);
+    await add("free", "soil");
+    cards.files.mine!.text = THEIRS;
+    await turnEnds();
+    expect(find("[data-moved]")).not.toBeNull();
+    await press(button("Remove soil from Use freely"));
+    await turnEnds();
+    expect([terms("free"), alerts(), all("[data-moved]")]).toEqual([["calculus", "dynamics"], [], []]);
   });
 
   it("offers nothing when the other text cannot be read", async () => {

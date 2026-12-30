@@ -24,17 +24,36 @@ const runs = computed(() => {
   return found;
 });
 
+const withoutMark = (line: string): string => line.trim().replace(/^[-*]\s+/, "");
+
+// Adds what no list holds yet, and says of the rest where it is.
+function addAll(found: readonly string[]): void {
+  let { text } = props;
+  const held: string[] = [];
+  for (const term of found) {
+    const where = whereIs(text, term);
+    if (where === props.list) held.push(`${term} is already here.`);
+    else if (where) held.push(`${term} is already under ${LIST_HEADINGS[where]}. Remove it there first.`);
+    else text = addTerm(text, props.list, term);
+  }
+  said.value = held.join(" ");
+  // One term that was refused stays, to be mended.
+  if (found.length > 1 || !held.length) typed.value = "";
+  if (text !== props.text) emit("change", text);
+}
+
 // Also on leaving the box, so that a term typed just before Save is saved.
 function add(): void {
-  const term = typed.value.trim();
-  if (!term) return;
-  const where = whereIs(props.text, term);
-  if (where === props.list) said.value = `${term} is already here.`;
-  else if (where) said.value = `${term} is already under ${LIST_HEADINGS[where]}. Remove it there first.`;
-  else {
-    typed.value = "";
-    emit("change", addTerm(props.text, props.list, term));
-  }
+  const term = withoutMark(typed.value);
+  if (term) addAll([term]);
+}
+
+// A list pasted from elsewhere: one term a line, which the box would run together.
+function paste(event: ClipboardEvent): void {
+  const lines = event.clipboardData!.getData("text").split(/\r\n|\r|\n/);
+  if (lines.length === 1) return;
+  event.preventDefault();
+  addAll([typed.value, ...lines].map(withoutMark).filter(Boolean));
 }
 
 async function remove(term: string, index: number): Promise<void> {
@@ -60,7 +79,7 @@ async function remove(term: string, index: number): Promise<void> {
     </div>
     <p v-if="readonly && !terms.length" class="text-muted-foreground">No terms.</p>
     <form v-if="!readonly" class="flex flex-wrap items-center gap-2" @submit.prevent="add">
-      <input v-model="typed" :name="`add-${list}`" autocomplete="off" placeholder="Add a term" :aria-label="`Add a term to ${heading}`" :aria-describedby="said ? `${id}-said` : undefined" class="border-input bg-background w-48 rounded-full border border-dashed px-3 py-0.5 pointer-coarse:min-h-11" @input="said = ''" @change="add" />
+      <input v-model="typed" :name="`add-${list}`" autocomplete="off" placeholder="Add a term" :aria-label="`Add a term to ${heading}`" :aria-describedby="said ? `${id}-said` : undefined" class="border-input bg-background w-48 rounded-full border border-dashed px-3 py-0.5 pointer-coarse:min-h-11" @input="said = ''" @change="add" @paste="paste" />
       <Button v-if="typed.trim()" type="submit" size="sm" variant="outline" :aria-label="`Add to ${heading}`">Add</Button>
       <span v-if="said" :id="`${id}-said`" role="alert" class="text-destructive text-xs">{{ said }}</span>
     </form>

@@ -48,7 +48,7 @@ async function create(): Promise<void> {
       <form class="grid gap-4" @submit.prevent="create">
         <DialogHeader>
           <DialogTitle>Copy {{ title }} to edit</DialogTitle>
-          <DialogDescription>The copy is yours to change. {{ title }} stays as it is.</DialogDescription>
+          <DialogDescription>The copy is yours to change, and {{ title }} stays as it is. The copy keeps that title until you change it in its Title box.</DialogDescription>
         </DialogHeader>
         <slot />
         <div class="flex flex-col gap-1 text-sm">

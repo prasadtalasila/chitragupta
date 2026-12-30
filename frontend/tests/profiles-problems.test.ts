@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { type stubResizeObserver, unmountAll } from "./helpers";
-import { stubLanding } from "./landing-dom";
-import { add, alerts, CARD, cardServer, field, find, listed, markdown, MINE, mode, paused, pressed, profilesAt, save, state, type, words } from "./profiles-dom";
+import { button, stubLanding } from "./landing-dom";
+import { add, alerts, CARD, cardServer, field, find, LIST, listed, markdown, MINE, mode, paused, press, pressed, profilesAt, save, shown, state, type, words } from "./profiles-dom";
 
 let observer: ReturnType<typeof stubResizeObserver>;
 let cards: ReturnType<typeof cardServer>;
@@ -45,6 +45,62 @@ describe("a card with problems", () => {
     expect(listed()).toHaveLength(1);
   });
 
+  it("goes by the text as it is when the answer comes, not as it was when Sections was pressed", async () => {
+    await profilesAt(observer, CARD);
+    await mode("markdown");
+    await type(markdown(), `${MINE}- fine\n`);
+    const late = cards.hold(PROBLEMS);
+    await mode("sections");
+    await type(markdown(), BAD);
+    await late();
+    expect(pressed()).toEqual(["markdown"]);
+    expect(listed()).toHaveLength(1);
+  });
+
+  it("keeps Sections closed when the text cannot be checked, says why, and checks again when asked", async () => {
+    await profilesAt(observer, CARD);
+    await mode("markdown");
+    await type(markdown(), `${MINE}- fine\n`);
+    cards.fail[PROBLEMS] = () => cards.refusal("The server is busy.", 503, "refused");
+    await mode("sections");
+    expect(pressed()).toEqual(["markdown"]);
+    expect(sectionsButton().getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(sectionsButton().getAttribute("aria-describedby")!)!.textContent).toBe("The text could not be checked, so Sections stays closed. The server is busy. You can still save it.");
+    await press(button("Check again"));
+    expect(find("[data-card-unchecked]")).toBeNull();
+    await mode("sections");
+    expect(pressed()).toEqual(["sections"]);
+  });
+
+  it("says of a sample that could not be checked no word on saving", async () => {
+    cards.fail["/api/profile/card/check"] = () => cards.refusal("The server is busy.", 503, "refused");
+    await profilesAt(observer, `${LIST}/ece`);
+    expect(words("[data-card-unchecked] > span")).toEqual(["The text could not be checked. The server is busy."]);
+  });
+
+  it("opens Sections for no other card than the one it was asked for", async () => {
+    cards.files.bad = { text: BAD, sample: false };
+    const { router } = await profilesAt(observer, CARD);
+    await mode("markdown");
+    const late = cards.hold("/api/profile/card/check");
+    await mode("sections");
+    await router.push(`${LIST}/bad`);
+    await shown();
+    await late();
+    expect(pressed()).toEqual(["markdown"]);
+  });
+
+  it("checks a card whose file is gone by its text", async () => {
+    await profilesAt(observer, CARD);
+    await mode("markdown");
+    delete cards.files.mine;
+    window.dispatchEvent(new Event("focus"));
+    await shown();
+    await mode("sections");
+    expect(pressed()).toEqual(["sections"]);
+    expect(cards.bodies(PROBLEMS)).toEqual([{ text: MINE }]);
+  });
+
   it("does not leave Sections for one made there, and says what to mend", async () => {
     await profilesAt(observer, CARD);
     await type(field("Reader"), "");
@@ -81,7 +137,7 @@ describe("a card with problems", () => {
     cards.fail[PROBLEMS] = () => cards.refusal("The server is busy.", 503, "refused");
     await add("free", "soil");
     await paused();
-    expect(words("[data-card-unchecked]")).toEqual(["The text could not be checked. The server is busy. You can still save it."]);
+    expect(words("[data-card-unchecked] > span")).toEqual(["The text could not be checked. The server is busy. You can still save it."]);
     await save();
     expect(cards.files.mine!.text).toContain("- soil\n");
   });

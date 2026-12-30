@@ -69,6 +69,23 @@ describe("the card editor", () => {
     expect(terms("free")).toHaveLength(3);
   });
 
+  it("takes a bullet's mark off a term, and several pasted lines as several terms", async () => {
+    await profilesAt(observer, CARD);
+    await add("free", "- soil");
+    const paste = async (text: string) => {
+      const event = Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { getData: () => text } });
+      box("free").dispatchEvent(event);
+      await shown();
+      return event.defaultPrevented;
+    };
+    expect(await paste("one term")).toBe(false);
+    await type(box("free"), "clay");
+    expect(await paste("- rock\r\n\n* sand\nBroker\n- soil\n")).toBe(true);
+    expect(terms("free")).toEqual(["calculus", "statics", "soil", "clay", "rock", "sand"]);
+    expect(box("free").value).toBe("");
+    expect(words('[data-terms="free"] [role="alert"]')).toEqual(["Broker is already under Explain at first use. Remove it there first. soil is already here."]);
+  });
+
   it("writes each section's own words, and keeps in the box what the card leaves out", async () => {
     await profilesAt(observer, CARD);
     await type(field("Title"), "Bridge builders");

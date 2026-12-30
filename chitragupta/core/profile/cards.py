@@ -257,7 +257,7 @@ def _current(name: str, expect: str | None) -> Held | None:
         raise Conflict(f"`{name}` is already the name of a card. Choose another name.")
     if found is not None and file_digest(found.path) != expect:
         raise Conflict(
-            f"The card `{name}` changed since it was opened. Reload it, then save again."
+            f"The card `{name}` changed since it was opened, so nothing was saved over it."
         )
     return found
 

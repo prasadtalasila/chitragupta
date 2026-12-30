@@ -110,6 +110,7 @@ describe("Copy to edit", () => {
     await asking();
     if (typed) await type(name(), typed);
     expect(button("Create").disabled).toBe(true);
+    expect(find("[data-copy-card]").textContent).toContain("The copy keeps that title until you change it in its Title box.");
     expect(name().getAttribute("aria-invalid")).toBe(String(typed !== ""));
     expect(document.getElementById(button("Create").getAttribute("aria-describedby")!)!.textContent).toContain("Lower-case letters");
     await submit(name());
