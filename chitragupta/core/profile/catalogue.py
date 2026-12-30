@@ -33,7 +33,7 @@ SHAPES = "shapes"
 MISTAKES = "mistakes"
 
 
-class CatalogueError(EnvironmentRefused, RuntimeError):
+class CatalogueError(EnvironmentRefused):
     """The shipped files are broken, which only a damaged install or an edit of them can do."""
 
 

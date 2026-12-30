@@ -61,6 +61,7 @@ CODES = {
     "chitragupta.core.init.ScaffoldSourceMissing": (1, 422),
     "chitragupta.core.init.ScaffoldTargetUnsafe": (1, 422),
     "chitragupta.core.install.InstallRefused": (1, 422),
+    "chitragupta.core.profile.catalogue.CatalogueError": (1, 422),
     "chitragupta.core.review.agenda._accept.NotAcceptable": (2, 400),
     "chitragupta.core.review.agenda._accept.RecordUnreadable": (2, 400),
     "chitragupta.core.review.agenda._accept.RecordUnwritable": (1, 500),
@@ -152,6 +153,7 @@ REASONS = {
     "chitragupta.core.figure._commands.LookUnwritable": "refused",
     "chitragupta.core.init.ScaffoldSourceMissing": "refused",
     "chitragupta.core.init.ScaffoldTargetUnsafe": "refused",
+    "chitragupta.core.profile.catalogue.CatalogueError": "refused",
 }
 
 BASES = {
