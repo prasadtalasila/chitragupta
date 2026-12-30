@@ -74,6 +74,7 @@ function createShared(draft: string, enabled: boolean) {
     }
     place(view, UNCITED_NAME, keyOf, found);
     if (found.fingerprint !== view.expect) void load();
+    else nudge();
   }
 
   // A `usage` refusal (an id the filed report does not hold) means the draft or its report moved since the cards were

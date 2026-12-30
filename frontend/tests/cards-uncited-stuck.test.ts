@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { h, ref } from "vue";
 
 import * as client from "@/api/client";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
 import { POLL } from "@/cards/runs";
+import { useLayoutStore } from "@/stores/layout";
+import DraftDocument from "@/workspace/DraftDocument.vue";
+import type { Mode } from "@/workspace/modes";
 
+import { mountWithApp, stubResizeObserver } from "./helpers";
 import { settle } from "./landing-dom";
-import { SAVED } from "./sources-data";
+import { DRAFT, SAVED } from "./sources-data";
 import { button, click, deferred, opened, tearDown, text } from "./sources-dom";
 import { BARE, uncited } from "./uncited-data";
 import { alert, card, openCard, setUpUncited } from "./uncited-dom";
@@ -57,6 +62,57 @@ describe("a save while the page waits out a re-file an earlier page started", ()
     await polls(5);
     expect(refileUncited).toHaveBeenCalledTimes(1);
     expect(text(alert())).toBe("The server is not answering.");
+    expect(button(card(BARE), "Retry")).toBeDefined();
+  });
+});
+
+describe("a stale report first read by Read view with its cards hidden", () => {
+  async function editAfterRead() {
+    const observer = stubResizeObserver();
+    const mode = ref<Mode>("read");
+    await mountWithApp({ setup: () => () => h(DraftDocument, { draft: DRAFT, mode: mode.value, onMode: (next: Mode) => (mode.value = next) }) });
+    useLayoutStore().setScreen("draft");
+    useLayoutStore().setWidth(1440);
+    observer.resize(document.querySelector("[data-document]")!.parentElement!, 1200);
+    await settle();
+    await vi.waitFor(() => expect(document.querySelector("[data-read] p")).not.toBeNull());
+    expect(refileUncited).not.toHaveBeenCalled();
+    const show = async (next: Mode) => {
+      mode.value = next;
+      await settle();
+      await settle();
+    };
+    await show("edit");
+    await vi.waitFor(() => expect(card(BARE)).not.toBeNull());
+    await openCard(BARE);
+    return show;
+  }
+
+  beforeEach(() => {
+    setUpUncited();
+    vi.mocked(getUncitedCards).mockImplementation(async () => uncited({ report: "stale" }));
+  });
+  afterEach(tearDown);
+
+  it("is re-filed once Edit view is shown, and once only while that runs, so Accept is offered", async () => {
+    const pending = deferred();
+    vi.mocked(refileUncited).mockReturnValueOnce(pending.promise);
+    const show = await editAfterRead();
+    await show("split");
+    await show("edit");
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    vi.mocked(getUncitedCards).mockImplementation(async () => uncited());
+    pending.done();
+    await settle();
+    expect(button(card(BARE), "Accept").disabled).toBe(false);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not re-filed again by itself when that fails, and offers Retry", async () => {
+    vi.mocked(refileUncited).mockRejectedValue(new client.Refusal("no answer"));
+    await editAfterRead();
+    for (let looks = 0; looks < 5; looks++) await settle();
+    expect(refileUncited).toHaveBeenCalledTimes(1);
     expect(button(card(BARE), "Retry")).toBeDefined();
   });
 });
