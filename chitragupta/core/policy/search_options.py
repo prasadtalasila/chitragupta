@@ -7,10 +7,12 @@ or options the line does not show.
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core.policy import homes, lines, spelling
+from chitragupta.core.policy.line_reader import read
 
 
 @dataclass(frozen=True)
@@ -126,7 +128,7 @@ def _reads(word: str, options: Options) -> bool:
     return bool(_SHORT.fullmatch(word)) and _short_reads(word, options)
 
 
-def _unread(program: str, args: list[str]) -> list[str]:
+def _unread(program: str, args: Sequence[str]) -> list[str]:
     if program in UNREAD:
         return ["?"]
     options = PROGRAMS[program]
@@ -135,7 +137,7 @@ def _unread(program: str, args: list[str]) -> list[str]:
 
 
 def _steered(line: str) -> bool:
-    for text in lines.spellings(line):
+    for text in read(line).spellings:
         if _STEERING.search(text.casefold()) or any(map(lines.ASSIGNMENT.match, text.split())):
             return True
     return False
@@ -155,10 +157,10 @@ def judged(line: str, searches, layout) -> str:
     """`outside` when an unlisted option's search also names a path outside the project root, else
     `other`.
     """
-    found = [(program, args) for program, args in lines.programs(line) if searches(program, args)]
+    found = [(program, args) for program, args in read(line).programs if searches(program, args)]
     if not _steered(line) and not any(_unread(program, args) for program, args in found):
         return "read"
-    values = [w.partition("=")[2] for text in lines.spellings(line) for w in text.split()]
+    values = [w.partition("=")[2] for text in read(line).spellings for w in text.split()]
     words = [w.partition("=")[2] if w.startswith("-") else w for _, args in found for w in args]
     if any(_outside(w, layout.root, layout.home, layout.base) for w in (*values, *words) if w):
         return "outside"

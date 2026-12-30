@@ -4,6 +4,8 @@ trailer, which `decide_all` judges as those commands."""
 from chitragupta.core.policy import lines, spelling
 
 
+# Never inside quotes, unlike `lines.SEPARATOR`: a part may be allowed, so it must be what the shell
+# runs, while a deny rule reads every part that some shell could run.
 def _split(line: str) -> list[str]:
     parts, start, quote, at = [], 0, None, 0
     while at < len(line):

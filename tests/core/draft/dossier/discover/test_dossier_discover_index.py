@@ -24,6 +24,16 @@ def test_search_tolerates_fts_syntax(con, text):
     assert isinstance(_index.search(con, text, 20), list)
 
 
+@pytest.mark.parametrize("fts5", [_index.FTS5, False])
+def test_a_nul_separates_words_as_a_space_does(project, monkeypatch, fts5):
+    monkeypatch.setattr(_index, "FTS5", fts5)
+    con = _index.open_index(_rows.collect())
+    wanted = [tuple(row) for row in _index.search(con, "staleness twin", 20)]
+    assert wanted
+    assert [tuple(row) for row in _index.search(con, "staleness\0twin", 20)] == wanted
+    assert _index.search(con, "\0", 20) == []
+
+
 def test_search_respects_limit(con):
     assert len(_index.search(con, "twin", 2)) <= 2
 

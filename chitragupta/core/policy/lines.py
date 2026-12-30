@@ -17,6 +17,8 @@ _IN_DOUBLE = frozenset("$`")
 SEPARATOR = re.compile(r"\|\||&&|\$\(|[;&|()`\r\n]")
 _QUOTES = str.maketrans("", "", "'\"")
 
+# Looked through, to the program a deny rule must see. Not `moves._WRAPPERS`, whose options may
+# change directory: with that list for this, or this for that, a line would change its answer.
 _PREFIXES = frozenset(
     {"env", "sudo", "doas", "nohup", "time", "exec", "command", "builtin", "nice", "timeout"}
     | {"xargs", "eval", "stdbuf", "busybox"}

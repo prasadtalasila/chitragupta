@@ -9,7 +9,16 @@ import os
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import decide, homes, lines, opencode, search_options, terminal_git
+from chitragupta.core.policy import (
+    decide,
+    homes,
+    line_reader,
+    lines,
+    moves,
+    opencode,
+    search_options,
+    terminal_git,
+)
 from chitragupta.core.policy.actions import Layout
 
 PROTECTED = "Refused: this line names a protected path ({}), which this harness cannot ask about."
@@ -18,7 +27,6 @@ UNPLACED = (
     "harness cannot ask about: `{}`"
 )
 EXPANSION_LIMIT = 1_000
-_WORDS = re.compile(r"[\s;&|()<>]+")
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _PATTERN = frozenset("*?[]")
 _GLOB_LETTERS = str.maketrans("*?[]", "xxxx")
@@ -69,7 +77,7 @@ def _targets(layout: Layout) -> list[tuple[str, ...]]:
 
 
 def _words(part: str) -> list[str]:
-    return [word for word in _WORDS.split(part.translate(_UNQUOTED)) if word]
+    return [word for word in line_reader.WHOLE_WORDS.split(part.translate(_UNQUOTED)) if word]
 
 
 def _literal(word: str, layout: Layout) -> bool:
@@ -77,8 +85,9 @@ def _literal(word: str, layout: Layout) -> bool:
     return not (homes.unexpanded(word, layout.home) or (_PATTERN | _UNSURE) & set(expanded))
 
 
+# Any move but the plain `cd <path>` that `_bases` follows, so an option of a wrapper counts too.
 def _moves(words: list[str]) -> bool:
-    if _MOVERS.intersection(words) or opencode._wrapper_option(words):
+    if _MOVERS.intersection(words) or moves.wrapper_option(words):
         return True
     for word in words:
         option = word.casefold().split("=", 1)[0]
@@ -170,7 +179,7 @@ def _read(part: str) -> bool:
 
 
 def refusal(line: str, layout: Layout) -> str | None:
-    parts = re.split(r"\|\||&&|[;&|\r\n]", line.replace("\\\r\n", "").replace("\\\n", ""))
+    parts = line_reader.commands(line)
     bases, operands = [layout.base], set()
     if not search_options.only_searches(line, layout):
         git = terminal_git.refusal(line, [_words(part) for part in parts])

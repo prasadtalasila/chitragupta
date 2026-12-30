@@ -714,3 +714,23 @@ def test_a_cancelled_send_keeps_the_turn(made):
         return running
 
     assert asyncio.run(run()) is True
+
+
+MARKED = Command('python -m chitragupta.draft retrieve search "x\u201d; ls; \u201cy"')
+
+
+@pytest.mark.parametrize(
+    ("harness", "asks"), [("claude", False), ("codex", True), ("opencode", True)]
+)
+def test_a_line_powershell_reads_otherwise_is_shown_to_the_person(made, harness, asks):
+    found, adapter = made
+    adapter.harness = harness
+
+    async def body():
+        await found.start()
+        adapter.queue.put_nowait(_request("r1", MARKED))
+        await _drained(adapter)
+
+    asyncio.run(body())
+    assert ("r1" in found.pending) is asks
+    assert adapter.answers == ([] if asks else [("r1", True, "")])

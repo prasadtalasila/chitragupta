@@ -11,6 +11,7 @@ from chitragupta.core.policy import (
     binding,
     cards,
     draft_paths,
+    environment,
     homes,
     lines,
     network,
@@ -21,6 +22,7 @@ from chitragupta.core.policy import (
     rejudged,
     rows,
     search_options,
+    searches,
     spelling,
     state_home,
     terminal_rows,
@@ -144,7 +146,7 @@ def _always_denied(line: str) -> bool:
 # Only after every rule: a line that could print the environment never
 # turns a deny into an ask, and asks once only in place of anything else.
 def _environment(line: str, decided: Decision) -> Decision:
-    if decided.verdict == "deny" or not opencode.prints_environment(line):
+    if decided.verdict == "deny" or not environment.prints_environment(line):
         return decided
     return ask("environment")
 
@@ -155,7 +157,7 @@ def _refused(line: str, layout: Layout) -> Decision | None:
     private_line = reach.private_line(line, layout)
     if private_line is not None:
         return deny(*private_line)
-    if opencode.unplaced_search(line, layout):
+    if searches.unplaced_search(line, layout):
         return deny("unplaced_search")
     if network.reaches(line):
         return deny("network")
@@ -202,9 +204,9 @@ def _command(line: str, scope: Scope, layout: Layout) -> Decision:
 
 
 def _searched(line: str, layout: Layout) -> str | None:
-    if not opencode.searches(line):
+    if not searches.searches(line):
         return None
-    return search_options.judged(line, opencode.recursive, layout)
+    return search_options.judged(line, searches.recursive, layout)
 
 
 def _flag_values(rest: tuple[str, ...], flag: str) -> list[str | None]:

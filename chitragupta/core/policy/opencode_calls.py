@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import homes, opencode, private
+from chitragupta.core.policy import homes, line_reader, private, searches
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -46,7 +46,6 @@ UNREADABLE_PATCH = (
 
 _BEGIN = "*** Begin Patch"
 _HEADER = re.compile(r"^\*\*\* (Add File|Update File|Move to|Delete File): (.*?)\r?$", re.MULTILINE)
-_GLOB = frozenset("*?[{")
 _WRITERS = frozenset({"write", "edit", "apply_patch"})
 _SIMPLE = {"todowrite": Tool("TodoWrite"), "webfetch": Network("webfetch")}
 _SIMPLE["websearch"] = Network("websearch")
@@ -85,7 +84,7 @@ def _patch(text: str) -> tuple[Action, ...] | Refused:
 
 def _literal(pattern: str) -> str:
     parts = re.split(r"[/\\]", pattern)
-    at = next((i for i, part in enumerate(parts) if _GLOB & set(part)), len(parts))
+    at = next((i for i, part in enumerate(parts) if line_reader.OPENS_GLOB & set(part)), len(parts))
     return "/".join(parts[:at]) or ("/" if pattern.startswith(("/", "\\")) else "")
 
 
@@ -113,10 +112,10 @@ def _resolved(path: str, layout: Layout) -> Path:
 def _search_reaches(tool: str, args: object, found: tuple[Action, ...], layout: Layout) -> bool:
     hidden = private.owned(layout)
     roots = [_resolved(a.path, layout) for a in found if isinstance(a, Search)]
-    if any(opencode.search_reaches(root, hidden, secret=True) for root in roots):
+    if any(searches.search_reaches(root, hidden, secret=True) for root in roots):
         return True
     pattern = _text(args, "pattern" if tool == "glob" else "include")
-    return bool(pattern) and opencode.pattern_reaches(pattern, roots[0], hidden)
+    return bool(pattern) and searches.pattern_reaches(pattern, roots[0], hidden)
 
 
 def _bash(args: object, root: Path) -> Command:
