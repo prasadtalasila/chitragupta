@@ -201,3 +201,19 @@ def test_a_space_after_a_heading_does_not_change_what_it_is(draft, space):
 
 def test_a_longer_heading_is_another_section():
     assert scope_md.section_text("## Reader notes\n\nA student.\n", "Reader") == ""
+
+
+@pytest.mark.parametrize(
+    ("read", "lines"),
+    [
+        (scope_md.recorded_collection, "- collection:\n- draft: survey.md\n"),
+        (scope_md.recorded_collection, "- collection:  \n\nrobotics\n"),
+        (scope_md.recorded_corpus, "- corpus:\n5 citekeys, digest `ab12`\n"),
+        (scope_md.recorded_corpus, "- corpus: 5\ncitekeys, digest\n`ab12`\n"),
+        (scope_md.recorded_corpus, "-\ncorpus: 5 citekeys, digest `ab12`\n"),
+        (scope_md.recorded_draft_digest, "-\ndraft digest: `0123456789ab`\n"),
+    ],
+)
+def test_a_value_is_never_taken_from_the_next_line(draft, read, lines):
+    put(draft, f"# Scope\n\n{lines}\n{SECTIONS}")
+    assert not read(dossier.dossier_dir(draft))

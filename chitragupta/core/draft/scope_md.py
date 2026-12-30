@@ -22,6 +22,8 @@ _GLOSSARY = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
 _FIELD = re.compile(r"^-[ \t]+(?P<key>[a-z_.]+):[ \t]*(?P<value>.*?)[ \t]*$")
 _ITEM = re.compile(r"^[ \t]+[-*+][ \t]+(?P<item>.*?)[ \t]*$")
 
+# Never `\s`, which would take the value from the next line.
+_GAP = r"[^\S\r\n]"
 # Where `str.splitlines` ends a line.
 _BREAK = "\\n\\r\\v\\f\\x1c-\\x1e\\x85\\u2028\\u2029"
 
@@ -43,12 +45,13 @@ _READ = {
     "style": _indented_too("style"),
     "draft": _indented_too("draft"),
     "stage": _at_margin(r"-[ \t]*stage:"),
-    "collection": re.compile(r"^(?P<bullet>- collection:\s*(?P<value>.*))$", re.MULTILINE),
+    "collection": _at_margin("- collection:"),
     "corpus": re.compile(
-        r"^(?P<bullet>-\s*corpus:\s*(?P<value>\d+\s+citekeys?,\s*digest\s*`?[0-9a-f]+`?))",
+        rf"^(?P<bullet>-{_GAP}*corpus:{_GAP}*(?P<value>\d+{_GAP}+citekeys?,{_GAP}*digest{_GAP}*"
+        r"`?[0-9a-f]+`?))",
         re.MULTILINE,
     ),
-    "draft digest": _at_margin(r"-\s*draft digest:"),
+    "draft digest": _at_margin(rf"-{_GAP}*draft digest:"),
     "figure-conventions": _at_margin("- figure-conventions:"),
 }
 
