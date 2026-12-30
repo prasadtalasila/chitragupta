@@ -5,7 +5,7 @@ from functools import partial
 
 from chitragupta.cli._run import DEFAULT_STYLE, print_refusal
 from chitragupta.cli.help_format import ClickParser
-from chitragupta.cli.review import _emit
+from chitragupta.cli.review import _emit, support, verbatim
 from chitragupta.core import events
 from chitragupta.core.corpus.ledger import NoLedger
 from chitragupta.core.refusals import UsageRefused
@@ -28,6 +28,9 @@ REFUSALS = {
     RecordUnwritable: ("[error] ", "stderr"),
     NoLedger: ("[error] ", "stderr"),
 }
+
+# How each aid in `_aids.NOT_RUN` prints that it was not run.
+NOT_RUN_STYLES = {"verbatim": verbatim.REFUSALS, "support": support.REFUSALS}
 
 
 def build_parser(parser=None) -> argparse.ArgumentParser:
@@ -98,10 +101,8 @@ def run(args: argparse.Namespace) -> int:
 
 
 def print_not_run(event: events.Event) -> None:
-    from chitragupta.cli.review._registry import AIDS  # cycle: the registry imports this module
-
     refusal = _aids.NOT_RUN[event["aid"]](event["text"])
-    print_refusal(refusal, AIDS[event["aid"]][0].REFUSALS)
+    print_refusal(refusal, NOT_RUN_STYLES[event["aid"]])
 
 
 def render_text(payload: AgendaPayload) -> str:

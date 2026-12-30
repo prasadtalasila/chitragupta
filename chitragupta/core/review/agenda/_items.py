@@ -1,33 +1,11 @@
-"""`Item`, the worklist-entry type, plus the two dossier-based extractors and `all_items`."""
-
-from dataclasses import dataclass, field
-from typing import get_args
+"""The two dossier-based item extractors, and `all_items`."""
 
 from chitragupta.core.draft.dossier._drift import Drift
 from chitragupta.core.draft.dossier._sections import Section
+from chitragupta.core.review.agenda import _items_findings as f
 from chitragupta.core.review.agenda._identity import item_id
-from chitragupta.core.review.agenda._payload import AgendaClass
+from chitragupta.core.review.agenda._item import Item
 from chitragupta.core.review.agenda._sources import RecordedSource
-
-# In the item-class table's own order (docs/AUTO-IMPROVEMENT.md). Not citing a surfaced paper is
-# the common, correct outcome, so it is no class here; `recorded-but-uncited` is an inconsistency
-# between dossier and draft.
-CLASSES = get_args(AgendaClass)
-
-
-@dataclass
-class Item:
-    id: str
-    cls: str
-    section: str | None
-    citekey: str | None
-    line: int | None
-    unattended: bool
-    summary: str
-    detail: dict = field(default_factory=dict)
-    # The exact draft text this finding came from, or None; never serialised, it lets
-    # `_stale.partition` refuse rewritten passages.
-    span: str | None = None
 
 
 def missing_citekey_items(drift: Drift | None) -> list[Item]:
@@ -78,8 +56,6 @@ def recorded_but_uncited_items(source: RecordedSource) -> list[Item]:
 
 def all_items(sources, sections: list[Section]) -> list[Item]:
     """Unordered and undeduplicated."""
-    from chitragupta.core.review.agenda import _items_findings as f
-
     return [
         *missing_citekey_items(sources.drift.data),
         *recorded_but_uncited_items(sources.recorded),

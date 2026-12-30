@@ -3,7 +3,7 @@ that class, then position in the draft. The aids share no severity vocabulary, s
 class is a per-class lookup.
 """
 
-from chitragupta.core.review.agenda._items import CLASSES, Item
+from chitragupta.core.review.agenda._item import CLASSES, Item
 
 # Worse first.
 _VERBATIM_RANK = {"long": 0, "short": 1}

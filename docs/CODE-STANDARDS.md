@@ -571,6 +571,14 @@ The detectors that extend the enforced half, each at a binary bar.
    dotted name in a string. `tests/private_imports.toml` lists what was
    used that way before the rule, and only shrinks. `bench/`, which
    measures internals, and `tests/` are not held to it.
+9. **No import cycles, hidden ones included.** Two modules that import
+   each other share something, and it goes in a module below both, or is
+   passed in. Moving one import inside a function only hides the cycle.
+   `tests/test_import_cycles.py` fails on a cycle when modules load, on
+   an import inside a function that would close one, and on two packages
+   that import each other. An import that is inside a function only
+   because it is slow to load is not counted. `tests/import_cycles.toml`
+   lists what remains, and only shrinks.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

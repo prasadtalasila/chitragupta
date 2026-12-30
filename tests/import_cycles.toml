@@ -4,11 +4,6 @@
 [hidden]
 "chitragupta.cli.front -> chitragupta.cli.main" = "front.py imports only sys, so that a Ctrl-C while the rest loads still prints its message."
 "chitragupta.cli.main -> chitragupta.cli.entry" = "--help must not load entry.py, which takes its Ctrl-C message from front.py."
-"chitragupta.cli.review.agenda -> chitragupta.cli.review._registry" = "Not taken apart yet."
-"chitragupta.core.config_path -> chitragupta.core.config" = "Not taken apart yet."
-"chitragupta.core.draft.spec._commands -> chitragupta.core.draft.spec._pipeline" = "Not taken apart yet."
-"chitragupta.core.review.agenda._items -> chitragupta.core.review.agenda._items_findings" = "Not taken apart yet."
-"chitragupta.core.review.agenda._render -> chitragupta.core.review.agenda" = "Not taken apart yet."
 
 # Packages that import each other, on load or inside a function. A package and one inside it are
 # not a pair.

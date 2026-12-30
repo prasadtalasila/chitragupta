@@ -845,6 +845,7 @@ class TestARefusedRefresh:
     def test_every_aid_that_can_refuse_prints_it_on_stderr(self):
         for aid, refusal in _aids.NOT_RUN.items():
             assert AIDS[aid][0].REFUSALS[refusal][1] == "stderr"
+            assert agenda_cli.NOT_RUN_STYLES[aid] is AIDS[aid][0].REFUSALS
 
     def test_it_prints_as_the_aids_own_command_does_and_is_no_error(
         self, isolated_config, monkeypatch, capsys, tmp_path, aid_stubs
