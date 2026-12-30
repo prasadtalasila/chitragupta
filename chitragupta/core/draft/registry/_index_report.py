@@ -9,7 +9,7 @@ from pathlib import Path
 from chitragupta.core.draft.registry import _pages
 from chitragupta.core.draft.registry._index_entries import ARTICLES, guessed
 from chitragupta.core.draft.registry._index_terms import spelling, term_id
-from chitragupta.core.draft.registry._terms import term_key
+from chitragupta.core.draft.registry.terms import term_key
 
 _BANNER = (
     "<!-- Derived from the typeset book by `registry index`. Evidence for a "

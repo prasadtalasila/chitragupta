@@ -10,11 +10,12 @@ from typing import TypedDict
 from chitragupta.core import results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
-from chitragupta.core.draft.render_output._errors import MissingBinary, _require
-from chitragupta.core.draft.render_output._figures import (
-    _figure_refs,
-    _require_tikz,
-    _resolve_sibling,
+from chitragupta.core.draft.render_output import (
+    MissingBinary,
+    require_binary,
+    figure_refs_in,
+    require_tikz,
+    resolve_sibling,
 )
 from chitragupta.core.review.figure_layout._report import (
     FigureFinding,
@@ -39,12 +40,12 @@ __all__ = [
 def figures_in(draft_path: Path) -> list[Path]:
     """A dangling reference is dropped: `render_output` already warns about it."""
     text = draft_path.read_text(encoding="utf-8")
-    resolved = (_resolve_sibling(draft_path.parent, ref) for ref in _figure_refs(text))
+    resolved = (resolve_sibling(draft_path.parent, ref) for ref in figure_refs_in(text))
     return [path for path in resolved if path is not None]
 
 
 def check_draft(draft_path: Path) -> list[FigureResult]:
-    """Both `lualatex` and `tikz.sty` are probed, once: `_require_tikz()` says nothing without
+    """Both `lualatex` and `tikz.sty` are probed, once: `require_tikz()` says nothing without
     `kpsewhich`, so on a host with no TeX at all it alone would crash later. A figure that does not
     compile is a finding on that figure only.
     """
@@ -54,8 +55,8 @@ def check_draft(draft_path: Path) -> list[FigureResult]:
 
     skipped = ""
     try:
-        _require("lualatex")
-        _require_tikz()  # pragma: no cover-windows
+        require_binary("lualatex")
+        require_tikz()  # pragma: no cover-windows
     except MissingBinary as exc:
         skipped = str(exc)
 

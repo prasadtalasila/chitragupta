@@ -32,10 +32,10 @@ def _checked(drafts: tuple[Path, Path], source: str, defined: dict[str, int]) ->
 def warnings(
     drafts: tuple[Path, Path], source: str, new_target: str, span: tuple[int, int]
 ) -> list[str]:
-    target = citation_gate._blank_code(new_target)
+    target = citation_gate.blank_code(new_target)
     defined = acronyms.definitions(target)
     found = []
-    for acronym in _checked(drafts, citation_gate._blank_code(source), defined):
+    for acronym in _checked(drafts, citation_gate.blank_code(source), defined):
         used = _first_use(target, acronym, span)
         if used is None:
             continue

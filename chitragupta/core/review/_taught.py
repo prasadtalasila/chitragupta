@@ -9,7 +9,7 @@ from typing import TypedDict
 
 from chitragupta.core.draft import spec, unit
 from chitragupta.core.draft.dossier import DossierError, _glossary
-from chitragupta.core.draft.registry._terms import term_key
+from chitragupta.core.draft.registry.terms import term_key
 
 
 class TaughtTerm(TypedDict):

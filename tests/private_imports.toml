@@ -1,0 +1,336 @@
+# What is private to a package and used outside it, by package. tests/test_private_import_scan.py
+# checks it. It only shrinks.
+
+"chitragupta.cli.draft" = [
+    "query._count",
+    "render._build_parser",
+    "render._format_arg",
+]
+
+"chitragupta.cli.figure" = [
+    "check._points",
+]
+
+"chitragupta.cli.review" = [
+    "verbatim._bounded_int",
+]
+
+"chitragupta.core" = [
+    "_atomic_write",
+]
+
+"chitragupta.core.corpus" = [
+    "_tokens",
+]
+
+"chitragupta.core.corpus.citations" = [
+    "_around",
+    "_fields",
+    "_gexf",
+    "_papers",
+    "_payload",
+    "_years",
+]
+
+"chitragupta.core.corpus.discover" = [
+    "_absence",
+    "_around",
+    "_clusters",
+    "_compare",
+    "_data",
+    "_graph",
+    "_groups",
+    "_hops",
+    "_origin",
+    "_paths",
+    "_render",
+    "_resolve",
+    "_views",
+]
+
+"chitragupta.core.corpus.enrich" = [
+    "_scope",
+]
+
+"chitragupta.core.corpus.passages" = [
+    "_abstract",
+    "_reference_cut",
+]
+
+"chitragupta.core.corpus.pdf_text" = [
+    "_demote_to_cpu",
+    "_docling_converter",
+]
+
+"chitragupta.core.corpus.retrieval" = [
+    "_bm25_scores",
+    "_clean_window",
+    "_full_text",
+    "_query_terms",
+    "_tokenize",
+    "_tokenize_item",
+    "_windows",
+]
+
+"chitragupta.core.draft" = [
+    "_fenced",
+    "_flat_text",
+    "_one_line",
+]
+
+"chitragupta.core.draft.authorship" = [
+    "_accepted",
+    "_declared",
+    "_files",
+    "_store",
+    "_units",
+]
+
+"chitragupta.core.draft.book" = [
+    "_compose",
+    "_run",
+    "_status",
+    "_status_command",
+    "_types",
+]
+
+"chitragupta.core.draft.dossier" = [
+    "_ROW_SPLIT",
+    "_acronyms",
+    "_argument",
+    "_brief",
+    "_citekeys",
+    "_create",
+    "_create._REJECTED_TEMPLATE",
+    "_declare_author",
+    "_draft_fingerprint",
+    "_drift",
+    "_evidence_check",
+    "_figure_conventions",
+    "_glossary",
+    "_glossary._GLOSSARY_TERM",
+    "_glossary._bullets",
+    "_heading_mismatch",
+    "_init_style",
+    "_language",
+    "_outline",
+    "_outline._HEADING",
+    "_outline._Parser",
+    "_outline_add",
+    "_outline_drop",
+    "_outline_rename",
+    "_pick_command",
+    "_picks",
+    "_points",
+    "_points_command",
+    "_points_compare",
+    "_points_markers",
+    "_prune",
+    "_rejected_rows",
+    "_renames",
+    "_retrieval",
+    "_revision_log",
+    "_rollback",
+    "_runs",
+    "_scope_read",
+    "_sections",
+    "_skeleton",
+    "_stage",
+    "_stage_command",
+    "_status",
+    "_status_entries",
+    "_steps",
+    "_style",
+    "_style_doc",
+    "_style_sources",
+    "_upkeep",
+    "_versions",
+    "_versions_commands",
+    "_versions_figures",
+    "_versions_figures._FIGURE_FORMS",
+    "_versions_summary",
+]
+
+"chitragupta.core.draft.draft_diff" = [
+    "_command",
+    "_report",
+    "_revlog",
+    "_sections",
+]
+
+"chitragupta.core.draft.query" = [
+    "_collections",
+    "_copy",
+    "_passages",
+    "_run",
+    "_semantic",
+    "_send",
+    "_store",
+    "_summary",
+]
+
+"chitragupta.core.draft.registry" = [
+    "_MD_LABEL",
+    "_MD_REFERENCE",
+    "_TEX_LABEL",
+    "_TEX_REFERENCE",
+    "_commands",
+    "_index_command",
+    "_index_report",
+    "_markdown",
+]
+
+"chitragupta.core.draft.render_output" = [
+    "_chapter_number",
+    "_check_blocks",
+    "_citeproc",
+    "_csl",
+    "_equation_captions",
+    "_equation_captions._EQUATION_ASCII_RE",
+    "_equation_captions._MARKER_RE",
+    "_equation_captions._REF_RE",
+    "_failures",
+    "_figure_anchor",
+    "_figure_captions",
+    "_figure_captions._FIGUREREF_RE",
+    "_figure_captions._figure_id",
+    "_gate",
+    "_index_terms",
+    "_markdown_to_latex",
+    "_markers",
+    "_math",
+    "_math._BLOCK_RE",
+    "_math._CITEKEY_RE",
+    "_math._FENCE_RE",
+    "_math._GREEK_NAMES",
+    "_math._NOT_MATH_ROW_RE",
+    "_math._ROW_RE",
+    "_math._SPAN_RE",
+    "_math._body_of",
+    "_math._symbols_of",
+    "_math_findings",
+    "_math_findings._used",
+    "_math_shapes",
+    "_math_symbols",
+    "_math_symbols._ROW_RE",
+    "_tables",
+    "_tables._MARKER_RE",
+    "_tables._REF_RE",
+    "_tex_preview",
+    "_tikz_libraries",
+]
+
+"chitragupta.core.draft.spec" = [
+    "_HEADING",
+    "_align",
+    "_align._NUMBERING",
+    "_commands",
+    "_edit",
+    "_matter",
+    "_pipeline",
+    "_read",
+    "_scaffold",
+    "_seed",
+    "_status_types",
+]
+
+"chitragupta.core.draft.style" = [
+    "check_blocks._pattern",
+]
+
+"chitragupta.core.draft.unit" = [
+    "_accept_many",
+    "_commands",
+]
+
+"chitragupta.core.figure" = [
+    "_check_report",
+    "_commands",
+    "_layout",
+    "_list",
+    "_look",
+    "_look_command",
+    "_look_draft",
+    "_new",
+]
+
+"chitragupta.core.markup" = [
+    "_latex_cites",
+    "_markdown_inert",
+    "_pandoc_cites",
+    "_pandoc_cites._BRACKET_RE",
+    "_prose_lines",
+    "_prose_lines._FENCE",
+    "_prose_lines._closes",
+    "_prose_lines._prose_lines",
+    "_shown",
+]
+
+"chitragupta.core.overlap" = [
+    "_fingerprint_key",
+    "_norm",
+    "_pages_from_parsed_text",
+]
+
+"chitragupta.core.policy" = [
+    "decide._within_folded",
+]
+
+"chitragupta.core.review" = [
+    "_aids",
+    "_authorship_render",
+    "_claim_span",
+    "_paths",
+    "_quotation_render",
+    "_report_files",
+    "_sources_render",
+    "_uncited_render",
+    "_units",
+]
+
+"chitragupta.core.review.agenda" = [
+    "_accept",
+    "_identity",
+    "_items_findings",
+    "_refresh",
+    "_sources",
+    "_sources._read_aid_json",
+    "_stale",
+]
+
+"chitragupta.core.review.figure_layout" = [
+    "_report",
+]
+
+"chitragupta.core.tikz" = [
+    "_check_one",
+    "_paint",
+    "_probe",
+    "_scan",
+    "_source",
+]
+
+"chitragupta.core.tokens" = [
+    "_attribute",
+    "_log",
+    "_mark",
+    "_run_mark",
+    "_session",
+    "_show",
+]
+
+"chitragupta.webapp" = [
+    "_guards",
+    "_jobs_events",
+    "_routes",
+]
+
+"chitragupta.webapp._routes" = [
+    "_authored",
+]
+
+"chitragupta.webapp.agent" = [
+    "_rewrite",
+    "_rewrite_rounds",
+    "_signoff",
+]

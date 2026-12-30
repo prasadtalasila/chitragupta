@@ -7,10 +7,10 @@ from pathlib import Path
 from typing import Literal, TypedDict
 
 from chitragupta.core import events, results
-from chitragupta.core.draft.registry import _apparatus, _markdown, _pages, _symbols, _terms
+from chitragupta.core.draft.registry import _apparatus, _markdown, _pages, _symbols, terms
 from chitragupta.core.draft.registry import RegistryProblems, build, excerpt, findings
 from chitragupta.core.draft.registry._index_command import IndexTerms, write_index
-from chitragupta.core.draft.render_output._errors import ConversionError
+from chitragupta.core.draft.render_output import ConversionError
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
@@ -75,7 +75,7 @@ class RegistryExcerptPayload(Envelope, results.Noted):
 
 def _write_pages(built: dict, glossary: str | None, notation: str | None) -> list[PageEntry]:
     """A refusal writes neither: a page would silently drop terms or print a symbol as code."""
-    problems = _terms.problem_findings(built) + _symbols.blocking(built)
+    problems = terms.problem_findings(built) + _symbols.blocking(built)
     if problems:
         raise RegistryProblems(
             problems,

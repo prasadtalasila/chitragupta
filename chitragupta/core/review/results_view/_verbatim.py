@@ -3,7 +3,7 @@
 """
 
 from chitragupta.core.review.results_view._phrases import joined, was
-from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
+from chitragupta.core.review.verbatim_check import LEXICAL_TIERS
 from chitragupta.core.wording import counted
 
 

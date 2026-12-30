@@ -1,7 +1,7 @@
 """The short per-finding notes both report forms print, shared so the two forms cannot disagree."""
 
 
-def _flags(finding: dict) -> list[str]:
+def finding_flags(finding: dict) -> list[str]:
     flags = []
     if not finding["cites_source"]:
         flags.append("UNCITED SOURCE")
@@ -16,7 +16,7 @@ def _matched_note(finding: dict) -> str:
     return f", {finding['matched_words']} matched"
 
 
-def _words_note(finding: dict) -> str:
+def words_note(finding: dict) -> str:
     """On the embedding tier `matched_words` is the aligned sentences' width, not shared wording, so
     it says `aligned`.
     """
@@ -29,7 +29,7 @@ def _words_note(finding: dict) -> str:
     )
 
 
-def _tier_note(finding: dict) -> str:
+def tier_note(finding: dict) -> str:
     """The score sits in the tier's parenthesis: shifted-cosine units, comparable to nothing
     else.
     """
@@ -38,13 +38,13 @@ def _tier_note(finding: dict) -> str:
     return f"tier={finding['tier']}, score={finding['score']}"
 
 
-def _page_range(finding: dict) -> str:
+def page_range(finding: dict) -> str:
     """A remainder shorter than the n-gram size can reach a page without moving `end_page`."""
     page, end_page = finding["page"], finding["end_page"]
     return f"p.{page}" if page == end_page else f"p.{page}-{end_page}"
 
 
-def _draft_position(finding: dict) -> str:
+def draft_position(finding: dict) -> str:
     """Degrades key by key, since `recheck` reads older baselines. Not shared with
     `review/agenda/_render.py`, which imports no aid module; tests keep the two in step.
     """
@@ -57,7 +57,7 @@ def _draft_position(finding: dict) -> str:
     return ", ".join(parts)
 
 
-def _not_run_lines(not_run: list[dict]) -> list[str]:
+def not_run_lines(not_run: list[dict]) -> list[str]:
     """ "did not run" only for `partial: False` (#499)."""
     return [_not_run_line(entry) for entry in not_run]
 

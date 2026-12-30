@@ -11,7 +11,7 @@ from chitragupta.core.overlap import doc_index
 from chitragupta.core.review import _blocks
 
 if TYPE_CHECKING:
-    from chitragupta.core.review.verbatim_check._lexical import Scanned
+    from chitragupta.core.review.verbatim_check.lexical_scan import Scanned
 
 
 class QuoteEdit(TypedDict):

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from chitragupta.core import config
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review.feedback import MAX_TEXT, rewrite, rewrite_place as rp
 from chitragupta.core.review._claim_span import span_at
@@ -167,7 +167,7 @@ def test_windows_line_ends_give_the_same_words(name, text, words):
     draft = made("", name)
     crlf = text.replace("\n", "\r\n").encode("utf-8")
     draft.write_bytes(crlf)
-    read = _as_read_text(crlf)
+    read = as_read_text(crlf)
     assert read == text
     assert rp.selected_at(draft, read, where(read, words)).words == words
 

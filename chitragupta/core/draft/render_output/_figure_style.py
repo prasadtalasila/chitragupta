@@ -6,11 +6,11 @@ skipped: an advisory must never stop a render.
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core.figure import finding, load_house
-from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling
+from chitragupta.core.draft.render_output._figures import figure_refs_in, resolve_sibling
 
 
 def _figure_sources(text: str) -> list[str]:
-    refs = dict.fromkeys(_figure_refs(text))
+    refs = dict.fromkeys(figure_refs_in(text))
     return [ref for ref in refs if PurePosixPath(ref).parent.name == "figures"]
 
 
@@ -24,7 +24,7 @@ def warnings(text: str, input_path: Path) -> list[str]:
         return [f"house figure-style block unreadable ({exc}); figures not checked"]
     found = []
     for ref in refs:
-        resolved = _resolve_sibling(input_path.parent, ref)
+        resolved = resolve_sibling(input_path.parent, ref)
         if resolved is None:
             continue
         try:

@@ -49,7 +49,7 @@ def _mask_for_scan(text: str, *, latex: bool = False) -> str:
     """Blanks code and a Markdown draft's reference list, which is bib metadata and would match
     every source's own title page. An appendix after the list must stay scannable.
     """
-    masked = citation_gate._blank_code(text, latex=latex)
+    masked = citation_gate.blank_code(text, latex=latex)
     return masked if latex else structure.blank_span(masked, *structure.reference_span(text))
 
 

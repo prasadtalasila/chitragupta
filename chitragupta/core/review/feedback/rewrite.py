@@ -29,7 +29,7 @@ from chitragupta.core.review.feedback._rewrite_evidence import (
     kept_keys,
     support_of,
 )
-from chitragupta.core.review._handoff import read_draft
+from chitragupta.core.review.handoff import read_draft
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.feedback._rewrite_reply import bare, says_more, spoken, unclosed
 from chitragupta.core.review.feedback.rewrite_place import CannotRewrite, Selected, again, whole

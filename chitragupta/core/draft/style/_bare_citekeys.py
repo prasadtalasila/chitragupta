@@ -15,7 +15,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.markup.structure import blank_span, without_references
 from chitragupta.core.draft.style import _elements, quotes as style_quotes
 from chitragupta.core.ledger_citable import unparsed_citekeys
-from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES
 from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"bare-citekey": "chitragupta.BareCitekey"}
@@ -111,7 +111,7 @@ def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
     """(offset, key, "prose" | "quoted" | "code"): comments, verbatim and every citation command are
     blanked.
     """
-    prose = citation_gate._blank_code(text, latex=True, prose_only=True)
+    prose = citation_gate.blank_code(text, latex=True, prose_only=True)
     prose = _without_citations(prose, set(), text, latex=True)
     hits = []
     for match in _TEXTTT_RE.finditer(prose):
@@ -153,7 +153,7 @@ def findings(draft: Path) -> "list[dict]":
         return []
     keys, unparsed = ledger_keys
     text = draft.read_text(encoding="utf-8")
-    latex = draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES
+    latex = draft.suffix.lower() not in MARKDOWN_SUFFIXES
     if not latex:
         text = without_references(text)
     hits = sorted(_tex_hits(text, keys) if latex else _markdown_hits(text, keys))

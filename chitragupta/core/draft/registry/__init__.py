@@ -15,8 +15,8 @@ from chitragupta.core.draft import spec, unit
 # Borrowed private conventions rather than a second regex for the same shape.
 from chitragupta.core.acronyms import before_references
 from chitragupta.core.draft.dossier._glossary import _GLOSSARY_TERM
-from chitragupta.core.draft.citation_gate import _blank_code, extract_citekeys_from_line, is_latex
-from chitragupta.core.draft.registry import _apparatus, _symbols, _terms
+from chitragupta.core.draft.citation_gate import blank_code, extract_citekeys_from_line, is_latex
+from chitragupta.core.draft.registry import _apparatus, _symbols, terms
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.sentences import split as split_sentences
 
@@ -87,13 +87,13 @@ def labels(text: str) -> set[str]:
 def _read_unit(book, unit_id: str, built: dict, anchors: dict[str, list[str]]) -> None:
     path = unit.draft_path(book, unit_id)
     text = overlay.read(path)
-    _terms.read_unit(unit_id, path, built)
+    terms.read_unit(unit_id, path, built)
     _symbols.read_unit(unit_id, path, built)
     _apparatus.read_unit(unit_id, path, built)
     for claim, citekeys in claims(text, latex=is_latex(path)):
         built["claims"].append({"claim": claim, "unit": unit_id, "citekeys": citekeys})
     # A label or link shown in code is an example, not a definition or a reference.
-    scannable = _blank_code(text, latex=is_latex(path))
+    scannable = blank_code(text, latex=is_latex(path))
     for target in references(scannable):
         built["xrefs"].append({"from": unit_id, "target": target})
     for label in sorted(labels(scannable)):
@@ -190,7 +190,7 @@ def _unresolved(edge: dict) -> str:
 
 def findings(built: dict) -> list[tuple[str, str]]:
     """Evidence for a human, never a verdict, so the caller exits 0."""
-    found = _terms.findings(built) + _symbols.findings(built) + _apparatus.findings(built)
+    found = terms.findings(built) + _symbols.findings(built) + _apparatus.findings(built)
     found += label_findings(built)
     for rows in _repeats(
         [{**row, "key": claim_key(row["claim"])} for row in built["claims"]], "key"

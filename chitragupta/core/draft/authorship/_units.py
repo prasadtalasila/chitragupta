@@ -11,10 +11,10 @@ from dataclasses import dataclass
 from chitragupta.core.markup.code_regions import latex_verbatim_spans
 from chitragupta.core.markup._markdown_inert import blank, non_prose_spans
 from chitragupta.core.markup._prose_lines import _FENCE, _closes
-from chitragupta.core.draft.render_output._figures import (
-    _FIGURE_MARKER_MD_RE,
-    _FIGURE_MARKER_TEX_RE,
-    _INPUT_WITH_MARKER_RE,
+from chitragupta.core.draft.render_output import (
+    FIGURE_MARKER_MD_RE,
+    FIGURE_MARKER_TEX_RE,
+    INPUT_WITH_MARKER_RE,
 )
 
 WORD = "word"
@@ -137,13 +137,13 @@ def _units_tex(text: str) -> Iterator[Unit]:
     for start, end in code:
         yield _unit(CODE, text[start:end], start, end)
         chars[start:end] = re.sub(r"[^\n]", " ", text[start:end])
-    yield from _figures(text, [_INPUT_WITH_MARKER_RE, _FIGURE_MARKER_TEX_RE], code)
+    yield from _figures(text, [INPUT_WITH_MARKER_RE, FIGURE_MARKER_TEX_RE], code)
     yield from _prose("".join(chars), _TEX_NOT_PROSE)
 
 
 def _units_md(text: str) -> Iterator[Unit]:
     yield from _blocks_md(text)
-    yield from _figures(text, [_FIGURE_MARKER_MD_RE], non_prose_spans(text, code_only=True))
+    yield from _figures(text, [FIGURE_MARKER_MD_RE], non_prose_spans(text, code_only=True))
     yield from _prose(blank(text), _MD_NOT_PROSE)
 
 

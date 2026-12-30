@@ -181,7 +181,7 @@ def _latex_edits(
 
 def _withdraw_once(text: str, latex: bool, gone: Callable[[str], bool]) -> str:
     if latex:
-        prose, labels = citation_gate._blank_code(text, latex=True, prose_only=True), set()
+        prose, labels = citation_gate.blank_code(text, latex=True, prose_only=True), set()
     else:
         prose, labels = citation_gate.markdown_prose(text)
     edits = _latex_edits(prose, text, gone) + _pandoc_edits(prose, labels, text, latex, gone)

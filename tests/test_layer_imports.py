@@ -8,9 +8,6 @@ from tests.test_import_direction_scan import imports
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = REPO_ROOT / "chitragupta"
-CORPUS = PACKAGE / "core" / "corpus"
-ENRICH = "chitragupta.core.corpus.enrich."
-ENRICH_FRONT_END = PACKAGE / "cli" / "enrich.py"
 UPPER_LAYERS = ("chitragupta.core.draft.", "chitragupta.core.review.")
 LOWER_PACKAGES = ("corpus", "journal", "markup", "overlap", "profile")
 VERDICTS = "chitragupta/core/verdicts.py"
@@ -32,57 +29,6 @@ def _modules(root: Path) -> list[Path]:
     found = sorted(root.rglob("*.py"))
     assert found, f"no Python modules under {root}"
     return found
-
-
-def test_no_module_outside_enrich_imports_a_private_enrich_module():
-    enrich = CORPUS / "enrich"
-    offenders = sorted(
-        f"{path.relative_to(REPO_ROOT)}: {name}"
-        for path in _modules(PACKAGE)
-        if enrich not in path.parents and path != ENRICH_FRONT_END
-        for name in _imported_modules(path)
-        if name.startswith(ENRICH) and name.removeprefix(ENRICH).startswith("_")
-    )
-    assert not offenders, (
-        "a module outside chitragupta/core/corpus/enrich/ imports one of its private modules; "
-        f"reach it through a public name instead: {offenders}"
-    )
-
-
-@pytest.mark.parametrize(
-    "package",
-    [
-        "draft.dossier.archive",
-        "draft.dossier.discover",
-        "draft.style",
-        "journal",
-        "overlap",
-        "profile",
-        "review.citation_coverage",
-        "review.feedback",
-        "review.reader",
-        "review.results_view",
-        "review.verbatim_digest",
-    ],
-)
-def test_no_module_outside_a_core_package_imports_its_private_modules(package):
-    root = PACKAGE.joinpath("core", *package.split("."))
-    private = {
-        f"chitragupta.core.{package}.{path.stem}"
-        for path in root.glob("_*.py")
-        if path.stem != "__init__"
-    }
-    assert private
-    offenders = sorted(
-        f"{path.relative_to(REPO_ROOT)}: {name}"
-        for path in _modules(PACKAGE)
-        if root not in path.parents
-        for name in _imported_modules(path) & private
-    )
-    assert not offenders, (
-        f"a module outside chitragupta.core.{package} imports one of its private modules; export "
-        f"the name from the package's __init__.py instead: {offenders}"
-    )
 
 
 def _string_names(tree: ast.Module) -> set[str]:

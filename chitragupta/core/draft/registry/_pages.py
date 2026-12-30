@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.registry import _symbols
-from chitragupta.core.draft.registry._terms import grouped, term_key
+from chitragupta.core.draft.registry.terms import grouped, term_key
 from chitragupta.core.draft.render_output._math import _GREEK_NAMES
 
 _BANNER = (

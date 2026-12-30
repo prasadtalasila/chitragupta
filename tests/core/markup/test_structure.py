@@ -213,6 +213,6 @@ PIECES = [
 def test_no_heading_is_read_where_the_gate_reads_code(seed):
     rng = random.Random(1_734_000 + seed)
     text = "\n".join(rng.choices(PIECES, k=30)) + "\n"
-    prose = citation_gate._blank_code(text, prose_only=True)
+    prose = citation_gate.blank_code(text, prose_only=True)
     for each in structure.read(text):
         assert prose[each.start : each.end].strip() or each.text.strip() == "-->"

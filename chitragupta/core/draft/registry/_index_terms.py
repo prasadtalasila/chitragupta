@@ -9,7 +9,7 @@ import json
 import re
 import string
 
-from chitragupta.core.draft.registry._terms import _TRAILING_ABBREVIATION, term_key
+from chitragupta.core.draft.registry.terms import _TRAILING_ABBREVIATION, term_key
 from chitragupta.core.draft.registry._index_toml import settings
 
 TERMS_JSON = "index-terms.json"

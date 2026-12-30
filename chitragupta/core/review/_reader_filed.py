@@ -12,7 +12,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.mtime import iso_utc
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _reader_run
-from chitragupta.core.review._handoff import read_draft
+from chitragupta.core.review.handoff import read_draft
 from chitragupta.core.review._reader_checks import ReaderFinding, showable
 from chitragupta.core.review._reader_report import (
     Now,

@@ -20,7 +20,9 @@ def test_a_text_of_several_paragraphs_stays_one_text():
 
 
 def test_no_texts_runs_no_pandoc(monkeypatch):
-    monkeypatch.setattr(_markdown_to_latex, "_require", lambda binary: pytest.fail("ran pandoc"))
+    monkeypatch.setattr(
+        _markdown_to_latex, "require_binary", lambda binary: pytest.fail("ran pandoc")
+    )
     assert _markdown_to_latex.markdown_to_latex([]) == []
 
 
@@ -33,7 +35,7 @@ def test_a_missing_pandoc_is_the_render_layers_own_error(monkeypatch):
     def missing(binary):
         raise MissingBinary(f"'{binary}' is not on PATH.")
 
-    monkeypatch.setattr(_markdown_to_latex, "_require", missing)
+    monkeypatch.setattr(_markdown_to_latex, "require_binary", missing)
     with pytest.raises(MissingBinary):
         _markdown_to_latex.markdown_to_latex(["text"])
 
@@ -50,7 +52,7 @@ def test_a_conversion_that_loses_a_text_is_refused(monkeypatch):
     class Result:
         stdout = "only one part"
 
-    monkeypatch.setattr(_markdown_to_latex, "_require", lambda binary: None)
+    monkeypatch.setattr(_markdown_to_latex, "require_binary", lambda binary: None)
     monkeypatch.setattr(_markdown_to_latex.programs, "require_program", lambda binary: binary)
     monkeypatch.setattr(_markdown_to_latex.subprocess, "run", lambda *a, **k: Result())
     with pytest.raises(ConversionError, match="2 texts"):
@@ -67,7 +69,7 @@ def test_the_output_is_split_on_the_separator_block(monkeypatch):
         seen["input"] = kwargs["input"]
         return Result()
 
-    monkeypatch.setattr(_markdown_to_latex, "_require", lambda binary: None)
+    monkeypatch.setattr(_markdown_to_latex, "require_binary", lambda binary: None)
     monkeypatch.setattr(_markdown_to_latex.programs, "require_program", lambda binary: binary)
     monkeypatch.setattr(_markdown_to_latex.subprocess, "run", run)
     assert _markdown_to_latex.markdown_to_latex(["a", "b"]) == ["one", "two"]

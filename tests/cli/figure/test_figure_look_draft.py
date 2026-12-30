@@ -125,8 +125,8 @@ class TestLookDraftCli:
     def figure_cli(self, draft, monkeypatch):
         from chitragupta.core.figure import _look_command as cli
 
-        monkeypatch.setattr(cli, "_require", lambda binary: None)
-        monkeypatch.setattr(cli, "_require_tikz", lambda: None)
+        monkeypatch.setattr(cli, "require_binary", lambda binary: None)
+        monkeypatch.setattr(cli, "require_tikz", lambda: None)
         monkeypatch.setattr(cli, "look", fake_look)
         return cli
 
@@ -232,8 +232,8 @@ class TestLookDraftCli:
             if binary == "pandoc":
                 raise MissingBinary("pandoc not found on PATH.")
 
-        monkeypatch.setattr(cli, "_require", missing)
-        monkeypatch.setattr(cli, "_require_tikz", lambda: None)
+        monkeypatch.setattr(cli, "require_binary", missing)
+        monkeypatch.setattr(cli, "require_tikz", lambda: None)
         flow = draft.parent / "figures" / "flow.tex"
         assert figure_main(["look", str(flow), "--draft", str(draft)]) == 2
         assert "pandoc not found" in capsys.readouterr().err

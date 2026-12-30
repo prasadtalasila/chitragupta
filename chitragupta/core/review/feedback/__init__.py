@@ -20,7 +20,7 @@ from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review.feedback import _checks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
-from chitragupta.core.review._handoff import read_draft, taken, waiting
+from chitragupta.core.review.handoff import read_draft, taken, waiting
 from chitragupta.core.review.feedback._checks import FeedbackComment, Said
 from chitragupta.core.review.feedback._rewrite_evidence import kept_keys
 from chitragupta.core.review.feedback._sections import lines_of

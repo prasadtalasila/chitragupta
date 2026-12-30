@@ -16,7 +16,7 @@ from chitragupta.core.profile.cards import NAME, usable
 from chitragupta.core.refusals import NotFound, OutsideProject, UsageRefused
 from chitragupta.core.review._claim_span import line_at, span_at
 from chitragupta.core.review._named import LeftOut
-from chitragupta.core.review._handoff import read_draft
+from chitragupta.core.review.handoff import read_draft
 from chitragupta.core.review._reader_checks import (
     KINDS,
     GlossaryLine,

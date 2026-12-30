@@ -6,7 +6,7 @@ subsection cuts, so one edit is not scattered across paragraphs.
 
 from dataclasses import dataclass, field
 
-from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES
 from chitragupta.core.markup.structure import read
 
 LEADING = "(before the first heading)"
@@ -40,7 +40,7 @@ class Cut:
 
 def cuts(text: str, suffix: str) -> list[Cut]:
     text = text.translate(OTHER_BREAKS)
-    if suffix in _MARKDOWN_SUFFIXES:
+    if suffix in MARKDOWN_SUFFIXES:
         headings = [each for each in read(text) if each.kind != "tex" and each.level >= 2]
     else:
         headings = [each for each in read(text, latex=True) if each.level <= _TEX_DEEPEST]

@@ -11,7 +11,7 @@ from typing import Literal, TypedDict
 
 from chitragupta.core.draft import citation_gate, quotes, spec, unit
 from chitragupta.core.draft.dossier import DossierError, _glossary
-from chitragupta.core.draft.registry import _terms
+from chitragupta.core.draft.registry import terms
 from chitragupta.core.profile import term_key
 from chitragupta.core.review import _ids
 from chitragupta.core.wording import one_line
@@ -236,7 +236,7 @@ def _lacking(path: Path, term: str, title: str) -> str:
         rows = _glossary.glossary_entries(path)
     except (DossierError, OSError, UnicodeDecodeError) as exc:
         raise LeftOut(f"{title} cannot be read: {exc}") from exc
-    if _terms.term_key(term) in {_terms.term_key(row.term) for row in rows}:
+    if terms.term_key(term) in {terms.term_key(row.term) for row in rows}:
         raise LeftOut(f"{title} already has {term} in its glossary.")
     return text
 

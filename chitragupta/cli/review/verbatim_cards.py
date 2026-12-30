@@ -7,7 +7,7 @@ from chitragupta.cli import _run
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.cli.review._verbatim_render import card_lines
 from chitragupta.core.review.verbatim_cards import VerbatimCardsPayload, build_verbatim_cards
-from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
+from chitragupta.core.review.verbatim_check import not_run_lines
 
 BUILD = build_verbatim_cards  # pylint: disable=invalid-name
 
@@ -47,7 +47,7 @@ def render_text(payload: VerbatimCardsPayload) -> str:
     head = [
         f"Verbatim cards for {payload['draft']}: {len(payload['cards'])} cards",
         *([payload["note"]] if payload["note"] else []),
-        *_not_run_lines(restated["not_run"]),
+        *not_run_lines(restated["not_run"]),
     ]
     if restated["changed"]:
         head.append(f"{restated['changed']} filed restatement(s) no longer match the draft")

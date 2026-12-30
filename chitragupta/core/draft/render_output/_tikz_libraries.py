@@ -11,7 +11,7 @@ from pathlib import Path
 # this package; older callers still import it from here.
 from chitragupta.core import events
 from chitragupta.core.markup.tex_comments import strip_comments
-from chitragupta.core.draft.render_output._figures import _TEX_FORMATS, _resolve_sibling
+from chitragupta.core.draft.render_output._figures import _TEX_FORMATS, resolve_sibling
 
 # PGF has no optional-argument form.
 _USETIKZLIBRARY_RE = re.compile(r"\\usetikzlibrary\s*\{([^}]*)\}")
@@ -34,7 +34,7 @@ def library_union(figure_refs: list[str], draft_dir: Path) -> list[str]:
     """
     found: set[str] = set()
     for ref in figure_refs:
-        resolved = _resolve_sibling(draft_dir, ref)
+        resolved = resolve_sibling(draft_dir, ref)
         if resolved is not None:
             found.update(libraries_in(resolved.read_text(encoding="utf-8", errors="replace")))
     return sorted(found)

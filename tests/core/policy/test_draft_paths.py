@@ -6,8 +6,8 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.draft_diff._command import _review_dir
-from chitragupta.core.draft.render_output._figures import _resolve_sibling
-from chitragupta.core.draft.render_output._paths import _output_dir
+from chitragupta.core.draft.render_output._figures import resolve_sibling
+from chitragupta.core.draft.render_output._paths import output_dir_for
 from chitragupta.core.policy import draft_paths
 from chitragupta.core.policy.draft_paths import Roots
 
@@ -49,9 +49,9 @@ def test_the_paths_match_the_cores_own_rules(roots, tmp_path, draft):
     found = draft_paths.of(roots, draft)
     assert found.draft == _real(path)
     assert found.dossier == _real(dossier_dir(path))
-    assert found.rendered == _real(_output_dir(path))
+    assert found.rendered == _real(output_dir_for(path))
     assert found.review == _real(_review_dir(path))
-    assert found.figures == _real(_resolve_sibling(path.parent, "figures/flow.tex").parent)
+    assert found.figures == _real(resolve_sibling(path.parent, "figures/flow.tex").parent)
     assert config.DRAFTS_DIR == roots.drafts
 
 

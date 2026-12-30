@@ -4,7 +4,7 @@ import subprocess
 
 from chitragupta.core import config
 from chitragupta.core import programs
-from chitragupta.core.draft.render_output._errors import ConversionError, _require
+from chitragupta.core.draft.render_output._errors import ConversionError, require_binary
 
 # A raw LaTeX block, not a paragraph: a text starting `: ` would turn a separator paragraph into a
 # definition-list term.
@@ -18,7 +18,7 @@ def markdown_to_latex(texts: "list[str]") -> "list[str]":
         raise ConversionError(f"a text holds the separator {_SEPARATOR!r}")
     if not texts:
         return []
-    _require("pandoc")
+    require_binary("pandoc")
     joined = _SEPARATOR_BLOCK.join(texts)
     argv = [  # pragma: no cover-windows
         programs.require_program("pandoc"),

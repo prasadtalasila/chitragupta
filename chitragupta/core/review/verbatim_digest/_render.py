@@ -17,7 +17,7 @@ AID = "digest"
 _EXCERPT = 90
 
 
-def _excerpt(text: str) -> str:
+def excerpt(text: str) -> str:
     return text if len(text) <= _EXCERPT else text[: _EXCERPT - 3].rstrip() + "..."
 
 
@@ -29,7 +29,7 @@ _DANGLING = {
 
 
 def _summary(finding: Finding) -> str:
-    quoted = f'"{_excerpt(finding.text)}"'
+    quoted = f'"{excerpt(finding.text)}"'
     if finding.cls == "repeated-text":
         return f"{quoted} -- already copied at line {finding.detail['first_line']}"
     if finding.cls == "dangling-reference":
@@ -154,7 +154,7 @@ def _spans_lines(checked: Checked) -> list[str]:
         keys = ", ".join(f"`{key}`" for key in span.citekeys)
         note = f" -- {span.note}" if span.note else ""
         lines.append(
-            f'- line {span.line}, {keys}, p. {pages}, {span.tier}{note}: "{_excerpt(span.text)}"'
+            f'- line {span.line}, {keys}, p. {pages}, {span.tier}{note}: "{excerpt(span.text)}"'
         )
     if not checked.spans:
         lines.append("None.")

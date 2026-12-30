@@ -197,10 +197,7 @@ REGISTER = {
     ("_routes/draft_text.py", "chitragupta.core.draft.style.fixed.record_saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,
-    (
-        "_routes/draft_text.py",
-        "chitragupta.core.draft.dossier._versions_figures._as_read_text",
-    ): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.failures.as_read_text"): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.journal.refuse_in_flight"): DOSSIER_SAVED,
     (
@@ -275,7 +272,7 @@ REGISTER = {
     ("_routes/rewrite.py", "chitragupta.core.draft.actions.action_of"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.fingerprint.fingerprint"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.review.feedback.rewrite_place.selected_at"): REWRITE,
-    ("_routes/rewrite.py", "chitragupta.core.review._handoff.read_draft"): REWRITE,
+    ("_routes/rewrite.py", "chitragupta.core.review.handoff.read_draft"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.feedback.rewrite.asked_now"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.feedback.rewrite.reply_of"): REWRITE,
     ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,

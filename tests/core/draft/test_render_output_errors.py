@@ -15,11 +15,11 @@ class TestRequire:
     def test_raises_missing_binary_when_not_on_path(self, monkeypatch):
         monkeypatch.setattr(shutil, "which", lambda name: None)
         with pytest.raises(render_output.MissingBinary):
-            render_output._require("some-binary-that-does-not-exist")
+            render_output.require_binary("some-binary-that-does-not-exist")
 
     def test_no_raise_when_found(self, monkeypatch):
         monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/" + name)
-        render_output._require("pandoc")  # should not raise
+        render_output.require_binary("pandoc")  # should not raise
 
 
 def _raised_classes():

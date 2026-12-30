@@ -25,7 +25,8 @@ from chitragupta.core.draft.dossier.archive._match import match_target, matches
 from chitragupta.core.draft.dossier.archive._saved import will_save
 from chitragupta.core.draft.dossier.archive.name import free_archive_name
 from chitragupta.core.draft.dossier.archive._targets import refuse_blocked
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_figures import figure_files
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.printable import printable
@@ -80,7 +81,7 @@ def _root_members(
 def _figures_of(draft: Path) -> list[Path]:
     """A file that is not UTF-8 is bundled as it is, with no figures looked up."""
     try:
-        text = _as_read_text(draft.read_bytes())
+        text = as_read_text(draft.read_bytes())
     except UnicodeDecodeError:
         return []
     return [figure for _, figure in figure_files(draft, text)]

@@ -14,7 +14,7 @@ from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _filed_reports, _verbatim_cards, _verbatim_run
-from chitragupta.core.review.verbatim_check import _lexical
+from chitragupta.core.review.verbatim_check import lexical_scan
 from chitragupta.core.review.verbatim_check._scan import (
     ScanResult,
     TierNotRun,
@@ -127,11 +127,11 @@ def _not_run(filed: dict | None, changed: int) -> list[dict]:
     """
     if filed is None:
         return [_NEVER]
-    entries = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
+    entries = [e for e in lexical_scan.filed_not_run(filed) if not e.get("earlier")]
     if any(not e["partial"] for e in entries):
         return entries
-    cap = _lexical.filed_cap(filed)
-    earlier = _EARLIER | {"changed": _lexical.filed_changed(filed) + changed}
+    cap = lexical_scan.filed_cap(filed)
+    earlier = _EARLIER | {"changed": lexical_scan.filed_changed(filed) + changed}
     return entries + [earlier if cap is None else earlier | {"capped": cap}]
 
 
@@ -147,12 +147,12 @@ def _full(
 def _refiled(path: str) -> tuple[ScanResult, Sequence[str]]:
     """At the filed report's floor; never loads the embedder."""
     filed = _filed_reports.filed(Path(path), "verbatim")
-    min_run = _lexical.filed_int(filed, "min_run", overlap.DEFAULT_N)
-    gap = _lexical.filed_int(filed, "gap", 1)
-    scanned = _lexical.scan(Path(path), min_run, gap)
+    min_run = lexical_scan.filed_int(filed, "min_run", overlap.DEFAULT_N)
+    gap = lexical_scan.filed_int(filed, "gap", 1)
+    scanned = lexical_scan.scan(Path(path), min_run, gap)
     before = (filed or {}).get("findings")
-    kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
-    kept, allowed = _lexical.not_allowlisted(kept, scanned)
+    kept, changed = lexical_scan.kept_embedding(before if isinstance(before, list) else [], scanned)
+    kept, allowed = lexical_scan.not_allowlisted(kept, scanned)
     findings = scanned.findings + kept
     findings.sort(key=lambda f: (-f["span_words"], f["citekey"], f["start"]))
     formats = review.filed_formats(Path(path), "verbatim")
@@ -167,7 +167,7 @@ def _shown_at(path: str, result: ScanResult, line: int, filing: dict | None) -> 
     if note is not None:
         return {"note": note, "cards": [], "line": line}
     filed = filing or _filed_reports.filed(Path(path), "verbatim")
-    scanned = _lexical.scan(Path(path), result.min_run, result.gap)
+    scanned = lexical_scan.scan(Path(path), result.min_run, result.gap)
     shown = [published(finding) for finding in result.findings]
     cards = _verbatim_cards.line_cards(Path(path), scanned, shown, filed, line)
     return {"cards": cards, "line": line}

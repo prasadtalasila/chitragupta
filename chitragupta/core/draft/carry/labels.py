@@ -17,7 +17,7 @@ _TEX_REFERENCE = registry._TEX_REFERENCE
 
 
 def _defined(text: str, latex: bool = False) -> set[str]:
-    return registry.labels(citation_gate._blank_code(text, latex=latex))
+    return registry.labels(citation_gate.blank_code(text, latex=latex))
 
 
 def taken(target: Path, text: str) -> set[str]:
@@ -56,7 +56,7 @@ def _renamed(text: str, old: str, new: str, latex: bool) -> str:
 
 def unique(text: str, held: set[str], *, latex: bool = False) -> tuple[str, list[str]]:
     """Code is left as it is: a label it shows is defined by nothing."""
-    blanked = citation_gate._blank_code(text, latex=latex)
+    blanked = citation_gate.blank_code(text, latex=latex)
     mine = [found for pattern in _DEFINES for found in _ids(pattern, blanked)]
     seen = set(mine)
     notes = []

@@ -10,7 +10,7 @@ import re
 import unicodedata
 
 from chitragupta.core.draft.registry._index_terms import term_id
-from chitragupta.core.draft.registry._terms import term_key
+from chitragupta.core.draft.registry.terms import term_key
 from chitragupta.core.draft.render_output._math import _GREEK_NAMES
 
 ARTICLES = ("the", "a", "an")

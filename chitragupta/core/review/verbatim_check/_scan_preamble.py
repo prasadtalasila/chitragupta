@@ -1,7 +1,7 @@
 """The verbatim report's standing preamble."""
 
 from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
-from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
+from chitragupta.core.review.verbatim_check._scan_notes import not_run_lines
 
 
 def _how_to_read(not_run: list[dict]) -> list[str]:
@@ -115,7 +115,7 @@ def _incomplete(why: list[str], not_run: list[dict]) -> list[str]:
         "**A clean run is not a clean bill of health**, and this run was",
         *why,
         "",
-        *(f"- {line}" for line in _not_run_lines(not_run)),
+        *(f"- {line}" for line in not_run_lines(not_run)),
         "",
         "So this report is silently incomplete rather than wrong. See",
         "docs/PLAGIARISM.md.",

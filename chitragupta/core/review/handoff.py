@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.refusals import UsageRefused
 
 
@@ -14,7 +14,7 @@ def read_draft(draft: Path) -> tuple[bytes, str]:
     """The text has the line ends the editor shows."""
     data = draft.read_bytes()
     try:
-        return data, _as_read_text(data)
+        return data, as_read_text(data)
     except UnicodeDecodeError as exc:
         raise UsageRefused(f"{draft_relpath(draft)} is not UTF-8 text.") from exc
 

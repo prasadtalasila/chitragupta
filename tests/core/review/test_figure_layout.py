@@ -66,7 +66,7 @@ class TestCheckDraft:
         def _no_tikz():
             raise figure_layout.MissingBinary("tikz.sty is not installed")
 
-        monkeypatch.setattr(figure_layout, "_require_tikz", _no_tikz)
+        monkeypatch.setattr(figure_layout, "require_tikz", _no_tikz)
         words = " ".join(f"word{n}" for n in range(30))
         draft = _draft_with_figure(tmp_path, f"\\node (a) {{{words}}};\n\\draw (a) -- (b);\n")
 
@@ -84,7 +84,7 @@ class TestCheckDraft:
         def _no_lualatex(binary):
             raise figure_layout.MissingBinary(f"'{binary}' is not on PATH.")
 
-        monkeypatch.setattr(figure_layout, "_require", _no_lualatex)
+        monkeypatch.setattr(figure_layout, "require_binary", _no_lualatex)
         draft = _draft_with_figure(tmp_path, "\\node (a) {A};\n")
 
         results = figure_layout.check_draft(draft)
@@ -167,7 +167,7 @@ class TestMeasurability:
         def _no_tikz():
             raise figure_layout.MissingBinary("tikz.sty is not installed")
 
-        monkeypatch.setattr(figure_layout, "_require_tikz", _no_tikz)
+        monkeypatch.setattr(figure_layout, "require_tikz", _no_tikz)
         draft = _draft_with_figure(tmp_path, "\\node (a) at (0,0) {A};\n\\node (b) at (2,0) {B};\n")
 
         assert figure_layout.check_draft(draft)[0].declared == ["a", "b"]
@@ -234,7 +234,7 @@ class TestMeasurabilityReport:
         def _no_tikz():
             raise figure_layout.MissingBinary("tikz.sty is not installed")
 
-        monkeypatch.setattr(figure_layout, "_require_tikz", _no_tikz)
+        monkeypatch.setattr(figure_layout, "require_tikz", _no_tikz)
         draft = _draft_with_figure(
             tmp_path, "\\draw[->] (46,36) -- (46,44);\n\\draw[->] (46,32) -- (46,36);\n"
         )
@@ -288,7 +288,7 @@ class TestLoadsLibraryByHand:
         def _no_tikz():
             raise figure_layout.MissingBinary("tikz.sty is not installed")
 
-        monkeypatch.setattr(figure_layout, "_require_tikz", _no_tikz)
+        monkeypatch.setattr(figure_layout, "require_tikz", _no_tikz)
         draft = _draft_with_figure(
             tmp_path, "\\let\\saved\\tikz@node@reset@hook\n\\node (a) {A};\n"
         )

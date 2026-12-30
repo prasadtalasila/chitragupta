@@ -19,7 +19,7 @@ from chitragupta.core.ledger_citable import STALE, citability
 # Re-exported; `__all__` marks the imports as used.
 from chitragupta.core.markup.citekeys import (
     CitationPlace,
-    _blank_code,
+    blank_code,
     citation_places,
     extract_citekeys,
     extract_citekeys_for,
@@ -36,7 +36,7 @@ __all__ = [
     "GateFile",
     "GatePayload",
     "GateResult",
-    "_blank_code",
+    "blank_code",
     "build_gate",
     "check_document",
     "check_text",

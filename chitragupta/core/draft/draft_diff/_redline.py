@@ -17,7 +17,7 @@ from chitragupta.core.draft.latex_escape import escape_latex
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, SectionChange
 from chitragupta.core.draft.draft_diff._report import header
 from chitragupta.core.draft.draft_diff._titles import group_end, plain_title, report_title
-from chitragupta.core.draft.render_output._errors import MissingBinary
+from chitragupta.core.draft.render_output import MissingBinary
 
 # A 1 in margin wraps a note a word per line.
 _HOUSE_MARKUP = r"""%DIF chitragupta house markup: lua-ul

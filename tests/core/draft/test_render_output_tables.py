@@ -164,7 +164,7 @@ class TestAMarkerShownInCode:
 
     def test_the_render_numbers_what_the_style_check_numbers(self):
         text = EXAMPLE + DRAFT
-        checked = _tables.tables(citation_gate._blank_code(text))
+        checked = _tables.tables(citation_gate.blank_code(text))
         assert _tables.tables(text, latex=False) == checked
 
     def test_an_example_of_a_bare_marker_or_an_unknown_reference_is_not_warned_about(self):

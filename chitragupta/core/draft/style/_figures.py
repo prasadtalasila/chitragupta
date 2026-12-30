@@ -6,7 +6,12 @@ from pathlib import Path
 
 from chitragupta.core.draft.style import _captions, _elements
 from chitragupta.core.markup import structure
-from chitragupta.core.draft.render_output import _figure_captions, _figures, _paths, _tables
+from chitragupta.core.draft.render_output import (
+    FIGURE_MARKER_MD_RE,
+    MARKDOWN_SUFFIXES,
+    _figure_captions,
+    _tables,
+)
 
 RULES = {
     "no-caption": "chitragupta.FigureNoCaption",
@@ -29,7 +34,7 @@ def _uncaptioned(text: str, figures: "list[_figure_captions.Figure]") -> "list[d
     """
     captioned = {figure.line for figure in figures}
     found = []
-    for match in _figures._FIGURE_MARKER_MD_RE.finditer(text):
+    for match in FIGURE_MARKER_MD_RE.finditer(text):
         line = _tables.line_of(text, match.start())
         if line in captioned:
             continue
@@ -49,7 +54,7 @@ def _uncaptioned(text: str, figures: "list[_figure_captions.Figure]") -> "list[d
 
 def findings(draft: Path) -> "list[dict]":
     # `render`'s own Markdown test, so a draft is checked and rendered under the same contract.
-    if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
+    if draft.suffix.lower() not in MARKDOWN_SUFFIXES:
         return []
     # Blanked in place, so a tutorial's example figure markup is not read as a real figure and line
     # numbers stay true.

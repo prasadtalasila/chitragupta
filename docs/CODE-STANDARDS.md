@@ -561,6 +561,16 @@ The detectors that extend the enforced half, each at a binary bar.
    goes in `tests/substitutes.py`, which may patch each name once, and
    the test calls that. Calling a private function directly is not
    counted. A patch whose name comes from a variable is not seen.
+8. **A leading underscore means private.** The owner of a private module
+   or name is the package that directly holds it, and everything under
+   that package may use it, siblings and subpackages included. So a
+   helper only its own package calls, such as `cli/review/_emit.py`,
+   keeps its underscore however many modules call it.
+   `tests/test_private_import_scan.py` fails when anything else under
+   `chitragupta/` or `scripts/` uses it, by import, by attribute or as a
+   dotted name in a string. `tests/private_imports.toml` lists what was
+   used that way before the rule, and only shrinks. `bench/`, which
+   measures internals, and `tests/` are not held to it.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

@@ -803,7 +803,7 @@ class TestScanPayload:
             assert serialised["fragment"] == finding["fragment"]
             assert serialised["span_words"] == finding["span_words"]
             assert serialised["severity"] == vc._bucket(finding)
-            expected = vc._flags(finding)
+            expected = vc.finding_flags(finding)
             assert (not serialised["cites_source"]) == ("UNCITED SOURCE" in expected)
             assert serialised["quoted"] == ("quoted" in expected)
 

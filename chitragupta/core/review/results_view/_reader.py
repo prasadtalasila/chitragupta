@@ -8,7 +8,7 @@ from pathlib import Path
 from chitragupta.core import events
 from chitragupta.core.profile.cards import labels
 from chitragupta.core.review import _reader_filed
-from chitragupta.core.review._handoff import read_draft
+from chitragupta.core.review.handoff import read_draft
 from chitragupta.core.review._reader_report import Now, held, unshown
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.reader import counts, shown_now

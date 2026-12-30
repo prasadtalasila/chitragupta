@@ -22,7 +22,7 @@ from chitragupta.core.draft.authorship._diff import (
 from chitragupta.core.draft.authorship._history import Broken, ordered
 from chitragupta.core.draft.authorship._labels import EDIT, MERGE, RESTORE, names_in
 from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.refusals import Refusal
 
 FORMAT = 1
@@ -71,7 +71,7 @@ def pending_files(draft: Path) -> list[Path]:
 
 def text_of(path: Path) -> str:
     """As every fingerprint reads it; an absent file is an empty draft."""
-    return _as_read_text(path.read_bytes(), path) if path.is_file() else ""
+    return as_read_text(path.read_bytes(), path) if path.is_file() else ""
 
 
 @contextlib.contextmanager

@@ -45,7 +45,7 @@ _WEAK_ENDING_RE = re.compile(
 def _prose(draft: Path, text: str) -> str:
     """Every offset is unchanged."""
     latex = citation_gate.is_latex(draft)
-    prose = citation_gate._blank_code(text, latex=True) if latex else structure.code_blanked(text)
+    prose = citation_gate.blank_code(text, latex=True) if latex else structure.code_blanked(text)
     for start, end in style_quotes.spans(prose, latex=latex):
         prose = blank_span(prose, start, end)
     return prose if latex else blank_span(prose, *structure.reference_span(text))

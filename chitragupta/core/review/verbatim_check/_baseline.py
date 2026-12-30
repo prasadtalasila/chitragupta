@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from chitragupta.core import review
-from chitragupta.core.review.verbatim_check._lexical import filed_cap
+from chitragupta.core.review.verbatim_check.lexical_scan import filed_cap
 
 # What `recheck` reads off a baseline's findings, which it prints for resolved findings it never
 # rescanned: a missing one would crash rather than refuse.
