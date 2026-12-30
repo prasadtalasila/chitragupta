@@ -49,6 +49,10 @@ def _message(answer):
     return answer.json()["refusal"]["message"]
 
 
+def _reason(answer):
+    return answer.json()["refusal"]["reason"]
+
+
 @pytest.fixture
 def mine(project):
     return made_card("mine", CARD)
@@ -170,7 +174,7 @@ def test_a_save_without_expect_makes_a_new_card_and_refuses_a_taken_name(mine, c
     made = _post(client, "save", {"name": "fresh", "text": CARD, "expect": None})
     assert made.status_code == 200, made.text
     taken = _post(client, "save", {"name": "mine", "text": CARD, "expect": None})
-    assert taken.status_code == 409
+    assert (taken.status_code, _reason(taken)) == (409, "changed")
 
 
 def test_a_save_over_a_file_that_changed_is_409_and_keeps_the_file(mine, client):
@@ -179,7 +183,16 @@ def test_a_save_over_a_file_that_changed_is_409_and_keeps_the_file(mine, client)
     answer = _post(client, "save", {"name": "mine", "text": CARD, "expect": stale})
     assert answer.status_code == 409
     assert "changed since it was opened" in _message(answer)
+    assert _reason(answer) == "changed"
     assert mine.read_text(encoding="utf-8").endswith("- added\n")
+
+
+def test_a_save_over_a_card_that_is_gone_is_told_as_a_changed_file(mine, client):
+    stale = _expect(client)
+    mine.unlink()
+    answer = _post(client, "save", {"name": "mine", "text": CARD, "expect": stale})
+    assert (answer.status_code, _reason(answer)) == (409, "changed")
+    assert not mine.exists()
 
 
 def test_a_save_with_problems_or_over_a_sample_is_400_and_writes_nothing(mine, client):

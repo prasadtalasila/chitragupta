@@ -188,7 +188,7 @@ describe("backing up", () => {
 });
 
 describe("a list the slow lane refuses", () => {
-  const BUSY = refusal("The same command is already running or waiting.", 503, "conflict");
+  const BUSY = refusal("The same command is already running or waiting.", 503, "busy");
 
   function answering(fetcher: Awaited<ReturnType<typeof at>>["fetcher"], ...refused: { status: number; body: unknown }[]) {
     const answered = fetcher.getMockImplementation()!;

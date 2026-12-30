@@ -48,7 +48,7 @@ describe("the agent store's choices", () => {
     await expect(agent.claim(FAILING)).resolves.not.toBeNull();
     expect(useConsoleStore().entries.slice(-2).map((entry) => [entry.command, entry.title, entry.text, entry.failed])).toEqual([
       [null, "webapp: Take back", "Scope: read", false],
-      [null, `webapp: Hand ${FAILING} to the agent`, "The list could not load (409: the agent is still working).", true],
+      [null, `webapp: Hand ${FAILING} to the agent`, "The request failed (409: the agent is still working).", true],
     ]);
   });
 

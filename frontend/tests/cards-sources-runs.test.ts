@@ -21,7 +21,7 @@ vi.mock("@/api/sources", () => ({
 
 const report = async () => (await section("Sources")).querySelector<HTMLElement>("[data-sources-report]")!;
 const alert = () => document.querySelector("[data-sources-messages] [role=alert]");
-const BUSY = new client.Refusal("conflict", "", { reason: "conflict", message: "This output is already being produced, so this request was dropped.", exit_code: 1 });
+const BUSY = new client.Refusal("busy", "", { reason: "busy", message: "This output is already being produced, so this request was dropped.", exit_code: 1 });
 
 async function runSupportNow(): Promise<void> {
   await click(button(await report(), "Run support…"));

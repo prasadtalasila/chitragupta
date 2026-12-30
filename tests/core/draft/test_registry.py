@@ -85,6 +85,27 @@ def test_a_cross_reference_is_read_in_both_markdown_and_latex():
     ]
 
 
+REFERENCES = (
+    *("ref", "eqref", "pageref", "nameref", "autoref", "autopageref", "cref", "Cref"),
+    *("cpageref", "Cpageref", "labelcref", "namecref", "nameCref"),
+)
+
+
+@pytest.mark.parametrize("star", ["", "*"])
+@pytest.mark.parametrize("command", REFERENCES)
+def test_every_latex_reference_command_is_read(command, star):
+    assert registry.references(f"See \\{command}{star}{{eq:a}}.\n") == ["eq:a"]
+
+
+def test_a_list_of_labels_is_read_as_its_labels():
+    assert registry.references("See \\cref{ch-a, ch-b,}.\n") == ["ch-a", "ch-b"]
+
+
+@pytest.mark.parametrize("text", ["\\href{eq:a}{x}", "\\hyperref{eq:a}", "\\xref{eq:a}"])
+def test_another_command_is_no_reference(text):
+    assert registry.references(text) == []
+
+
 def test_a_cross_reference_is_never_readable_as_a_citekey():
     text = "See [the data half](#ch-data) and \\cref{ch-model}.\n"
     assert citation_gate.extract_citekeys(text) == []
@@ -121,6 +142,13 @@ def test_a_label_in_a_tex_units_verbatim_is_no_definition(book):
 def test_a_raw_latex_block_still_defines_its_label(book):
     accept(book, "ch-model", "```{=latex}\n\\label{fig:raw}\n```\n")
     assert registry.build(book)["labels"]["fig:raw"] == ["ch-model"]
+
+
+def test_a_dangling_equation_reference_is_found_and_a_listed_label_resolves(book):
+    accept(book, "ch-model", "\\label{eq:a} \\cref{ch-data, eq:a} \\eqref{eq:gone}\n")
+    assert xref_findings(book) == [
+        "ch-model points at `eq:gone`, which no unit or outline entry defines"
+    ]
 
 
 def test_the_registries_are_built_from_accepted_units_only(book):

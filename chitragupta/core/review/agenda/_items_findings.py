@@ -6,7 +6,7 @@ from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review._quotation_render import which
 from chitragupta.core.review._report_parts import inert
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
-from chitragupta.core.review.agenda._items import Item
+from chitragupta.core.review.agenda._item import Item
 from chitragupta.core.review.agenda._sources import AidSource, StyleSource
 
 

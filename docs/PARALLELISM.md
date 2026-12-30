@@ -154,7 +154,7 @@ allocator) or `CUDA error: out of memory` (the driver; 240 of the 334
 failures above) demotes that worker to `cpu` for the rest of the run,
 with a warning, and retries the document at once. An OOM that survives
 the CPU retry is `transient`. **Enrichment falls back the same way**
-(`_convert()` in `enrich/docling_parse.py`), in its pool and in a serial
+(`_convert()` in `enrich/_docling_document.py`), in its pool and in a serial
 run; a document that still fails there is tried again by the next run.
 
 ### 🔢 `gpu_count(docling)`

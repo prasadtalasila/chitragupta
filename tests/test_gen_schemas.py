@@ -340,7 +340,18 @@ class TestRender:
         assert found["title"] == "RouteRefusal"
         assert found["required"] == ["refusal"]
         assert found["additionalProperties"] is False
-        assert found["properties"]["refusal"] == {"$ref": "#/$defs/RefusalBody"}
+        assert found["properties"]["refusal"] == {"$ref": "#/$defs/RouteRefusalBody"}
+
+    @pytest.mark.parametrize(
+        "name", ["refusal", "corpus/sync", "enrich", "draft/book/assemble", "api/refusal"]
+    )
+    def test_only_the_webapps_own_refusal_may_carry_a_reason_of_the_webapp(self, loaded, name):
+        defs = json.loads(gen_schemas.render()[f"{name}.schema.json"])["$defs"]
+        body = "RouteRefusalBody" if name == "api/refusal" else "RefusalBody"
+        reasons = set(defs[body]["properties"]["reason"]["enum"])
+        assert reasons >= {"refused", "conflict"}
+        webapps = {"busy", "queue_full", "changed"}
+        assert reasons & webapps == (webapps if name == "api/refusal" else set())
 
     def test_the_refusal_names_no_particular_verb(self, loaded):
         found = json.loads(gen_schemas.render()["refusal.schema.json"])

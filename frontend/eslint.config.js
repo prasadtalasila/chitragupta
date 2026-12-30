@@ -10,6 +10,14 @@ const MARKUP_SINKS = [
   { selector: "CallExpression[callee.object.name='document'][callee.property.name=/^(write|writeln)$/]", message: "Markup from a string: build nodes instead." },
 ];
 
+// A refusal is told by its `reason`: its words may change in any release. A message first put in a variable is not seen.
+const REFUSAL_WORDS = [
+  ":matches(MemberExpression[object.property.name='refusal'], MemberExpression[object.expression.property.name='refusal'])[property.name='message']",
+  "CallExpression[callee.property.name=/^(test|exec)$/] MemberExpression[property.name='message']",
+  "CallExpression[callee.property.name=/^(match|matchAll|search|includes|startsWith|endsWith)$/][callee.object.property.name='message']",
+].map((selector) => ({ selector, message: "Tell a refusal by `refusal.reason`, and word it with src/api/problems.ts. (This rule cannot follow a message through a variable.)" }));
+const SILENCE = [{ selector: "Literal[value='The server is not answering.']", message: "Import OFFLINE from src/api/problems.ts, or call its writeProblem." }];
+
 export default tseslint.config(
   { ignores: ["node_modules/", "coverage/", ".cache/", "src/api/generated/"] },
   js.configs.recommended,
@@ -40,8 +48,10 @@ export default tseslint.config(
   {
     files: ["src/**/*.{ts,vue}"],
     ignores: ["src/document/patch.ts", "src/document/tex.ts"],
-    rules: { "no-restricted-syntax": ["error", ...MARKUP_SINKS] },
+    rules: { "no-restricted-syntax": ["error", ...MARKUP_SINKS, ...REFUSAL_WORDS, ...SILENCE] },
   },
+  // Where a refusal is made and where it is worded.
+  { files: ["src/api/client.ts", "src/api/problems.ts"], rules: { "no-restricted-syntax": ["error", ...MARKUP_SINKS] } },
   // The Help sheet's fragments: built from the repository's docs and checked by build/help-markdown.ts.
   { files: ["src/shell/HelpArticle.vue"], rules: { "vue/no-v-html": "off" } },
   // A paper's equation: KaTeX's MathML alone, with trust off and no style attribute.

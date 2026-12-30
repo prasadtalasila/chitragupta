@@ -40,9 +40,9 @@ from chitragupta.core.draft.authorship._store import (
 )
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
-from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.draft.snapshots import list_versions
 from chitragupta.core.failures import as_read_text
-from chitragupta.core.draft.spec import digest
+from chitragupta.core.text_digest import digest
 
 Where = tuple[str, str]
 

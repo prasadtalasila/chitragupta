@@ -41,6 +41,12 @@ Expect = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Drafts = Callable[[dict[str, Any]], tuple[str, ...]]
 
 
+class Changed(Conflict):
+    """A Save of text whose file moved since it was read: the page then offers both texts."""
+
+    REASON = "changed"
+
+
 def _none(_arguments: dict[str, Any]) -> tuple[str, ...]:
     return ()
 

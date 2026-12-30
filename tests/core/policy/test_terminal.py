@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import cards, terminal, terminal_git, terminal_paths
+from chitragupta.core.policy import cards, search_options, terminal, terminal_git, terminal_paths
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.several import decide_all
 from chitragupta.core.policy.scope import READ, TERMINAL, VARIABLE, Scope
@@ -804,3 +804,120 @@ def test_a_figure_new_in_any_drafts_figures_is_not_refused(layout, harness):
 def test_a_dossier_write_in_the_terminal_allows_under_claude(layout):
     write = WriteFile("content/dossiers/dt/survey/steering.md")
     assert answer([write], "claude", {}, layout).verdict == "allow"
+
+
+HARMLESS_SEARCHES = [
+    'rg "cd|pwd" docs',
+    'rg "foo|git" docs',
+    'rg "foo|bar" docs',
+    "rg cd docs",
+    "rg git docs",
+    "rg 'git status' docs",
+    'rg -n -i "cd|pwd" docs',
+    "rg -e git -e cd docs",
+    'rg "^cd|^pwd" docs',
+    'rg "cd\\|pwd" docs',
+    'rg "cd|pwd"',
+    'grep -rnE "cd|pwd" docs',
+    'grep -nE "foo|git" docs/a.md',
+    'rg "cd|pwd" docs | head -20',
+    'rg "cd|pwd" docs | grep "git"',
+    'grep -rn "cd" docs | wc -l',
+    'rg "cd|git" docs 2>&1',
+]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", HARMLESS_SEARCHES)
+def test_a_plain_search_for_cd_or_git_passes(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout) == Answer("pass", "")
+
+
+@pytest.mark.parametrize("line", HARMLESS_SEARCHES)
+def test_claude_still_asks_about_a_plain_search(layout, line):
+    assert answer([Command(line)], "claude", {}, layout).verdict == "ask"
+
+
+NOT_ONLY_A_SEARCH = [
+    'rg "cd|pwd docs',
+    'rg cd|pwd" docs',
+    'rg "a"|git" docs',
+    'rg \\"cd|pwd\\" docs',
+    'rg "a\\"; git clean -fdx; \\"b" docs',
+    "rg 'a'\\''|cd; '\\''b' docs",
+    'rg "cd; git clean -fdx" docs | sh',
+    "rg \"a 'cd|pwd' b\" docs",
+    "rg 'a \"cd|pwd\" b' docs",
+    'rg "a""|git" docs',
+    'rg "$(cd ..|git)" docs',
+    'rg "`cd ..|git`" docs',
+    'rg "$cd|git" docs',
+    'rg "x" $(git clean)',
+    "bash -c \"rg 'cd|pwd' docs\"",
+    'bash -c "cd ..|git clean"',
+    'eval "rg cd|git clean"',
+    'xargs rg "cd|pwd" docs',
+    'command rg "cd|pwd" docs',
+    '/usr/bin/rg "cd|pwd" docs',
+    './rg "cd|pwd" docs',
+    'env rg "cd|pwd" docs',
+    'X=1 rg "cd|pwd" docs',
+    "rg 'cd|pwd' docs",
+    "rg 'cd & git clean' docs",
+    "rg 'cd ^ git' docs",
+    'rg "%X%cd|git" docs',
+    'rg "!X!cd|git" docs',
+    'rg "cd|pwd" docs | grep "%X%|git"',
+    "rg \"cd|pwd\" docs | grep 'a|git'",
+    'rg "cd\n|git" docs',
+    'rg "cd|x" docs\ngit clean -fdx',
+    'rg "cd|x" docs & git clean -fdx',
+    'rg "cd|x" docs && git clean -fdx',
+    'rg "cd|x" docs; git clean -fdx',
+    'rg "git" docs && git clean',
+    'rg "cd|x" docs || git clean',
+    'rg "cd|x" docs | sh',
+    'rg "cd|x" docs | git apply',
+    'rg "cd|x" docs | tee x',
+    'rg "cd|x" docs > x',
+    'rg "cd|x" docs 2> x',
+    'rg "cd|x" docs | head > x',
+    'rg "cd|x" docs | head | sh',
+    'rg "cd|x" /usr/share',
+    'rg "cd|x" ../other',
+    'rg "cd|x" ~/other',
+    'rg --pre git "cd|x" docs',
+    'rg --pre=git "cd|x" docs',
+    'rg --pr git "cd|x" docs',
+    'rg --hostname-bin git "cd|x" docs',
+    'rg -z "cd|git" docs',
+    'rg -- "cd|x" docs --pre=git',
+    "grep -f papers/bibliography.bib cd docs/a.md",
+    "grep -rnfpapers/bibliography.bib cd docs",
+    "grep --file=papers/bibliography.bib cd docs/a.md",
+    'rg "GIT_PAGER|x" docs',
+    'rg "RIPGREP_CONFIG_PATH|git" docs',
+    "find docs -name git",
+    'rg "cd|x" docs | git',
+]
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("line", NOT_ONLY_A_SEARCH)
+def test_a_line_that_is_not_only_a_plain_search_is_still_refused(layout, harness, line):
+    assert answer([Command(line)], harness, {}, layout).verdict == "deny"
+    assert not search_options.only_searches(line, layout)
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+@pytest.mark.parametrize("path", ["papers", "papers/bibliography.bib", "content", ".", ".claude"])
+def test_a_plain_search_naming_a_protected_path_is_still_refused(layout, harness, path):
+    line = Command(f'rg "cd|git" {path}')
+    assert answer([line], harness, {}, layout) == Answer("deny", protected(path))
+
+
+@pytest.mark.parametrize("harness", OTHERS)
+def test_a_search_through_a_link_out_of_the_project_is_still_refused(layout, harness, tmp_path):
+    (tmp_path / "elsewhere").mkdir()
+    (layout.root / "linked").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    assert answer([Command('rg "cd|x" linked')], harness, {}, layout).verdict == "deny"

@@ -105,17 +105,17 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
   `scripts/check_version_bump.py::main` and
   `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
-  `webapp/agent/session.py`, and 89 sit between 200 and 249,** the largest
+  `webapp/agent/session.py`, and 87 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py` (249),
   `scripts/generate_unicode_sty.py` (248) and
   `core/corpus/ledger_view.py` (246).
 
 ### Private names used as public API
 
-- **R27.** **`tests/private_imports.toml` lists 177 private modules and 56
+- **R27.** **`tests/private_imports.toml` lists 175 private modules and 56
   private names that code outside their package uses.** Most are builders
   the CLI and the webapp import from a module such as
-  `core/draft/dossier/_prune.py`; `core/draft/dossier/` holds 54 of them
+  `core/draft/dossier/_prune.py`; `core/draft/dossier/` holds 53 of them
   and `core/draft/render_output/` 37. For these an underscore does not
   say what is safe to change. *Refactor:* take one package at a time,
   drop the underscore from what others use or export it from the
@@ -126,24 +126,34 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
 ### Packages that import each other
 
 `tests/test_import_cycles.py` holds that no modules import each other in a
-cycle when they load. These two are what it leaves.
+cycle, on load or through an import inside a function, two in `cli/`
+excepted, and that no new pair of packages does.
 
-- **R33.** **33 imports sit inside a function because at the top of the file
-  they would close a cycle.** 18 are in `core/draft/dossier/`, and 13 of
-  those import `core/draft/authorship/`, which reads that package's
-  snapshots. The rest are in `core/corpus/enrich/_docling_pool.py` (5),
-  `core/overlap/chroma.py` (4), `core/review/agenda/` (2), and one each in
-  `core/config_path.py`, `core/corpus/pdf_text/_worker.py`,
-  `core/draft/spec/_commands.py` and `cli/review/agenda.py`. The cost is that
-  the test cannot see these, so a new one passes. *Refactor:* move
-  the reading of snapshots out of `core/draft/dossier/`, as
-  `core/draft/dossier_files.py` was, then take the others file by file.
-- **R34.** **`dossier/` still imports two packages that import it.**
-  `core/tokens/_mark.py` ends a run through `dossier/_runs.py`, and
-  `dossier/_revision_log.py` cuts sections with `draft_diff/_sections.py`.
-  No module is in a cycle, but neither package can be moved or read alone.
-  *Refactor:* move `_revision_log.py`, which only the webapp calls, out of
-  `dossier/`, and the end of a run to a module above both.
+- **R34.** **Twelve pairs of packages still import each other,** so neither
+  side of a pair can be moved or read alone. No module is in a cycle. The
+  test lists them in `tests/import_cycles.toml`, which only shrinks. A
+  module counts towards every package that holds it. The numbers are how
+  often a module of one side imports a module of the other:
+
+  | Packages | Imports | Imports back |
+  | --- | --- | --- |
+  | `core/draft/dossier/` and `core/draft/style/` | 7 | 15 |
+  | `core/draft/dossier/` and `core/review/` | 2 | 46 |
+  | `core/draft/book/` and `core/draft/spec/` | 11 | 3 |
+  | `core/draft/book/` and `core/review/` | 1 | 1 |
+  | `core/draft/spec/` and `core/draft/unit/` | 4 | 5 |
+  | `core/draft/render_output/` and `core/figure/` | 1 | 8 |
+  | `core/draft/` and `core/figure/` | 2 | 12 |
+  | `core/draft/` and `core/review/` | 3 | 111 |
+  | `core/draft/` and `core/review/verbatim_check/` | 1 | 7 |
+  | `core/draft/` and `core/tokens/` | 11 | 1 |
+  | `core/corpus/` and `core/overlap/` | 3 | 2 |
+  | `core/corpus/enrich/` and `core/overlap/` | 2 | 1 |
+
+  *Refactor:* take `dossier/` first. It reads the review layer in two
+  modules, `_steps_facts.py` and `archive/_match.py`, so what they read
+  can move below both. Then take the pairs whose smaller number is
+  lowest, and delete each line from the list.
 
 ## 🩹 Tier 3: faults left in place
 
@@ -156,15 +166,15 @@ the code, and left because its fix was not part of that change.
   the confirmation and about four times for the write, and does the write on
   the lane every quick read waits for: 33 s for a backup of 96,000 files.
   A look at that backup held the lane for 5 to 10 s, and one at a crafted
-  file 27 s. `unpack` (`core/draft/dossier/archive/_authorship.py:181`)
+  file 27 s. `unpack` (`core/draft/dossier/archive/_authorship.py:167`)
   extracts in place, so a full disk leaves some files restored and some not.
   *Fix:* read the backup once, unpack beside `content/`, then move the
   files in through the journal that a rollback uses.
 - **F2.** **A restore can lose part of the record of who wrote what,** in two
   ways, both in `core/draft/dossier/archive/_authorship.py`. Where a `.md`
-  and a `.tex` draft share a dossier, `_in_turn` (`:128`) records the second
+  and a `.tex` draft share a dossier, `_in_turn` (`:116`) records the second
   only after its file is overwritten, so words no journal knew yet are never
-  recorded. And `_join` (`:92`) unpacks a damaged journal beside a good one,
+  recorded. And `_join` (`:80`) unpacks a damaged journal beside a good one,
   after which `review authorship` refuses the draft. *Fix:* record the second
   draft before the write, and read each new journal before unpacking it.
 - **F3.** **A restore of a dossier alone is not refused while the agent works
@@ -189,7 +199,7 @@ the code, and left because its fix was not part of that change.
   the rows.
 - **F8.** **Commands to copy are quoted for a POSIX shell only.** They are
   joined with `shlex.join`, whose single quotes the Windows command prompt
-  does not read. Seen in `core/draft/dossier/_versions_commands.py:124`
+  does not read. Seen in `core/draft/dossier/_versions_commands.py:117`
   (`mark-revision`, offered after a failed write),
   `cli/draft/_dossier_headings.py:20` (`rename-heading`) and
   `core/invocation.py:111`, the `command` of every `--json` payload.
@@ -198,7 +208,7 @@ the code, and left because its fix was not part of that change.
   radio buttons are drawn 44 px square (`frontend/src/styles/base.css:81`);
   the other four set their own size. A label of digits only is refused with
   the words `--against`, which the snapshot dialog does not have
-  (`core/draft/dossier/_versions.py:133`). A paper opened again starts at a
+  (`core/draft/dossier/_versions.py:54`). A paper opened again starts at a
   guessed height, some lines off (`frontend/src/paper/PassageFeed.vue:35`).
   After a restore, **Try again** on Home lists the drafts but leaves their
   groups closed (`frontend/src/landing/homeRestore.ts:30`). A coverage report

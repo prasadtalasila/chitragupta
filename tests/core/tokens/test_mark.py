@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.refusals import NotFound
-from chitragupta.core.tokens import _mark
+from chitragupta.core.draft import tokens_mark
 
 
 def _transcript(home):
@@ -48,7 +48,7 @@ def _in_claude(tmp_path, monkeypatch):
 
 def test_mark_writes_one_mark_line(project, tmp_path, monkeypatch):
     _in_claude(tmp_path, monkeypatch)
-    payload = _mark.build_tokens_mark(str(project), "draft-reviser")
+    payload = tokens_mark.build_tokens_mark(str(project), "draft-reviser")
     lines = (config.CONTENT_DIR / "tokens.jsonl").read_text().splitlines()
     assert len(lines) == 1
     row = json.loads(lines[0])
@@ -68,13 +68,13 @@ def test_mark_writes_one_mark_line(project, tmp_path, monkeypatch):
 
 def test_mark_without_skill_records_null(project, tmp_path, monkeypatch):
     _in_claude(tmp_path, monkeypatch)
-    _mark.build_tokens_mark(str(project), None)
+    tokens_mark.build_tokens_mark(str(project), None)
     row = json.loads((config.CONTENT_DIR / "tokens.jsonl").read_text())
     assert row["skill"] is None
 
 
 def test_mark_outside_a_session_notes_and_writes_nothing(project):
-    payload = _mark.build_tokens_mark(str(project), None)
+    payload = tokens_mark.build_tokens_mark(str(project), None)
     assert payload["recorded"] is False
     assert payload["harness"] is None
     assert any("session" in note for note in payload["notes"])
@@ -84,7 +84,7 @@ def test_mark_outside_a_session_notes_and_writes_nothing(project):
 def test_mark_with_a_session_but_no_log_says_so(project, tmp_path, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "gone")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "empty"))
-    payload = _mark.build_tokens_mark(str(project), None)
+    payload = tokens_mark.build_tokens_mark(str(project), None)
     assert (payload["recorded"], payload["harness"], payload["session"]) == (
         False,
         "claude-code",
@@ -101,7 +101,7 @@ def test_mark_unreadable_log_notes_and_writes_nothing(project, tmp_path, monkeyp
     log = tmp_path / "claude" / "projects" / "-x" / "cc1.jsonl"
     log.unlink()
     log.mkdir()
-    payload = _mark.build_tokens_mark(str(project), None)
+    payload = tokens_mark.build_tokens_mark(str(project), None)
     assert payload["recorded"] is False
     assert payload["notes"]
     assert not (config.CONTENT_DIR / "tokens.jsonl").exists()
@@ -109,16 +109,19 @@ def test_mark_unreadable_log_notes_and_writes_nothing(project, tmp_path, monkeyp
 
 def test_mark_missing_draft_refuses(project):
     with pytest.raises(NotFound):
-        _mark.build_tokens_mark(str(project.parent / "absent.md"), None)
+        tokens_mark.build_tokens_mark(str(project.parent / "absent.md"), None)
 
 
 def test_render_names_the_total_or_the_note(project, tmp_path, monkeypatch):
     _in_claude(tmp_path, monkeypatch)
-    payload = _mark.build_tokens_mark(str(project), None)
-    assert _mark.render_mark(payload) == "Recorded claude-code session cc1: 1,030 tokens so far.\n"
+    payload = tokens_mark.build_tokens_mark(str(project), None)
+    assert (
+        tokens_mark.render_mark(payload)
+        == "Recorded claude-code session cc1: 1,030 tokens so far.\n"
+    )
     monkeypatch.delenv("CLAUDE_CODE_SESSION_ID")
-    again = _mark.build_tokens_mark(str(project), None)
-    assert _mark.render_mark(again) == "Nothing recorded.\n"
+    again = tokens_mark.build_tokens_mark(str(project), None)
+    assert tokens_mark.render_mark(again) == "Nothing recorded.\n"
 
 
 def test_a_draft_outside_the_drafts_dir_is_recorded_by_its_project_path(
@@ -128,7 +131,7 @@ def test_a_draft_outside_the_drafts_dir_is_recorded_by_its_project_path(
     outside = tmp_path / "notes" / "z.md"
     outside.parent.mkdir()
     outside.write_text("t\n", encoding="utf-8")
-    _mark.build_tokens_mark(str(outside), None)
+    tokens_mark.build_tokens_mark(str(outside), None)
     row = json.loads((config.CONTENT_DIR / "tokens.jsonl").read_text())
     assert row["draft"] == "notes/z.md"
 
@@ -160,13 +163,13 @@ def test_a_mark_from_inside_a_subagent_records_the_subagent_and_its_own_total(
     _in_subagent(
         tmp_path, monkeypatch, "python -m chitragupta.draft tokens mark content/drafts/x/y.md"
     )
-    payload = _mark.build_tokens_mark(str(project), "s")
+    payload = tokens_mark.build_tokens_mark(str(project), "s")
     row = json.loads((config.CONTENT_DIR / "tokens.jsonl").read_text())
     assert row["agent"] == "g1"
     assert (row["own"]["fresh"], row["own"]["output"]) == (40, 2)
     assert row["usage"]["fresh"] == 43
     assert (payload["agent"], payload["own"]) == ("g1", row["own"])
-    assert _mark.render_mark(payload) == (
+    assert tokens_mark.render_mark(payload) == (
         "Recorded claude-code session cc1, subagent g1: 42 tokens in this subagent so far "
         "(1,072 in the session).\n"
     )
@@ -178,6 +181,9 @@ def test_a_subagent_running_a_command_for_another_draft_is_not_the_caller(
     _in_subagent(
         tmp_path, monkeypatch, "python -m chitragupta.draft tokens mark content/drafts/x/z.md"
     )
-    payload = _mark.build_tokens_mark(str(project), "s")
+    payload = tokens_mark.build_tokens_mark(str(project), "s")
     assert payload["agent"] is None
-    assert _mark.render_mark(payload) == "Recorded claude-code session cc1: 1,072 tokens so far.\n"
+    assert (
+        tokens_mark.render_mark(payload)
+        == "Recorded claude-code session cc1: 1,072 tokens so far.\n"
+    )

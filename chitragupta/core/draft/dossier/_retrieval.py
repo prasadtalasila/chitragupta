@@ -18,8 +18,10 @@ from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.dossier._create import _RETRIEVAL_TEMPLATE
 from chitragupta.core.draft.dossier._outline import parse
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
-from chitragupta.core.draft.dossier._runs import mark_run, run_session
-from chitragupta.core.draft.dossier._versions import MARK_REVISION, VersionError, take
+from chitragupta.core.draft.dossier._runs import mark_run
+from chitragupta.core.draft.dossier.session import run_session
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MARK_REVISION, VersionError
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 

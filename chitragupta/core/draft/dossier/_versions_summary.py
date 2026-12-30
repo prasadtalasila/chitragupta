@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core.draft.dossier._versions import VersionError, list_versions
+from chitragupta.core.draft.snapshots import VersionError, list_versions
 
 
 class VersionsSummary(TypedDict):

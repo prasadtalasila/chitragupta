@@ -1,6 +1,6 @@
 """The cross-signal merge: two distinct rules, not a fuzzy matcher."""
 
-from chitragupta.core.review.agenda._items import Item
+from chitragupta.core.review.agenda._item import Item
 
 
 def _suppress_missing_citekey_duplicates(items: list[Item]) -> list[Item]:

@@ -2,7 +2,8 @@ import dataclasses
 
 import pytest
 
-from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft import snapshots
+from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.webapp._routes import _authored, draft_authored
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, SURVEY, confirm, confirmed
@@ -46,7 +47,7 @@ def test_a_confirmed_snapshot_is_taken_and_answered_in_a_wrapper(project, client
     found = answer.json()
     assert found["payload"]["label"] == "before edits"
     assert found["snapshot"] is None and found["gate"] is None
-    assert [snap.label for snap in _versions.list_versions(project / SURVEY)][-1] == "before edits"
+    assert [snap.label for snap in snapshots.list_versions(project / SURVEY)][-1] == "before edits"
 
 
 @pytest.mark.parametrize(
@@ -113,7 +114,7 @@ def test_a_revision_pass_that_cannot_be_logged_keeps_the_version_and_names_the_l
     answer = confirmed(client, SNAPSHOT, body)
     assert answer.status_code >= 400
     assert "retrieval.md" in answer.json()["refusal"]["message"]
-    assert _versions.latest(project / SURVEY).label == "sent"
+    assert snapshots.latest(project / SURVEY).label == "sent"
 
 
 def test_a_stale_expect_is_409_and_writes_nothing(project, client):
@@ -202,7 +203,7 @@ def test_a_route_that_snapshots_takes_one_with_the_dossier_first_and_says_so(pro
     assert said["details"] == [f"A snapshot of `{SURVEY}` and its dossier is taken first."]
     found = _authored.perform(route, {"draft": SURVEY}, said["expect"])
     assert found["snapshot"].startswith("webapp-18-")
-    assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+    assert snapshots.list_versions(project / SURVEY)[-1].label == found["snapshot"]
 
 
 def test_a_draft_with_no_dossier_gets_no_snapshot_and_its_dialog_says_so(project):

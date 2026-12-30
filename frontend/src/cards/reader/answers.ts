@@ -18,6 +18,7 @@ import type { ReaderReads } from "./reads";
 
 // How long the message with its Undo stays.
 const SHOWN = 8000;
+const SAVE = "webapp: Save";
 const BUSY = "another command is filing it";
 const NO_LIST = "The reader report is gone, so the list this term came from is not known. Move the term on the card itself, under Profiles.";
 const usedFreely = (term: string) => `The card already used “${term}” freely when the draft was read, so its line stays. Move the term on the card itself, under Profiles.`;
@@ -63,8 +64,9 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
       done = await work();
       return true;
     } catch (error) {
-      log.refused(verb, error, false);
-      state.trouble = writeProblem(error);
+      const noun = verb === SAVE ? "Save" : "list";
+      log.refused(verb, error, false, noun);
+      state.trouble = writeProblem(error, noun);
       return false;
     } finally {
       await reads.load();
@@ -176,7 +178,7 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
 
   function undo(answer: Answer): Promise<boolean> {
     const { how, id, card } = answer;
-    if (how === "known") return act(`Changing ${title(card)} back…`, "webapp: Save", () => forget(answer).then(() => null));
+    if (how === "known") return act(`Changing ${title(card)} back…`, SAVE, () => forget(answer).then(() => null));
     return act("Bringing the finding back…", "review agenda", async () => (log.payload(await unacceptSources(draft, [id]), false), null), true);
   }
 

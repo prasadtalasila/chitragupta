@@ -1,6 +1,4 @@
-"""The `revisions.md` entry for rewrites a person accepted in the webapp. Not exported by the
-package: `core.draft.authorship` imports it.
-"""
+"""The `revisions.md` entry for rewrites a person accepted in the webapp."""
 
 from collections.abc import Iterator, Sequence
 from datetime import date

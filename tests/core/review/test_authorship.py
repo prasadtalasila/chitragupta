@@ -14,11 +14,13 @@ from chitragupta.core.draft.authorship import (
     start,
 )
 from chitragupta.core.draft.dossier import _retrieval
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _authorship_render, authorship
 from chitragupta.core.review.agenda._sources import AID_NAMES
-from chitragupta.core.tokens import _mark, _session
+from chitragupta.core.draft import tokens_mark
+from chitragupta.core.tokens import _session
 from tests.core.draft.authorship.helpers import make_draft, old_checkpoint, write, writing_as
 
 SESSION = Run("codex", "s1")
@@ -447,7 +449,7 @@ def test_a_corpus_reviser_run_is_the_agents(isolated_config, monkeypatch):
 
     _retrieval.mark_revision(draft, "whole corpus")
     write(draft, "one two three four five\n")
-    _mark.build_tokens_mark(str(draft), "corpus-reviser")
+    tokens_mark.build_tokens_mark(str(draft), "corpus-reviser")
 
     rows = {row["author"]: row for row in _report(draft)["rows"]}
     assert (rows["person"]["words"], rows["agents"]["words"]) == (2, 3)

@@ -98,9 +98,7 @@ def test_show_copy_gives_the_copied_text(corpus):
 
 
 def test_a_filed_summary_is_checked_against_the_saved_passages(corpus, monkeypatch):
-    monkeypatch.setattr(
-        "chitragupta.core.draft.dossier._runs.run_session", lambda: ("claude", "s1")
-    )
+    monkeypatch.setattr("chitragupta.core.draft.query._saved.run_session", lambda: ("claude", "s1"))
     found = saved()
     kept = build_query_summary(found["saved"], f"  Twins drift [@{FACTORY}].\n")
     summary = kept["summary"]

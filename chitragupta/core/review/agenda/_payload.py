@@ -6,7 +6,10 @@ from typing import Literal, NotRequired, TypedDict, get_args
 
 from chitragupta.core.review._baseline_form import baseline_form, baseline_union
 
-# `_items.CLASSES` is read off this, in its order.
+# A backstop against a miscounting bug in the agenda-reviser loop, not a cost control.
+PASS_BOUND = 3
+
+# `_item.CLASSES` is read off this, in its order.
 AgendaClass = Literal[
     "missing-citekey",
     "recorded-but-uncited",

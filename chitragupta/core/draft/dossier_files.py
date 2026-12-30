@@ -72,6 +72,10 @@ READER_JSON = "reader.json"
 # In no snapshot and no backup, and no backup brings one back.
 HANDED_OVER = frozenset({FEEDBACK_JSON, READER_JSON})
 
+# The infix of a draft's evidence sidecar. Also in .gitignore, so a quoted span never reaches a
+# commit.
+EVIDENCE_SUFFIX = "evidence"
+
 FIGURE_CONVENTIONS_MD = "figure-conventions.md"
 
 

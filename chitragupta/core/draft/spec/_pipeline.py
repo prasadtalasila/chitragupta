@@ -2,6 +2,7 @@
 decide.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta.core import _file_lock, config
@@ -9,7 +10,6 @@ from chitragupta.core.draft.book._status import read_status, status_path
 from chitragupta.core.draft.book._types import LOCK, AssembleStatus
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.spec import SPEC_MD, signoff_path, spec_path
-from chitragupta.core.draft.spec._commands import build_spec_status
 from chitragupta.core.draft.spec._next import BookFacts, stop_nexts
 from chitragupta.core.draft.spec._read import SpecProblems
 from chitragupta.core.draft.unit import UNITS_DIRNAME, draft_path
@@ -23,6 +23,10 @@ from chitragupta.core.draft.spec._status_types import (
     StopState,
 )
 from chitragupta.core.draft.unit._commands import UnitStatusPayload, build_unit_status
+
+# `build_spec_status`, passed in by its module, which imports this one. It adds the envelope that
+# each nested payload carries.
+ReadStatus = Callable[[str], SpecStatusPayload]
 
 LABELS: dict[StopId, str] = {
     "spec": "Spec",
@@ -107,9 +111,9 @@ def _stops(
     ]
 
 
-def pipeline(book: str) -> SpecPipelinePayload:
+def pipeline(book: str, read: ReadStatus) -> SpecPipelinePayload:
     try:
-        spec, problem = build_spec_status(book), None
+        spec, problem = read(book), None
         units = build_unit_status(book)
     except SpecProblems as exc:
         spec, units, problem = None, None, str(exc)
@@ -151,15 +155,15 @@ def _running(folder: Path, assembly: AssembleStatus | None) -> bool:
     return says_so and _file_lock.is_held(folder / LOCK)
 
 
-def _entry(spec_file: Path) -> BookEntry:
+def _entry(spec_file: Path, read: ReadStatus) -> BookEntry:
     book = config.DRAFTS_DIR / spec_file.parent.relative_to(config.SPECS_DIR)
     try:
-        spec = build_spec_status(str(book))
+        spec = read(str(book))
     except SpecProblems:
         return BookEntry(book=draft_relpath(book), title=None, state="problems")
     return BookEntry(book=draft_relpath(book), title=spec["title"], state=spec["state"])
 
 
-def books() -> SpecBooksPayload:
+def books(read: ReadStatus) -> SpecBooksPayload:
     found = sorted(config.SPECS_DIR.rglob(SPEC_MD)) if config.SPECS_DIR.is_dir() else []
-    return SpecBooksPayload(view="books", books=[_entry(path) for path in found])
+    return SpecBooksPayload(view="books", books=[_entry(path, read) for path in found])

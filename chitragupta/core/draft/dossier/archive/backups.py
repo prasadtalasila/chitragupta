@@ -15,7 +15,7 @@ from chitragupta.core.draft.dossier.archive._checks import UNREADABLE, file_name
 from chitragupta.core.draft.dossier.archive.name import names_a_backup
 from chitragupta.core.draft.dossier.archive._saved import dossiers_in, drafts_in, listed
 from chitragupta.core.draft.dossier.archive._version import VERSION_HEADER
-from chitragupta.core.draft.dossier._versions import SNAPSHOT_JSON, VERSIONS_DIR
+from chitragupta.core.draft.snapshots import SNAPSHOT_JSON, VERSIONS_DIR
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.printable import printable

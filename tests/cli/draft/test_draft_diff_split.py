@@ -8,7 +8,7 @@ from chitragupta.cli.draft import diff
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.dossier import DossierError, _versions
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.draft.draft_diff import _redline
 from chitragupta.core.draft.draft_diff._command import DiffRefused, build_diff
 from chitragupta.core.draft.render_output._errors import MissingBinary, OutsideContentDir

@@ -6,7 +6,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import _store
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.webapp.agent import draft_binding
 from tests.document_schemas import mismatch
 from tests.webapp._tree import tree_state

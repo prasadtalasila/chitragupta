@@ -2,9 +2,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "@/api/client";
+import { OFFLINE } from "@/api/problems";
 import { authoredShown, confirmThen } from "@/authored/confirm";
 import ConfirmWrite from "@/authored/ConfirmWrite.vue";
-import { OFFLINE, PAUSE, useConfirmStore } from "@/stores/confirm";
+import { PAUSE, useConfirmStore } from "@/stores/confirm";
 import { useConsoleStore } from "@/stores/console";
 
 import { answer } from "./corpus-data";

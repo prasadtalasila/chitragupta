@@ -23,17 +23,17 @@ from chitragupta.core.journal import (
     run,
     told,
 )
+from chitragupta.core.draft import authorship
+from chitragupta.core.draft.authorship._files import journal_path
 from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions import (
-    DOSSIER_COPY,
+from chitragupta.core.draft.dossier._versions import DOSSIER_COPY, dossier_files, take
+from chitragupta.core.draft.snapshots import (
     MANUAL,
     SNAPSHOT_JSON,
     Snapshot,
     VersionError,
-    dossier_files,
     label_slug,
     resolve,
-    take,
 )
 from chitragupta.core.draft.dossier._versions_figures import figure_files
 from chitragupta.core.failures import as_read_text
@@ -127,9 +127,6 @@ def _inside(draft: Path, path: Path) -> None:
 
 
 def _restore(draft: Path, held: dict[Path, Path]) -> Outcome:
-    # Deferred: `core.draft.authorship` imports this package.
-    from chitragupta.core.draft import authorship
-
     steps = [Write(target.absolute(), source.read_bytes()) for target, source in held.items()]
     text = as_read_text(held[draft].read_bytes(), held[draft])
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -197,8 +194,6 @@ def _names(paths: list[Path]) -> list[str]:
 
 def _apply(draft: Path, ref: str) -> tuple[RollbackPlan, str]:
     """Planned again once recovery has finished a journal, which may have written the files."""
-    from chitragupta.core.draft.authorship._files import journal_path
-
     plan = plan_rollback(draft, ref)
     try:
         found = recover([*plan.held, journal_path(draft)])

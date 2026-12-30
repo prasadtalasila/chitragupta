@@ -19,7 +19,8 @@ from chitragupta.core.draft.dossier._points_command import (
     PointsReport,
     points_report,
 )
-from chitragupta.core.draft.dossier._runs import mark_run, run_session
+from chitragupta.core.draft.dossier._runs import mark_run
+from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier._stage_cuts import record_cuts
 from chitragupta.core.draft.dossier._stage import (
     Stage,
@@ -30,7 +31,7 @@ from chitragupta.core.draft.dossier._stage import (
     stage_of,
     take_skeleton,
 )
-from chitragupta.core.draft.dossier._versions import SKELETON
+from chitragupta.core.draft.snapshots import SKELETON
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused

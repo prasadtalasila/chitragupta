@@ -5,7 +5,7 @@
   "type": "object",
   "properties": {
     "refusal": {
-      "$ref": "#/$defs/RefusalBody"
+      "$ref": "#/$defs/RouteRefusalBody"
     }
   },
   "required": [
@@ -13,8 +13,8 @@
   ],
   "additionalProperties": false,
   "$defs": {
-    "RefusalBody": {
-      "title": "RefusalBody",
+    "RouteRefusalBody": {
+      "title": "RouteRefusalBody",
       "type": "object",
       "properties": {
         "reason": {
@@ -32,7 +32,10 @@
             "unreadable_ledger",
             "write_scope",
             "not_written",
-            "record_unreadable"
+            "record_unreadable",
+            "busy",
+            "queue_full",
+            "changed"
           ],
           "type": "string"
         },

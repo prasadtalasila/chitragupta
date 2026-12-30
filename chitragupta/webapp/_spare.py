@@ -53,10 +53,14 @@ class Ended(Conflict):
     pass
 
 
+# The page tells these two from any other conflict by `REASON`, never by the message.
 class Dropped(Conflict):
-    # A dropped duplicate is 503, a full queue 409. The reason stays `conflict`, so the closed
-    # reason set is unchanged.
+    REASON = "busy"
     http_status = 503
+
+
+class Full(Conflict):
+    REASON = "queue_full"
 
 
 def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseException:
@@ -188,7 +192,7 @@ class Spares:
             if called in self._keys:
                 raise Dropped(DROPPED)
             if len(self._keys) >= SLOTS + QUEUED:
-                raise Conflict(FULL.format(count=len(self._keys)))
+                raise Full(FULL.format(count=len(self._keys)))
             self._keys.add(called)
         queued = self.lanes.submit(self._serve, called, fn, kwargs)
         queued.add_done_callback(functools.partial(self._forget, called))
@@ -216,7 +220,7 @@ class Spares:
             found = self._shared.get(called)
             if found is None:
                 if len(self._shared) >= CONFIRMING + QUEUED:
-                    raise Conflict(FULL.format(count=len(self._shared)))
+                    raise Full(FULL.format(count=len(self._shared)))
                 found = _Shared(self.confirming.submit(self.run, fn, kwargs))
                 self._shared[called] = found
             mine: Future = Future()

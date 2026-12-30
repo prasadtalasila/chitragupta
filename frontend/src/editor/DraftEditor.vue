@@ -6,7 +6,7 @@ import { getDossierFile, saveDossierFile } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
-import { loadProblem } from "@/api/problems";
+import { loadProblem, OFFLINE } from "@/api/problems";
 import AgentAsks from "@/cards/AgentAsks.vue";
 import CardPanel from "@/cards/CardPanel.vue";
 import { useSourcesType } from "@/cards/sourcesType";
@@ -44,9 +44,6 @@ import { useOutlineMarks } from "./outlineMarks";
 import { openEditors } from "./unsaved";
 import { useCitekeys } from "./useCitekeys";
 import { type OnDisk, useDisk } from "./useDisk";
-
-const MOVED = /changed on disk since you opened it/;
-const OFFLINE = "The server is not answering.";
 
 // `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a card, of
 // its type, whose sentence to select once the cards are placed, as Read view's Rephrase asks. `shown`: Edit view is in
@@ -137,10 +134,10 @@ async function check(text: string): Promise<void> {
 }
 
 async function refusedSave(error: unknown): Promise<void> {
-  const said = loadProblem(error, "list") ?? OFFLINE;
+  const said = loadProblem(error, "Save") ?? OFFLINE;
   problem.value = said;
-  if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false));
-  if (error instanceof Refusal && MOVED.test(said)) theirs.value = await read().catch(() => null);
+  if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false, "Save"), "Save");
+  if (error instanceof Refusal && error.refusal?.reason === "changed") theirs.value = await read().catch(() => null);
 }
 
 async function save(over?: string): Promise<void> {

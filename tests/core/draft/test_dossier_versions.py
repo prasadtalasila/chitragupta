@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import dossier_dir
@@ -16,7 +17,7 @@ from chitragupta.core.draft.dossier import (
     _versions_commands,
     _versions_figures,
 )
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.draft.spec import digest
 from chitragupta.core.refusals import EnvironmentRefused
@@ -31,7 +32,7 @@ def _figure(draft, base, forms=(".tex", ".txt")):
 
 
 def _versions_dir(draft):
-    return dossier_dir(draft) / _versions.VERSIONS_DIR
+    return dossier_dir(draft) / snapshots.VERSIONS_DIR
 
 
 def test_first_snapshot_is_001_and_holds_draft_figures_and_manifest(isolated_config):
@@ -118,7 +119,7 @@ def test_label_becomes_a_slug_suffix(isolated_config):
 
     assert snap.path == _versions_dir(draft) / "002-sent-to-supervisor"
     assert snap.label == "Sent to supervisor"
-    assert _versions.list_versions(draft)[1] == snap
+    assert snapshots.list_versions(draft)[1] == snap
 
 
 @pytest.mark.parametrize("bad", ["", "  ", "123", "§ → ‽", "§4 →"])
@@ -131,7 +132,7 @@ def test_manual_label_refused(isolated_config, bad):
 
 
 def test_label_slug_folds_accents_and_collapses_runs():
-    assert _versions.label_slug("  Café -- Draft #2!  ") == "cafe-draft-2"
+    assert snapshots.label_slug("  Café -- Draft #2!  ") == "cafe-draft-2"
 
 
 def test_duplicate_label_refused(isolated_config):
@@ -154,13 +155,13 @@ def test_resolve_by_number_label_and_latest(isolated_config):
     draft.write_text(_MD_DRAFT + "\nmore\n", encoding="utf-8")
     newest = _versions.take(draft, trigger="mark-revision")
 
-    assert _versions.resolve(draft, "2") == labelled
-    assert _versions.resolve(draft, "002") == labelled
-    assert _versions.resolve(draft, "sent-to-supervisor") == labelled
-    assert _versions.resolve(draft, "Sent to supervisor") == labelled
-    assert _versions.resolve(draft, "002-sent-to-supervisor") == labelled
-    assert _versions.resolve(draft, None) == newest == _versions.latest(draft)
-    assert [s.number for s in _versions.list_versions(draft)] == [1, 2, 3]
+    assert snapshots.resolve(draft, "2") == labelled
+    assert snapshots.resolve(draft, "002") == labelled
+    assert snapshots.resolve(draft, "sent-to-supervisor") == labelled
+    assert snapshots.resolve(draft, "Sent to supervisor") == labelled
+    assert snapshots.resolve(draft, "002-sent-to-supervisor") == labelled
+    assert snapshots.resolve(draft, None) == newest == snapshots.latest(draft)
+    assert [s.number for s in snapshots.list_versions(draft)] == [1, 2, 3]
 
 
 def test_resolve_unknown_lists_what_exists(isolated_config):
@@ -169,7 +170,7 @@ def test_resolve_unknown_lists_what_exists(isolated_config):
     _versions.take(draft, trigger="manual", label="Sent to supervisor")
 
     with pytest.raises(VersionError) as raised:
-        _versions.resolve(draft, "7")
+        snapshots.resolve(draft, "7")
     assert "001" in str(raised.value)
     assert "sent-to-supervisor" in str(raised.value)
 
@@ -180,18 +181,18 @@ def test_every_name_the_refusal_lists_resolves(isolated_config):
     _versions.take(draft, trigger="manual", label="webapp-bind-20261203-142500-62eb")
 
     with pytest.raises(VersionError) as raised:
-        _versions.resolve(draft, "7")
+        snapshots.resolve(draft, "7")
     held = str(raised.value).split("It has: ")[1].rstrip(".").split(", ")
-    assert [_versions.resolve(draft, name).number for name in held] == [1, 2]
+    assert [snapshots.resolve(draft, name).number for name in held] == [1, 2]
 
 
 def test_resolve_with_no_versions_names_mark_revision_and_against(isolated_config):
     draft = _draft()
 
-    assert _versions.latest(draft) is None
-    assert _versions.list_versions(draft) == []
+    assert snapshots.latest(draft) is None
+    assert snapshots.list_versions(draft) == []
     with pytest.raises(VersionError) as raised:
-        _versions.resolve(draft, None)
+        snapshots.resolve(draft, None)
     assert "mark-revision" in str(raised.value)
     assert "--against <file>" in str(raised.value)
 
@@ -202,7 +203,7 @@ def test_unfinished_and_foreign_directories_are_not_versions(isolated_config):
     (_versions_dir(draft) / ".tmp-002").mkdir()
     (_versions_dir(draft) / "notes").mkdir()
 
-    assert [s.ref for s in _versions.list_versions(draft)] == ["001"]
+    assert [s.ref for s in snapshots.list_versions(draft)] == ["001"]
 
 
 def test_tex_fragment_snapshot_copies_its_figures(isolated_config):
@@ -257,10 +258,10 @@ def test_mark_revision_takes_no_label(isolated_config):
 def test_a_corrupt_manifest_is_reported_not_skipped(isolated_config):
     draft = _draft()
     snap = _versions.take(draft, trigger="mark-revision")
-    (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+    (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
 
     with pytest.raises(VersionError, match="not a snapshot manifest"):
-        _versions.list_versions(draft)
+        snapshots.list_versions(draft)
 
 
 def test_a_failed_write_leaves_no_version_behind(isolated_config, monkeypatch):
@@ -280,7 +281,7 @@ def test_mark_revision_takes_a_snapshot_with_its_label(isolated_config):
 
     path = _retrieval.mark_revision(draft, "shorten §4")
 
-    snap = _versions.latest(draft)
+    snap = snapshots.latest(draft)
     assert snap.trigger == "mark-revision"
     assert snap.revision_label == "shorten §4" and snap.label == ""
     assert "| shorten §4 |" in path.read_text(encoding="utf-8")
@@ -292,7 +293,7 @@ def test_mark_revision_unchanged_draft_writes_row_but_no_snapshot(isolated_confi
 
     path = _retrieval.mark_revision(draft, "pass 2")
 
-    assert [snap.ref for snap in _versions.list_versions(draft)] == ["001"]
+    assert [snap.ref for snap in snapshots.list_versions(draft)] == ["001"]
     assert "| pass 2 |" in path.read_text(encoding="utf-8")
 
 
@@ -302,14 +303,14 @@ def test_mark_revision_on_a_missing_draft_writes_row_but_no_snapshot(isolated_co
     path = _retrieval.mark_revision(draft, "pass 1")
 
     assert "| pass 1 |" in path.read_text(encoding="utf-8")
-    assert _versions.list_versions(draft) == []
+    assert snapshots.list_versions(draft) == []
 
 
 def test_a_corrupt_snapshot_warns_but_still_marks_the_revision(isolated_config, emitted):
     draft = _draft()
     snap = _versions.take(draft, trigger="mark-revision")
     dossier.init(draft, "survey")
-    (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+    (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
 
     path = _retrieval.mark_revision(draft, "pass 2")
 
@@ -341,9 +342,9 @@ def test_export_restore_round_trip_keeps_versions(isolated_config, tmp_path):
         for path in _versions_dir(draft).rglob("*")
     )
     assert restored == held
-    assert [snap.ref for snap in _versions.list_versions(draft)] == ["001", "002"]
-    assert _versions.resolve(draft, "1").source.read_bytes() == first.source.read_bytes()
-    assert _versions.resolve(draft, "sent to supervisor").label == "sent to supervisor"
+    assert [snap.ref for snap in snapshots.list_versions(draft)] == ["001", "002"]
+    assert snapshots.resolve(draft, "1").source.read_bytes() == first.source.read_bytes()
+    assert snapshots.resolve(draft, "sent to supervisor").label == "sent to supervisor"
 
 
 def _filled_dossier(draft):
@@ -411,8 +412,8 @@ def test_a_label_keeps_its_meaning_over_a_directory_name(isolated_config):
     _versions.take(draft, trigger="manual", label="first")
     labelled = _versions.take(draft, trigger="manual", label="001-first")
 
-    assert _versions.resolve(draft, "001-first") == labelled
-    assert _versions.resolve(draft, "002-001-first") == labelled
+    assert snapshots.resolve(draft, "001-first") == labelled
+    assert snapshots.resolve(draft, "002-001-first") == labelled
 
 
 def _evidence(draft, text="# Evidence\n\nkept\n"):
@@ -459,7 +460,7 @@ def test_mark_revision_snapshots_an_unchanged_draft_whose_latest_version_has_no_
 
     _retrieval.mark_revision(draft, "pass 1")
 
-    latest = _versions.list_versions(draft)[-1]
+    latest = snapshots.list_versions(draft)[-1]
     assert latest.number == 2
     assert (latest.path / _versions.DOSSIER_COPY / "evidence.md").is_file()
 
@@ -472,7 +473,7 @@ def test_mark_revision_snapshots_an_unchanged_draft_whose_dossier_changed(isolat
 
     _retrieval.mark_revision(draft, "pass 2")
 
-    latest = _versions.list_versions(draft)[-1]
+    latest = snapshots.list_versions(draft)[-1]
     assert latest.number == 2
     kept = latest.path / _versions.DOSSIER_COPY / "evidence.md"
     assert kept.read_text(encoding="utf-8") == "# Evidence\n\nrevised\n"
@@ -485,7 +486,7 @@ def test_mark_revision_skips_when_only_its_own_retrieval_log_moved(isolated_conf
 
     _retrieval.mark_revision(draft, "pass 2")
 
-    assert len(_versions.list_versions(draft)) == 1
+    assert len(snapshots.list_versions(draft)) == 1
 
 
 def _numbers(draft):
@@ -494,7 +495,7 @@ def _numbers(draft):
 
 def test_a_snapshot_placed_after_the_listing_takes_the_next_number(isolated_config, monkeypatch):
     draft = _draft()
-    listed = _versions._numbered_dirs
+    listed = snapshots.numbered_dirs
     nested, calls = [], []
 
     def racing(path):
@@ -504,7 +505,8 @@ def test_a_snapshot_placed_after_the_listing_takes_the_next_number(isolated_conf
             nested.append(_versions.take(path, trigger="manual", label="other"))
         return found
 
-    monkeypatch.setattr(_versions, "_numbered_dirs", racing)
+    for module in (snapshots, _versions):
+        monkeypatch.setattr(module, "numbered_dirs", racing)
     mine = _versions.take(draft, trigger="manual", label="mine")
     assert (nested[0].number, mine.number) == (1, 2)
     assert _numbers(draft) == ["001-other", "002-mine"]
@@ -527,7 +529,7 @@ def test_a_snapshot_taken_while_another_is_written_takes_the_next_number(
     mine = _versions.take(draft, trigger="manual", label="mine")
     assert (mine.number, nested[0].number) == (1, 2)
     assert _numbers(draft) == ["001-mine", "002-other"]
-    assert [s.ref for s in _versions.list_versions(draft)] == ["001", "002"]
+    assert [s.ref for s in snapshots.list_versions(draft)] == ["001", "002"]
 
 
 def test_a_staging_folder_a_killed_snapshot_left_is_swept_once_stale(isolated_config):
@@ -597,7 +599,7 @@ def test_new_revision_adds_one_boundary_row_with_the_label(isolated_config):
     build_dossier_snapshot(str(draft), "to ben |  draft 2", new_revision=True)
 
     assert _boundaries(draft) == ["to ben \\| draft 2"]
-    kept = _versions.latest(draft).path / _versions.DOSSIER_COPY / "retrieval.md"
+    kept = snapshots.latest(draft).path / _versions.DOSSIER_COPY / "retrieval.md"
     assert "| revision |" not in kept.read_text(encoding="utf-8")
 
 
@@ -628,7 +630,7 @@ def test_a_refused_label_adds_no_boundary(isolated_config):
         build_dossier_snapshot(str(draft), "123", new_revision=True)
 
     assert log.read_bytes() == before
-    assert _versions.list_versions(draft) == []
+    assert snapshots.list_versions(draft) == []
 
 
 def test_a_snapshot_that_fails_adds_no_boundary(isolated_config, monkeypatch):
@@ -652,7 +654,7 @@ def test_a_boundary_that_cannot_be_written_keeps_the_version(isolated_config):
     with pytest.raises(EnvironmentRefused, match=r"retrieval\.md") as refused:
         build_dossier_snapshot(str(draft), "a", new_revision=True)
 
-    assert [snap.label for snap in _versions.list_versions(draft)] == ["a"]
+    assert [snap.label for snap in snapshots.list_versions(draft)] == ["a"]
     assert str(refused.value).splitlines()[1:] == [_kept(draft, "a", "a")]
     assert "run this again" not in str(refused.value)
 

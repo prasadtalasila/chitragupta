@@ -297,15 +297,18 @@ from chitragupta.core.config_enrich import (  # noqa: F401,E402
 # pylint: enable=unused-import,wrong-import-position
 
 
-# config_path reads `config.CONTENT_DIR` live, so the `isolated_config` fixture's patch reaches it.
-
 # pylint: disable=unused-import,wrong-import-position
 from chitragupta.core.config_path import (  # noqa: F401,E402
     OutsideContentDir,
     confined_path,
     mirrored_dir,
-    require_inside_content,
+    require_inside,
     resolves_inside,
 )
 
 # pylint: enable=unused-import,wrong-import-position
+
+
+# `CONTENT_DIR` is read at each call, so the `isolated_config` fixture's patch reaches it.
+def require_inside_content(path: Path, what: str = "draft") -> Path:
+    return require_inside(path, CONTENT_DIR, what)

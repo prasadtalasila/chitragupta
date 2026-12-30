@@ -28,7 +28,7 @@ async function saveOne(name: string | null): Promise<string | null> {
   try {
     await (name === null ? saveCrediting(props.draft, text, expect) : saveDossierFile(props.draft, name, text, expect));
   } catch (error) {
-    return writeProblem(error);
+    return writeProblem(error, "Save");
   }
   buffers.delete(key);
   return null;

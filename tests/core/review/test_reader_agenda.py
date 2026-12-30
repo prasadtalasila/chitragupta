@@ -12,7 +12,7 @@ from chitragupta.core.review import _reader_filed, _reader_run, agenda
 from chitragupta.core.review.results_view import _shape
 from chitragupta.core.review._report_files import report_files
 from chitragupta.core.review.activity import build_activity
-from chitragupta.core.review.agenda import _items
+from chitragupta.core.review.agenda import _item
 from chitragupta.core.review.results_view import build_results
 from tests.core.review.reader_kit import (
     draft,
@@ -79,7 +79,7 @@ def test_a_correction_outranks_an_unsupported_claim_and_wording_is_last(draft):
         "misquoted",
         "reader-wording",
     ]
-    assert _items.CLASSES[4] == "reader-correction" and _items.CLASSES[-1] == "reader-wording"
+    assert _item.CLASSES[4] == "reader-correction" and _item.CLASSES[-1] == "reader-wording"
 
 
 def test_an_item_is_the_finding_as_it_was_filed(draft):

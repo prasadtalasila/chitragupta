@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
+from chitragupta.core.failures import explained
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.doctor import DoctorCheck
 from chitragupta.core.results import RefusalBody, RouteRefusal
@@ -61,6 +62,13 @@ async def _refused(_request: Request, exc: Refusal) -> JSONResponse:
     return JSONResponse(RouteRefusal(refusal=body), status_code=exc.http_status)
 
 
+async def _unusable(request: Request, exc: Exception) -> JSONResponse:
+    known = explained(exc)
+    if known is None:
+        raise exc
+    return await _refused(request, known)
+
+
 def _routes(app: FastAPI, root: Path, done: Callable[[], None]) -> None:
     # Routes run on a thread pool: two saves must not both pass the changed-file check.
     saving = threading.Lock()
@@ -104,5 +112,7 @@ def build_setup_app(
     for path in PAGES:
         app.add_route(path, page, methods=["GET"])
     app.add_exception_handler(Refusal, _refused)
+    app.add_exception_handler(OSError, _unusable)
+    app.add_exception_handler(UnicodeDecodeError, _unusable)
     app.mount("/", StaticFiles(directory=static_dir))
     return GuardMiddleware(app, port=port, token=token)

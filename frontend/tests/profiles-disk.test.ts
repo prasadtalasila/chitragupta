@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EVERY } from "@/composables/useLookAgain";
 
+import { answer } from "./corpus-data";
 import { type stubResizeObserver, unmountAll } from "./helpers";
 import { button, stubLanding } from "./landing-dom";
 import { add, alerts, all, CARD, cardServer, field, find, LIST, listed, MINE, press, pressed, profilesAt, save, SAVE, shown, state, terms, turnEnds, words } from "./profiles-dom";
@@ -51,6 +52,18 @@ describe("a card changed on disk", () => {
     expect(find('[aria-label="Yours"]').textContent).toContain("- soil\n- rock");
     await press(button("Discard mine"));
     expect([terms("free"), state(), alerts()]).toEqual([["calculus", "dynamics"], "Saved on disk", []]);
+  });
+
+  it("names the Save that failed, and offers no other text for a conflict that is not about the file", async () => {
+    await profilesAt(observer, CARD);
+    await add("free", "soil");
+    cards.fail[SAVE] = () => answer({ detail: "boom" }, 500);
+    await save();
+    expect([alerts(), find("[data-moved]")]).toEqual([["The Save failed (500: boom)."], null]);
+    cards.files.mine!.text = THEIRS;
+    cards.fail[SAVE] = () => cards.refusal("Another command holds it.", 409, "conflict");
+    await save();
+    expect([alerts(), find("[data-moved]")]).toEqual([["Another command holds it."], null]);
   });
 
   it("replaces the one on disk only when asked to twice", async () => {

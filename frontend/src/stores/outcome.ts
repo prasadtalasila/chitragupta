@@ -1,9 +1,7 @@
 import { defineStore } from "pinia";
 
 import type { GatePayload } from "@/api/generated/draft/gate";
-import { loadProblem } from "@/api/problems";
-
-import { OFFLINE } from "./console";
+import { type Noun, writeProblem } from "@/api/problems";
 
 export interface Outcome {
   state: "ok" | "failed" | "refused";
@@ -37,8 +35,8 @@ export const useOutcomeStore = defineStore("outcome", {
       const checked = [problem, file.said].filter(Boolean).join(" ");
       this.say(draft, { state: ok ? "ok" : "failed", text: !wrote ? checked : ok ? wrote : `${checked} · ${wrote}`, expect, entry, unknown: file.unknown });
     },
-    refused(draft: string, error: unknown, expect: string, entry: number): void {
-      this.say(draft, { state: "refused", text: loadProblem(error, "list") ?? OFFLINE, expect, entry, unknown: [] });
+    refused(draft: string, error: unknown, expect: string, entry: number, noun: Noun = "list"): void {
+      this.say(draft, { state: "refused", text: writeProblem(error, noun), expect, entry, unknown: [] });
     },
   },
 });

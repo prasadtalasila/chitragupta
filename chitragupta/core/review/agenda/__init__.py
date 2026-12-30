@@ -25,6 +25,7 @@ from chitragupta.core.review.agenda._payload import (
     AcceptedRecord,
     AgendaItem,
     AgendaSources,
+    PASS_BOUND,
     BaselineItem,
     StaleSpan,
 )
@@ -39,9 +40,6 @@ from chitragupta.core.review.agenda import (
     _sources,
     _stale,
 )
-
-# A backstop against a miscounting bug in the agenda-reviser loop, not a cost control.
-PASS_BOUND = 3
 
 
 @dataclass

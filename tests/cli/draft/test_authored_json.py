@@ -6,6 +6,7 @@ from datetime import datetime
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft import spec as spec_cli
 from chitragupta.cli.draft import style_notes as style_notes_cli
@@ -166,7 +167,7 @@ class TestDossier:
         dossier.init(dossier_draft, "survey")
 
         def broken(*_args, **_kwargs):
-            raise _versions.VersionError("planted")
+            raise snapshots.VersionError("planted")
 
         monkeypatch.setattr("chitragupta.core.draft.dossier._retrieval.take", broken)
         record = written()

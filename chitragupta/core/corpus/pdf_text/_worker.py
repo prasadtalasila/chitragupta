@@ -12,15 +12,6 @@ def worker_device() -> str | None:
     return _WORKER_DEVICE
 
 
-def _reset_worker_device() -> None:
-    global _WORKER_DEVICE
-    _WORKER_DEVICE = None
-    # Deferred: _converter imports this module, so top-level is circular.
-    from chitragupta.core.corpus.pdf_text._converter import _reset_docling_converter
-
-    _reset_docling_converter()
-
-
 def init_worker(counter, lock, devices) -> None:
     """Pool initialiser: claim one GPU for this worker, round-robin, since Docling's AUTO resolves
     to `cuda:0` in *every* process. `devices` is usable_devices()'s list, so a full card is never

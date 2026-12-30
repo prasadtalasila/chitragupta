@@ -3,11 +3,12 @@ import shlex
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import _files, _store
 from chitragupta.core.draft.carry import apply, undo
 from chitragupta.core.draft.dossier import _retrieval, _rollback, _versions, dossier_dir
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.draft.dossier._versions_commands import (
     build_dossier_snapshot,
     compared_files,
@@ -32,7 +33,7 @@ def draft(isolated_config):
 
 
 def _taken(draft):
-    return [snap.label for snap in _versions.list_versions(draft)]
+    return [snap.label for snap in snapshots.list_versions(draft)]
 
 
 def _boundaries(draft):
@@ -74,7 +75,7 @@ def test_a_taken_snapshot_that_starts_a_pass_says_both(draft):
 def _relabelled(trigger):
     def take(draft):
         build_dossier_snapshot(str(draft), "one")
-        _json(_versions.latest(draft), trigger=trigger)
+        _json(snapshots.latest(draft), trigger=trigger)
 
     return take
 
@@ -108,7 +109,7 @@ def test_a_snapshot_is_taken_after_a_version_no_person_named(draft, take):
     payload = build_dossier_snapshot(str(draft), "sent to Ana")
 
     assert payload["taken"] is True and _taken(draft) == [*before, "sent to Ana"]
-    assert _versions.resolve(draft, "sent to Ana").number == payload["number"]
+    assert snapshots.resolve(draft, "sent to Ana").number == payload["number"]
 
 
 @pytest.mark.parametrize(
@@ -170,7 +171,7 @@ def _copy_is_a_folder(draft, snap):
 def test_the_version_of_another_file_with_the_same_text_never_counts(draft):
     _edit(draft, "text\n")
     build_dossier_snapshot(str(draft), "one")
-    snap = _versions.latest(draft)
+    snap = snapshots.latest(draft)
     snap.source.rename(snap.path / "survey.tex")
     _json(snap, draft_name="survey.tex")
     assert build_dossier_snapshot(str(draft), "two")["taken"] is True
@@ -199,7 +200,7 @@ CHANGES = {
 @pytest.mark.parametrize("change", CHANGES.values(), ids=CHANGES)
 def test_a_snapshot_is_taken_when_anything_changed_or_is_in_doubt(draft, change):
     build_dossier_snapshot(str(draft), "one")
-    change(draft, _versions.latest(draft))
+    change(draft, snapshots.latest(draft))
 
     assert unchanged_since(draft) is None
     assert build_dossier_snapshot(str(draft), "two")["taken"] is True
@@ -248,7 +249,7 @@ def test_nothing_is_the_same_as_a_draft_that_is_not_there(draft):
     build_dossier_snapshot(str(draft), "one")
     draft.unlink()
     assert unchanged_since(draft) is None
-    assert compared_files(draft) == [_store.open_path(draft), _versions.latest(draft).manifest]
+    assert compared_files(draft) == [_store.open_path(draft), snapshots.latest(draft).manifest]
 
 
 def test_what_is_compared_is_the_figures_and_the_latest_version(draft):

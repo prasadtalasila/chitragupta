@@ -1,6 +1,5 @@
 """Everything `dossier init` writes, and which of it is still missing."""
 
-from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
@@ -269,18 +268,10 @@ _TEMPLATES = {
 }
 
 
-def init(
-    draft: Path, genre: str, outline: bool = False, style_from: str | Sequence[str] | None = None
-) -> list[Path]:
+def init(draft: Path, genre: str, outline: bool = False) -> list[Path]:
     """Returns what it wrote. Only ever creates missing files: `init` must not destroy what it
     protects.
     """
-    if style_from is not None:
-        # Deferred: _init_styled imports this module.
-        # pylint: disable-next=import-outside-toplevel
-        from chitragupta.core.draft.dossier._init_styled import init_styled
-
-        return init_styled(draft, genre, outline, style_from)[0]
     target = dossier_dir(draft)
     target.mkdir(parents=True, exist_ok=True)
     corpus_keys = known_citekeys()

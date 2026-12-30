@@ -18,7 +18,7 @@ from chitragupta.core.draft.dossier._status_entries import (
 )
 from chitragupta.core.draft.dossier._stage import newest_edited
 from chitragupta.core.draft.dossier._steps_table import TABLES
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.ledger_citable import citability
 from chitragupta.core.draft.references_section import own_heading
 from chitragupta.core.markup.structure import is_reference_title

@@ -53,8 +53,8 @@ export function cardServer(files: Record<string, File> = { mine: { text: MINE, s
 
   function save({ name, text, expect }: Body) {
     const now = files[name!];
-    if (!now && expect !== null) return refusal(`There is no card \`${name}\` to save over; it was moved or deleted.`, 409, "conflict");
-    if (now && digest(now.text) !== expect) return refusal(`The card \`${name}\` changed since it was opened, so nothing was saved over it.`, 409, "conflict");
+    if (!now && expect !== null) return refusal(`There is no card \`${name}\` to save over; it was moved or deleted.`, 409, "changed");
+    if (now && digest(now.text) !== expect) return refusal(`The card \`${name}\` changed since it was opened, so nothing was saved over it.`, 409, "changed");
     if (problemsIn(text!).length) return refusal(`The card \`${name}\` has problems and was not saved.`, 422, "refused");
     files[name!] = { text: text!, sample: false };
     return answer({ name, path: `/p/${name}.md`, expect: digest(text!) });

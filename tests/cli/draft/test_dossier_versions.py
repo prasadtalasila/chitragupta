@@ -3,6 +3,7 @@ from datetime import datetime
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.cli.draft import diff as diff_cli
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core import config
@@ -21,7 +22,7 @@ def test_snapshot_command_prints_ref_and_exits_0(isolated_config, capsys):
     out = capsys.readouterr().out
     assert out.startswith("Snapshot 002-sent-to-supervisor of ")
     assert "survey.md" in out
-    assert _versions.latest(draft).trigger == "manual"
+    assert snapshots.latest(draft).trigger == "manual"
 
 
 def test_snapshot_command_starts_a_revision_pass_when_asked(isolated_config):
@@ -52,7 +53,7 @@ def test_a_label_given_after_a_skill_finished_is_one_a_diff_can_name(isolated_co
     draft = _draft()
     dossier.init(draft, "survey")
     _runs.finish_skill(draft, "survey-writer", ("codex", "s1"))
-    assert len(_versions.list_versions(draft)) == 1
+    assert len(snapshots.list_versions(draft)) == 1
 
     assert dossier_cli.main(["snapshot", str(draft), "--label", "sent to Ana"]) == 0
     assert "Snapshot 002-sent-to-ana of" in capsys.readouterr().out
@@ -69,7 +70,7 @@ def test_snapshot_command_bad_label_exits_1(isolated_config, capsys, bad):
     assert dossier_cli.main(["snapshot", str(draft), "--label", bad]) == 1
 
     assert capsys.readouterr().err.startswith("[error] ")
-    assert _versions.list_versions(draft) == []
+    assert snapshots.list_versions(draft) == []
 
 
 def test_snapshot_command_on_a_missing_draft_exits_1(isolated_config, capsys):
@@ -98,7 +99,7 @@ def test_versions_command_lists_and_json(isolated_config, capsys, monkeypatch):
 
     assert dossier_cli.main(["versions", str(draft)]) == 0
     lines = capsys.readouterr().out.splitlines()
-    first, second = (snap.taken_at[:16].split("T") for snap in _versions.list_versions(draft))
+    first, second = (snap.taken_at[:16].split("T") for snap in snapshots.list_versions(draft))
     assert lines[1].split() == ["001", *first, "mark-revision", '"shorten', '§4"']
     assert lines[0].split() == [
         "002",
@@ -149,7 +150,7 @@ def test_versions_command_with_none_says_so(isolated_config, capsys):
 def test_versions_command_on_a_corrupt_manifest_exits_1(isolated_config, capsys):
     draft = _draft()
     snap = _versions.take(draft, trigger="mark-revision")
-    (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+    (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
 
     assert dossier_cli.main(["versions", str(draft)]) == 1
     assert capsys.readouterr().err.startswith("[error] ")
@@ -171,7 +172,7 @@ def test_status_reports_an_unreadable_snapshot_without_failing(isolated_config, 
     draft = _draft()
     dossier.init(draft, "survey")
     snap = _versions.take(draft, trigger="mark-revision")
-    (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+    (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
 
     assert dossier_cli.main(["status", str(draft)]) == 0
     assert "Versions: unreadable" in capsys.readouterr().out

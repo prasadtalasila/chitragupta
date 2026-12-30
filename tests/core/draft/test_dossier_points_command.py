@@ -5,7 +5,8 @@ import pytest
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
-from chitragupta.core.draft.dossier._versions import SKELETON, SKELETON_EDITED, list_versions, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import SKELETON, SKELETON_EDITED, list_versions
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from tests.skeleton_kit import INTEROP, SYNC, baselined, dossier_with, edit, set_line, skeleton
 

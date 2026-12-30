@@ -18,8 +18,8 @@ Paths are from the project root. Never edits the draft.
 - **Alone**: no, unless the user asks to read a chapter as if it stood by
   itself. Otherwise its reader has read the book's earlier chapters.
 
-Several cards, or several sections, mean one reading each, one after the
-other: all hand over in the same file.
+Several cards or sections mean one reading each, in turn: all hand over
+in the same file.
 
 ## 2. Start one fresh subagent for the reading
 

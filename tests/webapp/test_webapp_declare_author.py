@@ -11,7 +11,8 @@ from chitragupta.core.draft.authorship import (
     start,
 )
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._versions import MANUAL, list_versions, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, list_versions
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from chitragupta.webapp._routes import _authored, declare_authored
 from tests.core.draft.authorship.helpers import by_author, tree

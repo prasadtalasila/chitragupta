@@ -1,5 +1,5 @@
 import type { Body } from "@/api/authored";
-import { Refusal } from "@/api/client";
+import { isConflict } from "@/api/client";
 import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { gateLines, type Shown } from "@/actions/lines";
@@ -11,7 +11,7 @@ import { useConsoleStore } from "@/stores/console";
 // The write was refused since its files are no longer as they were when it was confirmed, or are held: what the page
 // shows of them may be old.
 export function changedOnDisk(error: unknown): boolean {
-  return error instanceof Refusal && error.refusal?.reason === "conflict";
+  return isConflict(error);
 }
 
 const DECLARE_AUTHOR = "/api/draft/dossier/declare-author";

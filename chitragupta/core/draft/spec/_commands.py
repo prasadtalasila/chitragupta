@@ -18,7 +18,7 @@ from chitragupta.core.draft.spec import (
     signoff_path,
     spec_path,
 )
-from chitragupta.core.draft.spec import _scaffold
+from chitragupta.core.draft.spec import _pipeline, _scaffold
 from chitragupta.core.draft.spec._edit import (
     changed_parts,
     changes_since_signed,
@@ -245,19 +245,16 @@ STATUS = Invocation(
 def build_spec_status(
     book: str | None = None, *, pipeline: bool = False, all_books: bool = False
 ) -> SpecStatusPayload | SpecPipelinePayload | SpecBooksPayload:
-    # Deferred: `_pipeline` reads each book through this builder.
-    from chitragupta.core.draft.spec import _pipeline
-
     if all_books and pipeline:
         raise UsageRefused("--pipeline reads one book, not --all.")
     if all_books and book:
         raise UsageRefused("Give a book path or --all, not both.")
     if all_books:
-        return _pipeline.books()
+        return _pipeline.books(build_spec_status)
     if not book:
         raise UsageRefused("Give a book path, or --all for every book.")
     if pipeline:
-        return _pipeline.pipeline(book)
+        return _pipeline.pipeline(book, build_spec_status)
     text, parsed = read_parsed(book)
     recorded, current = recorded_digest(book), digest(text)
     changed = recorded is not None and recorded != current

@@ -86,11 +86,19 @@ describe("the editor on a dossier file", () => {
   });
 
   it("reads the file again on a moved file, for Compare", async () => {
-    dossierServer(() => answer({ refusal: { reason: "conflict", message: MOVED_FILE, exit_code: 1 } }, 409));
+    dossierServer(() => answer({ refusal: { reason: "changed", message: MOVED_FILE, exit_code: 1 } }, 409));
     await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
     await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
     click("[data-editor-save]");
     await vi.waitFor(() => expect(document.querySelector("[data-moved]")).not.toBeNull());
+  });
+
+  it("names the Save that failed", async () => {
+    dossierServer(() => answer({ detail: "boom" }, 500));
+    await mountWithApp(DraftEditor, { draft: DRAFT, name: "scope.md" });
+    await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe("The Save failed (500: boom)."));
   });
 
   it("keeps unsaved text when taken down and gives it back, and goes to a line asked for before it loaded", async () => {

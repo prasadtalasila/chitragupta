@@ -23,11 +23,11 @@ from chitragupta.core.profile.cards import (
     own,
     save,
 )
-from chitragupta.core.refusals import Refusal, UsageRefused
+from chitragupta.core.refusals import Conflict, Refusal, UsageRefused
 from chitragupta.core.review import report_path
 from chitragupta.core.review.reader import build_reader
 from chitragupta.webapp import _executor
-from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, Expect, said
+from chitragupta.webapp._routes._authored import AuthoredRoute, Changed, Confirmation, Expect, said
 from chitragupta.webapp._routes._reads import CardName
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import OnDraft, dossier_files, draft_of, the_draft
@@ -216,7 +216,10 @@ def _problems(text: str) -> CardProblems:
 
 
 def _saved(body: SaveBody) -> CardSaved:
-    written = save(body.name, body.text, body.expect)
+    try:
+        written = save(body.name, body.text, body.expect)
+    except Conflict as moved:
+        raise Changed(str(moved)) from moved
     return CardSaved(name=written["name"], path=written["path"], expect=written["expect"])
 
 

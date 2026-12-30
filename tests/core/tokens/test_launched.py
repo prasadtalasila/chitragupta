@@ -5,7 +5,8 @@ from itertools import count
 import pytest
 
 from chitragupta.core import config, tokens
-from chitragupta.core.tokens import _mark, _show
+from chitragupta.core.draft import tokens_mark
+from chitragupta.core.tokens import _show
 from chitragupta.core.tokens._run_mark import start_line
 
 INIT = "python -m chitragupta.draft dossier init content/drafts/x/{name} --genre survey"
@@ -68,7 +69,7 @@ def _start(session, who, name="y.md"):
 
 def _mark_it(session, who, name="y.md"):
     call_id = session.call(who, MARK.format(name=name))
-    payload = _mark.build_tokens_mark(str(config.DRAFTS_DIR / "x" / name), "s")
+    payload = tokens_mark.build_tokens_mark(str(config.DRAFTS_DIR / "x" / name), "s")
     session.answer(who, call_id)
     return payload
 
@@ -150,6 +151,6 @@ def test_an_unknown_caller_overstates_the_draft_rather_than_dropping_a_subagent(
     run.spend("w2", 20)
     run.call("w1", MARK.format(name="y.md"))
     run.call("w2", MARK.format(name="y.md"))
-    payload = _mark.build_tokens_mark(str(config.DRAFTS_DIR / "x" / "y.md"), "s")
+    payload = tokens_mark.build_tokens_mark(str(config.DRAFTS_DIR / "x" / "y.md"), "s")
     assert payload["agent"] is None
     assert _totals() == {"x/y.md": 150}

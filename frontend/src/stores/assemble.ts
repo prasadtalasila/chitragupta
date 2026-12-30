@@ -3,7 +3,7 @@ import { markRaw } from "vue";
 
 import { noticeOf } from "@/agent/problems";
 import { type AssembleBody, type AssembleJob, assemblyOf, currentAssembly, startAssembly, stopAssembly } from "@/api/assemble";
-import { Refusal } from "@/api/client";
+import { isConflict } from "@/api/client";
 import { type Assembly, findings } from "@/book/assemble";
 import { shellCommand } from "@/console/text";
 
@@ -65,7 +65,7 @@ export const useAssembleStore = defineStore("assemble", {
       } catch (error) {
         useConsoleStore().refused("draft book assemble", error);
         this.notice = noticeOf(error);
-        if (error instanceof Refusal && error.refusal?.reason === "conflict") await this.attach(book);
+        if (isConflict(error)) await this.attach(book);
       } finally {
         this.starting = false;
       }

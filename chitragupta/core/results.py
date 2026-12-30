@@ -58,6 +58,10 @@ Reason = Literal[
     "record_unreadable",
 ]
 
+# The webapp's own refusals, raised outside a builder. Kept apart from `Reason`, which is the
+# published contract of `--json`.
+RouteReason = Literal[Reason, "busy", "queue_full", "changed"]
+
 
 class RefusalBody(TypedDict):
     reason: Reason
@@ -65,9 +69,15 @@ class RefusalBody(TypedDict):
     exit_code: int
 
 
+class RouteRefusalBody(TypedDict):
+    reason: RouteReason
+    message: str
+    exit_code: int
+
+
 # A webapp route's refusal raised with no envelope: a read route has no verb to name.
 class RouteRefusal(TypedDict):
-    refusal: RefusalBody
+    refusal: RouteRefusalBody
 
 
 class RefusalDocument(envelope.Envelope):

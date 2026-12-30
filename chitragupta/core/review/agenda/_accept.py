@@ -5,7 +5,7 @@ hashes the matched span, so a reworded claim gets a new id and returns to the wo
 `misquoted` deliberately may not be accepted (#775): an `absent` finding may be a fabricated quote,
 and its identity is keyed on the quote, not the draft, so it can become newly true with the quote
 unchanged and an acceptance would hide it. A new class must decide: tests derive the refused set
-from `_items.CLASSES`.
+from `_item.CLASSES`.
 """
 
 import contextlib

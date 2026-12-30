@@ -48,6 +48,7 @@ SETUP = "the setup server has no core executor and loads no configuration; saves
 STARTS = "before the setup server listens, or as it stops"
 
 REGISTER = {
+    ("setup/app.py", "chitragupta.core.failures.explained"): PURE,
     ("setup/app.py", "chitragupta.core.settings.doctor_report.run"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.checks.review"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.commands.change_rows"): SETUP,
@@ -193,7 +194,7 @@ REGISTER = {
     ): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.citation_gate.build_gate"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.authorship.saved"): SAVED,
-    ("_routes/draft_text.py", "chitragupta.core.draft.dossier._revision_log.log_accepted"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.draft.revision_log.log_accepted"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.style.fixed.record_saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,

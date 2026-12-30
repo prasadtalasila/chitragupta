@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Refusal } from "@/api/client";
 import { askConfirm, postAuthored } from "@/api/authored";
 import { getCard, listCards, saveCard } from "@/api/profile";
 import { fileAgenda, getReading, markKnown, moveFindings } from "@/api/reader";
@@ -188,6 +189,14 @@ describe("answering a reader's finding", () => {
     await click(button(await openCard("aaaa"), "Reader knows this"));
     await click(button(toast()!, "Undo"));
     expect(saveCard).toHaveBeenCalledWith("mine", `${CARD_TEXT.replace("- synchronisation\n", "")}- synchronisation\n`, "2".repeat(64));
+  });
+
+  it("names the Save when an Undo could not write the card", async () => {
+    await opened();
+    await click(button(await openCard("aaaa"), "Reader knows this"));
+    vi.mocked(saveCard).mockRejectedValueOnce(new Refusal("500", "boom", null, true));
+    await click(button(toast()!, "Undo"));
+    expect(text(alert())).toBe("The Save failed (500: boom).");
   });
 
   it("changes no card on Undo when the report that says where the term was is gone", async () => {

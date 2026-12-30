@@ -21,6 +21,7 @@ from chitragupta.core.review.agenda import (
     _accept,
     _dedup,
     _identity,
+    _item,
     _items,
     _items_findings,
     _order,
@@ -443,8 +444,8 @@ class TestMissingCitekeyItems:
 
 class TestSurfacedButNeverUsedClassesAreGone:
     def test_neither_class_is_in_the_class_table(self):
-        assert "uncited-source" not in _items.CLASSES
-        assert "candidate" not in _items.CLASSES
+        assert "uncited-source" not in _item.CLASSES
+        assert "candidate" not in _item.CLASSES
 
     def test_a_drift_candidate_raises_no_agenda_item(self):
         drift = Drift(
@@ -1057,8 +1058,8 @@ class TestAllItems:
         assert [item.cls for item in items] == ["recorded-but-uncited"]
 
     def test_the_class_sorts_directly_after_missing_citekey(self):
-        assert _items.CLASSES.index("recorded-but-uncited") == (
-            _items.CLASSES.index("missing-citekey") + 1
+        assert _item.CLASSES.index("recorded-but-uncited") == (
+            _item.CLASSES.index("missing-citekey") + 1
         )
 
     def test_synthesis_and_figure_produce_no_items(self):
@@ -1075,7 +1076,7 @@ class TestAllItems:
 
 class TestDedup:
     def test_unsupported_claim_sharing_a_missing_citekey_is_suppressed(self):
-        missing = _items.Item(
+        missing = _item.Item(
             id="m1",
             cls="missing-citekey",
             section=None,
@@ -1085,7 +1086,7 @@ class TestDedup:
             summary="missing",
             detail={},
         )
-        unsupported = _items.Item(
+        unsupported = _item.Item(
             id="u1",
             cls="unsupported-claim",
             section=None,
@@ -1100,7 +1101,7 @@ class TestDedup:
         assert merged[0].detail["corroborating_claims"] == ["the claim text"]
 
     def test_unsupported_claim_without_a_missing_citekey_survives(self):
-        unsupported = _items.Item(
+        unsupported = _item.Item(
             id="u1",
             cls="unsupported-claim",
             section=None,
@@ -1114,7 +1115,7 @@ class TestDedup:
         assert merged == [unsupported]
 
     def test_same_line_different_classes_cross_link_but_both_survive(self):
-        one = _items.Item(
+        one = _item.Item(
             id="v1",
             cls="verbatim-run",
             section=None,
@@ -1124,7 +1125,7 @@ class TestDedup:
             summary="run",
             detail={},
         )
-        two = _items.Item(
+        two = _item.Item(
             id="u1",
             cls="unsupported-claim",
             section=None,
@@ -1141,7 +1142,7 @@ class TestDedup:
         assert by_id["u1"].detail["also_flagged"] == [{"id": "v1", "class": "verbatim-run"}]
 
     def test_unsupported_claim_and_claim_support_cross_link_not_collapse(self):
-        unsupported = _items.Item(
+        unsupported = _item.Item(
             id="u1",
             cls="unsupported-claim",
             section=None,
@@ -1151,7 +1152,7 @@ class TestDedup:
             summary="claim",
             detail={"claim": "x", "band": "weak"},
         )
-        support = _items.Item(
+        support = _item.Item(
             id="s1",
             cls="claim-support",
             section=None,
@@ -1168,7 +1169,7 @@ class TestDedup:
         assert by_id["s1"].detail["also_flagged"] == [{"id": "u1", "class": "unsupported-claim"}]
 
     def test_no_line_means_no_cross_link(self):
-        candidate = _items.Item(
+        candidate = _item.Item(
             id="c1",
             cls="candidate",
             section=None,
@@ -1182,7 +1183,7 @@ class TestDedup:
         assert "also_flagged" not in merged[0].detail
 
     def test_duplicate_id_collapses_defensively(self):
-        one = _items.Item(
+        one = _item.Item(
             id="dup",
             cls="candidate",
             section=None,
@@ -1192,7 +1193,7 @@ class TestDedup:
             summary="a",
             detail={},
         )
-        two = _items.Item(
+        two = _item.Item(
             id="dup",
             cls="candidate",
             section=None,
@@ -1207,78 +1208,76 @@ class TestDedup:
 
 class TestSeverityRank:
     def test_verbatim_long_ranks_before_short(self):
-        long_item = _items.Item(
-            "1", "verbatim-run", None, None, 1, False, "s", {"severity": "long"}
-        )
-        short_item = _items.Item(
+        long_item = _item.Item("1", "verbatim-run", None, None, 1, False, "s", {"severity": "long"})
+        short_item = _item.Item(
             "2", "verbatim-run", None, None, 1, True, "s", {"severity": "short"}
         )
         assert _order.severity_rank(long_item) < _order.severity_rank(short_item)
 
     def test_unknown_verbatim_severity_ranks_last(self):
-        item = _items.Item("1", "verbatim-run", None, None, 1, False, "s", {"severity": "???"})
+        item = _item.Item("1", "verbatim-run", None, None, 1, False, "s", {"severity": "???"})
         assert _order.severity_rank(item) == 2
 
     def test_provenance_no_support_ranks_before_weak(self):
-        no_support = _items.Item(
+        no_support = _item.Item(
             "1", "unsupported-claim", None, None, 1, False, "s", {"band": "no support found"}
         )
-        weak = _items.Item("2", "unsupported-claim", None, None, 1, False, "s", {"band": "weak"})
+        weak = _item.Item("2", "unsupported-claim", None, None, 1, False, "s", {"band": "weak"})
         assert _order.severity_rank(no_support) < _order.severity_rank(weak)
 
     def test_claim_support_lower_score_ranks_first(self):
-        low = _items.Item("1", "claim-support", None, None, 1, False, "s", {"score": 0.1})
-        high = _items.Item("2", "claim-support", None, None, 1, False, "s", {"score": 0.9})
+        low = _item.Item("1", "claim-support", None, None, 1, False, "s", {"score": 0.1})
+        high = _item.Item("2", "claim-support", None, None, 1, False, "s", {"score": 0.9})
         assert _order.severity_rank(low) < _order.severity_rank(high)
 
     def test_uncited_claim_bare_ranks_before_block_cites(self):
-        bare = _items.Item("1", "uncited-claim", None, None, 1, False, "s", {"block_cites": False})
-        cited = _items.Item("2", "uncited-claim", None, None, 1, False, "s", {"block_cites": True})
+        bare = _item.Item("1", "uncited-claim", None, None, 1, False, "s", {"block_cites": False})
+        cited = _item.Item("2", "uncited-claim", None, None, 1, False, "s", {"block_cites": True})
         assert _order.severity_rank(bare) < _order.severity_rank(cited)
 
     def test_classes_with_no_severity_notion_rank_zero(self):
-        item = _items.Item("1", "missing-citekey", None, None, None, True, "s", {})
+        item = _item.Item("1", "missing-citekey", None, None, None, True, "s", {})
         assert _order.severity_rank(item) == 0
 
 
 class TestSort:
     def test_class_order_wins_over_input_order(self):
-        last = _items.Item("c", "misquoted", None, "z", None, False, "s", {})
-        missing = _items.Item("m", "missing-citekey", None, "a", None, True, "s", {})
+        last = _item.Item("c", "misquoted", None, "z", None, False, "s", {})
+        missing = _item.Item("m", "missing-citekey", None, "a", None, True, "s", {})
         assert [i.id for i in _order.sort([last, missing])] == ["m", "c"]
 
     def test_severity_outranks_position_within_a_class(self):
-        weak_early = _items.Item(
+        weak_early = _item.Item(
             "w", "unsupported-claim", None, None, 1, False, "s", {"band": "weak"}
         )
-        no_support_late = _items.Item(
+        no_support_late = _item.Item(
             "n", "unsupported-claim", None, None, 99, False, "s", {"band": "no support found"}
         )
         assert [i.id for i in _order.sort([weak_early, no_support_late])] == ["n", "w"]
 
     def test_line_tiebreak_then_id(self):
-        first = _items.Item("aaa", "prose", None, None, 5, False, "s", {})
-        second = _items.Item("bbb", "prose", None, None, 5, False, "s", {})
+        first = _item.Item("aaa", "prose", None, None, 5, False, "s", {})
+        second = _item.Item("bbb", "prose", None, None, 5, False, "s", {})
         assert [i.id for i in _order.sort([second, first])] == ["aaa", "bbb"]
 
     def test_misquoted_sorts_after_uncited_claim(self):
-        misquoted = _items.Item("m", "misquoted", None, "a", None, False, "s", {})
-        uncited_claim = _items.Item("u", "uncited-claim", None, None, 1, False, "s", {})
+        misquoted = _item.Item("m", "misquoted", None, "a", None, False, "s", {})
+        uncited_claim = _item.Item("u", "uncited-claim", None, None, 1, False, "s", {})
         ordered = [i.cls for i in _order.sort([misquoted, uncited_claim])]
         assert ordered == ["uncited-claim", "misquoted"]
 
     def test_claim_support_sits_between_unsupported_claim_and_uncited_claim(self):
-        uncited_claim = _items.Item("s", "uncited-claim", None, "z", 9, False, "s", {})
-        claim_support = _items.Item("cs", "claim-support", None, "a", 1, False, "s", {"score": 0.2})
-        unsupported_claim = _items.Item(
+        uncited_claim = _item.Item("s", "uncited-claim", None, "z", 9, False, "s", {})
+        claim_support = _item.Item("cs", "claim-support", None, "a", 1, False, "s", {"score": 0.2})
+        unsupported_claim = _item.Item(
             "uc", "unsupported-claim", None, None, 1, False, "s", {"band": "weak"}
         )
         ordered = [i.cls for i in _order.sort([uncited_claim, claim_support, unsupported_claim])]
         assert ordered == ["unsupported-claim", "claim-support", "uncited-claim"]
 
     def test_unpositioned_items_order_by_citekey(self):
-        z = _items.Item("z-id", "misquoted", None, "z2024", None, False, "s", {})
-        a = _items.Item("a-id", "misquoted", None, "a2024", None, False, "s", {})
+        z = _item.Item("z-id", "misquoted", None, "z2024", None, False, "s", {})
+        a = _item.Item("a-id", "misquoted", None, "a2024", None, False, "s", {})
         assert [i.citekey for i in _order.sort([z, a])] == ["a2024", "z2024"]
 
 
@@ -1428,7 +1427,7 @@ class TestRenderMarkdown:
 
 class TestVerbatimPassageInTheAgenda:
     def _rendered(self, finding, item_detail=None):
-        item = _items.Item(
+        item = _item.Item(
             "v1",
             "verbatim-run",
             "Intro",
@@ -1463,7 +1462,7 @@ class TestVerbatimPassageInTheAgenda:
 
     def test_the_json_payload_carries_the_same_locators_as_the_markdown(self):
         finding = self._finding()
-        item = _items.Item(
+        item = _item.Item(
             "v1", "verbatim-run", "Intro", "a2024", 5, True, "s", {"verbatim_id": "abc123"}
         )
         sources = _sources_stub(
@@ -1479,7 +1478,7 @@ class TestVerbatimPassageInTheAgenda:
         assert (published["paragraph"], published["end_paragraph"]) == (4, 4)
 
     def test_a_class_with_no_such_locator_publishes_the_keys_as_null(self):
-        item = _items.Item("p1", "prose", None, None, 1, True, "s", {})
+        item = _item.Item("p1", "prose", None, None, 1, True, "s", {})
         built = agenda.Agenda(
             draft=Path("content/drafts/t/survey.md"), sources=_sources_stub(), items=[item]
         )
@@ -1548,7 +1547,7 @@ class TestVerbatimPassageInTheAgenda:
         assert "the draft s own wording" not in rendered
 
     def test_no_passage_when_the_aid_is_unavailable(self):
-        item = _items.Item(
+        item = _item.Item(
             "v1", "verbatim-run", None, "a2024", 5, True, "s", {"verbatim_id": "abc123"}
         )
         rendered = _render.render_markdown(
@@ -1566,7 +1565,7 @@ class TestVerbatimPassageInTheAgenda:
         assert "    >" not in rendered
 
     def test_other_classes_carry_no_passage(self):
-        item = _items.Item("p1", "prose", None, None, 1, True, "a prose finding", {})
+        item = _item.Item("p1", "prose", None, None, 1, True, "a prose finding", {})
         rendered = _render.render_markdown(
             agenda.Agenda(
                 draft=Path("content/drafts/t/survey.md"),
@@ -1582,13 +1581,13 @@ class TestRenderMarkdownGrouping:
     def test_findings_grouped_by_class_then_severity(self):
         items = _order.sort(
             [
-                _items.Item(
+                _item.Item(
                     "m1", "missing-citekey", "Intro", "a2024", None, True, "missing a2024", {}
                 ),
-                _items.Item(
+                _item.Item(
                     "m2", "missing-citekey", "Intro", "b2024", None, True, "missing b2024", {}
                 ),
-                _items.Item("c1", "misquoted", None, "b2024", None, False, "misquoted b2024", {}),
+                _item.Item("c1", "misquoted", None, "b2024", None, False, "misquoted b2024", {}),
             ]
         )
         rendered = _render.render_markdown(
@@ -1613,7 +1612,7 @@ class TestRenderMarkdownGrouping:
 class TestAgendaPayload:
     def test_items_match_render_one_for_one(self):
         items = [
-            _items.Item(
+            _item.Item(
                 "m1",
                 "missing-citekey",
                 "Intro",
@@ -1652,9 +1651,9 @@ class TestAgendaPayload:
 
     def test_the_payload_carries_the_bound_and_the_count(self):
         items = [
-            _items.Item("m1", "missing-citekey", None, "a2024", None, True, "s", {}),
-            _items.Item("p1", "prose", None, None, 3, True, "s", {}),
-            _items.Item("c1", "candidate", None, "b2024", None, False, "s", {}),
+            _item.Item("m1", "missing-citekey", None, "a2024", None, True, "s", {}),
+            _item.Item("p1", "prose", None, None, 3, True, "s", {}),
+            _item.Item("c1", "candidate", None, "b2024", None, False, "s", {}),
         ]
         payload = _render.agenda_payload(
             agenda.Agenda(
@@ -1667,8 +1666,8 @@ class TestAgendaPayload:
 
     def test_the_serialised_count_is_the_computed_one(self):
         items = [
-            _items.Item("p1", "prose", None, None, 3, True, "s", {}),
-            _items.Item("p2", "prose", None, None, 4, True, "s", {}),
+            _item.Item("p1", "prose", None, None, 3, True, "s", {}),
+            _item.Item("p2", "prose", None, None, 4, True, "s", {}),
         ]
         built = agenda.Agenda(
             draft=Path("content/drafts/t/survey.md"), sources=_sources_stub(), items=items
@@ -1679,7 +1678,7 @@ class TestAgendaPayload:
 
 class TestStalePartition:
     def test_an_item_whose_span_is_still_present_is_kept(self):
-        item = _items.Item(
+        item = _item.Item(
             "v1", "verbatim-run", "Intro", "a2024", 3, True, "s", {}, span="a borrowed run"
         )
         live, refused = _stale.partition("# Survey\n\nHere is a borrowed run.\n", [item])
@@ -1687,7 +1686,7 @@ class TestStalePartition:
         assert refused == []
 
     def test_an_item_whose_span_has_changed_is_refused(self):
-        item = _items.Item(
+        item = _item.Item(
             "v1", "verbatim-run", "Intro", "a2024", 3, True, "s", {}, span="a borrowed run"
         )
         live, refused = _stale.partition("# Survey\n\nThe author rewrote this.\n", [item])
@@ -1695,13 +1694,13 @@ class TestStalePartition:
         assert refused == [item]
 
     def test_an_item_with_no_draft_span_is_never_refused(self):
-        item = _items.Item("m1", "missing-citekey", None, "a2024", None, True, "s", {})
+        item = _item.Item("m1", "missing-citekey", None, "a2024", None, True, "s", {})
         live, refused = _stale.partition("# Survey\n", [item])
         assert live == [item]
         assert refused == []
 
     def test_the_refusal_keeps_the_section_anchor(self):
-        item = _items.Item("p1", "prose", "Methods", None, 7, True, "'AI' (1x)", {}, span="AI")
+        item = _item.Item("p1", "prose", "Methods", None, 7, True, "'AI' (1x)", {}, span="AI")
         _live, refused = _stale.partition("# Survey\n", [item])
         assert _stale.stale_dicts(refused) == [
             {
@@ -1739,7 +1738,7 @@ class TestStalePartition:
         assert _stale.stale_lines([]) == []
 
     def test_a_refusal_renders_with_its_anchor(self):
-        item = _items.Item("p1", "prose", "Methods", None, 7, True, "'AI' (1x)", {}, span="AI")
+        item = _item.Item("p1", "prose", "Methods", None, 7, True, "'AI' (1x)", {}, span="AI")
         lines = _stale.stale_lines([item])
         assert "## Refused as stale" in lines
         assert any("`p1`" in line and "(Methods)" in line for line in lines)
@@ -1774,8 +1773,8 @@ class TestObjectiveClassCount:
             draft=Path("d"),
             sources=_sources_stub(),
             items=[
-                _items.Item("1", "missing-citekey", None, None, None, True, "s", {}),
-                _items.Item("2", "candidate", None, None, None, False, "s", {}),
+                _item.Item("1", "missing-citekey", None, None, None, True, "s", {}),
+                _item.Item("2", "candidate", None, None, None, False, "s", {}),
             ],
         )
         assert one.objective_class_count == 1
@@ -1785,9 +1784,9 @@ class TestObjectiveClassCount:
             draft=Path("d"),
             sources=_sources_stub(),
             items=[
-                _items.Item("1", "missing-citekey", None, None, None, True, "s", {}),
-                _items.Item("2", "prose", None, None, 3, True, "s", {}),
-                _items.Item("3", "candidate", None, None, None, False, "s", {}),
+                _item.Item("1", "missing-citekey", None, None, None, True, "s", {}),
+                _item.Item("2", "prose", None, None, 3, True, "s", {}),
+                _item.Item("3", "candidate", None, None, None, False, "s", {}),
             ],
         )
         assert one.objective_class_count == 2
@@ -1798,8 +1797,8 @@ class TestObjectiveClassCount:
             draft=Path("d"),
             sources=sources,
             items=[
-                _items.Item("1", "verbatim-run", None, None, 3, True, "s", {}),
-                _items.Item("2", "prose", None, None, 3, True, "s", {}),
+                _item.Item("1", "verbatim-run", None, None, 3, True, "s", {}),
+                _item.Item("2", "prose", None, None, 3, True, "s", {}),
             ],
         )
         assert one.objective_class_count == 1
@@ -2634,7 +2633,7 @@ class TestNotRefreshed:
 
 class TestClassAids:
     def test_every_mapped_class_is_a_real_class_raised_by_a_real_aid(self):
-        assert set(_sources.CLASS_AIDS) <= set(_items.CLASSES)
+        assert set(_sources.CLASS_AIDS) <= set(_item.CLASSES)
         assert set(_sources.CLASS_AIDS.values()) <= set(_sources.AID_NAMES)
 
     def test_the_in_process_classes_are_never_unverified(self):
@@ -2738,8 +2737,8 @@ class TestRecheckPayloadAndText:
         assert payload["refresh_errors"] == {}
 
 
-def _acceptable_item(item_id: str = "aaa", cls: str = "uncited-claim") -> _items.Item:
-    return _items.Item(
+def _acceptable_item(item_id: str = "aaa", cls: str = "uncited-claim") -> _item.Item:
+    return _item.Item(
         id=item_id,
         cls=cls,
         section="Intro",
@@ -2764,13 +2763,13 @@ class TestAcceptableClasses:
     def test_every_other_class_in_the_table_is_refused(self, isolated_config):
         draft = content_draft(isolated_config, "drafts/t/survey.md")
         draft.write_text("# Survey\n")
-        for cls in set(_items.CLASSES) - set(_accept.ACCEPTABLE):
+        for cls in set(_item.CLASSES) - set(_accept.ACCEPTABLE):
             item = _acceptable_item("id-" + cls, cls=cls)
             with pytest.raises(_accept.NotAcceptable, match=cls):
                 _accept.accept(draft, [item], [item.id], "cmd")
 
     def test_the_two_defect_classes_are_named_among_the_refused(self):
-        refused = set(_items.CLASSES) - set(_accept.ACCEPTABLE)
+        refused = set(_item.CLASSES) - set(_accept.ACCEPTABLE)
         assert {"missing-citekey", "misquoted"} <= refused
 
 

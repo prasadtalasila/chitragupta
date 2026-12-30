@@ -21,7 +21,7 @@ vi.mock("@/api/sources", () => ({
 }));
 vi.mock("@/api/uncited", () => ({ getUncitedCards: vi.fn(), refileUncited: vi.fn(), searchPassages: vi.fn() }));
 
-const BUSY = new client.Refusal("conflict", "", { reason: "conflict", message: "This output is already being produced, so this request was dropped.", exit_code: 1 });
+const BUSY = new client.Refusal("busy", "", { reason: "busy", message: "This output is already being produced, so this request was dropped.", exit_code: 1 });
 const accept = () => button(card(BARE), "Accept") ?? button(card(BARE), "re-checking…");
 const save = () => click(document.querySelector<HTMLElement>("[data-editor-save]")!);
 

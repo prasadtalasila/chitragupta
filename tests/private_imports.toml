@@ -129,7 +129,6 @@
     "_rejected_rows",
     "_renames",
     "_retrieval",
-    "_revision_log",
     "_rollback",
     "_runs",
     "_scope_read",
@@ -313,7 +312,6 @@
 "chitragupta.core.tokens" = [
     "_attribute",
     "_log",
-    "_mark",
     "_run_mark",
     "_session",
     "_show",

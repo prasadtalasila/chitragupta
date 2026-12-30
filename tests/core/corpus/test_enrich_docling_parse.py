@@ -17,6 +17,7 @@ from chitragupta.core.corpus import pdf_text
 from chitragupta.core.corpus import passages
 from chitragupta.core.corpus.enrich import (
     _docling_cache,
+    _docling_document,
     _docling_figures,
     _docling_pool,
     _docling_reuse,
@@ -647,7 +648,7 @@ class TestReusingTheCorpusLayersParse:
         self, isolated_config, fake_docling, tmp_path, monkeypatch
     ):
         doc = self._corpus_parsed(tmp_path)
-        monkeypatch.setattr(docling_parse, "_reuse_corpus_parse", lambda *args: False)
+        monkeypatch.setattr(_docling_document, "_reuse_corpus_parse", lambda *args: False)
         docling_parse.parse_doc(doc)
         docling_parse.parse_corpus([doc])
         assert FakeDocumentConverter.call_count == 1

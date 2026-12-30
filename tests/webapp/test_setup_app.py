@@ -1,3 +1,4 @@
+import errno
 import tomllib
 
 import pytest
@@ -5,7 +6,8 @@ from fastapi.routing import APIRoute
 from starlette.testclient import TestClient
 
 from chitragupta.core import settings
-from chitragupta.core.settings import available, doctor_report
+from chitragupta.core.refusals import EnvironmentRefused
+from chitragupta.core.settings import available, doctor_report, save
 from chitragupta.webapp.setup import app as setup_app
 
 PORT = 8765
@@ -110,3 +112,43 @@ def test_the_installation_route_gives_doctors_checks(made, monkeypatch):
     answer = client.get("/api/setup/doctor", headers=AUTH).json()
     assert answer == {"checks": [{"tag": "ok", "message": "fine"}]}
     assert client.get("/api/setup/doctor", headers={"Origin": ORIGIN}).status_code == 401
+
+
+def _refusing(error):
+    def write(*_args):
+        raise error
+
+    return write
+
+
+def test_a_save_that_cannot_write_names_the_file_and_keeps_setup_open(made, monkeypatch):
+    client, _, root, done = made
+    path = root / "config.toml"
+    denied = PermissionError(errno.EACCES, "Permission denied", f"{path}.tmp-1-{'0' * 32}")
+    monkeypatch.setattr(save, "write_atomically", _refusing(denied))
+    body = {"edits": {"bib.path": "a.bib"}, "stamp": ""}
+    response = client.post("/api/setup/save", json=body, headers=AUTH)
+    assert response.status_code == EnvironmentRefused.http_status
+    refusal = response.json()["refusal"]
+    assert refusal["reason"] == EnvironmentRefused.REASON
+    assert refusal["message"].startswith(f"Permission denied: {path}.\nCheck that you may")
+    assert done == []
+
+
+def test_a_config_that_cannot_be_read_is_named_too(made):
+    client, _, root, _ = made
+    (root / "config.toml").mkdir()
+    for response in (
+        client.get("/api/setup", headers=AUTH),
+        client.post("/api/setup/review", json={"edits": {}}, headers=AUTH),
+    ):
+        assert response.status_code == EnvironmentRefused.http_status
+        assert str(root / "config.toml") in response.json()["refusal"]["message"]
+
+
+def test_an_error_no_one_explained_is_not_hidden(made, monkeypatch):
+    client, *_ = made
+    monkeypatch.setattr(save, "write_atomically", _refusing(OSError("odd")))
+    body = {"edits": {"bib.path": "a.bib"}, "stamp": ""}
+    with pytest.raises(OSError, match="odd"):
+        client.post("/api/setup/save", json=body, headers=AUTH)

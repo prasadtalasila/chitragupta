@@ -3,7 +3,6 @@ import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from "vue"
 import { Refusal } from "@/api/client";
 import { writeProblem } from "@/api/problems";
 import { type CardShowPayload, getCard, saveCard } from "@/api/profile";
-import { changedOnDisk } from "@/authored/confirm";
 import { useLookAgain } from "@/composables/useLookAgain";
 import { type OnDisk, useDisk } from "@/editor/useDisk";
 import { useProfileStore } from "@/stores/profile";
@@ -79,8 +78,8 @@ export function useCard(name: () => string | null) {
   }
 
   async function refused(error: unknown): Promise<void> {
-    problem.value = writeProblem(error);
-    if (!changedOnDisk(error)) return;
+    problem.value = writeProblem(error, "Save");
+    if (!(error instanceof Refusal && error.refusal?.reason === "changed")) return;
     const found = await read().catch(() => null);
     if (found) [theirs.value, problem.value] = [found, MOVED];
   }

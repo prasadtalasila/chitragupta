@@ -9,7 +9,8 @@ from chitragupta.core.draft.dossier_files import (
     known_citekeys,
     require_own_dossier,
 )
-from chitragupta.core.draft.dossier._runs import mark_run, run_session
+from chitragupta.core.draft.dossier._runs import mark_run
+from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.dossier._init_prepare import load as load_prepare

@@ -4,7 +4,7 @@ from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review._reader_report import ReaderFinding
 from chitragupta.core.review._report_parts import inert
 from chitragupta.core.review.agenda._identity import section_anchor
-from chitragupta.core.review.agenda._items import Item
+from chitragupta.core.review.agenda._item import Item
 from chitragupta.core.wording import one_line
 
 _SUMMARY = 80

@@ -23,3 +23,9 @@ def body_of(function):
 
 def statements_in(body):
     return sum(isinstance(node, ast.stmt) for part in body for node in ast.walk(part))
+
+
+def every_subclass(cls):
+    for sub in cls.__subclasses__():
+        yield sub
+        yield from every_subclass(sub)

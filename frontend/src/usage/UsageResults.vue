@@ -69,7 +69,7 @@ async function load(ask: UsageAsk): Promise<void> {
     if (mine === asked) answer.value = found;
   } catch (error) {
     if (mine !== asked) return;
-    if (error instanceof Refusal && error.refusal?.reason === "not_found") missing.value = error.refusal.message;
+    if (error instanceof Refusal && error.refusal?.reason === "not_found") missing.value = writeProblem(error);
     else problem.value = writeProblem(error);
   }
 }
