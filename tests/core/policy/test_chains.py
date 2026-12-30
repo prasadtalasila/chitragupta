@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from chitragupta.core.policy import opencode, rejudged, several, spelling
+from chitragupta.core.policy import environment, rejudged, several, spelling
 from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 from chitragupta.core.policy.several import decide_all
@@ -173,7 +173,7 @@ SHOW = "python -I /tmp/s/show.py content/parsed/k.passages.json"
     ],
 )
 def test_a_quoted_phrase_is_never_a_program_for_the_environment_check(tree, line):
-    assert not opencode.prints_environment(line), line
+    assert not environment.prints_environment(line), line
     assert _decided(line, tree).reason != "environment"
 
 
@@ -199,7 +199,7 @@ def test_a_quoted_phrase_is_never_a_program_for_the_environment_check(tree, line
     ],
 )
 def test_every_real_environment_print_is_still_caught(line):
-    assert opencode.prints_environment(line), line
+    assert environment.prints_environment(line), line
 
 
 @pytest.mark.parametrize(

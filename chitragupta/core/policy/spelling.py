@@ -2,9 +2,11 @@
 
 import itertools
 import re
+from collections.abc import Sequence
 from pathlib import PurePath
 
 from chitragupta.core.policy import lines
+from chitragupta.core.policy.line_reader import read
 
 _HOME = re.compile(r"[A-Za-z0-9._/-]+")
 
@@ -111,7 +113,7 @@ _SCRIPT_OPTIONS = frozenset({"-I", "-P", "-u", "-B", "-E", "-s", "-S"})
 
 # A program that only reads its words as data: a reader, or `python`
 # running a chitragupta module; a script or another module may run a word.
-def _reads_its_words(program: str, args: list[str]) -> bool:
+def _reads_its_words(program: str, args: Sequence[str]) -> bool:
     if program in _DATA_PROGRAMS:
         return True
     rest = list(itertools.dropwhile(_SCRIPT_OPTIONS.__contains__, args))
@@ -126,6 +128,6 @@ def _reads_its_words(program: str, args: list[str]) -> bool:
 # there a quoted phrase is never a program.
 def programs_line(line: str) -> str:
     masked = quoted_masked(line)
-    if masked is None or not all(_reads_its_words(*found) for found in lines.programs(masked)):
+    if masked is None or not all(_reads_its_words(*found) for found in read(masked).programs):
         return line
     return masked

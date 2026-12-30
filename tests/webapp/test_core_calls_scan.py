@@ -331,7 +331,7 @@ REGISTER = {
     ("agent/claude.py", "chitragupta.core.terminal_profile.quoted"): PURE,
     ("agent/opencode_home.py", "chitragupta.core.agent_layout.person_data"): STARTUP,
     ("agent/opencode_home.py", "chitragupta.core.agent_layout.person_config"): STARTUP,
-    ("agent/_opencode_hook.py", "chitragupta.core.policy.several.decide_all"): HOOK,
+    ("agent/_opencode_hook.py", "chitragupta.core.policy.several.decide_quoted"): HOOK,
     ("agent/_opencode_hook.py", "chitragupta.core.policy.scope.load"): HOOK,
     ("agent/_signoff.py", "chitragupta.core.policy.cards.sign_off_subject"): PURE,
     ("agent/_signoff.py", "chitragupta.core.policy.cards.sign_off_card"): PURE,

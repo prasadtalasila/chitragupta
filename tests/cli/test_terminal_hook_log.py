@@ -1,4 +1,3 @@
-import io
 import json
 import sys
 import threading
@@ -11,6 +10,7 @@ from chitragupta.core import terminal_hook as core_hook
 from chitragupta.core.terminal_profile import merged, quoted
 
 from tests.cli.test_terminal_hook import project, run, webapp_session  # noqa: F401
+from tests.kits.hook_input import typed
 
 BASH = {
     "tool_name": "Bash",
@@ -101,6 +101,10 @@ def test_the_deadline_is_logged_with_where_the_hook_waited(project, monkeypatch,
             release.wait(5)
             raise EOFError
 
+        @property
+        def buffer(self):
+            return self
+
     monkeypatch.setattr(terminal_hook, "DEADLINE", 0.01)
     monkeypatch.setattr(terminal_hook.os, "_exit", lambda code: release.set())
     monkeypatch.setattr(sys, "stdin", Blocking())
@@ -130,7 +134,7 @@ def test_codex_and_opencode_get_no_ran_entry():
 
 
 def test_stdin_is_read_once_by_ran(project, monkeypatch, capsys):  # noqa: F811
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(BASH)))
+    monkeypatch.setattr(sys, "stdin", typed(json.dumps(BASH)))
     with pytest.raises(SystemExit) as stop:
         terminal_hook.main(["ran", "claude"])
     assert stop.value.code == 0

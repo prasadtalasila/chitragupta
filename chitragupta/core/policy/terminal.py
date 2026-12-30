@@ -11,9 +11,9 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import lines, reads, rows, scope, terminal_paths
+from chitragupta.core.policy import line_reader, lines, reads, rows, scope, terminal_paths, walks
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout, Tool, WriteFile
-from chitragupta.core.policy.several import decide_all
+from chitragupta.core.policy.several import advised, decide_all, straightened
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
 # Claude Code shows the question to the person itself; the webapp has no
@@ -23,8 +23,7 @@ _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
 _SIGN_OFFS = tuple(row.verb.split(" ", 1)[1] for row in rows.ROWS if row.sign_off)
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _QUOTES = str.maketrans("", "", "'\"")
-_WORDS = re.compile(r"[\s;&|()<>]+")
-_GLOB = frozenset("*?[]{}$`~")
+_EXPANDS = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
 _NAMES = ("chitragupta", "cg")
 GIT_WRITE = (
@@ -63,12 +62,8 @@ def in_webapp(environ: Mapping[str, str]) -> str | None:
     return path if regular and shaped else None
 
 
-def _joined(line: str) -> str:
-    return line.replace("\\\r\n", "").replace("\\\n", "")
-
-
 def _normalised(line: str) -> str:
-    return _joined(line).translate(_UNQUOTED).lower()
+    return line_reader.joined(line).translate(_UNQUOTED).lower()
 
 
 def _program(word: str) -> str:
@@ -87,15 +82,15 @@ def _expands_to_chitragupta(word: str) -> bool:
 # always-denied mode.
 def _chitragupta_ish(line: str) -> bool:
     normalised = _normalised(line)
-    words = _WORDS.split(normalised)
-    programs = {_program(word) for word in _WORDS.split(_joined(line))}
+    words = line_reader.WHOLE_WORDS.split(normalised)
+    programs = {_program(word) for word in line_reader.WHOLE_WORDS.split(line_reader.joined(line))}
     return (
         "chitragupt" in normalised
         or "cg" in words
         or "cg" in programs
         or any(program.startswith("chitragupta") for program in programs)
         or bool(lines.invocations(line))
-        or any(_GLOB & set(word) and _expands_to_chitragupta(word) for word in words)
+        or any(_EXPANDS & set(word) and _expands_to_chitragupta(word) for word in words)
     )
 
 
@@ -113,8 +108,8 @@ def _signs_off(text: str) -> bool:
     return any(verb in collapsed for verb in _SIGN_OFFS)
 
 
-# Cut only between commands: never inside quotes, a subshell, a backtick or a
-# redirect such as `2>&1`, so the quoted part is as the agent wrote it.
+# For the text of a refusal, never for a verdict. Cut only between commands: never inside quotes, a
+# subshell, a backtick or a redirect such as `2>&1`, so the quoted part is as the agent wrote it.
 def _commands(line: str) -> list[str]:
     parts, start, quote, depth, at = [], 0, None, 0, 0
     while at < len(line):
@@ -186,7 +181,21 @@ def _terminal(
     return Answer("pass", "")
 
 
+# Codex and OpenCode may run a line in PowerShell, and the policy is not told which shell: a line
+# with a curly quote is always answered for both readings, and a refusal of either stands.
 def answer(
+    actions: Sequence[Action], harness: Harness, environ: Mapping[str, str], layout: Layout
+) -> Answer:
+    with walks.remembered():
+        found = _answer(actions, harness, environ, layout)
+        straight = None if harness == "claude" else straightened(actions)
+        if straight is None or found.verdict == "deny":
+            return found
+        again = _answer(straight, harness, environ, layout)
+        return found if again.verdict != "deny" else replace(again, message=advised(again.message))
+
+
+def _answer(
     actions: Sequence[Action], harness: Harness, environ: Mapping[str, str], layout: Layout
 ) -> Answer:
     # In a webapp session only a deny: its own channel asks and takes sign-offs.

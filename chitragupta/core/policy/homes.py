@@ -12,21 +12,19 @@ from itertools import takewhile
 from pathlib import Path
 
 from chitragupta.core.policy import lines
+from chitragupta.core.policy.line_reader import OPENS_GLOB, PATH_SEGMENTS, SHELL_WORDS, read
 
 CODEX_VARIABLE = "CODEX_HOME"
 INSTRUCTIONS = ("AGENTS.md", "CLAUDE.md")
 
 _HOME_PREFIX = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=[/\\]|$)")
-_WORDS = re.compile(r"[\s;&|()<>`]+")
-_GLOB = frozenset("*?[{")
 _BRACES = re.compile(r"\{[^}]*\}")
 _EXPANSION = re.compile(r"[$`{~]")
-_SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 
 
 def names_variable(line: str, variable: str) -> bool:
     folded = variable.casefold()
-    named = max(text.casefold().count(folded) for text in lines.spellings(line))
+    named = max(text.casefold().count(folded) for text in read(line).spellings)
     if not named:
         return False
     try:
@@ -40,7 +38,7 @@ def names_variable(line: str, variable: str) -> bool:
 
 def names_codex_variable(line: str) -> bool:
     """Assignments included."""
-    return any(CODEX_VARIABLE.casefold() in text.casefold() for text in lines.spellings(line))
+    return any(CODEX_VARIABLE.casefold() in text.casefold() for text in read(line).spellings)
 
 
 # Wherever the line runs from (a `cd`, `env -C`, `git -C`, a subshell), any
@@ -50,18 +48,17 @@ def codex_segment(line: str) -> str | None:
     could match it.
     """
     found = None
-    for text in lines.spellings(line):
-        for segment in _SEGMENTS.split(text.casefold()):
-            if segment == ".codex":
-                return segment
-            # A bare `*` stays: only a shell with dot-globbing on reaches `.codex`.
-            if (
-                found is None
-                and _GLOB & set(segment)
-                and (segment[:1] in ".{[" or any(map(str.isalpha, segment)))
-            ):
-                if fnmatch.fnmatchcase(".codex", _BRACES.sub("*", segment)):
-                    found = segment
+    for segment in map(str.casefold, read(line).words(PATH_SEGMENTS)):
+        if segment == ".codex":
+            return segment
+        # A bare `*` stays: only a shell with dot-globbing on reaches `.codex`.
+        if (
+            found is None
+            and OPENS_GLOB & set(segment)
+            and (segment[:1] in ".{[" or any(map(str.isalpha, segment)))
+        ):
+            if fnmatch.fnmatchcase(".codex", _BRACES.sub("*", segment)):
+                found = segment
     return found
 
 
@@ -105,7 +102,7 @@ def _glob_reaches(pattern: str, dirs: Sequence[Path]) -> bool:
 
 def _word_reaches(word: str, root: Path, home: Path | None, dirs: Sequence[Path]) -> bool:
     path = os.path.join(root, expanded(word, home))
-    if _GLOB & set(word):
+    if OPENS_GLOB & set(word):
         return _glob_reaches(path, dirs)
     try:
         return in_codex_dirs(Path(path).resolve(), dirs)
@@ -114,11 +111,11 @@ def _word_reaches(word: str, root: Path, home: Path | None, dirs: Sequence[Path]
 
 
 def names_codex_dirs(line: str, root: Path, home: Path | None, dirs: Sequence[Path]) -> bool:
-    for text in lines.spellings(line):
-        for word in filter(None, _WORDS.split(text)):
-            if any(_word_reaches(w, root, home, dirs) for w in (word, word.split("=", 1)[-1])):
-                return True
-    return False
+    return any(
+        _word_reaches(w, root, home, dirs)
+        for word in read(line).words(SHELL_WORDS)
+        for w in (word, word.split("=", 1)[-1])
+    )
 
 
 def root_instructions(path: Path, root: Path) -> bool:

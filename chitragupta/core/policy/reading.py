@@ -71,3 +71,15 @@ def hand_over(path: Path, text: str | None, scope: Scope, layout: Layout) -> Dec
     if any(draft in drafts and card in (None, named) for draft, named in scope.readings):
         return allow("listed")
     return _ask(" or ".join(drafts), card)
+
+
+def write_asked(
+    path: str, resolved: Path, text: str | None, scope: Scope, layout: Layout
+) -> Decision | None:
+    """Of a write that would ask: a reader's hand-over, or a new card saved in a terminal. None for
+    any other.
+    """
+    if scope.only_reads:
+        return hand_over(resolved, text, scope, layout)
+    new = scope.terminal and new_card.writable(layout, path)
+    return allow("listed") if new else None

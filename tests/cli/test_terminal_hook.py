@@ -14,6 +14,7 @@ from chitragupta.core.policy import opencode_calls, terminal
 from chitragupta.core.policy.actions import Command
 
 from tests.conftest import run_python
+from tests.kits.hook_input import typed
 
 REPO = Path(__file__).resolve().parents[2]
 PY = "python -m chitragupta"
@@ -35,7 +36,7 @@ def project(tmp_path, monkeypatch, isolated_config):
 
 def run(monkeypatch, capsys, harness, payload, *extra):
     monkeypatch.setattr(
-        sys, "stdin", io.StringIO(payload if isinstance(payload, str) else json.dumps(payload))
+        sys, "stdin", typed(payload if isinstance(payload, str) else json.dumps(payload))
     )
     with pytest.raises(SystemExit) as stop:
         terminal_hook.main([harness, *extra])
@@ -167,7 +168,7 @@ def test_default_argv_is_sys_argv(project, monkeypatch, capsys):
     monkeypatch.setattr(
         sys,
         "stdin",
-        io.StringIO(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}})),
+        typed(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}})),
     )
     with pytest.raises(SystemExit) as stop:
         terminal_hook.main()
@@ -190,6 +191,10 @@ def test_deadline_exits_two(project, monkeypatch, capsys):
         def read(self):
             release.wait(5)
             raise EOFError
+
+        @property
+        def buffer(self):
+            return self
 
     def fake_exit(code):
         exits.append(code)
@@ -265,7 +270,7 @@ def test_broken_pipe_exits_two(project, monkeypatch, capsys):
         def write(self, text):
             raise BrokenPipeError
 
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(BASH)))
+    monkeypatch.setattr(sys, "stdin", typed(json.dumps(BASH)))
     monkeypatch.setattr(core_hook, "decide", lambda *a: ("out", "", 0))
     monkeypatch.setattr(sys, "stdout", Broken())
     with pytest.raises(SystemExit) as stop:

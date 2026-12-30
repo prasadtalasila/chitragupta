@@ -75,19 +75,20 @@ def open_index(collected: Collected) -> sqlite3.Connection:
     return con
 
 
-def _quoted(text: str) -> str:
-    return " ".join('"' + word.replace('"', '""') + '"' for word in text.split())
+def _quoted(words: list[str]) -> str:
+    return " ".join('"' + word.replace('"', '""') + '"' for word in words)
 
 
 def search(con: sqlite3.Connection, text: str, limit: int) -> list[sqlite3.Row]:
-    words = text.split()
+    # A MATCH expression ends at a NUL, inside its quotes too.
+    words = text.replace("\0", " ").split()
     if not words:
         return []
     if FTS5:
         return con.execute(
             "SELECT kind, draft, citekey, body, rank FROM texts WHERE texts MATCH ?"
             " ORDER BY rank LIMIT ?",
-            (f"body : ({_quoted(text)})", limit),
+            (f"body : ({_quoted(words)})", limit),
         ).fetchall()
     clauses = " AND ".join("body LIKE ? ESCAPE '\\'" for _ in words)
     patterns = [
