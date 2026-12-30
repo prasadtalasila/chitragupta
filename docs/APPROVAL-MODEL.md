@@ -750,7 +750,16 @@ draft by its path: the draft itself; a file in
 another dossier's `versions/`; a file directly in a `figures/`
 directory, the drafts beside it. `figure new <figures> <name>` takes a
 bare name (letters, digits, `_`, `-`) as its second word. The file
-tool's list adds `scope.md` here. `core/policy/terminal.py`
+tool's list adds `scope.md` here, and one kind of file that belongs to no
+draft: a **new reader card**, `content/profiles/readers/cards/<name>.md`
+(owner's decision). It is *allow* only when the name is one a card can
+have, no file, link or sample has it, and no part of the folder below
+`content/` is a link; a card that is there asks, and so does a sample's
+name, since that card would hide the sample. The webapp asks about each.
+The check is made as the harness asks, just before it writes. A card made
+in that moment is left to the harness: Claude Code's `Write` says that it
+refuses a file it has not read, which was not measured.
+`core/policy/terminal.py`
 turns `decide_all`'s verdict into each harness's answer; the hook and
 plugin turn the harness's call into actions. OpenCode's `task` call,
 which starts a subagent, is judged like Claude Code's `Agent` tool.

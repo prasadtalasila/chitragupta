@@ -512,7 +512,8 @@ Each module of `core/policy/`, by what it decides:
   where it writes. `guard.py`: the scope guard inside every command,
   which also holds three read commands to the content directory.
 - **The terminal.** `terminal.py`: one answer for a terminal harness's
-  call. `terminal_rows.py`: which draft rows it lists. `terminal_git.py`
+  call. `terminal_rows.py`: which draft rows it lists. `new_card.py`: the
+  reader card it lets an agent save unasked. `terminal_git.py`
   and `terminal_paths.py`: the git and path rules for Codex and OpenCode,
   which cannot ask.
 

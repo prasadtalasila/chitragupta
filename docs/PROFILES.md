@@ -64,7 +64,9 @@ Or ask your coding agent for one, in your own words: "make a reader card
 for second-year physics students who have never programmed". You can point
 it at a syllabus or at a draft. The `reader-card-writer` skill starts from
 the nearest sample, checks what it wrote, and names the terms it was least
-sure of. Move those yourself.
+sure of. Move those yourself. In a terminal, Claude Code saves a new card
+without asking you, and asks before it changes a card you have. Codex and
+OpenCode ask, or not, as you have set them.
 
 ## 🔧 Step 2: edit it
 

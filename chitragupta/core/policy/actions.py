@@ -70,6 +70,9 @@ class Layout:
     opencode_home: Path | None = None
     # The person's OpenCode data and config directories, denied whole.
     opencode_dirs: tuple[Path, ...] = ()
+    # The author's reader cards and the samples; only the terminal sets them.
+    reader_cards: Path | None = None
+    sample_cards: Path | None = None
     # A terminal session's working directory; the webapp never sets it.
     cwd: Path | None = None
 

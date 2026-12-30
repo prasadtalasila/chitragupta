@@ -1,5 +1,3 @@
-import os
-
 import pytest
 
 from chitragupta.core.policy import guard, opencode_calls, rejudged, scope
@@ -8,6 +6,7 @@ from chitragupta.core.policy.codex_calls import actions as codex_actions
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 from chitragupta.core.policy.several import decide_all
+from tests.kits.links import linked
 
 PY = "python -m chitragupta"
 DRAFT = "content/drafts/rag/survey.md"
@@ -81,13 +80,6 @@ def test_a_conversation_that_holds_a_draft_asks_for_another_drafts_hand_over(pro
     held = Scope(DRAFT)
     assert decide(WriteFile(HANDOFF), held, project).verdict == "allow"
     assert shape(decide(WriteFile(THEIRS), held, project)) == ("ask", "outside_scope")
-
-
-def linked(link, target):
-    try:
-        os.symlink(target, link)
-    except OSError:
-        pytest.skip("no symlinks here")
 
 
 @pytest.mark.parametrize("target", [DRAFT, "content/dossiers/rag/survey/evidence.md"])

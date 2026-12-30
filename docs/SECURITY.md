@@ -1303,9 +1303,11 @@ person depends on where the agent runs, as below.
   person to run, and leaves everything else to Codex's own approval
   mode, which asks for every command and patch only under `untrusted`:
   under `on-request` a command or write inside the sandbox runs without
-  asking. OpenCode's plugin denies and refuses sign-offs, and every
-  shell call and file edit asks through OpenCode's own patterns until
-  the person answers "Allow always". A chitragupta command line under
+  asking. Claude Code saves a new reader card without asking, and never
+  over a card or under a sample's name; a model later reads that card's
+  text, so look at one you did not ask for. OpenCode's plugin denies and
+  refuses sign-offs, and every shell call and file edit asks through
+  OpenCode's own patterns until the person answers "Allow always". A chitragupta command line under
   Codex or OpenCode passes only as a plain command on the policy's list,
   and a line the policy would ask about is refused there when one of
   its words, read from the session's directory or one a plain `cd`

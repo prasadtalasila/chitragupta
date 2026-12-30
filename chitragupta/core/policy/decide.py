@@ -14,6 +14,7 @@ from chitragupta.core.policy import (
     homes,
     lines,
     network,
+    new_card,
     opencode,
     operands,
     reach,
@@ -79,7 +80,9 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
         case Search(path):
             return reads.read(reads.resolved(layout, path), layout, wide=False)
         case WriteFile(path):
-            return _write(reads.resolved(layout, path), scope, layout)
+            decided = _write(reads.resolved(layout, path), scope, layout)
+            asks = decided.verdict == "ask" and scope.terminal
+            return allow("listed") if asks and new_card.writable(layout, path) else decided
         case Network():
             return deny("network")
     return _tool(action.name)
