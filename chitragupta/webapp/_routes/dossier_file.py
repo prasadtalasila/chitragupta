@@ -16,10 +16,10 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
-from chitragupta.core.refusals import Conflict, NotFound
+from chitragupta.core.refusals import NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DOSSIERS, DRAFTS, MAX_PATH, confined, refused, unlinked
-from chitragupta.webapp._routes._authored import Expect, fingerprint, refuse_held
+from chitragupta.webapp._routes._authored import Changed, Expect, fingerprint, refuse_held
 from chitragupta.webapp._routes._draft_reads import answered
 from chitragupta.webapp._routes._writes import Body
 from chitragupta.webapp._routes.draft_authored import DraftPath
@@ -139,7 +139,7 @@ def _list(draft: str) -> DossierFiles:
 def _save(saved: dict, body: SaveBody, bound: bool) -> DossierSaved:
     found, path = _located(body.draft, body.name)
     if fingerprint([path]) != body.expect:
-        raise Conflict(MOVED)
+        raise Changed(MOVED)
     # Before the snapshot: a refused save leaves none behind.
     refuse_in_flight("The save", [path])
     key = (found, body.name)

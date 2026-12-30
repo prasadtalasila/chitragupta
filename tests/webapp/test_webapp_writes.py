@@ -90,7 +90,7 @@ def test_a_second_request_for_an_output_in_flight_is_503_and_the_first_answers(a
     assert first.status_code == 200 and first.json() == {"output": DRAFT}
     assert second.status_code == 503
     assert second.json() == {
-        "refusal": {"reason": "conflict", "message": _writes.BUSY, "exit_code": 1}
+        "refusal": {"reason": "busy", "message": _writes.BUSY, "exit_code": 1}
     }
     assert len(held.calls) == 1
 

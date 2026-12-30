@@ -55,7 +55,8 @@ def test_a_file_changed_since_it_was_read_is_409_and_writes_nothing(project, cli
     before = tree_state(project)
     answer = _save(client, "# Mine\n", found["expect"])
     assert answer.status_code == 409
-    assert answer.json()["refusal"]["message"] == dossier_file.MOVED
+    refusal = answer.json()["refusal"]
+    assert (refusal["reason"], refusal["message"]) == ("changed", dossier_file.MOVED)
     assert tree_state(project) == before
 
 
