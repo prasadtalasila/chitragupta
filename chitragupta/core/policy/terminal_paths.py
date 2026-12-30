@@ -9,7 +9,15 @@ import os
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import decide, homes, lines, opencode, search_options, terminal_git
+from chitragupta.core.policy import (
+    decide,
+    homes,
+    lines,
+    moves,
+    opencode,
+    search_options,
+    terminal_git,
+)
 from chitragupta.core.policy.actions import Layout
 
 PROTECTED = "Refused: this line names a protected path ({}), which this harness cannot ask about."
@@ -77,8 +85,9 @@ def _literal(word: str, layout: Layout) -> bool:
     return not (homes.unexpanded(word, layout.home) or (_PATTERN | _UNSURE) & set(expanded))
 
 
+# Any move but the plain `cd <path>` that `_bases` follows, so an option of a wrapper counts too.
 def _moves(words: list[str]) -> bool:
-    if _MOVERS.intersection(words) or opencode._wrapper_option(words):
+    if _MOVERS.intersection(words) or moves.wrapper_option(words):
         return True
     for word in words:
         option = word.casefold().split("=", 1)[0]

@@ -9,7 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import homes, opencode, private
+from chitragupta.core.policy import homes, private, searches
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -113,10 +113,10 @@ def _resolved(path: str, layout: Layout) -> Path:
 def _search_reaches(tool: str, args: object, found: tuple[Action, ...], layout: Layout) -> bool:
     hidden = private.owned(layout)
     roots = [_resolved(a.path, layout) for a in found if isinstance(a, Search)]
-    if any(opencode.search_reaches(root, hidden, secret=True) for root in roots):
+    if any(searches.search_reaches(root, hidden, secret=True) for root in roots):
         return True
     pattern = _text(args, "pattern" if tool == "glob" else "include")
-    return bool(pattern) and opencode.pattern_reaches(pattern, roots[0], hidden)
+    return bool(pattern) and searches.pattern_reaches(pattern, roots[0], hidden)
 
 
 def _bash(args: object, root: Path) -> Command:

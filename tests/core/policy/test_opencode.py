@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core.policy import opencode, private, reach, walks
+from chitragupta.core.policy import opencode, private, reach, searches, walks
 from chitragupta.core.policy.actions import Command, Layout, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.private import owned
@@ -209,9 +209,9 @@ def test_a_glob_reaching_a_codex_directory_denies(layout):
 def test_a_glob_with_too_many_matches_denies(layout, monkeypatch):
     for index in range(3):
         (layout.content / f"n{index}.md").write_text("x", encoding="utf-8")
-    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 2)
+    monkeypatch.setattr(searches, "EXPANSION_LIMIT", 2)
     assert _shape(_line("cat content/*.md", layout)) in PRIVATE_DENIES
-    monkeypatch.setattr(opencode, "EXPANSION_LIMIT", 3)
+    monkeypatch.setattr(searches, "EXPANSION_LIMIT", 3)
     assert _shape(_line("cat content/*.md", layout)) == ("ask", "not_plain")
 
 
@@ -485,7 +485,7 @@ def test_an_environment_dump_never_turns_a_deny_into_an_ask(layout, dump, scope)
 
 
 def _search(layout, path):
-    return opencode.search_reaches(path.resolve(), owned(layout))
+    return searches.search_reaches(path.resolve(), owned(layout))
 
 
 @pytest.mark.parametrize(

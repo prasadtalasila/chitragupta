@@ -515,17 +515,23 @@ Each module of `core/policy/`, by what it decides:
   commands. `spelling.py`: the other spellings a line is read in.
   `rejudged.py`: which of those are judged again, a `~/` path and a line
   before its trailer. `sequence.py`: a line split at `;` and `&&`.
+  `moves.py`: whether a line changes directory, asked for three reasons
+  that stay apart.
 - **What the agent may read or reach.** `reads.py`: the read rule for
   files, searches and shell reads. `operands.py`: the same rule for
-  every word of a chitragupta command. `search_options.py`: the options
+  every word of a chitragupta command. `searches.py`: which programs
+  search, and what a search or a glob reaches, for every harness.
+  `search_options.py`: the options
   that leave a recursive search a read. `walks.py`: the one walk of a
   search's tree that every rule reads, kept for one decision.
   `private.py`: the one list of private directories. `reach.py`: which
   paths and words reach one, or a secret file. `homes.py`: the scope
   file's and Codex home's variables, the Codex home and the root's
-  instruction files. `opencode.py`: OpenCode's
-  server password and config files. `state_home.py`: the webapp's
-  runtime folders. `network.py`: the programs that reach the network.
+  instruction files. `opencode.py`: only what is OpenCode's, its server
+  password, the person's OpenCode folders and the root's config files.
+  `environment.py`: the lines that could print the environment.
+  `state_home.py`: the webapp's runtime folders. `network.py`: the
+  programs that reach the network.
 - **What the agent may change.** `scope.py`: the scope file, `read` or
   one draft, and the approved one-shot entries. `draft_paths.py`: the
   bound draft's paths. `binding.py`: which arguments of a write row say

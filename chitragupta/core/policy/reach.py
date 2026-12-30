@@ -5,7 +5,17 @@ import re
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines, opencode, private, scope, state_home, walks
+from chitragupta.core.policy import (
+    homes,
+    lines,
+    moves,
+    opencode,
+    private,
+    scope,
+    searches,
+    state_home,
+    walks,
+)
 
 SKILL_HOMES = (".claude", ".agents", ".opencode")
 CONFIG = "config.toml"
@@ -17,6 +27,7 @@ MAX_WORD = 4 * 1024
 _WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
 _GLOB = frozenset("*?[{")
 _CLUSTER = re.compile(r"-[A-Za-z0-9]+")
+_FIXED_NAMES = frozenset({"opencode", ".codex", "chitragupta-webapp"})
 
 
 def _folded(path: Path) -> Path:
@@ -63,7 +74,7 @@ def private_path(path: Path, layout) -> bool:
     return "opencode" in parts and "auth.json" in parts[parts.index("opencode") + 1 :]
 
 
-# Walked as `opencode.search_reaches` walks, hidden names and links
+# Walked as `searches.search_reaches` walks, hidden names and links
 # followed, capped alike; a link out of the project fails it, wherever to.
 def search_stays(path: Path, layout) -> bool:
     return walks.stays(path, layout.root, layout.root / CONFIG, private.owned(layout))
@@ -118,6 +129,42 @@ def names_above(line: str, layout) -> bool:
     return oversized(line) or blocked_word(line, layout) is not None
 
 
+def _private_names(layout) -> set[str]:
+    return _FIXED_NAMES | {d.name.casefold() for d in private.owned(layout)}
+
+
+def _names_relative(line: str, names: set[str]) -> str | None:
+    found = None
+    for text in lines.spellings(line):
+        for word in filter(None, _WORDS.split(text.casefold())):
+            if word in names:
+                return "scope_file"
+            if re.search(r"[/\\]", word) and not re.match(r"^(?:[/\\~$]|[a-z]:)", word):
+                found = "moved"
+    return found
+
+
+# A search starts where the line moved to, which the rule does not track.
+def _moves_or_searches(line: str, layout) -> str | None:
+    moved = moves.may_move(line) and moves.leaves_project(line, layout.root, layout.base)
+    if moved and (named := _names_relative(line, _private_names(layout))):
+        return named
+    if searches.searches(line):
+        if moved or moves.moves_a_search(line):
+            return "moved"
+    return "scope_file" if searches.line_reaches(line, layout) else None
+
+
+def _secrets_reason(line: str, layout) -> str | None:
+    """`moved` for a move then a search or relative path, else `scope_file`."""
+    if opencode.names_password(line) or opencode.names_person_dirs(line, layout):
+        return "scope_file"
+    moved = _moves_or_searches(line, layout)
+    dirs = private.person(layout)
+    codex = bool(dirs) and homes.names_codex_dirs(line, layout.base, layout.home, dirs)
+    return "scope_file" if codex else moved
+
+
 # `scope_file` checks run first: a line that names something private keeps
 # that reason whatever else it holds.
 def private_line(line: str, layout) -> tuple[str, str] | None:
@@ -132,10 +179,10 @@ def private_line(line: str, layout) -> tuple[str, str] | None:
     segment = homes.codex_segment(line)
     if segment == ".codex" or state_home.named(line):
         return "scope_file", ""
-    found = opencode.secrets_reason(line, layout)
+    found = _secrets_reason(line, layout)
     if found is not None:
         return found, ""
     if segment is not None:
         return "expansion", segment
-    glob = opencode.glob_word(line, layout.base, private.owned(layout))
+    glob = searches.glob_word(line, layout.base, private.owned(layout))
     return None if glob is None else ("expansion", glob)
