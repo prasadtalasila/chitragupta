@@ -2,6 +2,7 @@
 target has stays as the target wrote it; the source is never pruned.
 """
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from chitragupta.core.draft.carry.selection import inserted, lf, lines_of, newli
 from chitragupta.core.draft.dossier import SCOPE_MD, dossier_dir
 from chitragupta.core.draft.dossier._glossary import _bullets, glossary_entries
 from chitragupta.core.draft.style.check_blocks import _pattern
+from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.wording import one_line
 
 _HEADING = "## Glossary"
@@ -34,14 +36,30 @@ def used_terms(draft: Path, text: str, linked: list[str]) -> list[str]:
     ]
 
 
+def _past_comment(lines: list[str], at: int) -> int:
+    """`at`, or below the comment a line put there would fall inside."""
+    text = "".join(lines)
+    for comment in COMMENT.finditer(text):
+        if comment.start() < len("".join(lines[:at])) < comment.end():
+            at = len(lines_of(text[: comment.end()]))
+    return at
+
+
+def _heading_at(text: str) -> int | None:
+    """The index of the first heading line outside comments."""
+    blanked = COMMENT.sub(lambda found: re.sub(r"\S", " ", found[0]), text)
+    lines = enumerate(lines_of(blanked))
+    return next((index for index, line in lines if line.rstrip() == _HEADING), None)
+
+
 def _raw_bullets(draft: Path, terms: list[str]) -> list[str]:
     lines = lines_of(read(dossier_dir(draft) / SCOPE_MD))
     starts = {entry.line: entry.term for entry in glossary_entries(draft)}
     found = []
     for bullet in _bullets(draft):
         if starts.get(bullet.line) in terms:
-            count = len(bullet.text.splitlines())
-            found += lines[bullet.line - 1 : bullet.line - 1 + count]
+            end = bullet.line - 1 + len(bullet.text.splitlines())
+            found += lines[bullet.line - 1 : _past_comment(lines, end)]
     return [line.rstrip("\r\n") for line in found]
 
 
@@ -52,15 +70,15 @@ def _with_bullets(draft: Path, text: str, bare: list[str]) -> str:
     raw = [line + ending for line in bare]
     held = _bullets(draft)
     if held:
-        at = held[-1].line - 1 + len(held[-1].text.splitlines())
+        at = _past_comment(lines, held[-1].line - 1 + len(held[-1].text.splitlines()))
         lines[at - 1] = (
             lines[at - 1] if lines[at - 1].endswith(("\n", "\r")) else lines[at - 1] + ending
         )
         return "".join(lines[:at] + raw + lines[at:])
-    heading = next((i for i, line in enumerate(lines) if line.rstrip() == _HEADING), None)
+    heading = _heading_at(text)
     if heading is None:
         return "".join(inserted(lines, len(lines), [_HEADING + ending, ending, *raw]))
-    return "".join(inserted(lines, heading + 1, raw))
+    return "".join(inserted(lines, _past_comment(lines, heading + 1), raw))
 
 
 def target_edit(text: str, drafts: tuple[Path, Path], linked: list[str]) -> GlossaryEdit:
