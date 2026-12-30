@@ -557,7 +557,9 @@ and `coverage`, which holds how long the last filed run took, and for
 
 `docs/examples/sample-project/content/review/dt-overview/` holds the
 `.md` and `.json` reports of four real drafts, from every draft-reading
-aid but `figure`, `digest`, `authorship` and `reader`. Compare
+aid but `figure`, `digest` and `authorship`; the `reader` one is of
+[`staleness-chapter.md`](examples/sample-project/content/review/dt-overview/staleness-chapter.reader.md)
+alone. Compare
 [`trust-chapter.agenda.md`](examples/sample-project/content/review/dt-overview/trust-chapter.agenda.md),
 a draft with nothing to repair unattended, with
 [`survey.agenda.md`](examples/sample-project/content/review/dt-overview/survey.agenda.md),

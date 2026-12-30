@@ -49,10 +49,10 @@ describe("Profiles, on a copy of the sample project", () => {
 
   afterAll(() => app?.close());
 
-  it("lists the samples, as the command line does", async () => {
+  it("lists the samples and the project's own card, as the command line does", async () => {
     const { cards } = cliJson<{ cards: { name: string; sample: boolean }[] }>(app.project, ["chitragupta.profile", "card", "list"]);
     expect(await names(page)).toEqual(cards.map((card) => card.name));
-    expect(cards.map((card) => card.sample)).toEqual(cards.map(() => true));
+    expect(cards.filter((card) => !card.sample).map((card) => card.name)).toEqual(["my-engineers"]);
   });
 
   it("copies a sample under a new name, and refuses one in use", async () => {

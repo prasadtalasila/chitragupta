@@ -4,7 +4,7 @@
   "verb": "review agenda",
   "draft": "content/drafts/dt-overview/staleness-chapter.md",
   "command": "python -m chitragupta.review agenda content/drafts/dt-overview/staleness-chapter.md --json",
-  "version": "9.3.0",
+  "version": "9.60.0",
   "view": "report",
   "sources": {
     "aids": {
@@ -55,11 +55,18 @@
         "stale": false,
         "refreshed": null,
         "refresh_error": null
+      },
+      "reader": {
+        "available": true,
+        "stale": false,
+        "refreshed": null,
+        "refresh_error": null
       }
     },
     "style": {
       "available": true,
-      "partial": false
+      "partial": false,
+      "silenced": 0
     },
     "drift": {
       "available": true,
@@ -73,6 +80,30 @@
   "pass_bound": 3,
   "objective_class_count": 0,
   "items": [
+    {
+      "id": "57bf7d57903b",
+      "class": "prose",
+      "section": "3.2 Definitions",
+      "citekey": null,
+      "line": 23,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "chitragupta.SectionNoCheck: `3.2 Definitions` (1x)",
+      "detail": {
+        "message": "the section '3.2 Definitions' introduces Staleness, Staleness budget and has no Check yourself block. Close it with one, or say why it needs none (.claude/skills/textbook-chapter-writer/references/check-yourself.md).",
+        "severity": "suggestion",
+        "count": 1,
+        "occurrences": [
+          {
+            "id": "96b5329.d0ac",
+            "line": 23
+          }
+        ]
+      }
+    },
     {
       "id": "44be99531d05",
       "class": "prose",
@@ -88,7 +119,35 @@
       "detail": {
         "message": "'just' -- adverb or adjective? Only the adverb is a defect marker (WRITING-STANDARDS.md \u00a72, \u00a79).",
         "severity": "suggestion",
-        "count": 1
+        "count": 1,
+        "occurrences": [
+          {
+            "id": "dac1b94.f32f",
+            "line": 71
+          }
+        ]
+      }
+    },
+    {
+      "id": "feff4b4a2711",
+      "class": "reader-correction",
+      "section": "3.3 Worked example: one sensor, two decisions",
+      "citekey": null,
+      "line": 43,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`(The first is fresh by one second; th...: Read at 09:00:02 after a write at 09:0`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": null,
+        "quote": "(The first is fresh by one second; the second exceeds the\nreport's budget by five minutes.)",
+        "why": "Read at 09:00:02 after a write at 09:00:00, s = 2 s, and the control loop's budget is B = 2 s. Staleness is only stale when s > B, so this read is fresh with no margin (0 s), not by one second. The second read is right: s = 20 min, B = 15 min, over by 5 min.",
+        "fix": "(The first is fresh, with no margin: s = 2 s equals B = 2 s and is not greater than it; the second exceeds the report's budget by five minutes.)"
       }
     },
     {
@@ -177,6 +236,172 @@
             "class": "unsupported-claim"
           }
         ]
+      }
+    },
+    {
+      "id": "fb4c753565f5",
+      "class": "reader-wording",
+      "section": "Learning objectives",
+      "citekey": null,
+      "line": 5,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`timestamped reading: 'Timestamp' is software vocabulary used in the objectives b`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "timestamped reading",
+        "quote": "compute it from a\ntimestamped reading;",
+        "why": "'Timestamp' is software vocabulary used in the objectives before it is explained; 3.2 defines the pair only later.",
+        "fix": "compute it from a reading stored with the time it was taken (its timestamp);"
+      }
+    },
+    {
+      "id": "c3035cf3ebad",
+      "class": "reader-wording",
+      "section": "3.1 Motivation",
+      "citekey": null,
+      "line": 12,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`digital twin: New to this reader, and the chapter's first sentence uses it witho`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "digital twin",
+        "quote": "A digital twin promises a current picture of a physical asset,",
+        "why": "New to this reader, and the chapter's first sentence uses it without saying what it is.",
+        "fix": "A digital twin, a computer model kept in step with a real machine by the readings its sensors send, promises a current picture of a physical asset,"
+      }
+    },
+    {
+      "id": "cbe12050d374",
+      "class": "reader-wording",
+      "section": "3.1 Motivation",
+      "citekey": null,
+      "line": 13,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`dashboards: 'Dashboard' is not on the card and is assumed known.`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "dashboards",
+        "quote": "dashboards, predictions, schedules",
+        "why": "'Dashboard' is not on the card and is assumed known.",
+        "fix": "dashboards (screens of live readings), predictions, schedules"
+      }
+    },
+    {
+      "id": "2638c2122512",
+      "class": "reader-wording",
+      "section": "3.1 Motivation",
+      "citekey": null,
+      "line": 15,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`publishers: 'Publisher' is software vocabulary from publish/subscribe and is nev`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "publishers",
+        "quote": "publishers pause, clocks drift.",
+        "why": "'Publisher' is software vocabulary from publish/subscribe and is never explained.",
+        "fix": "publishers (the programs that send each new sensor reading on) pause, clocks drift.",
+        "also_flagged": [
+          {
+            "id": "7182ff4506c6",
+            "class": "reader-wording"
+          }
+        ]
+      }
+    },
+    {
+      "id": "7182ff4506c6",
+      "class": "reader-wording",
+      "section": "3.1 Motivation",
+      "citekey": null,
+      "line": 15,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`drift: The card lists drift as of a sensor, of a machine, or a mean wear rate; h`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "drift",
+        "quote": "publishers pause, clocks drift.",
+        "why": "The card lists drift as of a sensor, of a machine, or a mean wear rate; here it means a clock gaining or losing time, a further sense.",
+        "fix": "clocks drift (gain or lose time against true time).",
+        "also_flagged": [
+          {
+            "id": "2638c2122512",
+            "class": "reader-wording"
+          }
+        ]
+      }
+    },
+    {
+      "id": "55214f533bc2",
+      "class": "reader-wording",
+      "section": "3.2 Definitions",
+      "citekey": null,
+      "line": 25,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`reading: 'Written' and 'reader' mean a program putting a value into a store and `",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "reading",
+        "quote": "Let a reading be a pair $v, t_w$: a value and the time it was\nwritten. A reader at time $t_r$ observes",
+        "why": "'Written' and 'reader' mean a program putting a value into a store and another fetching it, but the reader is never told a store sits between sensor and user. 'Reading' also shifts between the sensor value and the act of fetching it (a 'read').",
+        "fix": "Let a reading be a pair $v, t_w$: a value from a sensor and the time $t_w$ at which it was written into the twin's stored table. A reader, any program or person fetching that value from the table at time $t_r$, observes"
+      }
+    },
+    {
+      "id": "ea2a457b8424",
+      "class": "reader-wording",
+      "section": "3.5 What a stale read must do",
+      "citekey": null,
+      "line": 58,
+      "page": null,
+      "end_page": null,
+      "paragraph": null,
+      "end_paragraph": null,
+      "unattended": false,
+      "summary": "`Serve silently: 'Serve' is used in the software sense (a program handing a store`",
+      "detail": {
+        "cards": [
+          "my-engineers"
+        ],
+        "term": "Serve silently",
+        "quote": "*Serve silently*: present the\nlast value as current",
+        "why": "'Serve' is used in the software sense (a program handing a stored value to a requester), which the card flags for 'service' and the chapter does not explain.",
+        "fix": "*Serve silently* (the twin hands the requesting program its stored value): present the last value as current"
       }
     }
   ],
