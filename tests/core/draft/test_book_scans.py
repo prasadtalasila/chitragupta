@@ -57,7 +57,7 @@ def test_a_damaged_preferences_file_leaves_the_verbatim_scan_to_run(ctx, monkeyp
     ctx.status.doc["options"].update(style=True, verbatim=True)
     write_preferences("{")
     monkeypatch.setattr(_scans, "build_dossier_sections", lambda draft, citekeys, write: None)
-    monkeypatch.setattr(_scans, "build_verbatim_scan", lambda draft: {"findings": []})
+    ctx.scan_verbatim = lambda draft: {"findings": []}
     lines = _scans.scan(ctx).lines
     assert [line.split(":")[0] for line in lines] == ["Style"] * 5 + ["Verbatim"] * 5
     reason = DAMAGED.format(path=config.PREFERENCES_PATH)
@@ -76,7 +76,7 @@ def test_the_verbatim_scan_rebuilds_each_sections_table_then_scans_and_survives_
             raise NotFound("No dossier for ch-cost.md -- run `init` first.")
 
     monkeypatch.setattr(_scans, "build_dossier_sections", sections)
-    monkeypatch.setattr(_scans, "build_verbatim_scan", lambda draft: {"findings": [1]})
+    ctx.scan_verbatim = lambda draft: {"findings": [1]}
     outcome = _scans.scan(ctx)
     assert all(citekeys and write for _, citekeys, write in made)
     assert "Verbatim: preface: 1 finding(s)" in outcome.lines
@@ -91,6 +91,6 @@ def test_both_scans_run_in_order_when_both_are_selected(ctx, monkeypatch):
     ctx.status.doc["options"].update(style=True, verbatim=True)
     monkeypatch.setattr(_scans, "build_style", lambda drafts: {"drafts": [], "warnings": []})
     monkeypatch.setattr(_scans, "build_dossier_sections", lambda draft, citekeys, write: None)
-    monkeypatch.setattr(_scans, "build_verbatim_scan", lambda draft: {"findings": []})
+    ctx.scan_verbatim = lambda draft: {"findings": []}
     outcome = _scans.scan(ctx)
     assert [line.split(":")[0] for line in outcome.lines] == ["Verbatim"] * 5

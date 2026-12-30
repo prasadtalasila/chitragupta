@@ -7,6 +7,7 @@ from chitragupta.core.draft.book import _run
 from chitragupta.core.draft.book._context import Stop
 from chitragupta.core.draft.book._status import read_status, status_path
 from chitragupta.core.draft.book._types import AssembleStatus
+from chitragupta.core.draft.dossier import init
 from chitragupta.core.draft.spec import spec_path
 from chitragupta.core.draft.spec._pipeline import book_tex
 from chitragupta.core.refusals import Conflict
@@ -191,6 +192,33 @@ def test_an_interrupt_leaves_an_interrupted_status_and_is_not_swallowed(accepted
     stored = read_status(_folder(accepted_book))
     assert stored["state"] == "interrupted" and stored["ended"]
     assert stored["steps"][6]["state"] == "running"
+
+
+def test_a_verbatim_scan_that_was_not_passed_in_stops_the_call_before_anything_is_written(
+    accepted_book,
+):
+    with pytest.raises(ValueError, match="scan_verbatim"):
+        _run.build_book_assemble(str(accepted_book), verbatim=True)
+    assert not _folder(accepted_book).exists()
+
+
+def test_the_scan_passed_in_runs_on_every_chapter_and_its_findings_are_counted(
+    accepted_book, monkeypatch
+):
+    book_kit.stub_toolchain(monkeypatch)
+    for name in book_kit.UNITS:
+        init(book_kit.draft(accepted_book, name), "textbook-chapter", False)
+    scanned = []
+
+    def scan(draft):
+        scanned.append(draft)
+        return {"findings": [{}, {}]}
+
+    payload = _run.build_book_assemble(str(accepted_book), verbatim=True, scan_verbatim=scan)
+    assert payload["steps"][9]["lines"] == [
+        f"Verbatim: {name}: 2 finding(s)" for name in book_kit.UNITS
+    ]
+    assert scanned == [book_kit.draft(accepted_book, name) for name in book_kit.UNITS]
 
 
 def test_the_options_of_this_build_are_recorded_and_the_author_is_this_builds_only(

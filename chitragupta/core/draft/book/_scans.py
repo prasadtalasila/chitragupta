@@ -10,7 +10,6 @@ from chitragupta.core.draft.dossier._sections import build_dossier_sections
 from chitragupta.core.draft.style.check import StyleReport, build_style
 from chitragupta.core.draft.style.report import not_shown
 from chitragupta.core.refusals import Refusal
-from chitragupta.core.review.verbatim_check import build_verbatim_scan
 
 
 def _counted(report: StyleReport) -> str:
@@ -41,7 +40,7 @@ def _verbatim(ctx: Context) -> list[str]:
         draft = units.draft_path(ctx.book, entry.unit)
         try:
             build_dossier_sections(str(draft), citekeys=True, write=True)
-            found = build_verbatim_scan(draft)["findings"]
+            found = ctx.scan_verbatim(draft)["findings"]
         except Refusal as exc:
             lines.append(f"Verbatim: {entry.unit}: not scanned ({str(exc).splitlines()[0]})")
             continue
