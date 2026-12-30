@@ -77,7 +77,8 @@ def main(deadline: float = DEADLINE) -> None:
     try:
         # Unset, `scope.load()` would read no scope at all: refuse instead.
         scope_file = os.environ[scope.VARIABLE]
-        call = json.loads(sys.stdin.read())
+        # Bytes: OpenCode writes UTF-8, and Windows would read them as text in its code page.
+        call = json.loads(sys.stdin.buffer.read())
         sys.stdout.write(json.dumps(answer(call, scope_file)) + "\n")
         sys.stdout.flush()
     except BaseException as exc:  # noqa: BLE001

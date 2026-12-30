@@ -16,6 +16,7 @@ from chitragupta.core.policy import opencode_calls as oa
 from chitragupta.webapp.agent import _opencode_hook, _opencode_plugin_files
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from tests.conftest import REPO_ROOT, run_python
+from tests.kits.hook_input import typed
 
 SAMPLE = REPO_ROOT / "docs" / "examples" / "sample-project"
 DRAFT = "content/drafts/twin-basics/ch-staleness.md"
@@ -188,7 +189,8 @@ def test_a_forced_exception_exits_two_with_a_reason_on_stderr(session):
 def test_the_deadline_exits_two_with_a_reason_on_stderr(session):
     code = (
         "import runpy, sys, time\n"
-        "sys.stdin = type('Stalled', (), {'read': lambda self: time.sleep(60)})()\n"
+        "read = {'read': lambda self: time.sleep(60), 'buffer': property(lambda self: self)}\n"
+        "sys.stdin = type('Stalled', (), read)()\n"
         f"runpy.run_path({HOOK!r}, run_name='hook')['main'](0.3)\n"
     )
     started = time.monotonic()
@@ -252,7 +254,7 @@ def test_in_process_the_hook_answers(session, monkeypatch, exits):
     out = io.StringIO()
     call = {"tool": "bash", "args": {"command": f"{PY}.corpus sync"}}
     monkeypatch.setenv(scope.VARIABLE, str(scope_file.path))
-    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(call)))
+    monkeypatch.setattr(sys, "stdin", typed(json.dumps(call)))
     monkeypatch.setattr(sys, "stdout", out)
     _opencode_hook.main()
     assert json.loads(out.getvalue()) == {

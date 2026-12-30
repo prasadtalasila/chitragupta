@@ -112,13 +112,19 @@ def chosen_root(args: list[str], environ: Mapping[str, str]) -> Path | None:
     return None
 
 
+# The harness writes UTF-8 and Windows reads text in its code page, where a name or a curly quote
+# becomes other letters, which the policy would judge.
+def _call() -> dict:
+    return json.loads(sys.stdin.buffer.read())
+
+
 def _answer(args: list[str]) -> int:
     root = chosen_root(args, os.environ)
     if root is not None:
         os.environ["CHITRAGUPTA_PROJECT"] = str(root)
     from chitragupta.core import terminal_hook
 
-    out, err, code = terminal_hook.decide(args[0], json.loads(sys.stdin.read()), os.environ)
+    out, err, code = terminal_hook.decide(args[0], _call(), os.environ)
     for stream, text in ((sys.stdout, out), (sys.stderr, err)):
         if text:
             stream.write(text + "\n")
@@ -134,7 +140,7 @@ def ran(args: list[str]) -> None:
             os.environ["CHITRAGUPTA_PROJECT"] = str(root)
         from chitragupta.core import terminal_hook
 
-        terminal_hook.ran(args[0], json.loads(sys.stdin.read()), os.environ)
+        terminal_hook.ran(args[0], _call(), os.environ)
     except BaseException:  # noqa: BLE001
         pass
     sys.exit(0)
