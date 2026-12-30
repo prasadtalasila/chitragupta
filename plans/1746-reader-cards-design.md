@@ -55,9 +55,9 @@ author's cards. With no card in a project, every command behaves as today.
    its present text.
 4. The model runs the draft against the card, saves the findings, and they show
    in the review cards panel.
-5. A finding has two answers: **Reader knows this** moves its term to *Use
-   freely*, for every chapter; **Dismiss** hides it for that sentence until the
-   sentence changes.
+5. A finding has two answers: **Reader knows this** adds its term to the
+   draft's own known words (settled on 2026-12-30, below); **Dismiss** hides it
+   for that sentence until the sentence changes.
 6. Two editors: **Sections** and **Markdown**. Sections is shown first.
 7. **A copied card must have a new name.**
 8. **Chapters are read in sequence.** What an earlier chapter defined and
@@ -78,8 +78,12 @@ author's cards. With no card in a project, every command behaves as today.
    costs: a finding whose sentence changed does not show.
 3. **An agent in a terminal saves a new card without asking.** Changing a card
    asks, as before, and so does a new one in the webapp.
-4. **Reader knows this** on a sample offers the person's own cards, beside a
-   new copy.
+4. **Known words belong to the draft, never to a copied card.** Reader knows
+   this writes the term and its sentence into the draft's `scope.md`, for the
+   card it was read with, a sample included. In a book a word is known from the
+   chapter where it was marked, onwards. No card is made or changed by it.
+5. **A draft needs no card.** "Whatever text comes under ## Reader can work as
+   reader card till the cards are ready."
 
 ## Approaches considered
 
@@ -173,23 +177,23 @@ chitragupta profile card list   [--json]
 chitragupta profile card show   <name> [--json]
 chitragupta profile card check  <name> [--json]
 chitragupta profile card copy   <name> <new-name>
-chitragupta profile card knows  <name> <term>...
 chitragupta profile card delete <name>
 
 chitragupta review reader <draft> --card <name> [--alone] [--json]
 chitragupta review reader <draft> --card <name> --brief [--alone] [--json]
-chitragupta review reader <draft> --card <name> --move-to <new-name>
+chitragupta review reader <draft> --card <name> --knows <finding-id>
+chitragupta review reader <draft> --card <name> --forgets <word>
 chitragupta review agenda <draft> --accept <id>      # Dismiss
 chitragupta review agenda <draft> --unaccept <id>    # Undo
 ```
 
 - An author edits a card in any text editor and runs `check`, or uses the
   webapp.
-- `review reader --move-to` gives this draft's findings for one card, with their
-  dismissals, to a copy of it. It is a review command, so that `core/profile/`
-  needs no review code.
-- `knows` moves a term from *Remind* or *Explain* to *Use freely*, or adds it
-  there. It refuses a sample and says to copy it first.
+- `review reader --knows` adds a finding's term to the draft's known words, and
+  `--forgets` takes a word off. Given a finding's id instead of a word,
+  `--forgets` undoes the press on that finding: only its sentence goes when the
+  finding was about another sense and the word holds other sentences. Both
+  answer with the report as it stands and render nothing.
 - `review reader --card` takes in what an agent found (next section). With no
   handoff file waiting, it prints the filed report. It never starts a model.
 - `profile` is a fifth command group: `chitragupta/profile.py`, `cli/profile/`,
@@ -248,8 +252,8 @@ dossier of a draft that is there, and the report `review reader` files from it.
 Both are saved unasked only for a draft and card whose reading the webapp
 follows while a page can show its line. Any other asks, naming both.
 `review feedback` differs: it files nothing, and its conversation still asks
-before it writes `feedback.json`. `--move-to` stays a person's, and a
-conversation that holds one draft still files no reading of another. The person
+before it writes `feedback.json`. `--knows` and `--forgets` stay a person's, and
+a conversation that holds one draft still files no reading of another. The person
 edits while the agent reads. A finding whose sentence is gone when the hand-over
 is taken in is dropped, and the report is stale, because `as_read` is not the
 text on disk.
@@ -285,7 +289,8 @@ book has nothing taught earlier.
 
 The second row is real: Chapter 4 defines *schema* as "twin as schema", and
 Chapter 5 uses the word for a data format. Only the model can judge the sense,
-so code gives it the definition and never drops a finding on the word alone.
+so code gives it the definition and never drops a finding on the word alone. It
+hands such a finding over with `"sense": "other"`.
 
 **Missing glossary lines.** When the reader finds a term explained in an earlier
 chapter whose glossary lacks it, it hands over the term, the chapter, the
@@ -296,15 +301,84 @@ is not counted, and nothing writes it unasked. The command line prints the line;
 the webapp lists it with the Reader report, where **Ask agent to add** fills the
 agent box. One whose term has since been added is no longer shown.
 
-- **The card is not changed.** What a book teaches belongs to the book; the card
-  serves other drafts too. **Reader knows this** is for what the reader brought.
+- **The card is not changed.** What a book teaches belongs to the book, and what
+  its reader brought to it is kept with the draft (next section); the card
+  serves other drafts too.
 - `review reader <draft> --card <name> --brief` prints the card with the terms
-  taught earlier. The skill starts from it, and a person can read it.
+  taught earlier and the known words. The skill starts from it, and a person can
+  read it.
 - `--alone`, and a tick box in **Read as…**, read a chapter as if it stood by
   itself, for a reader who dips in. It is off by default.
 - The report records which it was, and the earlier terms it used. A part is
   stale when one of those terms has gone, moved after this chapter or been
   redefined. New ones do not make it stale.
+
+## Known words
+
+They stand in the draft's `scope.md`, under `## Reader`, in a `###` subsection
+for each card, named by the card's file name:
+
+```markdown
+## Reader
+
+An engineering graduate, mechanical or electronics.
+
+### ece-me
+
+- broker
+  > The report reads from a message broker.
+```
+
+Code writes an entry from the finding: its term, and its place in the draft on
+one line. No model, no definition, no date and no chapter number. A person may
+write one by hand; the sentence may be missing, and then the word counts in its
+usual meaning. A word may hold several sentences, one to a `>` line.
+
+- The same word again for the same card adds nothing. Taking one off removes its
+  bullet and its sentences and leaves every other byte; an empty subsection left
+  by that goes. So an Undo gives the file back as it was.
+- Both strings are untrusted: one line each, control characters out. A term that
+  reads as a field of the header (`style: x`), and `<!--` in either, get one
+  backslash, which reading takes off again.
+- A line there that cannot be read is said in the notes with its number. A `###`
+  that names no card is left alone. Whoever reads the reader's description
+  takes the text above the first `###`.
+
+**What counts.**
+
+| The draft | Known to its reader |
+| --- | --- |
+| in a book | its own list and those of the units before it, in the outline's order as it is at each read |
+| in no book, or read alone | its own list |
+
+An earlier chapter that cannot be read is passed over with a note. One function
+works this out for the settled state, the agenda, Checks and the brief.
+
+- A wording finding whose whole term is known is settled: "known", or "known
+  since <title of the unit>". A correction never is.
+- A finding with `"sense": "other"` is settled only by the draft's own list, and
+  only when that holds its very sentence. Pressing on it stores the sentence
+  beside the first.
+- Reordering the outline, or taking a word off, opens the finding again with no
+  command. Known words make no report stale.
+- `--brief` prints them after the terms taught, under "Known in this book" or
+  "Known in this draft": the word, the unit's title, the sentences.
+- The card's own *Use freely* still settles, for a person who edits a card.
+
+## A draft with no card
+
+The text under `## Reader` in a draft's `scope.md`, above its first `###`, stands
+in for a card under the reserved name `draft-reader`: `--card draft-reader`, and
+`### draft-reader` for its known words. No card may take that name.
+
+- The brief prints the description and says that it lists no terms: the reader
+  judges from it what such a person knows. `rule` may quote it.
+- Known words and earlier chapters count as they do for a card.
+- With no `scope.md`, or no text there, it is refused, saying to write the reader
+  there or to name a card.
+- A part goes stale with "the draft's reader changed" when the description does.
+- The webapp and the report call it "this draft's reader". The skill uses it when
+  the person names no card, and offers a card only when asked.
 
 ## The report
 
@@ -330,15 +404,17 @@ later run does not find it again. A second error found in the same table row
 gets an id of its own and stays open.
 
 **What is shown.** A finding whose place is no longer in the draft is not shown.
-One whose term is now under *Use freely* on its card shows as settled, and so
-does a dismissed one: one muted line with Undo, as other card types do.
+One whose term its reader knows, by the draft's known words or by *Use freely*
+on the card, shows as settled, and so does a dismissed one: one muted line, as
+other card types do. Undo stands on one the draft itself settled. The payload
+says which of these it was, and in which earlier chapter.
 
 **Stale.** The report records the draft's fingerprint and the card as they were
 when each part was read. The time goes in a small file beside it, because review
 reports hold no date. A part is stale when either has changed since, the report
-is stale when any part is, and the dot's age is that of its oldest part. Terms
-added to *Use freely* do not count as a change; otherwise each press of **Reader
-knows this** would mark every report stale.
+is stale when any part is, and the dot's age is that of its oldest part. Neither
+known words nor terms added to *Use freely* count as a change; otherwise each
+press of **Reader knows this** would mark every report stale.
 
 ## The agenda
 
@@ -385,18 +461,20 @@ two classes:
    one at a time, the newest first.
    - **Ask agent to fix** fills the agent box with the finding for
      `draft-reviser`. The person sends it.
-   - **Reader knows this** shows only on findings with a term. On a sample it
-     asks which card should remember this: one of the person's own, the newest
-     first, or a new copy with its name. A card this draft was already read with
-     is not offered, since `--move-to` refuses it, nor is one with problems.
-     This draft's findings for the sample, with their dismissals, then move to
-     that card, whose own words decide what is settled from then on. Those of
-     other drafts stay with the sample, and the dialog says so.
+   - **Reader knows this** shows only on findings with a term, and takes one
+     click, samples included. **Undo** stands beside the message and on the
+     settled finding. One settled by an earlier unit says "Known since <title>"
+     and offers **Remove it there**, which asks once, naming the unit, and
+     changes that unit's list. Both are refused while the agent holds the draft.
+     An open Scope editor meets the change as any change on disk: unsaved text
+     stays, with the choice between the two.
    - **Dismiss** takes one click, with Undo.
    - **Read as…**, beside Feedback…, asks for a card and a part of the draft. It
      is off while there are unsaved changes, because the agent reads the file.
-     It fills the agent box and hands nothing over. It starts with the card this
-     draft was last read with, else the person's newest card, else a sample.
+     It fills the agent box and hands nothing over. It starts with the reader
+     this draft was last read as, else this draft's own reader, else the first
+     card. "This draft's reader" stands first in the list, with the first line
+     of its description, and is left out when `scope.md` describes none.
    - **The status line** shows while a reading of this draft runs, here and on
      Checks: who reads, since when, and that a finding on a sentence changed
      meanwhile will not show. It ends with the counts, or with why nothing was
@@ -440,7 +518,7 @@ certainty starts nothing.
 
 - Python 3 standard code only: no new dependency.
 - Every command has a policy row and a webapp route, or a recorded reason.
-  `knows`, `copy`, `delete`, `--move-to` and the agenda's `--accept` and
+  `copy`, `delete`, `--knows`, `--forgets` and the agenda's `--accept` and
   `--unaccept` need the person's approval each time when an agent runs them.
 - The initial JavaScript stays within its budget: Profiles loads on first visit.
 - 100% line and branch coverage. One guide page, `docs/PROFILES.md`, its
@@ -459,9 +537,10 @@ certainty starts nothing.
 - [ ] Copying to a name in use is refused, in both surfaces
 - [ ] A real chapter read with a card gives a filed report whose findings all
   stand beside their sentences
-- [ ] After **Reader knows this**, no chapter's report for that card shows that
-  term as open; after **Dismiss**, a second run keeps that finding settled until
-  its sentence changes
+- [ ] After **Reader knows this**, neither this chapter nor a later one shows that
+  term as open for that card, an earlier one does, and reordering the outline
+  changes that; Undo gives `scope.md` back byte for byte; after
+  **Dismiss**, a second run keeps that finding settled until its sentence changes
 - [ ] A read asked for in a conversation that wrote the draft is done by a
   separate agent, in each harness that can start one
 - [ ] A term explained in an earlier chapter and missing from its glossary is
@@ -470,6 +549,7 @@ certainty starts nothing.
   gets one with `--alone`
 - [ ] A wrong number in a table row and one in an equation each get a finding
   beside them
+- [ ] A draft with no card is read as its own reader
 - [ ] An upgrade leaves `content/profiles/` untouched
 - [ ] The report stands in Review › Checks and its open findings in the agenda;
   one dismissed on a card is gone from the agenda, and the reverse
