@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import replace
 
-from chitragupta.core.policy import cards, lines, rejudged, sequence, spelling, walks
+from chitragupta.core.policy import cards, line_reader, lines, rejudged, sequence, spelling, walks
 from chitragupta.core.policy.actions import (
     Action,
     Command,
@@ -97,6 +97,15 @@ def _judged(action: Action, scope: Scope, layout: Layout) -> Decision:
     if not reads or (each[-1].verdict == "ask" and lines.invocations(parts[-1])):
         return decided
     return _joined(commands, each, scope, layout)
+
+
+def straightened(actions: Sequence[Action]) -> tuple[Action, ...] | None:
+    """Each command with its curly quotes made straight; None when no line holds one."""
+    read = tuple(
+        Command(line_reader.straightened(a.line) or a.line) if isinstance(a, Command) else a
+        for a in actions
+    )
+    return None if read == tuple(actions) else read
 
 
 def _words(part: str) -> tuple[str, ...] | None:

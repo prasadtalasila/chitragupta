@@ -863,6 +863,18 @@ Rules 3, 5, 6 and 7 say "Refused: this line names a protected path
 read list (`cat`, `ls`, `head`, `tail`, `sed -n`, `grep` with listed
 options, globs included) is not checked.
 
+**A curly quote is read both ways.** PowerShell reads `‘`, `’`, `‚` and
+`‛` as `'`, and `“`, `”` and `„` as `"`, any of a kind closing any other,
+so one can also end a string a straight quote opened. To every other
+shell each is a letter. The policy is not told which shell a harness
+uses, so a line holding one is always judged twice for Codex and
+OpenCode, as written and with the marks made straight, and a refusal of
+either reading stands. Typographic text still passes: `rg "“twin”"
+docs`, `git commit -m "the author’s name"`. A chitragupta command whose
+mark would leave a string open is refused: write `search "author’s
+view"`, not `search 'author’s view'`. Claude Code asks about these lines
+as written.
+
 These are best-effort checks of a line's text. Under Codex with
 approvals off, or OpenCode after "Allow always", they narrow what an
 injected agent can do but do not make those modes safe: use Codex's

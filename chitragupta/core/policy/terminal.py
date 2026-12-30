@@ -11,9 +11,9 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import line_reader, lines, reads, rows, scope, terminal_paths
+from chitragupta.core.policy import line_reader, lines, reads, rows, scope, terminal_paths, walks
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout, Tool, WriteFile
-from chitragupta.core.policy.several import decide_all
+from chitragupta.core.policy.several import decide_all, straightened
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
 # Claude Code shows the question to the person itself; the webapp has no
@@ -181,7 +181,21 @@ def _terminal(
     return Answer("pass", "")
 
 
+# Codex and OpenCode may run a line in PowerShell, and the policy is not told which shell: a line
+# with a curly quote is always answered for both readings, and a refusal of either stands.
 def answer(
+    actions: Sequence[Action], harness: Harness, environ: Mapping[str, str], layout: Layout
+) -> Answer:
+    with walks.remembered():
+        found = _answer(actions, harness, environ, layout)
+        straight = None if harness == "claude" else straightened(actions)
+        if straight is None or found.verdict == "deny":
+            return found
+        again = _answer(straight, harness, environ, layout)
+        return again if again.verdict == "deny" else found
+
+
+def _answer(
     actions: Sequence[Action], harness: Harness, environ: Mapping[str, str], layout: Layout
 ) -> Answer:
     # In a webapp session only a deny: its own channel asks and takes sign-offs.

@@ -31,6 +31,18 @@ OPENS_GLOB = frozenset("*?[{")
 # a word holding one stays whole there, and is refused as a word that rule cannot expand.
 _COMMAND_END = re.compile(r"\|\||&&|[;&|\r\n]")
 
+# What PowerShell reads as a quote beside `'` and `"`, any mark of a kind closing any other. Every
+# other shell reads a letter.
+_STRAIGHT = str.maketrans(
+    {**dict.fromkeys("\u2018\u2019\u201a\u201b", "'"), **dict.fromkeys("\u201c\u201d\u201e", '"')}
+)
+
+
+def straightened(text: str) -> str | None:
+    """As PowerShell reads its curly quotes; None when it holds none."""
+    straight = text.translate(_STRAIGHT)
+    return None if straight == text else straight
+
 
 def joined(text: str) -> str:
     """As the shell reads a line that a backslash continues."""
