@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 
 from chitragupta.core import security_log
 from chitragupta.core.policy.actions import Decision, Layout
-from chitragupta.core.policy.several import decide_all
+from chitragupta.core.policy.several import decide_all, decide_quoted
 from chitragupta.webapp.agent import _approval, _signoff
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._session_kit import CardMoved, NoRequest, NotOffered
@@ -96,12 +96,13 @@ class Approvals:
     # as parsed and the frozen layout, and reads only the file system. A decision is applied only
     # if the scope it was made under still holds when it returns.
     async def _decided(self, request: ApprovalRequest) -> Decision:
+        judge = decide_all if self.adapter.harness == "claude" else decide_quoted
         for _ in range(JUDGE_TRIES):
             refused = self._tools_refused(request)
             if refused is not None:
                 return refused
             held = self.scope_file.scope
-            decision = await asyncio.to_thread(decide_all, request.actions, held, self.layout)
+            decision = await asyncio.to_thread(judge, request.actions, held, self.layout)
             if self._closing or self.scope_file.scope == held:
                 return self._tools_refused(request) or decision
         raise RuntimeError("the scope changed on every judgement")

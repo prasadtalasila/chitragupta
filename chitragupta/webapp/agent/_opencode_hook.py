@@ -1,6 +1,6 @@
 """The webapp plugin's hook, run by OpenCode's `tool.execute.before` under `python -I`. It builds
-the call's actions as the server does, and denies what `decide_all` denies; *ask* and *allow* pass,
-for the channel to ask. Any exception, and its deadline, exit 2, which the plugin reads as a
+the call's actions as the server does, and denies what `decide_quoted` denies; *ask* and *allow*
+pass, for the channel to ask. Any exception, and its deadline, exit 2, which the plugin reads as a
 refusal. Imports `core/policy/` and the actions only.
 """
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from chitragupta.core.policy import scope
 from chitragupta.core.policy.actions import Layout
-from chitragupta.core.policy.several import decide_all
+from chitragupta.core.policy.several import decide_quoted
 from chitragupta.core.policy import opencode_calls
 
 DEADLINE = 5.0
@@ -56,7 +56,7 @@ def answer(call: dict, scope_file: str) -> dict:
     found = opencode_calls.actions(call["tool"], call["args"], layout.root, layout=layout)
     if isinstance(found, opencode_calls.Refused):
         return {"deny": True, "message": found.message}
-    decided = decide_all(found, scope.load(), layout)
+    decided = decide_quoted(found, scope.load(), layout)
     if decided.verdict == "deny":
         return {"deny": True, "message": decided.message}
     return {"deny": False}

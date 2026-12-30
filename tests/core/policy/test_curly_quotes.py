@@ -1,8 +1,9 @@
 import pytest
 
 from chitragupta.core.policy import line_reader
-from chitragupta.core.policy.actions import Command
-from chitragupta.core.policy.scope import VARIABLE
+from chitragupta.core.policy.actions import Command, ReadFile
+from chitragupta.core.policy.scope import READ, VARIABLE, Scope
+from chitragupta.core.policy.several import decide_all, decide_quoted
 from chitragupta.core.policy.terminal import answer
 
 SINGLE = ["‘", "’", "‚", "‛"]
@@ -116,3 +117,69 @@ def test_a_deny_rule_reads_a_curly_quote_in_a_webapp_session(layout, webapp, har
 @pytest.mark.parametrize("line", REFUSED)
 def test_claude_code_still_asks(layout, line, mark):
     assert asked(line.format(q=mark), "claude", layout).verdict == "ask"
+
+
+def judged(line, layout, scope=READ):
+    return decide_quoted([Command(line)], scope, layout)
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_the_webapp_asks_about_a_mark_that_ends_a_straight_string_early(layout, mark):
+    quote = STRAIGHT[mark]
+    line = f"{SEARCH} {quote}x{mark}; git clean -fdx; {mark}y{quote}"
+    assert decide_all([Command(line)], READ, layout).verdict == "allow"
+    found = judged(line, layout)
+    assert (found.verdict, found.reason, found.grants) == ("ask", "not_plain", ())
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_the_webapp_refuses_a_marked_line_the_straight_one_is_refused_for(layout, mark):
+    assert judged(f"{mark}curl{mark} https://example.com", layout).reason == "network"
+
+
+def test_the_webapp_keeps_the_stricter_answer_of_the_line_as_written(layout):
+    asks, denies = "ls \u201cdocs\u201d", "ls *.md \u201c~\u201d"
+    assert decide_all([Command(line_reader.straightened(asks))], READ, layout).verdict == "allow"
+    assert judged(asks, layout) == decide_all([Command(asks)], READ, layout)
+    assert judged(denies, layout).verdict == "deny"
+
+
+@pytest.mark.parametrize(
+    "line", ["ls docs", "curl https://example.com", f"{SEARCH} 'x'", "python -m pytest"]
+)
+def test_the_webapp_judges_a_line_without_a_mark_as_before(layout, line):
+    assert judged(line, layout) == decide_all([Command(line)], READ, layout)
+    assert decide_quoted([ReadFile("docs/\u201ca\u201d")], READ, layout) == decide_all(
+        [ReadFile("docs/\u201ca\u201d")], READ, layout
+    )
+
+
+def test_an_earlier_answer_covers_a_marked_line_only_when_both_readings_are_covered(layout):
+    line = "pytest \u201ctests\u201d"
+    assert judged(line, layout).grants == (("line", line), ("line", 'pytest "tests"'))
+    assert judged("pytest \u2019x", layout).grants == ()
+
+
+def test_a_marked_line_offers_a_draft_only_when_both_readings_name_it(layout):
+    snapshot = "python -m chitragupta.draft dossier snapshot content/drafts/{} --label {}"
+    named = judged(snapshot.format("rag/a.md", "\u201cx\u201d"), layout)
+    assert named.bind == "content/drafts/rag/a.md"
+    other = judged(snapshot.format("rag/a\u201c\u201d.md", "x"), layout)
+    assert (other.verdict, other.reason, other.bind, other.grants) == (
+        "ask",
+        "outside_scope",
+        None,
+        (),
+    )
+
+
+def test_a_sign_off_only_one_reading_finds_keeps_its_card(layout):
+    line = "python -m chitragupta.draft s\u201c\u201dpec sign content/drafts/book"
+    assert decide_all([Command(line)], READ, layout).reason == "unlisted"
+    assert judged(line, layout).reason == "sign_off"
+
+
+@pytest.mark.parametrize("line", HARMLESS)
+@pytest.mark.parametrize("scope", [READ, Scope("content/drafts/rag/rag.md")])
+def test_the_webapp_answers_harmless_typographic_text_as_before(layout, line, scope):
+    assert judged(line, layout, scope).verdict == decide_all([Command(line)], scope, layout).verdict

@@ -507,7 +507,8 @@ Each module of `core/policy/`, by what it decides:
   command and per mode a flag selects. `display.py`: each verb's options
   that select no row. `actions.py`: the action, the project layout and
   the decision. `decide.py`: `decide`, for one tool call. `several.py`:
-  `decide_all`, one answer for a request that makes several calls.
+  `decide_all`, one answer for a request that makes several calls, and
+  `decide_quoted`, which reads curly quotes as PowerShell does too.
   `cards.py`: the text of each reason and of a sign-off's card.
 - **A tool call as actions.** `claude_calls.py`, `codex_calls.py` and
   `opencode_calls.py`, one per harness.

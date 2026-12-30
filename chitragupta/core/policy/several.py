@@ -13,6 +13,7 @@ from chitragupta.core.policy.actions import (
     Search,
     Tool,
     WriteFile,
+    ask,
 )
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import Scope
@@ -106,6 +107,36 @@ def straightened(actions: Sequence[Action]) -> tuple[Action, ...] | None:
         for a in actions
     )
     return None if read == tuple(actions) else read
+
+
+_RANK = ("allow", "ask", "deny")
+
+
+# Both ask: what one answer would cover or bind later must cover or bind both readings, since the
+# shell runs the one it reads.
+def _both_ask(first: Decision, second: Decision) -> Decision:
+    found = min(first, second, key=lambda d: (bool(d.bind), bool(d.grants), _strength(d)))
+    if found.bind and first.bind != second.bind:
+        return ask("outside_scope")
+    held = first.grants and second.grants
+    grants = tuple(dict.fromkeys((*first.grants, *second.grants))) if held else ()
+    return found if grants == found.grants else replace(found, grant=None, joined=grants)
+
+
+# For a harness that may run its lines in PowerShell; the policy is not told which shell it uses.
+def decide_quoted(actions: Sequence[Action], scope: Scope, layout: Layout) -> Decision:
+    """As `decide_all`, or the stricter answer when a line's curly quotes, read as PowerShell reads
+    them, would get another.
+    """
+    with walks.remembered():
+        found = decide_all(actions, scope, layout)
+        straight = straightened(actions)
+        if straight is None or found.verdict == "deny":
+            return found
+        again = decide_all(straight, scope, layout)
+    if found.verdict == again.verdict == "ask":
+        return _both_ask(found, again)
+    return max(found, again, key=lambda d: _RANK.index(d.verdict))
 
 
 def _words(part: str) -> tuple[str, ...] | None:

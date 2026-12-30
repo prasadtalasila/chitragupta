@@ -70,6 +70,7 @@ DENIED = [
     ("python -m chitragupta.cli.__main__ corpus sync", "always_denied"),
     ("curl https://example.org", "network"),
     ("git push", "network"),
+    ("\u201ccurl\u201d https://example.org", "network"),
     ("echo $OPENCODE_SERVER_PASSWORD", "scope_file"),
     ("env -u CHITRAGUPTA_WRITE_SCOPE_FILE ls", "scope_file"),
     ("cat ~/.local/state/chitragupta/0123456789abcdef/open.html", "scope_file"),

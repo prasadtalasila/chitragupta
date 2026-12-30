@@ -872,8 +872,10 @@ OpenCode, as written and with the marks made straight, and a refusal of
 either reading stands. Typographic text still passes: `rg "“twin”"
 docs`, `git commit -m "the author’s name"`. A chitragupta command whose
 mark would leave a string open is refused: write `search "author’s
-view"`, not `search 'author’s view'`. Claude Code asks about these lines
-as written.
+view"`, not `search 'author’s view'`. The webapp does the same for Codex
+and OpenCode, and shows its card when either reading asks; an earlier
+*for this conversation* answer covers the line only when it covers both
+readings. Claude Code's lines are judged as written.
 
 These are best-effort checks of a line's text. Under Codex with
 approvals off, or OpenCode after "Allow always", they narrow what an
