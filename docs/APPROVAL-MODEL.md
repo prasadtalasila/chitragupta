@@ -846,6 +846,18 @@ the root, and the root's `AGENTS.md`, `CLAUDE.md`, `opencode.json` and
 7. **A word holds a brace, `$`, backtick or `~`** the rule cannot
    expand.
 
+Rules 1, 2 and 4 are not applied to **one plain search of the project**,
+so `rg "cd|pwd" docs` and `rg git docs` pass; rules 3, 5, 6 and 7 still
+are. The program is a bare `rg`, `grep`, `egrep` or `fgrep`, spelled as a
+[read line](#the-read-rule) is, every option only reads, no pattern
+comes from a file, and every word that could be a path stays in the root.
+A `2>&1`, or a pipe into `head`, `tail`, `wc -l` or a read-only `grep`,
+may follow. `cmd.exe` reads a separator inside single quotes, and `%x%`
+and `!x!` anywhere, so `rg 'cd|pwd' docs` and a line holding `%` or `!`
+do not count. A `cd` that follows a separator inside the quotes (`rg
+"foo|cd" docs`) is refused before this, on every harness, by the deny
+rules, which do not read quotes.
+
 Rules 3, 5, 6 and 7 say "Refused: this line names a protected path
 (`<word>`), which this harness cannot ask about." A plain read on the
 read list (`cat`, `ls`, `head`, `tail`, `sed -n`, `grep` with listed
