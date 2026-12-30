@@ -4,7 +4,7 @@ import { computed, nextTick, ref } from "vue";
 import { Refusal } from "@/api/client";
 import { getView, type Payload } from "@/api/commands";
 import { getOutput, postWrite } from "@/api/outputs";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
 import ToggleButton from "@/components/ToggleButton.vue";
 import { filesOf, isPdf, nameOf } from "@/outputs/files";
@@ -74,7 +74,7 @@ function refused(error: unknown): void {
       return;
     }
   }
-  problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+  problem.value = writeProblem(error);
 }
 
 async function run(): Promise<void> {

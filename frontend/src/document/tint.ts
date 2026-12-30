@@ -2,7 +2,7 @@ import { reactive } from "vue";
 
 import type { AuthorshipPayload } from "@/api/generated/review/authorship";
 import { authorship } from "@/api/reads";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 
 export interface Tinted {
   line: number;
@@ -90,7 +90,7 @@ export async function toggleTint(draft: string): Promise<void> {
     state.problem = "";
     state.on = true;
   } catch (error) {
-    state.problem = loadProblem(error, "list") ?? "The server is not answering.";
+    state.problem = writeProblem(error);
   }
 }
 

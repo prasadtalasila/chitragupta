@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import { markRaw } from "vue";
 
 import { HINT, noticeOf, retryDelay } from "@/agent/problems";
-import { Refusal } from "@/api/client";
+import { isConflict, Refusal } from "@/api/client";
 import { cancelJob, currentJob, type EnrichBody, type JobMessage, type JobReader, type JobState, openJob, startEnrich, startSync, type SyncBody, type Verb } from "@/api/jobs";
 import { consoleText, shellCommand } from "@/console/text";
 import { applyMessage, emptyView, type JobView, type Listed, outcomeWord } from "@/jobs/reduce";
@@ -111,7 +111,7 @@ export const useJobsStore = defineStore("jobs", {
       } catch (error) {
         useConsoleStore().refused(verb, error);
         this.notice = noticeOf(error);
-        if (error instanceof Refusal && error.refusal?.reason === "conflict") await this.find();
+        if (isConflict(error)) await this.find();
       } finally {
         this.starting = false;
       }

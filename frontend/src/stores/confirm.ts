@@ -4,10 +4,9 @@ import { markRaw } from "vue";
 import type { Body } from "@/api/authored";
 import type { AuthoredResult } from "@/api/generated/api/authored";
 import type { ConfirmPayload } from "@/api/generated/api/confirm";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { readItem, storageOf, writeItem } from "@/lib/storage";
 
-export const OFFLINE = "The server is not answering.";
 export const PAUSE = 300;
 
 export interface ConfirmField {
@@ -102,7 +101,7 @@ export const useConfirmStore = defineStore("confirm", {
         const found = await askConfirm(pending!.route, body);
         if (current()) this.confirmation = this.last = found;
       } catch (error) {
-        if (current()) this.problem = loadProblem(error, "list") ?? OFFLINE;
+        if (current()) this.problem = writeProblem(error);
       } finally {
         if (current()) this.asking = false;
       }

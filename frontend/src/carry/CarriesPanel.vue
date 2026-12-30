@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 
 import { listCarries, undoCarry } from "@/api/carry";
 import type { CarryListed } from "@/api/generated/api/carry-list";
-import { loadProblem, writeProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCarryStore } from "@/stores/carry";
@@ -33,7 +33,7 @@ async function load(): Promise<void> {
     ({ carries: carries.value, unfinished: unfinished.value } = await listCarries(props.draft));
     if (!selected.value) chosen.value = carries.value[0]?.id ?? null;
   } catch (error) {
-    problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+    problem.value = writeProblem(error);
   }
 }
 void load();

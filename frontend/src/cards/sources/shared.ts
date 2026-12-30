@@ -1,7 +1,7 @@
 import { computed, reactive, watch } from "vue";
 
 import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { acceptSources, getSources, unacceptSources } from "@/api/sources";
 import { perDraft } from "@/cards/perDraft";
 import type { Claim } from "@/cards/types";
@@ -63,7 +63,6 @@ export interface Accepted {
   ids: string[];
 }
 
-const OFFLINE = "The server is not answering.";
 const SHOWN = 5000;
 
 export const keyOf = (card: SourceCard) => card.key;
@@ -116,7 +115,7 @@ function createShared(draft: string, enabled: boolean) {
       } else if (!fresh) nudge();
       if (found.support_running && !running.value) void follow("running", (later) => !later.support_running, true);
     } catch (error) {
-      if (mine === asked) state.trouble = loadProblem(error, "list") ?? OFFLINE;
+      if (mine === asked) state.trouble = writeProblem(error);
     } finally {
       if (mine === asked) {
         loading = false;
@@ -153,7 +152,7 @@ function createShared(draft: string, enabled: boolean) {
       return true;
     } catch (error) {
       useConsoleStore().refused(verb, error, false);
-      state.trouble = loadProblem(error, "list") ?? OFFLINE;
+      state.trouble = writeProblem(error);
       return false;
     } finally {
       state.busy = false;

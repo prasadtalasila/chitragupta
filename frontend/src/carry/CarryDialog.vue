@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 
 import { type Answer, applyCarry, type CarryBody, getCarryTargets, planCarry } from "@/api/carry";
-import { Refusal } from "@/api/client";
+import { isConflict } from "@/api/client";
 import { getFigure } from "@/api/dossierFile";
 import type { Carried } from "@/api/generated/api/carried";
 import type { CarryTargets } from "@/api/generated/api/carry-targets";
@@ -150,7 +150,7 @@ async function apply(): Promise<void> {
     emit("done", done);
   } catch (error) {
     problem.value = writeProblem(error);
-    conflict.value = error instanceof Refusal && error.code === "conflict";
+    conflict.value = isConflict(error);
   } finally {
     busy.value = false;
   }

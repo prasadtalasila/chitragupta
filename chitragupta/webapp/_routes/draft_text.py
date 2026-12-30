@@ -30,6 +30,7 @@ from chitragupta.core.text_digest import file_digest
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
 from chitragupta.webapp._routes._authored import (
+    Changed,
     Expect,
     dossier_files,
     fingerprint,
@@ -173,7 +174,7 @@ def _written(path: Path, body: SaveBody) -> list[Path]:
 def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> DraftSaved:
     path = Path(draft)
     if fingerprint([path]) != body.expect:
-        raise Conflict(MOVED)
+        raise Changed(MOVED)
     # Before the snapshot: a refused save leaves none behind.
     refuse_in_flight("The save", _written(path, body))
     label = None

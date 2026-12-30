@@ -46,7 +46,7 @@ def test_an_identical_call_running_is_dropped_and_never_runs(gated):
     with pytest.raises(_spare.Dropped, match="dropped") as dropped:
         spares.submit(("read", "k"), builders.where, {"a": 1})
     assert str(dropped.value) == _spare.DROPPED
-    assert (dropped.value.http_status, dropped.value.REASON) == (503, "conflict")
+    assert (dropped.value.http_status, dropped.value.REASON) == (503, "busy")
     run.release.set()
     assert first.result(WAIT) == {"a": 1}
     assert spares.submit(("read", "k"), builders.where, {"a": 2}).result(WAIT) == {"a": 2}
@@ -71,9 +71,10 @@ def test_a_call_past_the_bound_is_refused_saying_the_queue_is_full(gated, monkey
     spares, run = gated
     monkeypatch.setattr(_spare, "QUEUED", 1)
     taken = [spares.submit(key, builders.where, {}) for key in range(_spare.SLOTS + 1)]
-    with pytest.raises(Conflict, match="queue") as full:
+    with pytest.raises(_spare.Full, match="queue") as full:
         spares.submit("past", builders.where, {})
     assert str(full.value) == _spare.FULL.format(count=_spare.SLOTS + 1)
+    assert (full.value.http_status, full.value.REASON) == (409, "queue_full")
     run.release.set()
     assert [future.result(WAIT) for future in taken] == [{}] * (_spare.SLOTS + 1)
     assert spares.submit("past", builders.where, {}).result(WAIT) == {}
@@ -165,7 +166,7 @@ def test_shared_calls_are_bounded_and_refused_once_closed(gated, monkeypatch):
     monkeypatch.setattr(_spare, "QUEUED", 0)
     for slot in range(_spare.CONFIRMING):
         spares.share(slot, builders.where, {})
-    with pytest.raises(Conflict) as full:
+    with pytest.raises(_spare.Full) as full:
         spares.share("past", builders.where, {})
     assert str(full.value) == _spare.FULL.format(count=_spare.CONFIRMING)
     run.release.set()

@@ -6,6 +6,7 @@ import { createEditor } from "@/editor/codemirror";
 import DraftEditor from "@/editor/DraftEditor.vue";
 import { gateFindings, modeOf, styleFindings } from "@/editor/findings";
 import { useAgentStore } from "@/stores/agent";
+import { useConsoleStore } from "@/stores/console";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
 import { useOutcomeStore } from "@/stores/outcome";
 
@@ -150,7 +151,7 @@ describe("the draft editor", () => {
   it("on a moved draft offers Compare, Discard mine and Keep mine, which replaces only after asking", async () => {
     let calls = 0;
     const fetcher = server({
-      save: () => (calls++ ? answer(saved()) : answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409)),
+      save: () => (calls++ ? answer(saved()) : answer({ refusal: { reason: "changed", message: MOVED, exit_code: 1 } }, 409)),
     });
     await opened();
     click("[data-editor-save]");
@@ -171,7 +172,7 @@ describe("the draft editor", () => {
   });
 
   it("discards mine by loading the version on disk", async () => {
-    server({ save: () => answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409) });
+    server({ save: () => answer({ refusal: { reason: "changed", message: MOVED, exit_code: 1 } }, 409) });
     await opened();
     click("[data-editor-save]");
     await vi.waitFor(() => expect(document.querySelector("[data-moved]")).not.toBeNull());
@@ -207,11 +208,22 @@ describe("the draft editor", () => {
     reads = 0;
     server({
       text: () => (reads++ ? Promise.reject(new TypeError("network")) : answer({ draft: DRAFT, text: "# T\n", expect: "e".repeat(64) })),
-      save: () => answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409),
+      save: () => answer({ refusal: { reason: "changed", message: MOVED, exit_code: 1 } }, 409),
     });
     await opened();
     click("[data-editor-save]");
     await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe(MOVED));
+    expect(document.querySelector("[data-moved]")).toBeNull();
+  });
+
+  it("names the Save that failed, in the editor, the result line and the console", async () => {
+    server({ save: () => answer({ detail: "boom" }, 500) });
+    await opened();
+    click("[data-editor-save]");
+    const said = "The Save failed (500: boom).";
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toBe(said));
+    expect(useOutcomeStore().last[DRAFT]?.text).toBe(said);
+    expect(useConsoleStore().last).toMatchObject({ title: "webapp: Save", text: said, failed: true });
     expect(document.querySelector("[data-moved]")).toBeNull();
   });
 

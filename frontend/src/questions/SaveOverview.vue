@@ -2,11 +2,11 @@
 import { ref } from "vue";
 
 import { postWrite } from "@/api/outputs";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import OutputFiles from "@/outputs/OutputFiles.vue";
 import { writeView } from "@/runs/specs";
-import { logged, OFFLINE } from "@/stores/console";
+import { logged } from "@/stores/console";
 
 const props = defineProps<{ label: string; origins?: string; minPapers: number }>();
 const busy = ref(false);
@@ -25,7 +25,7 @@ async function save(): Promise<void> {
     if (payload.out_error) problem.value = String(payload.out_error);
     else file.value = out;
   } catch (error) {
-    problem.value = loadProblem(error, "list") ?? OFFLINE;
+    problem.value = writeProblem(error);
   } finally {
     busy.value = false;
   }

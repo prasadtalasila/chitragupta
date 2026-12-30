@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 
 import { Refusal } from "@/api/client";
 import type { SourcesPayload } from "@/api/generated/review/sources";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { getSources, recheckSources, runSupport } from "@/api/sources";
 
 export const POLL = 3000;
@@ -10,16 +10,10 @@ const POLLS = 1200;
 // A re-check asked again this many times while one runs elsewhere, about ten minutes.
 export const TRIES = 200;
 export const WAITED = "Another provenance check of this draft is still running; the cards update when you save again.";
-const OFFLINE = "The server is not answering.";
 // The server dropped this request because the same one is still running: it is running, not failed.
-const BUSY = /already (being produced|running)/;
-
+export const busy = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "busy";
 // Every slot was taken by other commands: this one never ran, and may be sent again.
-const FULL = /^The queue of slow commands is full/;
-
-const says = (error: unknown, words: RegExp) => error instanceof Refusal && words.test(error.refusal?.message ?? "");
-export const busy = (error: unknown) => says(error, BUSY);
-export const full = (error: unknown) => says(error, FULL);
+export const full = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "queue_full";
 export const later = () => new Promise((done) => setTimeout(done, POLL));
 
 // Per draft, so a re-check or a support run outlives the editor that started it, and a page that comes back finds
@@ -62,7 +56,7 @@ export const useSourceRuns = defineStore("source-runs", {
         await write();
       } catch (error) {
         if (busy(error)) await this.until(draft, moved);
-        else this.problems[draft] = loadProblem(error, "list") ?? OFFLINE;
+        else this.problems[draft] = writeProblem(error);
       }
       this.finished[draft] = (this.finished[draft] ?? 0) + 1;
     },
@@ -90,7 +84,7 @@ export const useSourceRuns = defineStore("source-runs", {
         await this.rechecked(draft);
         this.checked[draft] = fingerprint;
       } catch (error) {
-        this.checkProblems[draft] = error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : WAITED;
+        this.checkProblems[draft] = error instanceof Refusal ? writeProblem(error) : WAITED;
       } finally {
         this.checking[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;

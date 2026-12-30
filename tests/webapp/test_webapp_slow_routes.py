@@ -199,7 +199,8 @@ def test_a_second_identical_read_is_dropped_and_says_so(slow_app, gates):
     first, again = asyncio.run(body())
     assert first.status_code == 200
     assert again.status_code == 503
-    assert again.json()["refusal"]["message"] == _spare.DROPPED
+    refusal = again.json()["refusal"]
+    assert (refusal["reason"], refusal["message"]) == ("busy", _spare.DROPPED)
 
 
 def test_a_queued_read_whose_client_left_never_starts(slow_app, gates):
@@ -247,7 +248,9 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
 
     past = asyncio.run(body())
     assert past.status_code == 409
-    assert past.json()["refusal"]["message"] == _spare.FULL.format(count=_spare.SLOTS)
+    refusal = past.json()["refusal"]
+    said = _spare.FULL.format(count=_spare.SLOTS)
+    assert (refusal["reason"], refusal["message"]) == ("queue_full", said)
 
 
 def _confirmed(client, draft):

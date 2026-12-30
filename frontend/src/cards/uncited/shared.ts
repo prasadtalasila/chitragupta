@@ -1,7 +1,7 @@
 import { computed, reactive, watch } from "vue";
 
 import type { UncitedCard, UncitedCardsPayload } from "@/api/generated/review/uncited-cards";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { Refusal } from "@/api/client";
 import { getUncitedCards } from "@/api/uncited";
@@ -20,7 +20,6 @@ export interface Accepted {
   id: string;
 }
 
-const OFFLINE = "The server is not answering.";
 export const CHANGED = "This sentence changed since the last check; re-checking…";
 const SHOWN = 5000;
 
@@ -68,7 +67,7 @@ function createShared(draft: string, enabled: boolean) {
         if (!refiling.value) void runs.following(draft);
       } else if (!fresh) nudge();
     } catch (error) {
-      if (mine === asked) state.trouble = loadProblem(error, "list") ?? OFFLINE;
+      if (mine === asked) state.trouble = writeProblem(error);
     } finally {
       if (mine === asked) {
         loading = false;
@@ -104,7 +103,7 @@ function createShared(draft: string, enabled: boolean) {
     } catch (error) {
       useConsoleStore().refused("review agenda", error, false);
       const moved = error instanceof Refusal && error.refusal?.reason === "usage";
-      state.trouble = moved ? CHANGED : (loadProblem(error, "list") ?? OFFLINE);
+      state.trouble = moved ? CHANGED : writeProblem(error);
       if (moved) void load();
       return false;
     } finally {

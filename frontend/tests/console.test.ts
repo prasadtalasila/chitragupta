@@ -6,7 +6,7 @@ import { nextTick } from "vue";
 import { Refusal } from "@/api/client";
 import ConsolePane from "@/console/ConsolePane.vue";
 import { consoleText, shellCommand, verbOf } from "@/console/text";
-import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
+import { logged, useConsoleStore } from "@/stores/console";
 import { CONSOLE_HEIGHT_KEY, CONSOLE_MIN, CONSOLE_OPEN_KEY, useLayoutStore } from "@/stores/layout";
 
 import { collections, HITS, items, searchAnswer } from "./corpus-data";
@@ -106,7 +106,7 @@ describe("the console store", () => {
     store.refused("draft gate", REFUSED);
     expect(store.last).toMatchObject({ command: null, title: "draft gate", text: "The draft changed on disk.", failed: true });
     store.refused("draft gate", new Refusal("no answer"));
-    expect(store.last!.text).toBe(OFFLINE);
+    expect(store.last!.text).toBe("The server is not answering.");
   });
 
   it("names the webapp's own acts with no command, updates an entry, and clears and copies them", () => {

@@ -17,7 +17,7 @@ export function setUpVerbatim(): void {
   vi.mocked(runVerbatim).mockResolvedValue();
 }
 
-export const BUSY = new client.Refusal("conflict", "", { reason: "conflict", message: "The same command, with the same arguments, is already running or waiting, so this one was dropped.", exit_code: 1 });
+export const BUSY = new client.Refusal("busy", "", { reason: "busy", message: "The same command, with the same arguments, is already running or waiting, so this one was dropped.", exit_code: 1 });
 export const GONE = new client.Refusal("no answer");
 export const OFFLINE = "The server is not answering.";
 export const card = (id: string) => document.querySelector<HTMLElement>(`[data-verbatim-card^="${id}:"]`)!;

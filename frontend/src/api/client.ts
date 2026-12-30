@@ -1,6 +1,6 @@
 import type { StatusPayload } from "@/api/generated/api/status";
 import validateStatus from "@/api/generated/api/status.validate.js";
-import type { RefusalBody } from "@/api/generated/api/refusal";
+import type { RouteRefusalBody } from "@/api/generated/api/refusal";
 import validateRouteRefusal from "@/api/generated/api/refusal.validate.js";
 import validateRefusal from "@/api/generated/refusal.validate.js";
 import { type SseMessage, SseParser } from "@/lib/sse";
@@ -17,10 +17,19 @@ export class Refusal extends Error {
     readonly code: string,
     readonly detail = "",
     // The core's own refusal, when the body is one: enveloped, or a route's bare one.
-    readonly refusal: RefusalBody | null = null,
+    readonly refusal: RouteRefusalBody | null = null,
+    // The request was a POST: what failed was asked to do something, and was no load.
+    readonly posted = false,
   ) {
     super(detail ? `refused: ${code}: ${detail}` : `refused: ${code}`);
   }
+}
+
+// Every reason the server gives a conflict; tests/webapp/test_conflict_reasons.py holds this list to the server's.
+const CONFLICTS: readonly RouteRefusalBody["reason"][] = ["conflict", "busy", "queue_full", "changed"];
+
+export function isConflict(error: unknown): boolean {
+  return error instanceof Refusal && error.refusal !== null && CONFLICTS.includes(error.refusal.reason);
 }
 
 let token: string | null = null;
@@ -57,12 +66,12 @@ function detailOf(body: unknown): string {
   return typeof detail === "string" ? detail : "";
 }
 
-async function refusalOf(response: Response): Promise<Refusal> {
+async function refusalOf(response: Response, posted: boolean): Promise<Refusal> {
   const body: unknown = await response.json().catch(() => null);
   if (validateRefusal(body) || validateRouteRefusal(body)) {
-    return new Refusal(body.refusal.reason, body.refusal.message, body.refusal);
+    return new Refusal(body.refusal.reason, body.refusal.message, body.refusal, posted);
   }
-  return new Refusal(String(response.status), detailOf(body));
+  return new Refusal(String(response.status), detailOf(body), null, posted);
 }
 
 export function firstErrorPath(validate: Validator<unknown>): string {
@@ -77,7 +86,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   } catch {
     throw new Refusal("no answer");
   }
-  if (!response.ok) throw await refusalOf(response);
+  if (!response.ok) throw await refusalOf(response, init.method === "POST");
   return response;
 }
 
@@ -86,9 +95,9 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   return send(path, { ...init, headers: { Authorization: `Bearer ${token}`, ...init.headers } });
 }
 
-async function validated<T>(response: Response, validate: Validator<T>): Promise<T> {
+async function validated<T>(response: Response, validate: Validator<T>, posted = false): Promise<T> {
   const body: unknown = await response.json().catch(() => undefined);
-  if (!validate(body)) throw new Refusal("shape", firstErrorPath(validate));
+  if (!validate(body)) throw new Refusal("shape", firstErrorPath(validate), null, posted);
   return body;
 }
 
@@ -117,12 +126,12 @@ export async function getBlob(path: string): Promise<Blob> {
 
 export async function postJson<T>(path: string, body: unknown, validate?: Validator<T>): Promise<T | undefined> {
   const response = await request(path, posting(body));
-  return validate ? validated(response, validate) : undefined;
+  return validate ? validated(response, validate, true) : undefined;
 }
 
 // The file itself goes to fetch, never its bytes: it may be hundreds of megabytes.
 export async function postFile<T>(path: string, file: Blob, validate: Validator<T>, signal: AbortSignal): Promise<T> {
-  return validated(await request(path, { method: "POST", headers: { "Content-Type": "application/gzip" }, body: file, signal }), validate);
+  return validated(await request(path, { method: "POST", headers: { "Content-Type": "application/gzip" }, body: file, signal }), validate, true);
 }
 
 export type StreamReader = (onMessage: (message: SseMessage) => void) => Promise<void>;
