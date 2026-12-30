@@ -14,9 +14,12 @@ export function loadProblem(error: unknown, noun: Noun): string | null {
   if (refusal.code === "no answer") return null;
   if (refusal.code === "no token") return `This page has no token. ${HINT}`;
   if (refusal.code === "401" || refusal.code === "403") return `The server refused this page (${refusal.code}). ${HINT}`;
-  const wrote = noun === "Save" ? noun : refusal.posted ? "request" : null;
-  if (refusal.code === "shape") return wrote ? `The server answered the ${wrote} in a form this page cannot read.` : `The server sent a ${noun} this page cannot read.`;
-  return `The ${wrote ? `${wrote} failed` : `${noun} could not load`} (${refusal.code}${refusal.detail ? `: ${refusal.detail}` : ""}).`;
+  const why = `(${refusal.code}${refusal.detail ? `: ${refusal.detail}` : ""})`;
+  if (noun === "Save" || refusal.posted) {
+    const asked = noun === "Save" ? "Save" : "request";
+    return refusal.code === "shape" ? `The server answered the ${asked} in a form this page cannot read.` : `The ${asked} failed ${why}.`;
+  }
+  return refusal.code === "shape" ? `The server sent a ${noun} this page cannot read.` : `The ${noun} could not load ${why}.`;
 }
 
 // The same with the silence of a server in words, for a place that has no offline state of its own.
