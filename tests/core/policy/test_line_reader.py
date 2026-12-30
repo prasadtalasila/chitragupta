@@ -3,6 +3,8 @@ import re
 
 import pytest
 
+from chitragupta.core.policy import lines
+from chitragupta.core.policy.line_reader import PATH_WORDS, WHOLE_WORDS, Line, read
 from tests.conftest import REPO_ROOT
 
 POLICY = REPO_ROOT / "chitragupta" / "core" / "policy"
@@ -53,3 +55,40 @@ def test_only_the_line_reader_spells_the_set_that_opens_a_glob():
 )
 def test_a_word_cut_is_told_from_another_pattern(pattern, cuts):
     assert bool(_cuts(f"x = re.compile({pattern!r})")) is cuts
+
+
+READ_AGAIN = """
+Ask line_reader.read(line) for a line's spellings and programs, so every rule that refuses reads
+the same ones.
+"""
+
+
+def test_no_rule_reads_a_line_for_itself():
+    asked = re.compile(r"\blines\.(?:spellings|programs)\(")
+    found = {p.name for p in POLICY.glob("*.py") if asked.search(p.read_text(encoding="utf-8"))}
+    assert found == {OWNER}, READ_AGAIN
+
+
+def test_a_line_is_read_once(monkeypatch):
+    asked = []
+    real = lines.spellings
+    monkeypatch.setattr(lines, "spellings", lambda text: asked.append(text) or real(text))
+    line = "cat 'read once'"
+    for _ in range(3):
+        assert read(line).spellings == tuple(real(line))
+    assert asked == [line]
+
+
+def test_what_a_line_hands_out_cannot_be_changed():
+    found = Line("env sh -c 'rg x docs'")
+    assert found.programs == (("rg", ("x", "docs")),)
+    assert isinstance(found.spellings, tuple)
+
+
+@pytest.mark.parametrize(
+    ("cut", "words"),
+    [(WHOLE_WORDS, ["a", "b=`c`", "a", "b=`c`"]), (PATH_WORDS, ["a", "b", "c"] * 2)],
+)
+def test_words_are_cut_from_every_spelling(cut, words):
+    line = Line("a; b=`c`")
+    assert list(line.words(cut)) == [*words, *words[: len(words) // 2]]

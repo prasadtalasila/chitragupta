@@ -6,7 +6,7 @@ could glob to, one. Another application's folder beside it stays an ordinary rea
 import fnmatch
 import re
 
-from chitragupta.core.policy import line_reader, lines
+from chitragupta.core.policy.line_reader import PATH_WORDS, read
 
 VARIABLES = ("XDG_STATE_HOME", "LOCALAPPDATA")
 FOLDER = "chitragupta"
@@ -18,7 +18,7 @@ _BRACES = re.compile(r"\{[^}]*\}")
 
 def names_variable(line: str) -> bool:
     """Assignments, `$env:` and `%...%` included."""
-    folded = [text.casefold() for text in lines.spellings(line)]
+    folded = [text.casefold() for text in read(line).spellings]
     return any(name.casefold() in text for name in VARIABLES for text in folded)
 
 
@@ -38,10 +38,10 @@ def _reaches(segments: list[str]) -> bool:
 
 
 def names_folder(text: str) -> bool:
-    words = (
-        word for spelled in lines.spellings(text) for word in line_reader.PATH_WORDS.split(spelled)
+    return any(
+        _reaches([p for p in _SEGMENTS.split(word.casefold()) if p])
+        for word in read(text).words(PATH_WORDS)
     )
-    return any(_reaches([p for p in _SEGMENTS.split(word.casefold()) if p]) for word in words)
 
 
 def named(text: str) -> bool:

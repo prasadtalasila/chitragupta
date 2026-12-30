@@ -512,7 +512,8 @@ Each module of `core/policy/`, by what it decides:
 - **A tool call as actions.** `claude_calls.py`, `codex_calls.py` and
   `opencode_calls.py`, one per harness.
 - **Reading a command line.** `lines.py`: its programs and chitragupta
-  commands. `line_reader.py`: the ways a rule cuts it into words, each
+  commands. `line_reader.py`: a line read once for every rule that
+  refuses, and the ways one is cut into words, each
   named with the rules it is for. `spelling.py`: the other spellings a
   line is read in.
   `rejudged.py`: which of those are judged again, a `~/` path and a line

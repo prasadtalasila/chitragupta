@@ -1,8 +1,16 @@
-"""How every rule cuts a line into words. Three cuts, each for the rules named at it: read alike,
-some line a rule refuses today would pass.
+"""How the rules that refuse read a line: every spelling of it, every program it could run, and its
+words. A rule that allows never reads this way: it asks `lines.plain`, `lines.read_line` or
+`sequence.split`, which answer None for a line they cannot read, and None is never allowed.
 """
 
 import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from functools import cached_property, lru_cache
+
+from chitragupta.core.policy import lines
+
+# Each cut is for the rules named at it: made alike, some line a rule refuses today would pass.
 
 # For the terminal rule. A word keeps its backtick, which that rule cannot expand and so refuses,
 # and its `=`, which it splits itself.
@@ -18,3 +26,29 @@ PATH_SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 # sets of their own: `terminal.py` all that could spell `chitragupta`, and `terminal_paths.py` a `]`
 # too, with a brace as a word it cannot expand.
 OPENS_GLOB = frozenset("*?[{")
+
+
+# A function of the text alone, whatever harness or tool sent it. Kept for the next decision too, so
+# nothing it hands out may be changed.
+@dataclass(frozen=True)
+class Line:
+    text: str
+
+    @cached_property
+    def spellings(self) -> tuple[str, ...]:
+        """The line, and as the shell would read its quotes and escapes."""
+        return tuple(text for text in lines.spellings(self.text))
+
+    @cached_property
+    def programs(self) -> tuple[tuple[str, tuple[str, ...]], ...]:
+        """Seen through `sh -c` and `env`."""
+        return tuple((name, tuple(args)) for name, args in lines.programs(self.text))
+
+    def words(self, cut: re.Pattern[str]) -> Iterator[str]:
+        """In every spelling, so one may come twice."""
+        return (word for text in self.spellings for word in cut.split(text) if word)
+
+
+@lru_cache(maxsize=32)
+def read(text: str) -> Line:
+    return Line(text)

@@ -7,7 +7,7 @@ import fnmatch
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import line_reader, lines
+from chitragupta.core.policy.line_reader import OPENS_GLOB, PATH_WORDS, read
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
@@ -22,7 +22,7 @@ def _opencode_segment(word: str) -> bool:
     for part in parts:
         if part == "opencode":
             return True
-        if line_reader.OPENS_GLOB & set(part) and any(map(str.isalpha, part)):
+        if OPENS_GLOB & set(part) and any(map(str.isalpha, part)):
             if fnmatch.fnmatchcase("opencode", re.sub(r"\{[^}]*\}", "*", part)):
                 return True
     return False
@@ -33,17 +33,14 @@ def _opencode_segment(word: str) -> bool:
 def names_person_dirs(line: str, layout) -> bool:
     if not layout.opencode_dirs:
         return False
-    for text in lines.spellings(line):
-        folded = text.casefold()
-        if any(name in folded for name in _XDG_VARIABLES):
-            return True
-        if any(_opencode_segment(word) for word in line_reader.PATH_WORDS.split(folded)):
-            return True
-    return False
+    found = read(line)
+    if any(name in text.casefold() for text in found.spellings for name in _XDG_VARIABLES):
+        return True
+    return any(_opencode_segment(word.casefold()) for word in found.words(PATH_WORDS))
 
 
 def names_password(line: str) -> bool:
-    return any(PASSWORD.casefold() in text.casefold() for text in lines.spellings(line))
+    return any(PASSWORD.casefold() in text.casefold() for text in read(line).spellings)
 
 
 # Resolved, so a write through a link to it, or to the file it links to,

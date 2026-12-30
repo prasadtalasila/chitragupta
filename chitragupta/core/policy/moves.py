@@ -5,7 +5,8 @@ each for its own reason: made alike, some line a rule refuses today would pass.
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import line_reader, lines
+from chitragupta.core.policy import lines
+from chitragupta.core.policy.line_reader import OPENS_GLOB, PATH_WORDS, read
 
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(
@@ -23,11 +24,7 @@ _MOVING = re.compile(
 
 
 def _inside(word: str, root: Path, base: Path) -> bool:
-    if (
-        word in ("", "-")
-        or (line_reader.OPENS_GLOB | {"$", "`"}) & set(word)
-        or word.startswith("~")
-    ):
+    if word in ("", "-") or (OPENS_GLOB | {"$", "`"}) & set(word) or word.startswith("~"):
         return False
     try:
         return (base / word).resolve().is_relative_to(root.resolve())
@@ -42,7 +39,7 @@ def leaves_project(line: str, root: Path, base: Path) -> bool:
         return True
     if _DIRECTORY_FLAG.search(line) or any(".." in re.split(r"[/\\]", t) for t in line.split()):
         return True
-    for program, args in lines.programs(line):
+    for program, args in read(line).programs:
         if program in ("popd", "exec"):
             return True
         targets = [a for a in args if a == "-" or not a.startswith("-")]
@@ -73,9 +70,9 @@ def wrapper_option(words: list[str]) -> bool:
 # Any move at all, since a search starts where the line moved to. A subshell is a move
 # `leaves_project` already reads.
 def moves_a_search(line: str) -> bool:
-    if any(p in ("cd", "pushd", "popd", "exec") for p, _ in lines.programs(line)):
+    if any(p in ("cd", "pushd", "popd", "exec") for p, _ in read(line).programs):
         return True
-    for text in lines.spellings(line):
+    for text in read(line).spellings:
         commands = [part.split() for part in lines.SEPARATOR.split(text)]
         if any(_move_option(word) for words in commands for word in words):
             return True
@@ -93,7 +90,7 @@ def _long_move(word: str) -> bool:
 # where the line starts. `-D` is sudo's, `--chdir` env's and sudo's, either one attached or
 # abbreviated.
 def may_move(line: str) -> bool:
-    for text in lines.spellings(line):
-        if _MOVING.search(text) or any(_long_move(w) for w in line_reader.PATH_WORDS.split(text)):
-            return True
-    return False
+    found = read(line)
+    return any(map(_MOVING.search, found.spellings)) or any(
+        map(_long_move, found.words(PATH_WORDS))
+    )

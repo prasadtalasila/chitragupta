@@ -65,6 +65,7 @@ REGISTER = {
     ("markup/_shown.py", "tex_shown"): PURE,
     ("markup/structure.py", "_read"): PURE,
     ("overlap/doc_index.py", "_patterns"): CONSTANT,
+    ("policy/line_reader.py", "read"): PURE,
     ("results.py", "EVENTS"): REGISTRY,
     ("results.py", "INVOCATIONS"): REGISTRY,
     ("results.py", "_OUTSIDE"): "outside a builder call only; every route call is inside one",

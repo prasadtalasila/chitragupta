@@ -7,8 +7,6 @@ from pathlib import Path
 
 from chitragupta.core.policy import (
     homes,
-    line_reader,
-    lines,
     moves,
     opencode,
     private,
@@ -17,6 +15,7 @@ from chitragupta.core.policy import (
     state_home,
     walks,
 )
+from chitragupta.core.policy.line_reader import OPENS_GLOB, PATH_WORDS, read
 
 SKILL_HOMES = (".claude", ".agents", ".opencode")
 CONFIG = "config.toml"
@@ -113,11 +112,8 @@ def _candidates(words: Iterable[str]) -> Iterator[str]:
 def blocked_word(line: str, layout) -> tuple[str, str] | None:
     hidden = [_folded(d.resolve()) for d in private.owned(layout)]
     exempt = {_folded(d.resolve()) for d in (layout.root, *search_roots(layout))}
-    words = dict.fromkeys(
-        w for text in lines.spellings(line) for w in line_reader.PATH_WORDS.split(text) if w
-    )
-    for word in _candidates(words):
-        if line_reader.OPENS_GLOB & set(word):
+    for word in _candidates(dict.fromkeys(read(line).words(PATH_WORDS))):
+        if OPENS_GLOB & set(word):
             continue
         reason = _reaches(word, layout, hidden, exempt)
         if reason is not None:
@@ -136,12 +132,11 @@ def _private_names(layout) -> set[str]:
 
 def _names_relative(line: str, names: set[str]) -> str | None:
     found = None
-    for text in lines.spellings(line):
-        for word in filter(None, line_reader.PATH_WORDS.split(text.casefold())):
-            if word in names:
-                return "scope_file"
-            if re.search(r"[/\\]", word) and not re.match(r"^(?:[/\\~$]|[a-z]:)", word):
-                found = "moved"
+    for word in map(str.casefold, read(line).words(PATH_WORDS)):
+        if word in names:
+            return "scope_file"
+        if re.search(r"[/\\]", word) and not re.match(r"^(?:[/\\~$]|[a-z]:)", word):
+            found = "moved"
     return found
 
 
@@ -172,7 +167,7 @@ def private_line(line: str, layout) -> tuple[str, str] | None:
     forms = {
         f for d in private.named(layout) for f in (str(d), d.as_posix(), str(d.resolve()), d.name)
     }
-    for text in lines.spellings(line):
+    for text in read(line).spellings:
         if any(form.casefold() in text.casefold() for form in forms):
             return "scope_file", ""
     if homes.names_variable(line, scope.VARIABLE) or homes.names_codex_variable(line):

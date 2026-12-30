@@ -6,7 +6,8 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import homes, line_reader, lines, private, walks
+from chitragupta.core.policy import homes, lines, private, walks
+from chitragupta.core.policy.line_reader import OPENS_GLOB, PATH_WORDS, SHELL_WORDS, read
 from chitragupta.core.policy.moves import may_move
 
 _UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
@@ -16,7 +17,7 @@ _PATTERNED = _GREPS | {"rg", "rgrep", "ag", "ack", "fd", "fdfind"}
 _WALKERS = frozenset({"find", "tree", "du"})
 
 
-def recursive(program: str, args: list[str]) -> bool:
+def recursive(program: str, args: Sequence[str]) -> bool:
     if program in _GREPS:
         return lines.searches((program, *args))
     if program == "ls":
@@ -27,13 +28,13 @@ def recursive(program: str, args: list[str]) -> bool:
 
 
 def searches(line: str) -> bool:
-    return any(recursive(program, args) for program, args in lines.programs(line))
+    return any(recursive(program, args) for program, args in read(line).programs)
 
 
 # Every word that is not an option may be where it searches, and whatever
 # the options, the cwd may be searched too: which word is the pattern, and
 # whether any word is a path, depends on options the rule does not parse.
-def _starts(program: str, args: list[str]) -> list[str]:
+def _starts(program: str, args: Sequence[str]) -> list[str]:
     words = [a for a in args if not a.startswith("-")]
     return words if words and program == "ls" else [*words, "."]
 
@@ -50,7 +51,7 @@ def _search_start_reaches(start: str, layout, hidden) -> bool:
 
 def line_reaches(line: str, layout) -> bool:
     hidden = private.owned(layout)
-    for program, args in lines.programs(line):
+    for program, args in read(line).programs:
         if not recursive(program, args):
             continue
         if any(_search_start_reaches(s, layout, hidden) for s in _starts(program, args)):
@@ -67,9 +68,9 @@ def _search_names(word: str) -> set[str]:
 # a program the line runs is refused wherever it would start.
 def unplaced_search(line: str, layout) -> bool:
     hidden = private.owned(layout)
-    placed = sum(recursive(program, args) for program, args in lines.programs(line))
-    for text in lines.spellings(line):
-        words = [word for word in line_reader.PATH_WORDS.split(text) if word]
+    placed = sum(recursive(program, args) for program, args in read(line).programs)
+    for text in read(line).spellings:
+        words = [word for word in PATH_WORDS.split(text) if word]
         named = 0
         for at, word in enumerate(words):
             args = words[at + 1 :]
@@ -104,12 +105,7 @@ def _expansion_reaches(root: Path, word: str, hidden: Sequence[Path], secret=Fal
 # Fails closed: a glob passes only when it is relative and plain, the line
 # stays in the root, and its expansion now reaches nothing private.
 def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
-    globs = dict.fromkeys(
-        w
-        for text in lines.spellings(line)
-        for w in line_reader.SHELL_WORDS.split(text)
-        if line_reader.OPENS_GLOB & set(w)
-    )
+    globs = dict.fromkeys(w for w in read(line).words(SHELL_WORDS) if OPENS_GLOB & set(w))
     unsafe = next((word for word in globs if _UNSAFE_WORD.search(word)), None)
     if unsafe is not None or not globs:
         return unsafe
