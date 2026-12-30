@@ -202,7 +202,7 @@ def test_a_route_that_snapshots_takes_one_with_the_dossier_first_and_says_so(pro
     assert said["snapshot"] is True
     assert said["details"] == [f"A snapshot of `{SURVEY}` and its dossier is taken first."]
     found = _authored.perform(route, {"draft": SURVEY}, said["expect"])
-    assert found["snapshot"].startswith("webapp-18-")
+    assert found["snapshot"].startswith("webapp-stamp-2")
     assert snapshots.list_versions(project / SURVEY)[-1].label == found["snapshot"]
 
 

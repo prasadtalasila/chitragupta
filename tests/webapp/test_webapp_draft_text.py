@@ -155,16 +155,16 @@ def test_the_references_rewrite_snapshots_first_and_gates_after(project, client)
     answer = confirmed(client, "/api/draft/references", {"draft": SURVEY})
     assert answer.status_code == 200, answer.text
     found = answer.json()
-    assert found["snapshot"].startswith("webapp-37-")
+    assert found["snapshot"].startswith("webapp-references-2")
     assert [file["path"] for file in found["gate"]["files"]] == [SURVEY]
     assert _labels(project)[-1] == found["snapshot"]
 
 
 def test_apply_renames_snapshots_and_gates_and_prune_snapshots(project, client):
     renamed = confirmed(client, "/api/draft/dossier/apply-renames", {"draft": SURVEY}).json()
-    assert renamed["snapshot"].startswith("webapp-15-") and renamed["gate"] is not None
+    assert renamed["snapshot"].startswith("webapp-apply-renames-2") and renamed["gate"] is not None
     pruned = confirmed(client, "/api/draft/dossier/prune/apply", {"draft": SURVEY}).json()
-    assert pruned["snapshot"].startswith("webapp-22-") and pruned["gate"] is None
+    assert pruned["snapshot"].startswith("webapp-prune-2") and pruned["gate"] is None
     named = confirmed(
         client,
         "/api/draft/dossier/prune/apply",
