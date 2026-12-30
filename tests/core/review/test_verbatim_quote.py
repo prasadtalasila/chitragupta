@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.review import _verbatim_quote
-from chitragupta.core.review.verbatim_check import _lexical, _scan
+from chitragupta.core.review.verbatim_check import lexical_scan, _scan
 from tests.conftest import add_parsed_item, content_draft
 
 OVERVIEW = "sample_dt_overview_2024"
@@ -22,7 +22,7 @@ def papers(ledger_con, tmp_path):
 def offered(text, latex=False, source=SAME, **over):
     draft = content_draft(config, f"drafts/d.{'tex' if latex else 'md'}")
     draft.write_text(text, encoding="utf-8")
-    scanned = _lexical.scan(draft, 8, 1)
+    scanned = lexical_scan.scan(draft, 8, 1)
     [finding] = [f for f in scanned.findings if f["span_words"] >= 12]
     source = text if source is SAME else source
     found = _scan.published(finding) | over

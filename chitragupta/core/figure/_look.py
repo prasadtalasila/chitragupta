@@ -21,8 +21,7 @@ from chitragupta.core import config
 from chitragupta.core import pdf_fonts, programs, tex_engine
 from chitragupta.core.page import ARTICLE, Page, page_for
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft.render_output import _target_dir
-from chitragupta.core.draft.render_output._paths import _output_dir
+from chitragupta.core.draft.render_output import target_dir, output_dir_for
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.tikz._probe import compile_error_detail
 
@@ -99,7 +98,7 @@ def require_home(figure: Path, output_dir: Path | None) -> None:
     `content/`.
     """
     if output_dir is not None:
-        _target_dir(figure, output_dir)
+        target_dir(figure, output_dir)
     elif not config.resolves_inside(figure, config.DRAFTS_DIR):
         raise NoHome(
             f"{figure} is not under {config.DRAFTS_DIR}, so its look has no mirrored place "
@@ -118,7 +117,7 @@ def _png_size(path: Path) -> tuple[int, int]:
 
 
 def _paths(figure: Path, out_dir: Path | None) -> tuple[Path, Path, Path]:
-    out = _output_dir(figure) if out_dir is None else out_dir
+    out = output_dir_for(figure) if out_dir is None else out_dir
     return tuple(out / f"{figure.stem}.look.{suffix}" for suffix in ("pdf", "png", "json"))
 
 

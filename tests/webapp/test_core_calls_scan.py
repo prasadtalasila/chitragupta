@@ -195,10 +195,7 @@ REGISTER = {
     ("_routes/draft_text.py", "chitragupta.core.draft.style.fixed.record_saved"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.text_digest.file_digest"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,
-    (
-        "_routes/draft_text.py",
-        "chitragupta.core.draft.dossier._versions_figures._as_read_text",
-    ): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.failures.as_read_text"): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.journal.refuse_in_flight"): DOSSIER_SAVED,
     (

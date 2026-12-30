@@ -107,7 +107,7 @@ def prose_quotes(text: str, latex: bool) -> list[tuple[str, tuple[str, ...]]]:
     """(quotation, its cited keys), in document order. A quotation written twice is one entry with
     every key either sentence cites, so one error is one finding id.
     """
-    prose = citation_gate._blank_code(text, latex=latex, prose_only=True)
+    prose = citation_gate.blank_code(text, latex=latex, prose_only=True)
     ends = [m.end() for m in _SENTENCE_END.finditer(prose)]
     places = citation_gate.citation_places(text, latex=latex)
     blocks = list(_blocks(prose, latex, ends, places))

@@ -14,11 +14,11 @@ from pathlib import Path
 from chitragupta.core import config, events
 from chitragupta.core.draft import apparatus, references
 from chitragupta.core.draft.render_output._assets import (
-    _MD_IMAGE_RE,
-    _URI_SCHEME_RE,
+    MD_IMAGE_RE,
+    URI_SCHEME_RE,
     _copy_local_images,
     _copy_local_tex_includes,
-    _local_image_refs,
+    local_image_refs,
     _refuse_escaping_refs,
 )
 from chitragupta.core.draft.render_output._citeproc import (
@@ -45,7 +45,7 @@ from chitragupta.core.draft.render_output._errors import (
     ConversionError,
     MissingBinary,
     OutsideContentDir,
-    _require,
+    require_binary,
 )
 from chitragupta.core.draft.render_output._figure_captions import figures as _declared_figures
 from chitragupta.core.draft.render_output._figure_captions import (
@@ -53,22 +53,22 @@ from chitragupta.core.draft.render_output._figure_captions import (
     substitute_refs,
 )
 from chitragupta.core.draft.render_output._figures import (
-    _FIGURE_MARKER_MD_RE,
-    _FIGURE_MARKER_TEX_RE,
-    _INPUT_WITH_MARKER_RE,
+    FIGURE_MARKER_MD_RE,
+    FIGURE_MARKER_TEX_RE,
+    INPUT_WITH_MARKER_RE,
     _LATEX_CITE_RE,
-    _LATEX_INCLUDE_RE,
+    LATEX_INCLUDE_RE,
     _TEX_FORMATS,
     _ascii_alt_refs,
     _ascii_path,
     _figure_has_citekey,
     _tikz_path,
-    _figure_refs,
+    figure_refs_in,
     _figure_warnings,
-    _local_tex_include_refs,
+    local_tex_include_refs,
     _markdown_ascii_refs,
-    _require_tikz,
-    _resolve_sibling,
+    require_tikz,
+    resolve_sibling,
     _substitute_ascii_for_marker,
     _substitute_ascii_for_tikz,
     _substitute_tikz_for_ascii,
@@ -82,13 +82,17 @@ from chitragupta.core.draft.render_output._pandoc import (
 )
 from chitragupta.core.draft.render_output._pandoc import _require_pdf_toolchain, _require_toolchain
 from chitragupta.core.draft.render_output._pandoc import _run_pandoc
-from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES, _output_dir, _target_dir
+from chitragupta.core.draft.render_output._paths import (
+    MARKDOWN_SUFFIXES,
+    output_dir_for,
+    target_dir,
+)
 from chitragupta.core.draft.render_output._gate import gated_warnings
 from chitragupta.core.draft.render_output._request import Prepared, RenderRequest
 from chitragupta.core.draft.render_output._substitution import _checked_math_mapping, _substituted
 
-# Re-exported deliberately: callers and tests reach these, private helpers included, as
-# `render_output._X`.
+# Re-exported deliberately: the public names above are the package's API, and tests reach its
+# private helpers as `render_output._X`.
 __all__ = ["MissingBinary", "OutsideContentDir", "RenderRequest", "render"]
 
 
@@ -178,13 +182,13 @@ def render(request: RenderRequest) -> Path:
     _refuse_miscalled(request)
     output_format, fragment = request.output_format, request.fragment
     input_path = config.require_inside_content(Path(request.input_path))
-    out_dir = _target_dir(input_path, request.output_dir)
+    out_dir = target_dir(input_path, request.output_dir)
     # Read once and threaded through: separate reads could disagree.
     draft_text = input_path.read_text(encoding="utf-8")
     # Before the early return, so an md-to-md render still reports figure problems.
     for prefix, warning in gated_warnings(draft_text, input_path):
         events.note(f"[{prefix}] {warning}")
-    if output_format == "md" and input_path.suffix.lower() in _MARKDOWN_SUFFIXES:
+    if output_format == "md" and input_path.suffix.lower() in MARKDOWN_SUFFIXES:
         # Markdown in, Markdown out is citation numbering, not conversion.
         _copy_local_assets(input_path, out_dir)
         return references.write_numbered(
@@ -196,9 +200,9 @@ def render(request: RenderRequest) -> Path:
 
     # From here on needs the real pandoc/LuaLaTeX toolchain.
     _require_toolchain(output_format)  # pragma: no cover-windows
-    figure_refs = _figure_refs(draft_text)  # pragma: no cover-windows
+    figure_refs = figure_refs_in(draft_text)  # pragma: no cover-windows
     if figure_refs and output_format in _TEX_FORMATS:  # pragma: no cover-windows
-        _require_tikz()
+        require_tikz()
 
     out_dir.mkdir(parents=True, exist_ok=True)  # pragma: no cover-windows
     _copy_local_assets(input_path, out_dir, request.deferred)  # pragma: no cover-windows

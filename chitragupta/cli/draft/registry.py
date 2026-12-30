@@ -17,7 +17,7 @@ from chitragupta.core.draft.registry._commands import (
     build_registry_excerpt,
 )
 from chitragupta.core.draft.registry._index_command import WARNINGS, build_registry_index
-from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary
+from chitragupta.core.draft.render_output import ConversionError, MissingBinary
 from chitragupta.core.draft.spec import SpecError
 from chitragupta.core.draft.unit import UnitError
 from chitragupta.core.progname import prog_for

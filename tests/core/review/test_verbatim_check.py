@@ -9,7 +9,7 @@ import pytest
 
 from chitragupta.core.review import verbatim_check as vc
 
-from chitragupta.core.review.verbatim_check._scan_notes import _words_note
+from chitragupta.core.review.verbatim_check._scan_notes import words_note
 from chitragupta.core import config
 from chitragupta.core import review
 from chitragupta.core.overlap import chroma
@@ -17,7 +17,7 @@ from chitragupta.core import overlap
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.style import exceptions as style_exceptions
 from chitragupta.core.review import _verbatim_run
-from chitragupta.core.review.verbatim_check import _citekeys, _embed_match, _lexical, _scan
+from chitragupta.core.review.verbatim_check import _citekeys, _embed_match, lexical_scan, _scan
 from chitragupta.core.review.verbatim_check._scan_cmd import INVOCATION as SCAN
 from chitragupta.core.refusals import UsageRefused
 from tests.conftest import add_parsed_item, content_draft, run_python
@@ -599,7 +599,7 @@ class TestProjectTerms:
     def _isolated(self, monkeypatch):
         config.VERBATIM_ALLOWLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
         monkeypatch.setattr(_citekeys, "_known_citekeys", lambda: frozenset())
-        monkeypatch.setattr(_lexical, "_known_citekeys", lambda: frozenset())
+        monkeypatch.setattr(lexical_scan, "_known_citekeys", lambda: frozenset())
 
     def _scan(self, ledger_con, tmp_path, monkeypatch, draft_text, terms):
         monkeypatch.setattr(style_exceptions, "terms", lambda: terms)
@@ -968,19 +968,19 @@ def _located_finding(**overrides):
 
 class TestWordsNote:
     def test_a_deterministic_tier_reports_matched_words_unchanged(self):
-        assert _words_note(_rendered_finding("exact")) == "31 words"
+        assert words_note(_rendered_finding("exact")) == "31 words"
 
     def test_a_deterministic_tier_still_qualifies_a_partial_match(self):
         finding = _rendered_finding("skip-gram", span_words=40, matched_words=23)
-        assert _words_note(finding) == "40 words, 23 matched"
+        assert words_note(finding) == "40 words, 23 matched"
 
     def test_an_embedding_finding_says_aligned_not_matched(self):
-        assert _words_note(_rendered_finding("embedding")) == "31 words aligned"
-        assert "matched" not in _words_note(_rendered_finding("embedding"))
+        assert words_note(_rendered_finding("embedding")) == "31 words aligned"
+        assert "matched" not in words_note(_rendered_finding("embedding"))
 
     def test_an_embedding_finding_names_the_sentence_units_when_they_differ(self):
         finding = _rendered_finding("embedding", span_words=40, matched_words=23)
-        assert _words_note(finding) == "40 words aligned, 23 in matched sentence(s)"
+        assert words_note(finding) == "40 words aligned, 23 in matched sentence(s)"
 
 
 class TestBothSidesOfAnEmbeddingFinding:
@@ -2368,8 +2368,8 @@ class TestReportingWhatDidNotRun:
         assert payload["corpus_key"] == chroma.corpus_key()
 
     def test_a_score_rides_inside_the_tier_note_only_when_there_is_one(self):
-        assert vc._tier_note({"tier": "exact", "score": None}) == "tier=exact"
-        assert vc._tier_note({"tier": "embedding", "score": 0.41}) == ("tier=embedding, score=0.41")
+        assert vc.tier_note({"tier": "exact", "score": None}) == "tier=exact"
+        assert vc.tier_note({"tier": "embedding", "score": 0.41}) == ("tier=embedding, score=0.41")
 
 
 LEXICAL = ("exact", "skip-gram")

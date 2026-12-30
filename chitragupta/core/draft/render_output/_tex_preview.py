@@ -13,7 +13,7 @@ from pathlib import Path
 from chitragupta.core import config, events
 from chitragupta.core.page import ARTICLE
 from chitragupta.core.draft.render_output._figures import _TEX_FORMATS
-from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
+from chitragupta.core.draft.render_output._paths import MARKDOWN_SUFFIXES
 
 _TITLE = ["--metadata", "reference-section-title=References"]
 
@@ -37,7 +37,7 @@ _CITE_COMMANDS = frozenset({"cite", "citep", "citet", "citealp", "citeauthor"})
 
 
 def is_tex_draft(input_path: Path) -> bool:
-    return input_path.suffix.lower() not in _MARKDOWN_SUFFIXES
+    return input_path.suffix.lower() not in MARKDOWN_SUFFIXES
 
 
 def preamble_file(input_path: Path) -> Path | None:

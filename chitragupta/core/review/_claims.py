@@ -113,7 +113,7 @@ def _body(text: str, latex: bool) -> list[str]:
     """
     lines = [
         line if COMMENT.match(line) else _substituted(line)[0]
-        for line in citation_gate._blank_code(text, latex=latex).splitlines()
+        for line in citation_gate.blank_code(text, latex=latex).splitlines()
     ]
     for each in structure.read(text, latex=latex):
         if each.last > each.line:

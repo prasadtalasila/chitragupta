@@ -163,7 +163,7 @@ def test_a_format_that_is_not_a_plain_extension_is_refused_before_any_path_is_bu
 ):
     draft = content_draft(isolated_config, "draft.md")
     draft.write_text("# Title\n\nText.\n", encoding="utf-8")
-    monkeypatch.setattr(render_output, "_target_dir", lambda *a: pytest.fail("built a path"))
+    monkeypatch.setattr(render_output, "target_dir", lambda *a: pytest.fail("built a path"))
     with pytest.raises(render_output._pandoc.ConversionError, match="is not an output format"):
         render_output.render(render_output.RenderRequest(str(draft), output_format=output_format))
     assert not isolated_config.RENDERED_DIR.exists()

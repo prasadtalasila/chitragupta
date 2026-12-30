@@ -5,7 +5,7 @@ here.
 
 import re
 
-from chitragupta.core.draft.render_output._paths import _MARKDOWN_SUFFIXES
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES
 
 
 def group_end(text: str, opened: int) -> int:
@@ -66,6 +66,6 @@ def plain_title(argument: str) -> str:
 
 
 def report_title(title: str, suffix: str) -> str:
-    if suffix not in _MARKDOWN_SUFFIXES:
+    if suffix not in MARKDOWN_SUFFIXES:
         return plain_title(title)
     return _plain(_MD_MARKUP.sub("", _MD_ATTRIBUTES.sub("", title)))

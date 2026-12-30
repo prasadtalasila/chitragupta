@@ -59,7 +59,7 @@ def build(book, capsys):
     rendered = None
     for unit in ("ch-model", "ch-data"):
         draft = book / f"{unit}.md"
-        target = render_output._output_dir(draft)
+        target = render_output.output_dir_for(draft)
         terms = target / "index-terms.json"
         if rendered is None:
             assert registry_cli.main(["build", str(book), "--index", str(terms)]) == 0

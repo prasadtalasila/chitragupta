@@ -10,14 +10,12 @@ from chitragupta.core.review.verbatim_check import (
     VerbatimRecheckPayload,
     VerbatimScanPayload,
     VerbatimScanShown,
-)
-from chitragupta.core.review.verbatim_check._scan_notes import (
-    _draft_position,
-    _flags,
-    _not_run_lines,
-    _page_range,
-    _tier_note,
-    _words_note,
+    draft_position,
+    finding_flags,
+    not_run_lines,
+    page_range,
+    tier_note,
+    words_note,
 )
 
 
@@ -45,13 +43,13 @@ def render_locate(payload: VerbatimLocatePayload) -> str:
 
 
 def _finding_lines(finding: dict) -> list[str]:
-    flags = _flags(finding)
+    flags = finding_flags(finding)
     flag_text = f" [{', '.join(flags)}]" if flags else ""
-    position = _draft_position(finding)
+    position = draft_position(finding)
     where = f", draft {position}" if position else ""
     lines = [
-        f"  [{_words_note(finding)}, pdf {_page_range(finding)}{where}] "
-        f"{finding['citekey']} ({_tier_note(finding)}){flag_text}"
+        f"  [{words_note(finding)}, pdf {page_range(finding)}{where}] "
+        f"{finding['citekey']} ({tier_note(finding)}){flag_text}"
     ]
     # "draft:" only where a source side is printed beside it.
     if finding["source_text"] is None:
@@ -145,7 +143,7 @@ def render_scan_report(report: VerbatimScanShown) -> str:
             f"\n\n{report['suppressed']} finding(s) suppressed by the allowlist "
             f"({report['allowlist']})."
         )
-    for line in _not_run_lines(report["tiers_not_run"]):
+    for line in not_run_lines(report["tiers_not_run"]):
         text += f"\n\n{line}"
     text += "\n"
     if "cards" in report:
@@ -172,8 +170,8 @@ def render_recheck(payload: VerbatimRecheckPayload) -> str:
         for f in items:
             lines.append(
                 f"      {f['id']}  [{f['span_words']} words, {f['severity']}] "
-                f"{f['citekey']} {_page_range(f)}"
-                + (f" -- draft {_draft_position(f)}" if _draft_position(f) else "")
+                f"{f['citekey']} {page_range(f)}"
+                + (f" -- draft {draft_position(f)}" if draft_position(f) else "")
             )
         lines.append("")
     before, after = payload["objective_before"], payload["objective_after"]

@@ -81,8 +81,8 @@ def _left_behind(chunk: str) -> list[str]:
 
 
 def _dangling(chunk: str, new_source: str) -> list[str]:
-    staying = citation_gate._blank_code(new_source)
-    took = registry.labels(citation_gate._blank_code(chunk)) - registry.labels(staying)
+    staying = citation_gate.blank_code(new_source)
+    took = registry.labels(citation_gate.blank_code(chunk)) - registry.labels(staying)
     return [
         f"{new_source[m.start() : m.end()]} in the source links to `{m.group(1)}`, which the move "
         "took with it."

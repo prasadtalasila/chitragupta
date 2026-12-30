@@ -25,7 +25,7 @@ class GlossaryEdit:
 
 
 def used_terms(draft: Path, text: str, linked: list[str]) -> list[str]:
-    scannable = citation_gate._blank_code(lf(text), latex=False)
+    scannable = citation_gate.blank_code(lf(text), latex=False)
     wanted = {term.casefold() for term in linked}
     return [
         entry.term

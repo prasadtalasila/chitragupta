@@ -15,25 +15,25 @@ from tests.kits.figure import (
 class TestLocalTexIncludeRefs:
     def test_extracts_input_and_include_paths(self):
         text = "\\input{figures/fig1.tex}\n\nSome text \\include{figures/fig2.tex}.\n"
-        assert render_output._local_tex_include_refs(text) == [
+        assert render_output.local_tex_include_refs(text) == [
             "figures/fig1.tex",
             "figures/fig2.tex",
         ]
 
     def test_matches_inside_a_raw_latex_fenced_block_too(self):
         text = "```{=latex}\n\\input{figures/fig1.tex}\n```\n"
-        assert render_output._local_tex_include_refs(text) == ["figures/fig1.tex"]
+        assert render_output.local_tex_include_refs(text) == ["figures/fig1.tex"]
 
     def test_no_includes_returns_empty_list(self):
-        assert render_output._local_tex_include_refs("Just text, no figures.\n") == []
+        assert render_output.local_tex_include_refs("Just text, no figures.\n") == []
 
 
 class TestFigureRefs:
     def test_a_markdown_marker_is_a_figure_reference(self):
-        assert render_output._figure_refs(MARKED_MD) == ["figures/fig1.tex"]
+        assert render_output.figure_refs_in(MARKED_MD) == ["figures/fig1.tex"]
 
     def test_a_latex_input_is_a_figure_reference(self):
-        assert render_output._figure_refs(MARKED_INPUT) == ["figures/fig1.tex"]
+        assert render_output.figure_refs_in(MARKED_INPUT) == ["figures/fig1.tex"]
 
     def test_an_ascii_alt_marker_names_the_twin(self):
         assert render_output._ascii_alt_refs(MARKED_INPUT) == ["figures/fig1.txt"]
@@ -42,7 +42,7 @@ class TestFigureRefs:
         assert render_output._markdown_ascii_refs(MARKED_MD) == ["figures/fig1.txt"]
 
     def test_a_draft_with_no_figure_references_nothing(self):
-        assert render_output._figure_refs("Just prose.\n") == []
+        assert render_output.figure_refs_in("Just prose.\n") == []
         assert render_output._ascii_alt_refs("Just prose.\n") == []
         assert render_output._markdown_ascii_refs("Just prose.\n") == []
 
@@ -50,7 +50,7 @@ class TestFigureRefs:
 class TestResolveSibling:
     def test_resolves_a_real_file_under_the_draft_directory(self, tmp_path):
         figure_pair(tmp_path)
-        resolved = render_output._resolve_sibling(tmp_path, "figures/fig1.tex")
+        resolved = render_output.resolve_sibling(tmp_path, "figures/fig1.tex")
         assert resolved == tmp_path / "figures" / "fig1.tex"
 
     def test_refuses_absolute_and_parent_escaping_references(self, tmp_path):
@@ -58,11 +58,11 @@ class TestResolveSibling:
         secret.write_text("marker")
         draft_dir = tmp_path / "drafts"
         draft_dir.mkdir()
-        assert render_output._resolve_sibling(draft_dir, str(secret)) is None
-        assert render_output._resolve_sibling(draft_dir, "../secret.tex") is None
+        assert render_output.resolve_sibling(draft_dir, str(secret)) is None
+        assert render_output.resolve_sibling(draft_dir, "../secret.tex") is None
 
     def test_returns_none_for_a_reference_that_is_not_a_file(self, tmp_path):
-        assert render_output._resolve_sibling(tmp_path, "figures/absent.tex") is None
+        assert render_output.resolve_sibling(tmp_path, "figures/absent.tex") is None
 
     def test_refuses_a_symlink_that_lands_outside_the_draft(self, tmp_path):
         secret = tmp_path / "outside" / "secret.tex"
@@ -71,7 +71,7 @@ class TestResolveSibling:
         draft_dir = tmp_path / "drafts"
         (draft_dir / "figures").mkdir(parents=True)
         (draft_dir / "figures" / "x.tex").symlink_to(secret)
-        assert render_output._resolve_sibling(draft_dir, "figures/x.tex") is None
+        assert render_output.resolve_sibling(draft_dir, "figures/x.tex") is None
 
     def test_refuses_a_symlinked_directory_that_lands_outside(self, tmp_path):
         (tmp_path / "outside").mkdir()
@@ -79,13 +79,13 @@ class TestResolveSibling:
         draft_dir = tmp_path / "drafts"
         draft_dir.mkdir()
         (draft_dir / "figures").symlink_to(tmp_path / "outside", target_is_directory=True)
-        assert render_output._resolve_sibling(draft_dir, "figures/x.tex") is None
+        assert render_output.resolve_sibling(draft_dir, "figures/x.tex") is None
 
     def test_keeps_a_symlink_that_stays_inside_the_draft(self, tmp_path):
         figure_pair(tmp_path)
         link = tmp_path / "figures" / "current.tex"
         link.symlink_to(tmp_path / "figures" / "fig1.tex")
-        assert render_output._resolve_sibling(tmp_path, "figures/current.tex") == link
+        assert render_output.resolve_sibling(tmp_path, "figures/current.tex") == link
 
     def test_a_draft_directory_that_is_itself_a_symlink_still_resolves(self, tmp_path):
         real = tmp_path / "real"
@@ -93,7 +93,7 @@ class TestResolveSibling:
         figure_pair(real)
         link = tmp_path / "link"
         link.symlink_to(real, target_is_directory=True)
-        resolved = render_output._resolve_sibling(link, "figures/fig1.tex")
+        resolved = render_output.resolve_sibling(link, "figures/fig1.tex")
         assert resolved == link / "figures" / "fig1.tex"
 
 
@@ -102,7 +102,7 @@ SHOWN_FIGURE = "````markdown\n<!-- figure: figures/fig1 -->\n````\n"
 
 class TestMarkersShownInsideCode:
     def test_a_shown_marker_names_no_figure(self):
-        assert render_output._figure_refs(SHOWN_FIGURE) == []
+        assert render_output.figure_refs_in(SHOWN_FIGURE) == []
 
     def test_a_shown_marker_is_not_looked_up(self, tmp_path):
         assert render_output._figure_warnings(SHOWN_FIGURE, tmp_path / "draft.md") == []
@@ -275,7 +275,7 @@ class TestFigureWarningsExtended:
 class TestRequireTikz:
     def test_says_nothing_when_kpsewhich_is_absent(self, monkeypatch):
         monkeypatch.setattr(shutil, "which", lambda name: None)
-        render_output._require_tikz()
+        render_output.require_tikz()
 
     def test_raises_when_the_probe_reports_tikz_missing(self, monkeypatch):
         monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/kpsewhich")
@@ -285,7 +285,7 @@ class TestRequireTikz:
             lambda *a, **k: subprocess.CompletedProcess(a[0] if a else [], 1, b"", b""),
         )
         with pytest.raises(render_output.MissingBinary, match="texlive-pictures"):
-            render_output._require_tikz()
+            render_output.require_tikz()
 
     def test_says_nothing_when_the_probe_finds_tikz(self, monkeypatch):
         monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/kpsewhich")
@@ -294,4 +294,4 @@ class TestRequireTikz:
             "run",
             lambda *a, **k: subprocess.CompletedProcess(a[0] if a else [], 0, b"ok", b""),
         )
-        render_output._require_tikz()
+        render_output.require_tikz()

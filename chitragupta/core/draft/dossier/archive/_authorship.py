@@ -11,7 +11,7 @@ from chitragupta.core import _file_lock, config, events
 from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.draft.dossier import _runs
 from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.policy.scope import DRAFT_SUFFIXES
 from chitragupta.core.printable import printable
 
@@ -116,7 +116,7 @@ def _texts(tar: tarfile.TarFile, drafts: list[tarfile.TarInfo]) -> dict[Path, st
     for member in drafts:
         path = _live(member)
         try:
-            found[path] = _as_read_text(tar.extractfile(member).read())
+            found[path] = as_read_text(tar.extractfile(member).read())
         except UnicodeDecodeError:
             events.note(
                 f"[warning] authorship of {printable(path.name)} was not recorded: the backup's "

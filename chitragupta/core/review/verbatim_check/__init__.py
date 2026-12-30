@@ -9,6 +9,7 @@ from chitragupta.core.review.verbatim_check._allowlist import (
 )
 from chitragupta.core.review.verbatim_check._baseline import _BASELINE_FIELDS, load_baseline
 from chitragupta.core.review.verbatim_check._corpus import norm, pages, pdf_path, sentences_citing
+from chitragupta.core.review.verbatim_check._lexical_reach import LEXICAL_TIERS
 from chitragupta.core.review.verbatim_check._masking import (
     _lower_offsets,
     _mask_for_scan,
@@ -32,13 +33,21 @@ from chitragupta.core.review.verbatim_check._recheck import (
 from chitragupta.core.review.verbatim_check._scan import (
     LONG_RUN_WORDS,
     ScanResult,
+    TierNotRun,
     _PAYLOAD_FIELDS,
     _bucket,
     _bucket_title,
     published,
     scan_findings,
 )
-from chitragupta.core.review.verbatim_check._scan_notes import _flags, _tier_note
+from chitragupta.core.review.verbatim_check._scan_notes import (
+    draft_position,
+    finding_flags,
+    not_run_lines,
+    page_range,
+    tier_note,
+    words_note,
+)
 from chitragupta.core.review.verbatim_check._scan_cmd import (
     NOT_YET_PRINTED,
     VerbatimScanPayload,

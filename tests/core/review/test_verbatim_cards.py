@@ -14,7 +14,7 @@ from chitragupta.core.review import _sources_cards, _verbatim_run, verbatim_card
 from chitragupta.core.review.verbatim_check import _embed_match, _scan
 from chitragupta.core.review.agenda._items_findings import verbatim_run_items
 from chitragupta.core.review.agenda._sources import AidSource
-from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
+from chitragupta.core.review.verbatim_check._scan_notes import not_run_lines
 from tests.conftest import content_draft
 from tests.kits.review import accept_agenda_ids
 from tests.substitutes import tokenizer_version
@@ -601,7 +601,7 @@ class TestSourcesWithoutParsedText:
     def _scan_lines(self, draft):
         scanned = verbatim_check.build_verbatim_scan(draft)["tiers_not_run"]
         lexical = [entry for entry in scanned if entry["tier"] in ("exact", "skip-gram")]
-        return _not_run_lines(lexical)
+        return not_run_lines(lexical)
 
     def test_no_text_at_all_is_said_in_the_notes(self, paper, ledger_con):
         paper(OVERVIEW, RUN)

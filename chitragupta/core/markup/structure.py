@@ -99,7 +99,7 @@ def blank_span(text: str, start: int, end: int) -> str:
 
 
 def code_blanked(text: str) -> str:
-    """A Markdown text with its code blanked, as `citation_gate._blank_code` does it, from the scan
+    """A Markdown text with its code blanked, as `citation_gate.blank_code` does it, from the scan
     `read` shares: a caller that asks both pays once.
     """
     return markdown_views(text)[0]

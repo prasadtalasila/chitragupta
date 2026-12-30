@@ -346,7 +346,7 @@ A marker shown inside code (a fenced example in a tutorial, an inline
 code span) is left as written: a figure-caption, table or equation
 marker takes no number, a `figure:` marker names no file and is not
 looked up, and a `math` marker needs no `math.md` row. `_markers.py`
-keeps only the markers `citation_gate._blank_code` leaves unblanked,
+keeps only the markers `citation_gate.blank_code` leaves unblanked,
 which is what `style/_tables.py` and `style/_figures.py` number too.
 
 The order in `_substituted` is figures, tables, mathematics, equations: a

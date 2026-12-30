@@ -72,7 +72,7 @@ class Lines:
         self.raw = text.split("\n")
         self.indented: set[int] = set()
         if latex:
-            self.shown = citation_gate._blank_code(text, latex=True).split("\n")
+            self.shown = citation_gate.blank_code(text, latex=True).split("\n")
             self.inert = self._latex()
         else:
             self.shown = _markdown_inert.blank(text).split("\n")

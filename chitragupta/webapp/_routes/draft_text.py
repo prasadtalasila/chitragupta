@@ -21,7 +21,7 @@ from chitragupta.core.draft.dossier import REVISIONS_MD, STYLE_FIXED_MD, dossier
 from chitragupta.core.draft.dossier._revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._stage import Stage, stage_of_draft
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.draft.draft_title import draft_title
 from chitragupta.core.draft.style.fixed import SavedFix, record_saved
 from chitragupta.core.policy.scope import READ
@@ -143,7 +143,7 @@ def _log_accepted(
     path: Path, before: bytes, after: bytes, accepted: list[authorship.Accepted]
 ) -> None:
     try:
-        log_accepted(path, _as_read_text(before), _as_read_text(after), accepted)
+        log_accepted(path, as_read_text(before), as_read_text(after), accepted)
     except (OSError, ValueError, Refusal) as why:
         log.warning("the rewrites accepted in %s were not logged: %s", path.name, why)
 
@@ -159,7 +159,7 @@ def _record_fixes(path: Path, before: bytes, after: bytes, fixed: tuple[FixedBod
     try:
         # The core notes a record it cannot write, and a note with no sink is dropped.
         with events.sink(_noted):
-            record_saved(path, _as_read_text(before), _as_read_text(after), fixes)
+            record_saved(path, as_read_text(before), as_read_text(after), fixes)
     except (OSError, ValueError, Refusal) as why:
         log.warning("the style fixes in %s were not recorded: %s", path.name, why)
 

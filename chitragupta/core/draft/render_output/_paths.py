@@ -7,10 +7,10 @@ from chitragupta.core.draft.render_output._errors import OutsideContentDir
 
 
 # Anything else is a real conversion and goes to pandoc.
-_MARKDOWN_SUFFIXES = {".md", ".markdown"}
+MARKDOWN_SUFFIXES = {".md", ".markdown"}
 
 
-def _output_dir(input_path: Path) -> Path:
+def output_dir_for(input_path: Path) -> Path:
     """The draft's place under `DRAFTS_DIR` mirrored into `RENDERED_DIR`, or flat `RENDERED_DIR` for
     a draft elsewhere under `content/`.
     Every path this returns resolves inside `config.CONTENT_DIR`. A directory resolving outside
@@ -42,10 +42,10 @@ def _output_dir(input_path: Path) -> Path:
     return mirrored
 
 
-def _target_dir(input_path: Path, output_dir: str | Path | None) -> Path:
+def target_dir(input_path: Path, output_dir: str | Path | None) -> Path:
     """The caller's own is confined to `content/` exactly like the default."""
     if output_dir is None:
-        return _output_dir(input_path)
+        return output_dir_for(input_path)
     out_dir = Path(output_dir)
     if not config.resolves_inside(out_dir, config.CONTENT_DIR):
         raise OutsideContentDir(

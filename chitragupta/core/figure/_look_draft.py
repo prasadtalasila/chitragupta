@@ -18,8 +18,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.config_path import OutsideContentDir
 from chitragupta.core.figure._look import DPI, Look, _png_size, look
 from chitragupta.core.draft.render_output._figure_anchor import pages
-from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling
-from chitragupta.core.draft.render_output._paths import _output_dir
+from chitragupta.core.draft.render_output import figure_refs_in, resolve_sibling, output_dir_for
 
 _INSTALL = "chitragupta install os-deps"
 NO_MARK = "no page PNG: the PDF does not mark where it printed"
@@ -53,9 +52,9 @@ class Refresh:
 def draft_figures(draft: Path) -> dict[str, Path]:
     """Only figures that resolve inside the draft's own directory."""
     found = {}
-    for ref in _figure_refs(draft.read_text(encoding="utf-8")):
+    for ref in figure_refs_in(draft.read_text(encoding="utf-8")):
         base = ref.removesuffix(".tex")
-        path = _resolve_sibling(draft.parent, f"{base}.tex")
+        path = resolve_sibling(draft.parent, f"{base}.tex")
         if path is not None:
             found[base] = path
     return found
@@ -86,7 +85,7 @@ def _page(pdf: Path, number: int, png: Path) -> Page | str:
 
 
 def _dir(figure: Path, look_dir: Path | None) -> Path:
-    return _output_dir(figure) if look_dir is None else look_dir
+    return output_dir_for(figure) if look_dir is None else look_dir
 
 
 def _drop_page(figure: Path, look_dir: Path | None) -> None:

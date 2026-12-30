@@ -11,15 +11,15 @@ from chitragupta.core import config, events, reference_entries, results
 from chitragupta.core.config_path import require_files
 from chitragupta.core.draft import render_output
 from chitragupta.core.corpus.ledger_refusals import NoLedger
-from chitragupta.core.draft.render_output._errors import (
+from chitragupta.core.draft.render_output._gate import UngatedDraft
+from chitragupta.core.draft.render_output._math import MathMappingError
+from chitragupta.core.draft.render_output import (
+    RenderRequest,
     ConversionError,
     MissingBinary,
     OutsideContentDir,
+    figure_refs_in,
 )
-from chitragupta.core.draft.render_output._figures import _figure_refs
-from chitragupta.core.draft.render_output._gate import UngatedDraft
-from chitragupta.core.draft.render_output._math import MathMappingError
-from chitragupta.core.draft.render_output import RenderRequest
 from chitragupta.core.draft.render_output._tex_preview import undefined_command_hint
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -46,7 +46,7 @@ def _figure_repair_hint(input_arg: str) -> str:
     silent ASCII fallback would hide the breakage in the artifact a thesis reads in.
     """
     try:
-        refs = _figure_refs(Path(input_arg).read_text(encoding="utf-8"))
+        refs = figure_refs_in(Path(input_arg).read_text(encoding="utf-8"))
     except OSError:
         return ""
     if not refs:

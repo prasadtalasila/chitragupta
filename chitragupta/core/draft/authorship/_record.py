@@ -41,7 +41,7 @@ from chitragupta.core.draft.authorship._store import (
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._versions import list_versions
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.draft.spec import digest
 
 Where = tuple[str, str]
@@ -269,8 +269,8 @@ def saved(
 
     def work() -> None:
         texts: dict[str, Any] = {
-            "before": _as_read_text(before),
-            "after": _as_read_text(after),
+            "before": as_read_text(before),
+            "after": as_read_text(after),
             "person": config.AUTHOR_ID,
         }
         if accepted:

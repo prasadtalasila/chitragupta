@@ -123,7 +123,7 @@ class TestRefresh:
         def outside(_path):
             raise _look_draft.OutsideContentDir("content/rendered resolves outside content")
 
-        monkeypatch.setattr(_look_draft, "_output_dir", outside)
+        monkeypatch.setattr(_look_draft, "output_dir_for", outside)
         if not pdfinfo:
             tools[0].discard("pdfinfo")
         flow = _look_draft.refresh(draft, Path("x.pdf")).figures[0]

@@ -14,7 +14,7 @@ from chitragupta.core import results, review
 from chitragupta.core.draft import authorship, citation_gate, quotes
 from chitragupta.core.draft.dossier import FEEDBACK_JSON, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._runs import run_session
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Flag, Invocation, Positional
@@ -111,7 +111,7 @@ def _read(draft: Path) -> tuple[bytes, str]:
     """The text has the line ends the editor shows."""
     data = draft.read_bytes()
     try:
-        return data, _as_read_text(data)
+        return data, as_read_text(data)
     except UnicodeDecodeError as exc:
         raise UsageRefused(f"{draft_relpath(draft)} is not UTF-8 text.") from exc
 

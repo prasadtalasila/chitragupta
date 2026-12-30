@@ -7,9 +7,8 @@ from pathlib import PurePosixPath
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry.refs import _swap, outside_code
 from chitragupta.core.draft.carry.selection import by_line, lf
-from chitragupta.core.draft.render_output import _equation_captions, _tables
+from chitragupta.core.draft.render_output import _equation_captions, _tables, FIGURE_MARKER_MD_RE
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
-from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
 
 Ref = tuple[str, str]
 
@@ -23,7 +22,7 @@ _CITES = {
 
 def declared(text: str) -> list[Ref]:
     text = lf(text)
-    found = [("figure", PurePosixPath(ref).name) for ref in _FIGURE_MARKER_MD_RE.findall(text)]
+    found = [("figure", PurePosixPath(ref).name) for ref in FIGURE_MARKER_MD_RE.findall(text)]
     for kind, pattern in _DECLARES.items():
         found += [(kind, match.group("id")) for match in pattern.finditer(text)]
     return list(dict.fromkeys(found))
@@ -58,8 +57,8 @@ def _renamed(text: str, kind: str, old: str, new: str) -> str:
 
 def unique(text: str, target_text: str) -> tuple[str, list[str]]:
     """The references inside `text` follow. Code, in either text, declares nothing."""
-    taken = set(declared(citation_gate._blank_code(lf(target_text))))
-    carried = declared(citation_gate._blank_code(lf(text)))
+    taken = set(declared(citation_gate.blank_code(lf(target_text))))
+    carried = declared(citation_gate.blank_code(lf(text)))
     renames = []
     for kind, ident in carried:
         if kind == "figure" or (kind, ident) not in taken:

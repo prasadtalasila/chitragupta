@@ -8,7 +8,7 @@ would authorise `agenda-reviser` to edit a heading doing its job.
 from pathlib import Path
 
 from chitragupta.core.draft.style import _elements
-from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES
 from chitragupta.core.draft.render_output._chapter_number import SELF_NUMBERED_TITLE
 from chitragupta.core.draft.render_output._tables import line_of
 from chitragupta.core.markup import structure
@@ -19,7 +19,7 @@ RULES = {
 
 
 def findings(draft: Path) -> "list[dict]":
-    if draft.suffix.lower() in _paths._MARKDOWN_SUFFIXES:
+    if draft.suffix.lower() in MARKDOWN_SUFFIXES:
         return []
     text = draft.read_text(encoding="utf-8")
     found = []

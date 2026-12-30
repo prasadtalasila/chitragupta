@@ -10,37 +10,37 @@ from urllib.parse import unquote
 from chitragupta.core import config
 from chitragupta.core.draft.render_output._citeproc import aliased_bib_text
 from chitragupta.core.draft.render_output._figures import (
-    _figure_refs,
-    _local_tex_include_refs,
-    _resolve_sibling,
+    figure_refs_in,
+    local_tex_include_refs,
+    resolve_sibling,
 )
 
 
 # Includes CommonMark's `![alt](<my figure.png>)`. The alt text admits one level of nested brackets
 # for a caption's `[@key]` cite.
-_MD_IMAGE_RE = re.compile(
+MD_IMAGE_RE = re.compile(
     r"!\[(?:[^\[\]]|\[[^\[\]]*\])*\]"
     r'\((?:<(?P<angled>[^>]*)>|(?P<bare>[^)\s]+))(?:\s+"[^"]*")?\)'
 )
 # pandoc fetches these itself; nothing local to copy.
-_URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 
-def _local_image_refs(text: str) -> list[str]:
+def local_image_refs(text: str) -> list[str]:
     """Percent-decoded, since a bare destination spells a space as `%20`."""
     return [
         unquote(ref)
-        for ref in (m.group("angled") or m.group("bare") for m in _MD_IMAGE_RE.finditer(text))
-        if not _URI_SCHEME_RE.match(ref)
+        for ref in (m.group("angled") or m.group("bare") for m in MD_IMAGE_RE.finditer(text))
+        if not URI_SCHEME_RE.match(ref)
     ]
 
 
 def _copy_local_images(input_path: Path, dest_dir: Path) -> None:
-    """An unresolvable reference is skipped for pandoc to report; one `_resolve_sibling` refuses
+    """An unresolvable reference is skipped for pandoc to report; one `resolve_sibling` refuses
     (absolute, `..`, or a symlink out of the directory) is skipped too.
     """
-    for ref in _local_image_refs(input_path.read_text(encoding="utf-8")):
-        src = _resolve_sibling(input_path.parent, ref)
+    for ref in local_image_refs(input_path.read_text(encoding="utf-8")):
+        src = resolve_sibling(input_path.parent, ref)
         if src is None:
             continue
         _copy_beside(src, dest_dir / ref)
@@ -62,8 +62,8 @@ def _refuse_escaping_refs(input_path: Path, text: str) -> None:
     TeX engine runs. Skipping is not enough: both open the spelled name, so the target would be
     compiled in anyway. An included file is checked with and without `.tex`.
     """
-    refs = [(ref, (ref, f"{ref}.tex")) for ref in _local_tex_include_refs(text)]
-    refs += [(ref, (ref,)) for ref in _local_image_refs(text)]
+    refs = [(ref, (ref, f"{ref}.tex")) for ref in local_tex_include_refs(text)]
+    refs += [(ref, (ref,)) for ref in local_image_refs(text)]
     for ref, spellings in refs:
         if any(_escapes(input_path.parent, spelling) for spelling in spellings):
             raise config.OutsideContentDir(
@@ -86,8 +86,8 @@ def _copy_beside(src: Path, dst: Path) -> None:
 
 def _copy_local_tex_includes(input_path: Path, dest_dir: Path) -> None:
     """With `_copy_local_images`' skip rules."""
-    for ref in _figure_refs(input_path.read_text(encoding="utf-8")):
-        src = _resolve_sibling(input_path.parent, ref)
+    for ref in figure_refs_in(input_path.read_text(encoding="utf-8")):
+        src = resolve_sibling(input_path.parent, ref)
         if src is None:
             continue
         _copy_beside(src, dest_dir / ref)

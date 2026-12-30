@@ -20,7 +20,7 @@ class ConversionError(Refusal, RuntimeError):
 OutsideContentDir = config.OutsideContentDir
 
 
-def _require(binary: str) -> None:
+def require_binary(binary: str) -> None:
     if programs.resolve_program(binary) is None:
         raise MissingBinary(
             f"'{binary}' is not on PATH. This stage needs Pandoc + TeX Live, "

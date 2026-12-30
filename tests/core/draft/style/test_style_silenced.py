@@ -12,7 +12,7 @@ from chitragupta.core.draft.style.preferences import (
 )
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import agenda
-from chitragupta.core.review.verbatim_check import _lexical
+from chitragupta.core.review.verbatim_check import lexical_scan
 from tests.conftest import write_preferences
 from tests.core.draft._chosen import chose
 from tests.core.draft.silenced_kit import (  # noqa: F401
@@ -229,7 +229,7 @@ class TestTheOtherReaders:
     def test_the_verbatim_scan_allows_the_same_phrases(self, draft):
         config.STYLE_DIR.mkdir()
         config.STYLE_EXCEPTIONS_PATH.write_text('terms = ["digital twin"]\n', encoding="utf-8")
-        before = _lexical.scan(draft, None, 0).context.allowlist
+        before = lexical_scan.scan(draft, None, 0).context.allowlist
         silenced((VERY, "very"), (VERY, None))
-        assert before == _lexical.scan(draft, None, 0).context.allowlist
+        assert before == lexical_scan.scan(draft, None, 0).context.allowlist
         assert ("digital", "twin") in before

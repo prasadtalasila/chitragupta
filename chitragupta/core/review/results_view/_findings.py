@@ -8,13 +8,13 @@ from typing import TypedDict
 
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.review.citation_coverage import UNCITED_CANDIDATES
-from chitragupta.core.review.verbatim_digest import _excerpt
+from chitragupta.core.review.verbatim_digest import excerpt
 from chitragupta.core.review._quotation_render import _near, which
 from chitragupta.core.review.results_view._authors import declared, shown
 from chitragupta.core.review.results_view._phrases import reason, top
 from chitragupta.core.review.results_view._words import in_doubt, share
 from chitragupta.core.review.figure_layout._report import finding_text
-from chitragupta.core.review.verbatim_check._scan_notes import _page_range
+from chitragupta.core.review.verbatim_check import page_range
 
 
 class CheckFinding(TypedDict):
@@ -93,7 +93,7 @@ _LIKENESS = {"exact": "the same on", "skip-gram": "nearly the same on"}
 
 def _verbatim(row: dict) -> CheckFinding:
     like = _LIKENESS.get(row["tier"], "close in meaning to")
-    note = f"{row['span_words']} words, {like} {_page_range(row)} of the paper"
+    note = f"{row['span_words']} words, {like} {page_range(row)} of the paper"
     note += "" if row["cites_source"] else ", its paragraph does not cite the paper"
     note += ", touches quotation marks" if row["quoted"] else ""
     return _finding(row, row["draft_text"], note)
@@ -120,7 +120,7 @@ def _synthesis(row: dict) -> CheckFinding:
 def _digest(row: dict) -> CheckFinding:
     text = str(row["detail"].get("text", ""))
     # The summary opens with the sentence, which `text` already gives in full.
-    said = row["summary"].removeprefix(f'"{_excerpt(text)}" -- ')
+    said = row["summary"].removeprefix(f'"{excerpt(text)}" -- ')
     keys = [str(key) for key in row["citekeys"]]
     if row["class"] == "unsupported-text":
         said = "few of its words are in any one passage of the paper it cites" if keys else said

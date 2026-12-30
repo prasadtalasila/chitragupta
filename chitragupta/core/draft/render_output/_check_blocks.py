@@ -28,7 +28,7 @@ def path() -> Path:
 
 def has_check_block(text: str) -> bool:
     """Outside fenced code."""
-    return bool(_OPENING.search(citation_gate._blank_code(text, latex=False)))
+    return bool(_OPENING.search(citation_gate.blank_code(text, latex=False)))
 
 
 def pandoc_args(output_format: str, fragment: bool, has_block: bool, out_dir: Path) -> list[str]:

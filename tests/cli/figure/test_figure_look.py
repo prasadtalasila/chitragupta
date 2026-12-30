@@ -22,8 +22,8 @@ def flow(look_flow):
 class TestCli:
     @pytest.fixture(autouse=True)
     def toolchain(self, monkeypatch):
-        monkeypatch.setattr(_look_command, "_require", lambda binary: None)
-        monkeypatch.setattr(_look_command, "_require_tikz", lambda: None)
+        monkeypatch.setattr(_look_command, "require_binary", lambda binary: None)
+        monkeypatch.setattr(_look_command, "require_tikz", lambda: None)
 
     def test_it_prints_both_files_and_their_sizes(self, fake, flow, capsys):
         assert cli.main(["look", str(flow)]) == 0
@@ -56,8 +56,8 @@ class TestCli:
             if binary == tool:
                 raise MissingBinary(f"{binary} not found on PATH.")
 
-        monkeypatch.setattr(_look_command, "_require", missing)
-        monkeypatch.setattr(_look_command, "_require_tikz", lambda: None)
+        monkeypatch.setattr(_look_command, "require_binary", missing)
+        monkeypatch.setattr(_look_command, "require_tikz", lambda: None)
         assert cli.main(["look", str(flow)]) == 2
         assert f"{tool} not found" in capsys.readouterr().err
         assert not config.RENDERED_DIR.exists()
@@ -105,6 +105,6 @@ class TestCli:
         def outside(_path):
             raise OutsideContentDir("content/rendered resolves outside content")
 
-        monkeypatch.setattr(_look, "_output_dir", outside)
+        monkeypatch.setattr(_look, "output_dir_for", outside)
         assert cli.main(["look", str(flow)]) == 2
         assert "resolves outside content" in capsys.readouterr().err

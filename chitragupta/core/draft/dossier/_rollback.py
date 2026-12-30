@@ -35,7 +35,8 @@ from chitragupta.core.draft.dossier._versions import (
     resolve,
     take,
 )
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_figures import figure_files
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject
@@ -130,7 +131,7 @@ def _restore(draft: Path, held: dict[Path, Path]) -> Outcome:
     from chitragupta.core.draft import authorship
 
     steps = [Write(target.absolute(), source.read_bytes()) for target, source in held.items()]
-    text = _as_read_text(held[draft].read_bytes(), held[draft])
+    text = as_read_text(held[draft].read_bytes(), held[draft])
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     with authorship.undoing({draft: text}) as labels:
         return run(
@@ -156,7 +157,7 @@ def _warn_unplaced(outcome: Outcome) -> None:
 
 def live_files(draft: Path) -> set[Path]:
     """The dossier folder exists: it holds `versions/`, where the rolled-back-to version is."""
-    text = _as_read_text(draft.read_bytes(), draft)
+    text = as_read_text(draft.read_bytes(), draft)
     files = {draft, *(figure for _, figure in figure_files(draft, text))}
     files.update(dossier_files(dossier_dir(draft)))
     return files

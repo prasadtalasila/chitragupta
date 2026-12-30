@@ -20,7 +20,7 @@ from chitragupta.core.review.agenda._sources import AidSource
 from chitragupta.core.review.passage_diff import Marked, marked
 
 if TYPE_CHECKING:
-    from chitragupta.core.review.verbatim_check._lexical import Scanned
+    from chitragupta.core.review.verbatim_check.lexical_scan import Scanned
 
 DIGEST_NOTE = "A review digest is copied source text by design: no cards."
 

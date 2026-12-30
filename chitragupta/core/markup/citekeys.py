@@ -2,7 +2,7 @@
 decides with.
 
 Everything pandoc does not read as prose, and LaTeX's inert regions, are blanked before scanning
-(see _blank_code).
+(see blank_code).
 """
 
 # Known over-reporting: a brace group adjacent to a citation reads as a multicite group, and a
@@ -46,7 +46,7 @@ _LATEX_INERT_RE = re.compile(
 )
 
 
-def _blank_code(text: str, *, latex: bool = False, prose_only: bool = False) -> str:
+def blank_code(text: str, *, latex: bool = False, prose_only: bool = False) -> str:
     """Every offset is preserved.
     `prose_only=True` also blanks what pandoc does not read as prose, which citation extraction
     needs; other callers read image paths or markers there. `latex=True` applies LaTeX's inert
@@ -133,7 +133,7 @@ def citation_places(text: str, *, latex: bool = False) -> list[CitationPlace]:
     """
     source = text
     if latex:
-        text = _blank_code(text, latex=True, prose_only=True)
+        text = blank_code(text, latex=True, prose_only=True)
         readings = [(source, text, set())]
     else:
         text, labels = markdown_prose(text)
