@@ -1,0 +1,49 @@
+# What tests/test_import_cycles.py found when it was written. It only shrinks.
+
+# An import inside a function that would close a cycle, and why it stays.
+[hidden]
+"chitragupta.cli.front -> chitragupta.cli.main" = "front.py imports only sys, so that a Ctrl-C while the rest loads still prints its message."
+"chitragupta.cli.main -> chitragupta.cli.entry" = "--help must not load entry.py, which takes its Ctrl-C message from front.py."
+"chitragupta.cli.review.agenda -> chitragupta.cli.review._registry" = "Not taken apart yet."
+"chitragupta.core.config_path -> chitragupta.core.config" = "Not taken apart yet."
+"chitragupta.core.corpus.enrich._docling_pool -> chitragupta.core.corpus.enrich.docling_parse" = "Not taken apart yet."
+"chitragupta.core.corpus.enrich.embed_index -> chitragupta.core.overlap.chroma" = "Not taken apart yet."
+"chitragupta.core.corpus.pdf_text._worker -> chitragupta.core.corpus.pdf_text._converter" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._create -> chitragupta.core.draft.dossier._init_styled" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._rollback -> chitragupta.core.draft.authorship" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._rollback -> chitragupta.core.draft.authorship._files" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._runs -> chitragupta.core.draft.authorship" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._sections -> chitragupta.core.draft.dossier._brief" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._status -> chitragupta.core.draft.dossier._steps" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._versions -> chitragupta.core.draft.authorship" = "Not taken apart yet."
+"chitragupta.core.draft.dossier._versions -> chitragupta.core.draft.dossier._runs" = "Not taken apart yet."
+"chitragupta.core.draft.dossier.archive._authorship -> chitragupta.core.draft.authorship" = "Not taken apart yet."
+"chitragupta.core.draft.dossier.archive._match -> chitragupta.core.draft.evidence_appendix" = "Not taken apart yet."
+"chitragupta.core.draft.dossier.archive._version -> chitragupta.core.draft.authorship" = "Not taken apart yet."
+"chitragupta.core.draft.spec._commands -> chitragupta.core.draft.spec._pipeline" = "Not taken apart yet."
+"chitragupta.core.draft.style._bare_citekeys -> chitragupta.core.draft.dossier._points" = "Not taken apart yet."
+"chitragupta.core.draft.style._bare_citekeys -> chitragupta.core.draft.dossier._stage" = "Not taken apart yet."
+"chitragupta.core.overlap.chroma -> chitragupta.core.corpus.enrich.embed_index" = "Not taken apart yet."
+"chitragupta.core.review.agenda._items -> chitragupta.core.review.agenda._items_findings" = "Not taken apart yet."
+"chitragupta.core.review.agenda._render -> chitragupta.core.review.agenda" = "Not taken apart yet."
+
+# Packages that import each other, on load or inside a function. A package and one inside it are
+# not a pair.
+[packages]
+mutual = [
+    ["chitragupta.core.corpus", "chitragupta.core.overlap"],
+    ["chitragupta.core.corpus.enrich", "chitragupta.core.overlap"],
+    ["chitragupta.core.draft", "chitragupta.core.figure"],
+    ["chitragupta.core.draft", "chitragupta.core.review"],
+    ["chitragupta.core.draft", "chitragupta.core.review.verbatim_check"],
+    ["chitragupta.core.draft", "chitragupta.core.tokens"],
+    ["chitragupta.core.draft.authorship", "chitragupta.core.draft.dossier"],
+    ["chitragupta.core.draft.book", "chitragupta.core.draft.spec"],
+    ["chitragupta.core.draft.book", "chitragupta.core.review"],
+    ["chitragupta.core.draft.dossier", "chitragupta.core.draft.draft_diff"],
+    ["chitragupta.core.draft.dossier", "chitragupta.core.draft.style"],
+    ["chitragupta.core.draft.dossier", "chitragupta.core.review"],
+    ["chitragupta.core.draft.dossier", "chitragupta.core.tokens"],
+    ["chitragupta.core.draft.render_output", "chitragupta.core.figure"],
+    ["chitragupta.core.draft.spec", "chitragupta.core.draft.unit"],
+]
