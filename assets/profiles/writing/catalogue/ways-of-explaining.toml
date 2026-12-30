@@ -181,3 +181,23 @@ rules = ["T1", "T15"]
 because = "tutorial file: explanation is kept minimal and deferred to the end"
 [WE17.fit]
 tutorial = "must not"
+
+[WE18]
+name = "Set the options side by side, in the same terms"
+does = "Describe each option by the same few questions, in the same order, before you choose"
+check = "Every option answers the same questions, and none has a point that the others leave out"
+tier = "sensor"
+reader = "one they know of"
+needs = "nothing"
+because = "tutorial file: one path, no options"
+[WE18.fit]
+tutorial = "must not"
+
+[WE19]
+name = "Define a term in plain words, with its limit, before you use it"
+does = "Say what the new term means in everyday words, and what it does not cover, before the text relies on it"
+check = "The first use comes after the definition, and the definition says where it stops"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["§2.2"]

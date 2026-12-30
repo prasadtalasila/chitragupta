@@ -29,7 +29,8 @@ def fitting(shipped, prefix, genre):
 
 
 def test_every_entry_is_there(shipped):
-    assert len(shipped.techniques) == 92
+    assert len(shipped.techniques) == 94
+    assert list(shipped.techniques)[-2:] == ["WE18", "WE19"]
     assert list(shipped.aliases) == ["SA3", "SA4", "SA7", "SA8", "SA9"]
     assert Counter(id[:2] for id in shipped.shapes) == {"CS": 7, "SS": 9, "WS": 2}
     assert list(shipped.mistakes) == [f"PF{at}" for at in range(11, 31)]

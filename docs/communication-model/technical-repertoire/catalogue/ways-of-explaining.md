@@ -59,6 +59,8 @@ The marks of the books are kept apart, for
 | <a id="we15"></a>WE15 | **Give a rule of thumb its reason and its exception.** State the number to start from, why it is that number, and when to distrust it | Each number has a "because" and a case where it fails; the legal minimum is kept apart from good practice |
 | <a id="we16"></a>WE16 | **Move side matter out of the main line.** Put history, tools, rival terms and extra theory into boxes, margins or footnotes | The main text reads without the boxes, and no box corrects it |
 | <a id="we17"></a>WE17 | **Follow one premise to its end.** Take a rule or a "suppose", and work out step by step what must follow | Each step follows from the one before, and the end is a result the reader must judge |
+| <a id="we18"></a>WE18 | **Set the options side by side, in the same terms.** Describe each option by the same few questions, in the same order, before you choose | Every option answers the same questions, and none has a point that the others leave out |
+| <a id="we19"></a>WE19 | **Define a term in plain words, with its limit, before you use it.** Say what the new term means in everyday words, and what it does not cover, before the text relies on it | The first use comes after the definition, and the definition says where it stops |
 
 <!-- end catalogue -->
 
@@ -85,6 +87,8 @@ The marks of the books are kept apart, for
 | WE15 | Give a rule of thumb its reason and its exception | §4.11, §7.1 | sensor | new to them | standing |
 | WE16 | Move side matter out of the main line | none (nearest §5) | sensor | one they work with | nothing |
 | WE17 | Follow one premise to its end | T1, T15 | sensor | one they work with | open fiction allowed |
+| WE18 | Set the options side by side, in the same terms | none | sensor | one they know of | nothing |
+| WE19 | Define a term in plain words, with its limit, before you use it | §2.2 | sensor | new to them | nothing |
 
 <!-- end catalogue -->
 
@@ -111,6 +115,8 @@ The marks of the books are kept apart, for
 | WE15 | may | may | may | may | may | may | no rule speaks |
 | WE16 | may | may | may | must | may | may | tutorial file: explanation is kept minimal and deferred to the end |
 | WE17 | may | may | may | must not | may | may | tutorial file: explanation is kept minimal and deferred to the end |
+| WE18 | may | may | may | must not | may | may | tutorial file: one path, no options |
+| WE19 | may | may | may | may | may | may | no rule speaks |
 
 <!-- end catalogue -->
 
@@ -129,5 +135,9 @@ The marks of the books are kept apart, for
   what, and where it fails (WE3).
 - **WE15 is a rule for the trade.** The number, the reason and the exception
   come from practice. Do not guess any of them.
+- **WE9 and WE19 are close.** WE9 puts the idea in plain words before a formula.
+  WE19 fixes what a term means, and says where it stops.
+- **WE18 and WE19 do not come from the books.** They were added after a trial of
+  our own, so no page of marks lists them.
 - **A tutorial has little room for these.** Its rules keep explanation short,
   and send the rest to the closing section.

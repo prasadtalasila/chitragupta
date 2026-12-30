@@ -5,7 +5,7 @@ Status: **reference.**
 This directory is a catalogue of writing techniques, drawn from twelve books
 that explain technical or difficult subjects well. It says what each technique
 is, how to check that a draft uses it, which genres allow it, and which books
-show it.
+show it. Two techniques, WE18 and WE19, come from a trial of our own instead.
 
 **Written for** authors who want to choose how a draft explains things, and for
 anyone who will build author profiles from it. An author profile, as meant here,
@@ -52,6 +52,12 @@ same technique has the same ID on both pages.
 
 Standards drawn from the books are numbered BT in the technical page and BG in
 the general one.
+
+The entries are kept as data, in `assets/profiles/writing/catalogue/`, with one
+TOML file for each page and one each for the shapes and for the mistakes of a
+writer. `python -m scripts.render_repertoire` writes them into the pages, between
+the `catalogue` comments. Change an entry in its TOML file and never in the
+table. The rest of each page is written by hand.
 
 ## The marks
 
