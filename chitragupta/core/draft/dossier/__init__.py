@@ -21,7 +21,6 @@ from chitragupta.core.draft.dossier_files import (
     STYLE_FIXED_MD,
     STYLE_MD,
     _REVISION_MARKER_MODE,
-    _ROW_SPLIT,
     _SECTIONS_TEMPLATE,
     _corpus_rows,
     _resolve_dossier,

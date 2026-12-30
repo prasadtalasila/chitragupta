@@ -3,7 +3,8 @@
 import re
 from pathlib import Path
 
-from chitragupta.core.draft.dossier_files import EVIDENCE_MD, REJECTED_MD, SECTIONS_MD, _ROW_SPLIT
+from chitragupta.core.draft.dossier_files import EVIDENCE_MD, REJECTED_MD, SECTIONS_MD
+from chitragupta.core.draft.dossier_rows import raw_cells, unescaped
 from chitragupta.core.draft.dossier._citekey_tokens import _LOOSE_KEY, _citekeys
 
 
@@ -42,10 +43,6 @@ COVERAGE_MARK = "<!-- coverage-card -->"
 MARK = re.compile(r"\s*<!-- coverage-card(?: (\d{4}-\d{2}-\d{2}))? -->\s*$")
 
 
-def _unescaped(cell: str) -> str:
-    return cell.replace("\\|", "|")
-
-
 def rejected_cell_citekeys(cell: str, known: "set[str] | None") -> list[str]:
     """In order. A bare token counts only if the ledger holds it, so no key is ever read that the
     ledger did not supply. A key named only inside an annotation (`key_a (dup of key_b)`) counts as
@@ -72,11 +69,11 @@ def rejected_row_lines(
         stripped = line.strip()
         if not stripped.startswith("|"):
             continue
-        cells = [cell.strip() for cell in _ROW_SPLIT.split(stripped.strip("|"))]
+        cells = [cell.strip() for cell in raw_cells(line)]
         if len(cells) != 3:
             continue
         found.extend(
-            (number, citekey, _unescaped(cells[1]), _unescaped(MARK.sub("", cells[2])))
+            (number, citekey, unescaped(cells[1]), unescaped(MARK.sub("", cells[2])))
             for citekey in rejected_cell_citekeys(cells[0], known)
         )
     return found
@@ -114,7 +111,7 @@ def section_rows(dossier: Path, known: "set[str] | None" = None) -> "list[tuple[
         if not stripped.startswith("|") or set(stripped) <= set("|-: \t"):
             continue
         # Unescape a literal pipe so the name matches the heading as `sections()` reads it.
-        cells = [cell.strip().replace(r"\|", "|") for cell in _ROW_SPLIT.split(stripped.strip("|"))]
+        cells = [unescaped(cell.strip()) for cell in raw_cells(line)]
         if len(cells) != 2 or [cell.lower() for cell in cells] == ["section", "citekeys"]:
             continue
         found.append((cells[0], _citekeys(cells[1], known)))

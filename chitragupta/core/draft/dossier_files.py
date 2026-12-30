@@ -4,7 +4,6 @@ imports the readers of these names.
 """
 
 import hashlib
-import re
 import sqlite3
 from pathlib import Path
 
@@ -197,9 +196,6 @@ def draft_relpath(draft: Path) -> str:
         return Path(draft).resolve().relative_to(config.PROJECT_ROOT).as_posix()
     except ValueError:
         return str(draft)
-
-
-_ROW_SPLIT = re.compile(r"(?<!\\)\|")
 
 
 def _resolve_dossier(draft_or_dossier: Path) -> Path:
