@@ -116,7 +116,7 @@ names.
 
 That is 4 layers and `profile`, 49 verbs and aids (6 + 21 + 20 + 1 + 1),
 plus 4 package-level commands beside `webapp`, giving
-**120 invocable leaf commands**: 8 + 6 + (9 + 67) + (19 + 4) + 6 + 1. A test
+**119 invocable leaf commands**: 8 + 6 + (9 + 67) + (19 + 4) + 5 + 1. A test
 pins these counts by walking the live parsers, so a verb added without
 its name here fails the suite.
 

@@ -276,7 +276,9 @@ def test_a_draft_with_no_card_is_read_as_the_reader_it_describes(draft):
     assert "\n## This draft's reader\n" in text
     marks(draft, card=DRAFT_READER, forgets="broker")
     listed = build_agenda(draft, formats=("md",))
-    assert next(i for i in listed["items"] if i["class"] == "reader-wording")["detail"]["cards"] == [DRAFT_READER]
+    assert next(i for i in listed["items"] if i["class"] == "reader-wording")["detail"][
+        "cards"
+    ] == [DRAFT_READER]
     filed = (config.REVIEW_DIR / "dt" / "survey.agenda.md").read_text(encoding="utf-8")
     assert "*read as this draft's reader*" in filed
 
