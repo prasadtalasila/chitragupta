@@ -56,18 +56,29 @@ is a good answer. Never write a citekey you have not seen in the draft.
 
 ## Check each term against the earlier chapters
 
-With no earlier chapter listed, pass over this. Otherwise, for each term you
-are about to report:
+With no earlier chapter listed, pass over this. Otherwise do it for every
+term you are about to report, each of several in one finding included, before
+you write the hand-over:
 
 - **Taught earlier, in the same sense:** known. Drop the finding.
 - **Taught earlier, in another sense:** ask which meaning is intended, name
   the earlier chapter in `why`, and leave `rule` out unless the card itself
   asks for this word's meaning.
-- **Not among the terms taught:** look in every earlier chapter listed: read
-  it, or run one plain `grep -n -i "<word>" <chapter>`, with no pipe. If one
+- **Not among the terms taught:** look for it in the earlier chapters. If one
   explains the term, drop the finding and hand over a glossary line, since
-  that chapter's glossary lacks it. If a chapter only uses it, keep the
-  finding.
+  that chapter's glossary lacks it. If they only use it, keep the finding.
+
+One line looks for all the terms in all the chapters:
+
+```bash
+grep -n -i -e "broker" -e "event log" <chapter> <chapter>
+```
+
+Give each term an `-e` of its own, the bare word and no phrase around it
+(`HTTP`, not `HTTP is`), and each chapter's path as `--brief` printed it. Add
+nothing else: the approval policy lets no `cd`, pipe, `-E` or `*` through, nor
+the `Grep` tool. Read the chapter around a line that may explain a term. If the
+search is refused, read the chapters whole instead.
 
 ## Hand them over
 
@@ -101,8 +112,9 @@ that writes it.
 - `rule` is the card line a wording finding breaks: the heading and its
   bullet. When no bullet names the term, give the sentence under *Reader*
   that it breaks, never a bullet about something else. `term` is the term as
-  the card or the draft writes it; leave it out when the finding is about
-  none.
+  the card or the draft writes it. Leave it out when the finding is about
+  none, as with a wrong belief: a finding whose term the card lists under *Use
+  freely* is not shown as open.
 - `fix` holds the words to use, not advice about them.
 - `glossary` is a list of the lines earlier chapters lack, empty when there
   is none. `unit` is the earlier chapter's file name without its suffix,

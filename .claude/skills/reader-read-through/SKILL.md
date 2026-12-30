@@ -18,8 +18,8 @@ Paths are from the project root. Never edits the draft.
 - **Alone**: no, unless the user asks to read a chapter as if it stood by
   itself. Otherwise its reader has read the book's earlier chapters.
 
-Several cards mean one reading for each, one after the other: all of them
-hand over in the same file.
+Several cards mean one reading each, one after the other: all hand over in
+the same file.
 
 ## 2. Start one fresh subagent for the reading
 
@@ -40,7 +40,7 @@ Alone: no
 For a section, `Part` is its heading's title: `Part: 3.5 Marked reads`, or
 `Part: Results, line 84` when two headings share it. Add no summary,
 opinion, hint or history of the draft, no remark of the user's about it,
-and nothing another card's reader found. Wait for the subagent to finish.
+and nothing another card's reader found. Wait for it to finish.
 
 If you cannot start one, say that a separate agent has to do the reading
 and that none can start here. Give the user the message, filled in, to send
@@ -48,9 +48,10 @@ as the first one of a new conversation, and stop. Never read in its place.
 
 ## 3. Report what came back
 
-The subagent returns what the command printed. On a refusal, the line "No
-reader.json was taken in", or a result that does not list the card, say that
-no reading was filed, and why. Report no counts: they are an older reading's.
+The subagent returns what the command printed. If in doubt, run
+`python -m chitragupta.review reader <draft>` alone. On a refusal, the line
+"No reader.json was taken in", or a result without the card, say that no
+reading was filed, and why. Report no counts: they are an older reading's.
 
 Say, for each card:
 

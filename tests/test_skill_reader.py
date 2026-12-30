@@ -3,7 +3,12 @@ import re
 
 import pytest
 
+from chitragupta.core import config
+from chitragupta.core.agent_layout import terminal_layout
+from chitragupta.core.policy.actions import Command
+from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.rows import ROWS
+from chitragupta.core.policy.scope import READ, TERMINAL
 from chitragupta.core.profile import HEADINGS, parse
 from chitragupta.core.review._reader_checks import KINDS, Place, checked, glossary_line
 from chitragupta.core.review.reader import build_reader
@@ -101,6 +106,12 @@ def test_an_old_report_is_told_from_a_new_reading(draft):
 
 
 @harnesses
+def test_a_doubt_whether_a_reading_was_filed_is_settled_by_the_command(harness):
+    said = collapsed(text(harness, READER))
+    assert "If in doubt, run `python -m chitragupta.review reader <draft>` alone" in said
+
+
+@harnesses
 def test_neither_skill_edits_a_draft_and_a_fix_goes_to_the_reviser(harness):
     reviser = f"`draft-reviser{SUFFIX[harness]}`"
     assert f"to {reviser}, word for word" in collapsed(text(harness, READER))
@@ -113,6 +124,17 @@ def test_the_reader_is_told_to_ask_for_no_agent_and_to_brief_first():
     assert "start no other agent" in said
     assert "--brief" in said and "--alone" in said
     assert f"at most {MAX_WORDING} items" in said
+
+
+@pytest.mark.parametrize("scope", [READ, TERMINAL])
+def test_one_allowed_search_covers_every_term_and_every_chapter(draft, scope):
+    said = READING.read_text(encoding="utf-8")
+    (search,) = [body.strip() for body in fences(said, "bash") if body.startswith("grep")]
+    assert search.count(" -e ") == search.count("<chapter>") == 2
+    root = config.CONTENT_DIR.parent
+    line = search.replace("<chapter>", draft.relative_to(root).as_posix())
+    assert decide(Command(line), scope, terminal_layout(root)).verdict == "allow"
+    assert said.index(search) < said.index("Write `reader.json`")
 
 
 def test_the_json_example_passes_the_checks(ledger_con, isolated_config):
