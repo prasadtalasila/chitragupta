@@ -4,13 +4,14 @@ import { useRoute, useRouter } from "vue-router";
 
 import type { TopicGraph } from "@/api/generated/api/topic-graph";
 import type { DiscoverPayload } from "@/api/generated/corpus/discover";
+import { OFFLINE } from "@/api/problems";
 import { discover, getTopicGraph } from "@/api/topics";
 import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import DetailPopup from "@/panes/DetailPopup.vue";
 import PopupPaper from "@/panes/PopupPaper.vue";
 import { usePopupPaper } from "@/panes/usePopupPaper";
-import { logged, OFFLINE } from "@/stores/console";
+import { logged } from "@/stores/console";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { loaded } from "@/stores/loaded";
 import { type Family, type Hops, ORIGINS } from "@/topics/query";

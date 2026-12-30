@@ -2,9 +2,9 @@
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { OFFLINE } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { useAgentStore } from "@/stores/agent";
-import { OFFLINE } from "@/stores/console";
 import { useQueryStore } from "@/stores/query";
 import { useQuerySummaryStore } from "@/stores/querySummary";
 

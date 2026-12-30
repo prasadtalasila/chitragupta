@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import type { CitationsNetwork } from "@/api/generated/corpus/citations";
+import { OFFLINE } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import AroundBox from "@/graph/AroundBox.vue";
 import { withShown } from "@/corpus/shown";
@@ -12,7 +13,6 @@ import DetailPopup from "@/panes/DetailPopup.vue";
 import PopupPaper from "@/panes/PopupPaper.vue";
 import { usePopupPaper, withPaper } from "@/panes/usePopupPaper";
 import { useCitationsStore } from "@/stores/citations";
-import { OFFLINE } from "@/stores/console";
 import { dayOf } from "@/versions/format";
 
 import { linkedOf, offersFrom } from "./around";

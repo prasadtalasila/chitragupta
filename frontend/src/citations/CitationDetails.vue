@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { OFFLINE } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 import { GONE, useCitationsStore } from "@/stores/citations";
-import { OFFLINE } from "@/stores/console";
 
 import CitationCard from "./CitationCard.vue";
 

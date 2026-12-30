@@ -2,8 +2,8 @@
 import { computed, ref, watch } from "vue";
 
 import type { DiscoverClusters, DiscoverPath, DiscoverWhy } from "@/api/generated/corpus/discover";
+import { OFFLINE } from "@/api/problems";
 import { Button } from "@/components/ui/button";
-import { OFFLINE } from "@/stores/console";
 import { useTopicsStore } from "@/stores/topics";
 
 import PathAnswer from "./PathAnswer.vue";

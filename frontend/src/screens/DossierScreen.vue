@@ -24,7 +24,6 @@ import HeldNote from "@/workspace/HeldNote.vue";
 import { HELD_ID, useHold, useHoldWatch } from "@/workspace/hold";
 import { type Mode, modeOf } from "@/workspace/modes";
 
-
 const route = useRoute();
 const router = useRouter();
 const layout = useLayoutStore();

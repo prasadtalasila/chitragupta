@@ -1,11 +1,9 @@
 import { defineStore } from "pinia";
 
-import { type Noun, OFFLINE, writeProblem } from "@/api/problems";
+import { type Noun, writeProblem } from "@/api/problems";
 import { consoleText, shellCommand } from "@/console/text";
 
 import { useLayoutStore } from "./layout";
-
-export { OFFLINE };
 
 export interface ConsoleEntry {
   id: number;

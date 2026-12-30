@@ -10,7 +10,6 @@ interface Found {
   problem: string | null;
 }
 
-
 // Find a source, for each card of one type, by the card's key.
 export function useFindSource(latex: () => boolean) {
   const own = reactive({ found: {} as Record<string, Found>, copied: null as string | null, copyProblem: null as string | null });
