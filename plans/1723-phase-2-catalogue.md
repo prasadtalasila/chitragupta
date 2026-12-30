@@ -149,7 +149,7 @@ def techniques(raw: Mapping[str, object], *, own: bool = False) -> tuple[dict[st
 
 `raw` is what `tomllib` returned. An entry with a fault is left out of the dict.
 
-- [ ] **Step 1: Write the failing tests.** `GOOD` is a dict with the CA3 entry
+- [x] **Step 1: Write the failing tests.** `GOOD` is a dict with the CA3 entry
   above under `"CA3"`.
   - `test_an_entry_keeps_every_field`: the result equals a `Technique` written
     out in full, with `Strain("§4.25", 'it opens "this chapter discusses"')` and
@@ -173,14 +173,14 @@ def techniques(raw: Mapping[str, object], *, own: bool = False) -> tuple[dict[st
     a fault.
   - For `own=False`: `X-opening-riddle` gives a fault, and so does an entry that
     leaves out `tier`, `reader` or `needs`.
-- [ ] **Step 2: Run them.** `python -m pytest tests/core/profile -q`. Expected:
+- [x] **Step 2: Run them.** `python -m pytest tests/core/profile -q`. Expected:
   an import error.
-- [ ] **Step 3: Implement `_technique.py`.** Shipped ids match
+- [x] **Step 3: Implement `_technique.py`.** Shipped ids match
   `[A-Z]{2}[1-9]\d*`; own ids match `X-[a-z0-9]+(-[a-z0-9]+)*`; rule numbers
   match `§\d+(\.\d+)?|[TC]\d+`. One checker per type of value, driven by a table
   of keys, so that no key has its own branch.
-- [ ] **Step 4: Run them again.** Expected: all pass.
-- [ ] **Step 5: Commit** "Read a technique of the catalogue from TOML".
+- [x] **Step 4: Run them again.** Expected: all pass.
+- [x] **Step 5: Commit** "Read a technique of the catalogue from TOML".
 
 ### Task 2: The whole catalogue
 
@@ -228,7 +228,7 @@ def unsuited(catalogue: Catalogue, shape_id: str, genre: str) -> tuple[str, ...]
 `unsuited` gives one reason for each forbidden step, `"<id> <name>: <because>"`,
 and then the shape's own reason. Empty means that the shape fits.
 
-- [ ] **Step 1: Write the failing tests** on small TOML files in `tmp_path`.
+- [x] **Step 1: Write the failing tests** on small TOML files in `tmp_path`.
   - `shapes`: a full entry; each missing or wrong value gives one fault that
     names id and key; an id outside `CS`, `SS`, `WS`; a genre in `unsuited` that
     is not in `GENRES`; empty `steps`.
@@ -247,13 +247,13 @@ and then the shape's own reason. Empty means that the shape fits.
   - `steps`: a nested shape is opened in place, and an alias is followed.
   - `unsuited`: a forbidden step, a forbidden step inside an inner shape, the
     shape's own reason, both together, and none.
-- [ ] **Step 2: Run them.** Expected: an import error.
-- [ ] **Step 3: Implement both modules.** Decode the author's file with
+- [x] **Step 2: Run them.** Expected: an import error.
+- [x] **Step 3: Implement both modules.** Decode the author's file with
   `utf-8-sig`. Use `config.resolves_inside` for the place check.
-- [ ] **Step 4: Run them again,** with `tests/test_layer_imports.py`,
+- [x] **Step 4: Run them again,** with `tests/test_layer_imports.py`,
   `tests/test_import_direction_scan.py` and `tests/test_code_standards_scan.py`.
   Expected: all pass.
-- [ ] **Step 5: Commit** "Load the catalogue with the author's own techniques".
+- [x] **Step 5: Commit** "Load the catalogue with the author's own techniques".
 
 ### Task 3: Convert the pages, and generate them
 
@@ -281,7 +281,7 @@ block on today's pages. `arcs.md` has three blocks each for CA and SA, and one `
 block each for CS, SS and WS. Part C of the pitfalls page (PF31 to PF47), on
 false beliefs about learning a style, stays hand-written.
 
-- [ ] **Step 1: Write the failing tests of the script** with a small catalogue:
+- [x] **Step 1: Write the failing tests of the script** with a small catalogue:
   one test for each kind, comparing the whole block; a link is written only to
   another page; an alias has a row in `techniques` and none in the other two; the
   rules cell reads `T5, T13`, `none`, `none (nearest T16)`, `§3; strains §4.25 if
@@ -291,19 +291,19 @@ false beliefs about learning a style, stays hand-written.
   unknown kind, an unknown prefix and a block with no end each stop with a
   message that names the page; `--check` exits 1 and names a stale page, and
   writes nothing.
-- [ ] **Step 2: Implement the script.** Shapes wrap with `textwrap.fill(text, 80,
+- [x] **Step 2: Implement the script.** Shapes wrap with `textwrap.fill(text, 80,
   break_long_words=False, break_on_hyphens=False)`, and two spaces under a
   bullet. This was tried on all 18 shapes, and gives today's lines exactly.
-- [ ] **Step 3: Convert.** Write a throwaway converter in `/tmp`, starting from
+- [x] **Step 3: Convert.** Write a throwaway converter in `/tmp`, starting from
   the regular expressions in `/tmp/rep-probe/probe.py`. It writes the ten files
   and puts the markers into the pages. Do not commit it.
-- [ ] **Step 4: Prove that nothing was lost.** Run
+- [x] **Step 4: Prove that nothing was lost.** Run
   `python -m scripts.render_repertoire`, then
   `git diff docs/communication-model`. Expected: the marker lines with their
   blank lines, and two changed rows, SA10 and EX10, where "strains …" becomes
   "none; strains …" as in every other row of that kind. Anything else is a fault
   of the converter or the script. Mend it there and never in the page.
-- [ ] **Step 5: Write the tests of the shipped data:**
+- [x] **Step 5: Write the tests of the shipped data:**
   - 92 techniques, 5 aliases, 18 shapes and 20 mistakes, eight of them of tier
     `sensor`; `technique(…, "PF11")` is `None`;
   - each rule in `rules`, `strains` and `rules_note` is in the tables of
@@ -314,11 +314,11 @@ false beliefs about learning a style, stays hand-written.
     with none for `thesis-chapter`, and the only one for `deep-research`; SS7
     has one for both;
   - `main(["--check"])` returns 0.
-- [ ] **Step 6: Run** both test files and
+- [x] **Step 6: Run** both test files and
   `markdownlint-cli2 "docs/**/*.md"`. Expected: all pass. If a shape does not
   match the expected genres, stop and tell the owner; do not change the data to
   fit the test.
-- [ ] **Step 7: Commit** "Keep the technique catalogue as TOML and generate its
+- [x] **Step 7: Commit** "Keep the technique catalogue as TOML and generate its
   tables".
 
 ### Task 4: The two new techniques, and the pages about the catalogue
@@ -329,9 +329,9 @@ false beliefs about learning a style, stays hand-written.
   generated page; its *Notes for use*; `technical-repertoire/README.md`
 - Test: `tests/core/profile/test_shipped_catalogue.py`
 
-- [ ] **Step 1: Change the count to 94,** and assert that WE18 and WE19 load.
+- [x] **Step 1: Change the count to 94,** and assert that WE18 and WE19 load.
   Run it. Expected: it fails with 92.
-- [ ] **Step 2: Add the entries:**
+- [x] **Step 2: Add the entries:**
 
 | | WE18 | WE19 |
 | --- | --- | --- |
@@ -345,26 +345,26 @@ false beliefs about learning a style, stays hand-written.
 | fit | tutorial: must not | may, in every genre |
 | because | tutorial file: one path, no options | – |
 
-- [ ] **Step 3: Run** `python -m scripts.render_repertoire`.
-- [ ] **Step 4: Add two notes** to *Notes for use* on the page: that WE18 and
+- [x] **Step 3: Run** `python -m scripts.render_repertoire`.
+- [x] **Step 4: Add two notes** to *Notes for use* on the page: that WE18 and
   WE19 come from a trial of our own and not from the books, so no page of marks
   lists them; and that WE9 puts plain words before a formula, while WE19 fixes
   the meaning of a term and says where it stops.
-- [ ] **Step 5: Mend the README.** The catalogue is kept in
+- [x] **Step 5: Mend the README.** The catalogue is kept in
   `assets/profiles/writing/catalogue/`, and `python -m scripts.render_repertoire`
   writes the tables, so nobody edits them by hand. Two techniques do not come
   from the twelve books. "Nothing in chitragupta reads these pages today" stays
   true and stays.
-- [ ] **Step 6: Run** the tests and markdownlint. Expected: all pass.
-- [ ] **Step 7: Commit** "Add two techniques that the card trial showed to help".
+- [x] **Step 6: Run** the tests and markdownlint. Expected: all pass.
+- [x] **Step 7: Commit** "Add two techniques that the card trial showed to help".
 
 ### Task 5: Prove the phase
 
-- [ ] **Step 1: Full suite** with coverage. Expected: 100% line and branch.
-- [ ] **Step 2: `bash scripts/check_local.sh`.** Expected: exit 0.
-- [ ] **Step 3: From a built wheel,** installed into an empty folder with
+- [x] **Step 1: Full suite** with coverage. Expected: 100% line and branch.
+- [x] **Step 2: `bash scripts/check_local.sh`.** Expected: exit 0.
+- [x] **Step 3: From a built wheel,** installed into an empty folder with
   `--target`: `load()` returns 94 techniques, outside the checkout.
-- [ ] **Step 4: Tick phase 2** in `1723-author-profiles.md`, bring the PR's
+- [x] **Step 4: Tick phase 2** in `1723-author-profiles.md`, bring the PR's
   description up to date, push, and read CI's result.
 
 ## Left for phase 3

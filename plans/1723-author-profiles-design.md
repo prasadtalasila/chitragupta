@@ -376,7 +376,7 @@ techniques; the other 65 need a person or a model.
 ## Done when
 
 - [x] The owner has compared the trial chapters and said to go on
-- [ ] The generated catalogue pages hold every entry and note of today's pages
+- [x] The generated catalogue pages hold every entry and note of today's pages
 - [ ] Each starter profile passes its check, and has a card for each genre it
   lists
 - [ ] No card asks for what its genre forbids, tested over every sample and

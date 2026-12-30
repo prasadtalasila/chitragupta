@@ -139,9 +139,10 @@ card: the chapter with the card was kept. Go on to phase 2.
 
 ### Phase 2: the catalogue as data
 
-Planned in full in [1723-phase-2-catalogue.md](1723-phase-2-catalogue.md).
+**Done 2026-12-30.** Planned in full in
+[1723-phase-2-catalogue.md](1723-phase-2-catalogue.md).
 
-### Phase 3: profiles and the card (after #1762 has merged)
+### Phase 3: profiles and the card (#1762 merged on 2026-12-30)
 
 - Create: `chitragupta/core/profile/_author_profile.py`, `_author_card.py`;
   `chitragupta/cli/profile/author.py`, `technique.py`;
