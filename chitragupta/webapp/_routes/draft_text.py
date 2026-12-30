@@ -18,7 +18,7 @@ from chitragupta.core.journal import refuse_in_flight
 from chitragupta.core.draft import _one_line, authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier import REVISIONS_MD, STYLE_FIXED_MD, dossier_dir
-from chitragupta.core.draft.dossier._revision_log import log_accepted
+from chitragupta.core.draft.revision_log import log_accepted
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
 from chitragupta.core.draft.dossier._stage import Stage, stage_of_draft
 from chitragupta.core.failures import as_read_text

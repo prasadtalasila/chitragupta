@@ -11,6 +11,7 @@ from chitragupta.core.draft.style import (
     fix as style_fix,
     fixed as style_fixed,
 )
+from chitragupta.core.draft import revision_log
 from chitragupta.core.draft.dossier import (
     _draft_fingerprint,
     _figure_conventions,
@@ -20,7 +21,6 @@ from chitragupta.core.draft.dossier import (
     _points_settled,
     _prune,
     _retrieval,
-    _revision_log,
     _sections,
     _skeleton,
     _stage,
@@ -183,7 +183,7 @@ def test_an_accepted_rewrite_is_not_logged(isolated_config):
     _refused(
         "The revision log",
         target,
-        lambda: _revision_log.log_accepted(path, BEFORE, after, accepted),
+        lambda: revision_log.log_accepted(path, BEFORE, after, accepted),
     )
 
 

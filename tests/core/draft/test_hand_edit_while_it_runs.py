@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.journal import _steps
+from chitragupta.core.draft import revision_log
 from chitragupta.core.draft.dossier import (
     _draft_fingerprint,
     _figure_conventions,
@@ -13,7 +14,6 @@ from chitragupta.core.draft.dossier import (
     _picks,
     _prune,
     _renames,
-    _revision_log,
     _stage,
     _stage_command,
     _stage_cuts,
@@ -237,9 +237,9 @@ def test_the_revision_log(isolated_config, monkeypatch):
     path = drafted()
     log = dossier_dir(path) / "revisions.md"
     before = log.read_text("utf-8")
-    _edit_after(monkeypatch, _revision_log, "_entry", log)
+    _edit_after(monkeypatch, revision_log, "_entry", log)
     after = BEFORE.replace(LONG, "Shorter.")
-    _revision_log.log_accepted(path, BEFORE, after, [one(LONG, "Shorter.")])
+    revision_log.log_accepted(path, BEFORE, after, [one(LONG, "Shorter.")])
     text = log.read_text("utf-8")
     assert text.startswith(before + HAND) and "1 rewrite accepted" in text[len(before + HAND) :]
 

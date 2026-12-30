@@ -22,7 +22,7 @@ from chitragupta.core.draft.snapshots import MANUAL, VersionError, list_versions
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from chitragupta.core.tokens import _log
-from chitragupta.core.tokens._mark import build_tokens_mark
+from chitragupta.core.draft.tokens_mark import build_tokens_mark
 from tests.core.draft.authorship.helpers import journal, shares_of
 from tests.core.tokens.test_mark import _in_claude
 from tests.skeleton_kit import (

@@ -203,6 +203,35 @@ def test_no_two_packages_import_each_other_but_what_is_listed():
     assert not lines, "\n".join(lines)
 
 
+def _out_of_order(sources, order=ORDER):
+    graph = _whole_graph(sources)
+
+    def under(package, names):
+        return {name for name in names if f"{name}.".startswith(f"{package}.")}
+
+    found = []
+    for i, package in enumerate(order):
+        held = under(package, graph)
+        reached = held.union(*(_reached(graph, name) for name in held))
+        found += [f"{package} -> {later}" for later in order[i + 1 :] if under(later, reached)]
+    return found
+
+
+def test_the_authorship_record_and_the_token_log_stay_below_the_dossier():
+    found = _out_of_order(_sources())
+    assert not found, (
+        "each of these packages may import only the ones before it, through any other module too: "
+        f"{ORDER}; found {found}"
+    )
+
+
+def test_a_package_that_reaches_a_later_one_through_another_module_is_found():
+    sources = {f"{name}/__init__.py": "" for name in ("a", "b")}
+    sources |= {"a/one.py": "import q", "q.py": "def f():\n    from b import two", "b/two.py": ""}
+    assert _out_of_order(sources, ("a", "b")) == ["a -> b"]
+    assert not _out_of_order(sources, ("b", "a"))
+
+
 def test_the_register_is_sorted_and_gives_each_hidden_import_a_reason():
     register = _register()
     hidden, mutual = register["hidden"], register["packages"]["mutual"]
