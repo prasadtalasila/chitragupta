@@ -1,5 +1,6 @@
 import { EditorView } from "@codemirror/view";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ref } from "vue";
 
 import * as client from "@/api/client";
 import { createEditor } from "@/editor/codemirror";
@@ -96,8 +97,8 @@ function server(plan: { save?: () => Promise<unknown>; text?: () => Promise<unkn
   return fetcher;
 }
 
-async function opened() {
-  const mounted = await mountWithApp(DraftEditor, { draft: DRAFT });
+async function opened(props: Record<string, unknown> = {}) {
+  const mounted = await mountWithApp(DraftEditor, { draft: DRAFT, ...props });
   await vi.waitFor(() => expect(document.querySelector(".cm-content")).not.toBeNull());
   return mounted;
 }
@@ -159,6 +160,10 @@ describe("the draft editor", () => {
     named("Compare").click();
     await settle();
     expect(document.querySelector('[aria-label="On disk"]')?.textContent).toBe("# Twins\nteh\n");
+    expect([...document.querySelectorAll("[data-moved-texts] figcaption")].map((found) => found.textContent)).toEqual(["Yours", "On disk"]);
+    EditorView.findFromDOM(document.querySelector(".cm-editor") as HTMLElement)!.dispatch({ changes: { from: 0, insert: "Since. " } });
+    await settle();
+    expect(document.querySelector('[aria-label="Yours"]')?.textContent).toBe("Since. # Twins\nteh\n");
     named("Keep mine").click();
     await settle();
     named("Cancel").click();
@@ -179,6 +184,17 @@ describe("the draft editor", () => {
     await vi.waitFor(() => expect(document.querySelector("[data-moved]")).toBeNull());
     expect(document.querySelector('[role="alert"]')).toBeNull();
     expect(document.body.textContent).toContain("Saved on disk");
+  });
+
+  it("offers no choice any more once the text on disk was taken in place of the edits", async () => {
+    server({ save: () => answer({ refusal: { reason: "conflict", message: MOVED, exit_code: 1 } }, 409) });
+    const shown = ref<InstanceType<typeof DraftEditor> | null>(null);
+    await opened({ ref: shown });
+    click("[data-editor-save]");
+    await vi.waitFor(() => expect(document.querySelector("[data-moved]")).not.toBeNull());
+    await shown.value!.drop();
+    await settle();
+    expect(document.querySelector("[data-moved]")).toBeNull();
   });
 
   it("asks before discarding unsaved edits to a draft, naming the draft by its title", async () => {

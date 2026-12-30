@@ -3,7 +3,8 @@ import { ref } from "vue";
 
 import { Button } from "@/components/ui/button";
 
-// What to do when a save was refused because the file changed on disk.
+// What to do when a save was refused because the file changed on disk. `mine`: the text as it is now, which Keep mine
+// saves.
 defineProps<{ mine: string; theirs: string }>();
 const emit = defineEmits<{ discard: []; keep: [] }>();
 const comparing = ref(false);
@@ -26,8 +27,13 @@ function keep(): void {
       <Button variant="outline" size="sm" @click="replacing = false">Cancel</Button>
     </template>
   </div>
-  <div v-if="comparing" class="grid grid-cols-2 gap-2 text-xs" aria-label="Compare">
-    <pre tabindex="0" class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="Yours">{{ mine }}</pre>
-    <pre tabindex="0" class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" aria-label="On disk">{{ theirs }}</pre>
+  <!-- By its own width, not the window's: one text under the other where two would be too narrow to read. -->
+  <div v-if="comparing" class="@container" role="group" aria-label="Compare">
+    <div data-moved-texts class="grid gap-2 text-xs @lg:grid-cols-2">
+      <figure v-for="[whose, text] in [['Yours', mine], ['On disk', theirs]]" :key="whose" class="flex min-w-0 flex-col gap-1">
+        <figcaption class="font-semibold">{{ whose }}</figcaption>
+        <pre tabindex="0" class="max-h-64 overflow-auto rounded-md border p-2 whitespace-pre-wrap" :aria-label="whose">{{ text }}</pre>
+      </figure>
+    </div>
   </div>
 </template>

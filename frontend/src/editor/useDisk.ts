@@ -24,7 +24,6 @@ export function useDisk({ read, loaded, text, expect, dirty, take, told }: Edite
   const problem = ref<string | null>(null);
   // The version on disk after a refused save, or a write while words were typed: what Compare shows and Keep mine replaces.
   const theirs = ref<OnDisk | null>(null);
-  const mine = ref("");
 
   // A save that answers during the read makes what was read old.
   async function latest(): Promise<OnDisk> {
@@ -34,18 +33,20 @@ export function useDisk({ read, loaded, text, expect, dirty, take, told }: Edite
   }
 
   // Another write of this page put a new file on disk: it is shown, unless words were typed by the time it is read.
-  // They stay, with the choice a refused save gives. False where nothing was read.
+  // They stay, with the choice a refused save gives, which goes once there is nothing left to choose. False where
+  // nothing was read.
   async function moved(): Promise<boolean> {
     await loaded();
     const found = await latest().catch(() => null);
     const held = text();
     if (!found || held === null) return false;
     told(found);
-    if (found.expect === expect.value) return true;
-    if (dirty.value) [mine.value, theirs.value, problem.value] = [held, found, KEPT];
-    else void take(found);
+    const same = found.expect === expect.value;
+    if (!same && dirty.value) [theirs.value, problem.value] = [found, KEPT];
+    else if (!same || theirs.value) [theirs.value, problem.value] = [null, null];
+    if (!same && !dirty.value) void take(found);
     return true;
   }
 
-  return { problem, theirs, mine, moved };
+  return { problem, theirs, moved };
 }

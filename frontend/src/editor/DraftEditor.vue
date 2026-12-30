@@ -71,7 +71,9 @@ const outcomes = useOutcomeStore();
 const outline = useOutlineMarks(props.name, view);
 let editor: Editor | null = null;
 let loaded = Promise.resolve();
-const { problem, theirs, mine, moved } = useDisk({ read, loaded: () => loaded, text: () => (host.value && editor ? editor.text() : null), expect, dirty, take, told: (found) => emit("reread", found.text, found.expect) });
+const { problem, theirs, moved } = useDisk({ read, loaded: () => loaded, text: () => (host.value && editor ? editor.text() : null), expect, dirty, take, told: (found) => emit("reread", found.text, found.expect) });
+// Read again with each edit: what Keep mine would save.
+const mine = computed(() => ({ at: revision.value, text: editor!.text() }).text);
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style.findings, silenced: style.silenced, running: style.running, restyle: () => restyle(editor!.text()), editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
@@ -137,10 +139,7 @@ async function refusedSave(error: unknown): Promise<void> {
   const said = loadProblem(error, "list") ?? OFFLINE;
   problem.value = said;
   if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false));
-  if (error instanceof Refusal && MOVED.test(said)) {
-    mine.value = editor!.text();
-    theirs.value = await read().catch(() => null);
-  }
+  if (error instanceof Refusal && MOVED.test(said)) theirs.value = await read().catch(() => null);
 }
 
 async function save(over?: string): Promise<void> {
@@ -203,6 +202,7 @@ function discard(): void {
 async function drop(): Promise<void> {
   buffers.delete(key);
   problem.value = null;
+  theirs.value = null;
   // Before the read: left while it runs, the discarded text would be kept.
   setDirty(false);
   try {

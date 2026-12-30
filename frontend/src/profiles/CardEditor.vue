@@ -74,7 +74,7 @@ function copied(name: string): void {
     <div v-if="card.gone" class="flex flex-wrap items-center gap-2">
       <Button size="sm" variant="outline" data-card-again :disabled="card.busy" @click="card.save(null)">Save it as a new file</Button>
     </div>
-    <MovedChoice v-if="card.theirs" :mine="card.mine" :theirs="card.theirs.text" @discard="card.discard()" @keep="card.save(card.theirs.expect)" />
+    <MovedChoice v-if="card.theirs" :mine="card.text" :theirs="card.theirs.text" @discard="card.discard()" @keep="card.save(card.theirs.expect)" />
     <div v-if="card.problems.length" role="status" data-card-problems class="flex flex-col gap-1 rounded-md border border-amber-500 p-3">
       <p id="card-problems-why" class="font-semibold">{{ blocked ? "Mend these to save the card or to open Sections." : "Mend these to save the card." }}</p>
       <ul class="flex list-disc flex-col gap-0.5 ps-5">

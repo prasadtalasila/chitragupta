@@ -43,7 +43,7 @@ export function useCard(name: () => string | null) {
     if (row.value.problems) mode.value = "markdown";
   }
 
-  const { problem, theirs, mine, moved } = useDisk({ read, loaded: () => loaded, text: () => (row.value ? text.value : null), expect, dirty, take, told: () => undefined });
+  const { problem, theirs, moved } = useDisk({ read, loaded: () => loaded, text: () => (row.value ? text.value : null), expect, dirty, take, told: () => undefined });
   const check = useProblems({ name: () => row.value && name(), text, disk });
 
   async function load(): Promise<void> {
@@ -76,10 +76,9 @@ export function useCard(name: () => string | null) {
   async function refused(error: unknown): Promise<void> {
     problem.value = writeProblem(error);
     if (!changedOnDisk(error)) return;
-    const typed = text.value;
     try {
       theirs.value = await read();
-      [mine.value, gone.value] = [typed, false];
+      gone.value = false;
     } catch (missing) {
       gone.value = missing instanceof Refusal && missing.refusal?.reason === "not_found";
     }
@@ -122,7 +121,7 @@ export function useCard(name: () => string | null) {
   watch(name, open, { immediate: true });
   onScopeDispose(useLookAgain(look));
 
-  return reactive({ row, text, mode, unread, busy, gone, dirty, problem, theirs, mine, problems: check.problems, unchecked: check.unchecked, write, save, discard, show, drop });
+  return reactive({ row, text, mode, unread, busy, gone, dirty, problem, theirs, problems: check.problems, unchecked: check.unchecked, write, save, discard, show, drop });
 }
 
 export type OpenCard = ReturnType<typeof useCard>;
