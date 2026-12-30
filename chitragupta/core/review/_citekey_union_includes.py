@@ -8,8 +8,11 @@ import re
 from pathlib import Path
 
 from chitragupta.core.markup.tex_comments import strip_comments
-from chitragupta.core.draft.render_output._assets import _URI_SCHEME_RE
-from chitragupta.core.draft.render_output._figures import _local_tex_include_refs, _resolve_sibling
+from chitragupta.core.draft.render_output import (
+    URI_SCHEME_RE,
+    local_tex_include_refs,
+    resolve_sibling,
+)
 
 _MD_LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 # Not nested: an inner `\if...\fi` ends the skip early, which over-reports what is included.
@@ -26,19 +29,19 @@ def references(text: str) -> list[str]:
     """
     built = _IFFALSE.sub("", strip_comments(text))
     found: list[str] = []
-    for target in _local_tex_include_refs(built) + _MD_LINK.findall(text):
-        if target and not _URI_SCHEME_RE.match(target) and target not in found:
+    for target in local_tex_include_refs(built) + _MD_LINK.findall(text):
+        if target and not URI_SCHEME_RE.match(target) and target not in found:
             found.append(target)
     return found
 
 
 def _resolve(book: Path, target: str) -> Path | None:
-    """`_resolve_sibling` keeps the absolute and `..`-escape refusals."""
-    direct = _resolve_sibling(book, target)
+    """`resolve_sibling` keeps the absolute and `..`-escape refusals."""
+    direct = resolve_sibling(book, target)
     if direct is not None:
         return direct
     for suffix in _SUFFIXES:
-        with_suffix = _resolve_sibling(book, f"{target}{suffix}")
+        with_suffix = resolve_sibling(book, f"{target}{suffix}")
         if with_suffix is not None:
             return with_suffix
     return None

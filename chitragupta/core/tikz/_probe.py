@@ -63,7 +63,7 @@ def scaffold(source: str, names: list[str], *, boxed: bool = False) -> str:
     and `lrbox` trims the trailing space a stray would set. It is shipped because LuaTeX refuses a
     run with PDF objects and no page.
 
-    `article`, not `standalone`, whose package `_require_tikz()` does not check. Coordinates via
+    `article`, not `standalone`, whose package `require_tikz()` does not check. Coordinates via
     public `\pgfgetlastxy`: `\pgf@x` without `\makeatletter` silently prints literal text while
     exiting 0. Fonts and 12pt must match the pdf render, since a box is its label's width.
 

@@ -9,9 +9,8 @@ from urllib.parse import unquote
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry import CarryRefused
 from chitragupta.core.draft.carry.selection import Span, by_line, lf, lines_of, removed
-from chitragupta.core.draft.render_output._assets import _MD_IMAGE_RE, _URI_SCHEME_RE
+from chitragupta.core.draft.render_output import MD_IMAGE_RE, URI_SCHEME_RE, FIGURE_MARKER_MD_RE
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
-from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
 
 _FOOTNOTE = re.compile(r"\[\^[^\]\s]+\](?!:)")
 _REFERENCE_LINK = re.compile(r"\[[^\]\n]+\]\[[^\]\n]*\]")
@@ -23,13 +22,13 @@ def citekeys(path: Path, text: str) -> list[str]:
 
 
 def figure_markers(text: str) -> list[str]:
-    return list(dict.fromkeys(_FIGURE_MARKER_MD_RE.findall(lf(text))))
+    return list(dict.fromkeys(FIGURE_MARKER_MD_RE.findall(lf(text))))
 
 
 def images(text: str) -> list[str]:
     """As the text spells it, percent-encoding and all."""
-    spelled = (m.group("angled") or m.group("bare") for m in _MD_IMAGE_RE.finditer(text))
-    return list(dict.fromkeys(ref for ref in spelled if not _URI_SCHEME_RE.match(ref)))
+    spelled = (m.group("angled") or m.group("bare") for m in MD_IMAGE_RE.finditer(text))
+    return list(dict.fromkeys(ref for ref in spelled if not URI_SCHEME_RE.match(ref)))
 
 
 def image_path(spelled: str) -> str:
@@ -81,14 +80,14 @@ def outside_code(change: Callable[[str], str], *, latex: bool = False) -> Callab
 
 def renamed_figure(text: str, old: str, new: str) -> str:
     """Each `figureref` to the old id follows."""
-    text = by_line(_swap(_FIGURE_MARKER_MD_RE, 1, old, new))(text)
+    text = by_line(_swap(FIGURE_MARKER_MD_RE, 1, old, new))(text)
     old_id, new_id = PurePosixPath(old).name, PurePosixPath(new).name
     return _swap(_FIGUREREF_RE, "id", old_id, new_id)(text) if old_id != new_id else text
 
 
 def renamed_image(text: str, old: str, new: str) -> str:
-    text = _swap(_MD_IMAGE_RE, "bare", old, new)(text)
-    return _swap(_MD_IMAGE_RE, "angled", old, new)(text)
+    text = _swap(MD_IMAGE_RE, "bare", old, new)(text)
+    return _swap(MD_IMAGE_RE, "angled", old, new)(text)
 
 
 def without_image(text: str, spelled: str) -> str:
@@ -100,7 +99,7 @@ def without_image(text: str, spelled: str) -> str:
     lines = lines_of(text)
     emptied = []
     for index, line in enumerate(lines):
-        lines[index] = _MD_IMAGE_RE.sub(drop, line)
+        lines[index] = MD_IMAGE_RE.sub(drop, line)
         if line.strip() and not lines[index].strip():
             emptied.append(index)
     for index in reversed(emptied):

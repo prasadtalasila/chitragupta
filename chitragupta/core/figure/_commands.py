@@ -13,8 +13,7 @@ from chitragupta.core.figure._check_report import CheckedPage, CheckReport, page
 from chitragupta.core.figure._new import new_figure
 from chitragupta.core.figure._sync import Outcome, run
 from chitragupta.core.page import PAGES, page_for
-from chitragupta.core.draft.render_output._errors import MissingBinary, _require
-from chitragupta.core.draft.render_output._figures import _require_tikz
+from chitragupta.core.draft.render_output import MissingBinary, require_binary, require_tikz
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.refusals import NotFound, OutsideProject, Refusal, ToolMissing
 
@@ -137,8 +136,8 @@ def build_figure_check(
 ) -> FigureCheckPayload:
     require_readable(figure)
     try:
-        _require("lualatex")
-        _require_tikz()
+        require_binary("lualatex")
+        require_tikz()
     except MissingBinary as exc:
         raise FigureToolMissing(f"{exc} Nothing was checked. {DOCTOR}") from exc
     on, why = (PAGES[page], "--page") if page else page_for(figure)

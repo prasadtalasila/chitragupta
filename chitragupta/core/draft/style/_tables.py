@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.style import _captions, _elements
 from chitragupta.core.markup import structure
-from chitragupta.core.draft.render_output import _paths, _tables
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES, _tables
 
 RULES = {
     "no-caption": "chitragupta.TableNoCaption",
@@ -153,7 +153,7 @@ def _number_problems(text: str, tables: "list[_tables.Table]") -> "list[dict]":
 
 def findings(draft: Path) -> "list[dict]":
     # `render`'s own Markdown test, so a draft is checked and rendered under the same contract.
-    if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
+    if draft.suffix.lower() not in MARKDOWN_SUFFIXES:
         return []
     # Blanked in place, so a tutorial's example table is not reported and line numbers stay true.
     source = draft.read_text(encoding="utf-8")

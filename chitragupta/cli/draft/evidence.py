@@ -5,7 +5,7 @@ import argparse
 from chitragupta.cli.draft.render import _format_arg
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.render import REFUSED
-from chitragupta.core.draft.render_output._errors import MissingBinary
+from chitragupta.core.draft.render_output import MissingBinary
 from chitragupta.core.draft.evidence_appendix import EvidencePayload, PandocFailed, build_evidence
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, Refusal

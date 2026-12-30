@@ -66,7 +66,7 @@ def _draft_warnings(draft_text: str, input_path: Path) -> "list[tuple[str, str]]
 
 
 def _is_latex(input_path: Path) -> bool:
-    return input_path.suffix.lower() not in _paths._MARKDOWN_SUFFIXES
+    return input_path.suffix.lower() not in _paths.MARKDOWN_SUFFIXES
 
 
 def _own_references(draft_text: str, input_path: Path) -> "list[str]":

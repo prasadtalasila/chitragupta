@@ -12,7 +12,7 @@ from typing import Literal, TypedDict
 from chitragupta.core import config
 from chitragupta.core.draft.carry import Answers, CarryRefused, Choice, chose, refs
 from chitragupta.core.draft.carry.selection import Span, lines_of, removed
-from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
+from chitragupta.core.draft.render_output import FIGURE_MARKER_MD_RE
 
 _FIGURE_FORMS = (".tex", ".txt")
 _NOT_A_CAPTION = ("<!--", "%", "#")
@@ -147,7 +147,7 @@ def _placed(
 
 
 def _marker(line: str) -> str | None:
-    match = _FIGURE_MARKER_MD_RE.fullmatch(line.rstrip("\r\n"))
+    match = FIGURE_MARKER_MD_RE.fullmatch(line.rstrip("\r\n"))
     return match.group(1) if match else None
 
 

@@ -91,8 +91,8 @@ class TestBuildFigureNew:
 @pytest.fixture
 def toolchain(monkeypatch):
     for module in (_commands, _look_command):
-        monkeypatch.setattr(module, "_require", lambda binary: None)
-        monkeypatch.setattr(module, "_require_tikz", lambda: None)
+        monkeypatch.setattr(module, "require_binary", lambda binary: None)
+        monkeypatch.setattr(module, "require_tikz", lambda: None)
 
 
 class TestBuildFigureCheck:
@@ -131,7 +131,7 @@ class TestBuildFigureCheck:
     def test_a_missing_tool_checks_nothing(self, tmp_path, monkeypatch):
         figure = tmp_path / "flow.tex"
         figure.write_text(ONE_PICTURE, encoding="utf-8")
-        monkeypatch.setattr(_commands, "_require", refusing(MissingBinary("lualatex gone.")))
+        monkeypatch.setattr(_commands, "require_binary", refusing(MissingBinary("lualatex gone.")))
         with pytest.raises(_commands.FigureToolMissing) as raised:
             _commands.build_figure_check(figure)
         assert str(raised.value) == (
@@ -159,7 +159,9 @@ class TestBuildFigureLook:
             _look_command.build_figure_look(loose)
 
     def test_a_missing_tool_writes_nothing(self, look_flow, monkeypatch):
-        monkeypatch.setattr(_look_command, "_require", refusing(MissingBinary("pdftoppm gone.")))
+        monkeypatch.setattr(
+            _look_command, "require_binary", refusing(MissingBinary("pdftoppm gone."))
+        )
         with pytest.raises(_commands.FigureToolMissing, match="^pdftoppm gone. Nothing was"):
             _look_command.build_figure_look(look_flow)
         assert not config.RENDERED_DIR.exists()

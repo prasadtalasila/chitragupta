@@ -15,7 +15,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.markup.structure import blank_span, without_references
 from chitragupta.core.draft.style import _elements, quotes as style_quotes
 from chitragupta.core.ledger_citable import unparsed_citekeys
-from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES
 from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {"bare-citekey": "chitragupta.BareCitekey"}
@@ -153,7 +153,7 @@ def findings(draft: Path) -> "list[dict]":
         return []
     keys, unparsed = ledger_keys
     text = draft.read_text(encoding="utf-8")
-    latex = draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES
+    latex = draft.suffix.lower() not in MARKDOWN_SUFFIXES
     if not latex:
         text = without_references(text)
     hits = sorted(_tex_hits(text, keys) if latex else _markdown_hits(text, keys))

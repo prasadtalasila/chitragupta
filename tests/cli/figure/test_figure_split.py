@@ -84,15 +84,15 @@ def stubbed_check(monkeypatch):
         figure = measured_figure(width=445.0)
         return _check.apply(path, width_pt, figure, ONE_PICTURE, layout, ONE_TWIN, height_pt)
 
-    monkeypatch.setattr(_commands, "_require", lambda binary: None)
-    monkeypatch.setattr(_commands, "_require_tikz", lambda: None)
+    monkeypatch.setattr(_commands, "require_binary", lambda binary: None)
+    monkeypatch.setattr(_commands, "require_tikz", lambda: None)
     monkeypatch.setattr(_commands, "check", stub)
 
 
 @pytest.fixture
 def look_toolchain(monkeypatch):
-    monkeypatch.setattr(_look_command, "_require", lambda binary: None)
-    monkeypatch.setattr(_look_command, "_require_tikz", lambda: None)
+    monkeypatch.setattr(_look_command, "require_binary", lambda binary: None)
+    monkeypatch.setattr(_look_command, "require_tikz", lambda: None)
     monkeypatch.setattr(_look_command, "look", fake_look)
 
 
@@ -245,7 +245,7 @@ class TestRefusals:
     def test_check_without_its_tool_is_one_stderr_line(self, tmp_path, monkeypatch, capsys):
         figure = tmp_path / "flow.tex"
         figure.write_text(ONE_PICTURE, encoding="utf-8")
-        monkeypatch.setattr(_commands, "_require", refusing(MissingBinary("no lualatex.")))
+        monkeypatch.setattr(_commands, "require_binary", refusing(MissingBinary("no lualatex.")))
         assert cli.main(["check", str(figure), "--json"]) == 2
         captured = capsys.readouterr()
         refusal_in(captured.out, "figure check", "tool_missing", 2)

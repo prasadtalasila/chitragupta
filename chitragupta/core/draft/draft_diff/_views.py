@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.draft.dossier._versions import Snapshot
 from chitragupta.core.draft.dossier._versions_figures import _FIGURE_FORMS, figure_names
-from chitragupta.core.draft.render_output._figures import _resolve_sibling
+from chitragupta.core.draft.render_output import resolve_sibling
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class VersionView:
 
 
 def _read_form(base: Path, ref: str) -> str | None:
-    path = _resolve_sibling(base, ref)
+    path = resolve_sibling(base, ref)
     return path.read_text(encoding="utf-8") if path is not None else None
 
 

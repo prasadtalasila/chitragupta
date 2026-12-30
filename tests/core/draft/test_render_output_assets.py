@@ -9,7 +9,7 @@ from tests.kits.figure import ASCII_FIGURE, figure_pair, MARKED_MD, TIKZ_FIGURE
 class TestLocalImageRefs:
     def test_extracts_local_image_paths(self):
         text = '![alt one](figure-one.png)\n\nSome text ![alt two](sub/figure-two.svg "a title").\n'
-        assert render_output._local_image_refs(text) == ["figure-one.png", "sub/figure-two.svg"]
+        assert render_output.local_image_refs(text) == ["figure-one.png", "sub/figure-two.svg"]
 
     def test_skips_remote_urls_and_data_uris(self):
         text = (
@@ -17,33 +17,33 @@ class TestLocalImageRefs:
             "![inline](data:image/png;base64,AAAA)\n"
             "![local](figure.png)\n"
         )
-        assert render_output._local_image_refs(text) == ["figure.png"]
+        assert render_output.local_image_refs(text) == ["figure.png"]
 
     def test_no_images_returns_empty_list(self):
-        assert render_output._local_image_refs("Just text, no images.\n") == []
+        assert render_output.local_image_refs("Just text, no images.\n") == []
 
     def test_a_bracketed_target_with_a_space_is_matched(self):
         text = "![alt](<my figure.png>)\n"
-        assert render_output._local_image_refs(text) == ["my figure.png"]
+        assert render_output.local_image_refs(text) == ["my figure.png"]
 
     def test_a_percent_encoded_space_is_unquoted(self):
         text = "![alt](my%20figure.png)\n"
-        assert render_output._local_image_refs(text) == ["my figure.png"]
+        assert render_output.local_image_refs(text) == ["my figure.png"]
 
     def test_a_bracketed_target_with_a_title_is_still_matched(self):
         text = '![alt](<my figure.png> "A title").\n'
-        assert render_output._local_image_refs(text) == ["my figure.png"]
+        assert render_output.local_image_refs(text) == ["my figure.png"]
 
     def test_a_caption_ending_in_a_cite_string_is_matched(self):
         text = (
             "![Layers of a twin-as-a-service platform: Figure 2 of "
             "[@zech_digital-twins-as--service_2024], p.4](figures/zech-fig2.png)\n"
         )
-        assert render_output._local_image_refs(text) == ["figures/zech-fig2.png"]
+        assert render_output.local_image_refs(text) == ["figures/zech-fig2.png"]
 
     def test_a_caption_with_several_bracket_groups_is_matched(self):
         text = "![A [sic] caption, [@zech_digital-twins-as--service_2024; p.4]](fig.png)\n"
-        assert render_output._local_image_refs(text) == ["fig.png"]
+        assert render_output.local_image_refs(text) == ["fig.png"]
 
 
 class TestCopyLocalImages:

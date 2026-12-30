@@ -7,9 +7,8 @@ from pathlib import PurePosixPath
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.carry.refs import _swap, outside_code
 from chitragupta.core.draft.carry.selection import by_line, lf
-from chitragupta.core.draft.render_output import _equation_captions, _tables
+from chitragupta.core.draft.render_output import _equation_captions, _tables, FIGURE_MARKER_MD_RE
 from chitragupta.core.draft.render_output._figure_captions import _FIGUREREF_RE
-from chitragupta.core.draft.render_output._figures import _FIGURE_MARKER_MD_RE
 
 Ref = tuple[str, str]
 
@@ -23,7 +22,7 @@ _CITES = {
 
 def declared(text: str) -> list[Ref]:
     text = lf(text)
-    found = [("figure", PurePosixPath(ref).name) for ref in _FIGURE_MARKER_MD_RE.findall(text)]
+    found = [("figure", PurePosixPath(ref).name) for ref in FIGURE_MARKER_MD_RE.findall(text)]
     for kind, pattern in _DECLARES.items():
         found += [(kind, match.group("id")) for match in pattern.finditer(text)]
     return list(dict.fromkeys(found))

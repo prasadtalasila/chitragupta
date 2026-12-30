@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.style import _elements, quotes as style_quotes
-from chitragupta.core.draft.render_output import _equation_captions, _paths
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES, _equation_captions
 
 RULES = {
     "orphan-marker": "chitragupta.EquationOrphanMarker",
@@ -87,7 +87,7 @@ def _tex_delimited(text: str) -> "list[dict]":
 
 def findings(draft: Path) -> "list[dict]":
     # `render`'s own Markdown test, so a draft is checked and rendered under the same contract.
-    if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
+    if draft.suffix.lower() not in MARKDOWN_SUFFIXES:
         return []
     # Not blanked: see the module docstring.
     text = draft.read_text(encoding="utf-8")

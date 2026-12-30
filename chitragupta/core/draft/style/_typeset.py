@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.markup import code_regions, structure
 from chitragupta.core.draft.style import _elements, quotes as style_quotes
-from chitragupta.core.draft.render_output import _paths
+from chitragupta.core.draft.render_output import MARKDOWN_SUFFIXES
 from chitragupta.core.draft.render_output._tables import line_of
 
 RULES = {
@@ -113,7 +113,7 @@ def findings(draft: Path) -> "list[dict]":
     text = draft.read_text(encoding="utf-8")
     # A `.tex` fragment gets only the width check: its preamble is the user's, and `\url{}` is
     # LaTeX's correct idiom.
-    if draft.suffix.lower() not in _paths._MARKDOWN_SUFFIXES:
+    if draft.suffix.lower() not in MARKDOWN_SUFFIXES:
         return sorted(
             _wide_code_lines(
                 code_regions.latex_verbatim_bodies(text),

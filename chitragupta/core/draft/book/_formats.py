@@ -12,9 +12,12 @@ from chitragupta.core.draft.citation_gate import extract_citekeys_for
 from chitragupta.core.draft.book._context import Context, Outcome
 from chitragupta.core.draft.book._plan import Entry
 from chitragupta.core.draft.render import render_draft
-from chitragupta.core.draft.render_output import RenderRequest
-from chitragupta.core.draft.render_output._assets import _local_image_refs
-from chitragupta.core.draft.render_output._figures import _figure_refs, _resolve_sibling
+from chitragupta.core.draft.render_output import (
+    RenderRequest,
+    local_image_refs,
+    figure_refs_in,
+    resolve_sibling,
+)
 from chitragupta.core.draft.render_output._math import mapping_text
 from chitragupta.core.envelope import version
 from chitragupta.core.refusals import Refusal
@@ -48,8 +51,8 @@ def _stamp(path: Path) -> str:
 
 def _images(draft: Path, text: str) -> list[str]:
     found = []
-    for ref in _local_image_refs(text):
-        image = _resolve_sibling(draft.parent, ref)
+    for ref in local_image_refs(text):
+        image = resolve_sibling(draft.parent, ref)
         found.append(hashlib.sha256(image.read_bytes()).hexdigest() if image else "")
     return found
 
@@ -58,7 +61,7 @@ def inputs_digest(draft: Path) -> str:
     text = draft.read_text(encoding="utf-8")
     parts = [version(), text, mapping_text(draft), _cited_rows(draft, text)]
     parts += [_stamp(config.BIB_FILE_PATH), _stamp(config.CSL_STYLE_PATH), *_images(draft, text)]
-    for ref in _figure_refs(text):
+    for ref in figure_refs_in(text):
         base = draft.parent / Path(ref).with_suffix("")
         parts += [
             figure.read_text(encoding="utf-8") if figure.is_file() else ""

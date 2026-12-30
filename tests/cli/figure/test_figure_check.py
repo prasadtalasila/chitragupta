@@ -32,7 +32,7 @@ class TestCli:
         def _missing(binary):
             raise MissingBinary(f"'{binary}' is not on PATH.")
 
-        monkeypatch.setattr(_commands, "_require", _missing)
+        monkeypatch.setattr(_commands, "require_binary", _missing)
 
         assert cli.main(["check", str(path)]) == 2
         captured = capsys.readouterr()
@@ -102,8 +102,8 @@ class TestPage:
             figure = _measured(width=445.0)
             return _check.apply(path, width_pt, figure, ONE_PICTURE, layout, ONE_TWIN, height_pt)
 
-        monkeypatch.setattr(_commands, "_require", lambda binary: None)
-        monkeypatch.setattr(_commands, "_require_tikz", lambda: None)
+        monkeypatch.setattr(_commands, "require_binary", lambda binary: None)
+        monkeypatch.setattr(_commands, "require_tikz", lambda: None)
         monkeypatch.setattr(_commands, "check", _check_stub)
         return calls
 

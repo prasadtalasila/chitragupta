@@ -15,7 +15,7 @@ from chitragupta.core.draft.registry import (
     _pages,
 )
 from chitragupta.core.draft.registry import build, registry_dir
-from chitragupta.core.draft.render_output._errors import ConversionError
+from chitragupta.core.draft.render_output import ConversionError
 from chitragupta.core.draft.render_output._markdown_to_latex import markdown_to_latex
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional

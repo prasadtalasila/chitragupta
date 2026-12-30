@@ -11,7 +11,11 @@ from chitragupta.core import config
 from chitragupta.core import events, install, pdf_fonts, programs, tex_engine
 from chitragupta.core.draft.render_output._citeproc import unaliased
 from chitragupta.core.draft.render_output._csl import _collapsed_csl, _resolve_csl
-from chitragupta.core.draft.render_output._errors import ConversionError, MissingBinary, _require
+from chitragupta.core.draft.render_output._errors import (
+    ConversionError,
+    MissingBinary,
+    require_binary,
+)
 from chitragupta.core.draft.render_output import (
     _check_blocks,
     _floats,
@@ -202,7 +206,7 @@ def _pdf_args(  # pragma: no cover-windows
 
 
 def _require_toolchain(output_format: str) -> None:  # pragma: no cover-windows
-    _require("pandoc")
+    require_binary("pandoc")
     if output_format == "pdf":
         _require_pdf_toolchain()
 
@@ -212,7 +216,7 @@ def _require_pdf_toolchain() -> None:
     whose absence gives an error naming no remedy. No `kpsewhich` or `luaotfload-tool` means no
     probe.
     """
-    _require(PDF_ENGINE)
+    require_binary(PDF_ENGINE)
     kpsewhich = programs.resolve_program("kpsewhich")
     if kpsewhich is None:
         return

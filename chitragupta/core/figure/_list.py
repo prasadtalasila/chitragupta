@@ -11,12 +11,12 @@ from chitragupta.core import results
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._figure_conventions import FigureConventions, conventions_of
-from chitragupta.core.draft.render_output import _markers
-from chitragupta.core.draft.render_output._figures import (
-    _FIGURE_MARKER_MD_RE,
-    _FIGURE_MARKER_TEX_RE,
-    _LATEX_INCLUDE_RE,
-    _resolve_sibling,
+from chitragupta.core.draft.render_output import (
+    _markers,
+    FIGURE_MARKER_MD_RE,
+    FIGURE_MARKER_TEX_RE,
+    LATEX_INCLUDE_RE,
+    resolve_sibling,
 )
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.figure._block import House
@@ -88,13 +88,13 @@ def _refs(draft: Path) -> list[_Ref]:
     def at(match: re.Match) -> int:
         return text.count("\n", 0, match.start(1)) + 1
 
-    marked = _FIGURE_MARKER_TEX_RE.finditer(text)
+    marked = FIGURE_MARKER_TEX_RE.finditer(text)
     if not is_latex(draft):
-        marked = _markers.live(_FIGURE_MARKER_MD_RE, text, latex=False)
+        marked = _markers.live(FIGURE_MARKER_MD_RE, text, latex=False)
     found = [_Ref(m.group(1), at(m), True) for m in marked]
     found += [
         _Ref(m.group(1).removesuffix(".tex"), at(m), False)
-        for m in _LATEX_INCLUDE_RE.finditer(text)
+        for m in LATEX_INCLUDE_RE.finditer(text)
         if m.group(1).endswith(".tex")
     ]
     return sorted(found, key=lambda ref: ref.line)
@@ -154,7 +154,7 @@ def build_figure_list(draft: Path) -> FigureListPayload:
     figures: dict[str, DraftFigure] = {}
     missing: dict[str, MissingFigure] = {}
     for ref in [*_refs(draft), *(_Ref(name, 0, False) for name in _beside(draft))]:
-        path = _resolve_sibling(draft.parent, f"{ref.name}.tex")
+        path = resolve_sibling(draft.parent, f"{ref.name}.tex")
         if ref.name in figures:
             continue
         if path is not None:

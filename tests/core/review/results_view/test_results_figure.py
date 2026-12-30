@@ -21,8 +21,8 @@ def draft(isolated_config, monkeypatch):
 
 
 def filed(draft, monkeypatch, **fields):
-    monkeypatch.setattr(figure_layout, "_require", lambda _: None)
-    monkeypatch.setattr(figure_layout, "_require_tikz", lambda: None)
+    monkeypatch.setattr(figure_layout, "require_binary", lambda _: None)
+    monkeypatch.setattr(figure_layout, "require_tikz", lambda: None)
     monkeypatch.setattr(
         figure_layout, "check_figure", lambda path, skipped: FigureResult(path=path, **fields)
     )
