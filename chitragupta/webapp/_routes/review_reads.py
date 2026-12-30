@@ -25,13 +25,13 @@ from chitragupta.core.review.figure_layout import build_figure
 from chitragupta.core.review.quotation import build_quotation
 from chitragupta.core.review.uncited_cards import build_uncited_cards
 from chitragupta.core.review.uncited_prose import build_uncited
-from chitragupta.core.review.verbatim_check._overlap import (
+from chitragupta.core.review.verbatim_check import (
     build_verbatim_locate,
     build_verbatim_overlap,
+    build_verbatim_recheck,
+    NOT_YET_PRINTED as SCAN_HIDDEN,
+    build_verbatim_scan,
 )
-from chitragupta.core.review.verbatim_check._recheck import build_verbatim_recheck
-from chitragupta.core.review.verbatim_check._scan_cmd import NOT_YET_PRINTED as SCAN_HIDDEN
-from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
 from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from chitragupta.core.review.verbatim_digest import build_digest
 from chitragupta.webapp._paths import confined

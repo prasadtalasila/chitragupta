@@ -7,7 +7,7 @@ from chitragupta.core import review
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _run_record, _verbatim_run
 from chitragupta.core.review import verbatim_check as vc
-from chitragupta.core.review.verbatim_check import _lexical, _scan, _scan_notes
+from chitragupta.core.review.verbatim_check import lexical_scan, _scan, _scan_notes
 from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from chitragupta.core.corpus.pdf_text._backends import _extract_pdftotext
 from tests.conftest import REPO_ROOT, add_parsed_item, content_draft, pdftotext_available
@@ -55,7 +55,7 @@ def source(ledger_con, tmp_path):
 def scanned(text, name="d.md"):
     draft = content_draft(config, f"drafts/{name}")
     draft.write_text(text, encoding="utf-8")
-    return _lexical.scan(draft, 8, 1)
+    return lexical_scan.scan(draft, 8, 1)
 
 
 class TestKeptEmbeddingFindings:
@@ -64,7 +64,7 @@ class TestKeptEmbeddingFindings:
         old = filed(before, RESTATED, line=3, paragraph=2, end_paragraph=2)
         now = scanned("Inserted.\n" + before)
 
-        kept, dropped = _lexical.kept_embedding([old], now)
+        kept, dropped = lexical_scan.kept_embedding([old], now)
 
         [moved] = kept
         assert dropped == 0
@@ -82,11 +82,11 @@ class TestKeptEmbeddingFindings:
         now = scanned(text)
         second = text.rindex(RESTATED)
 
-        [near_second], _ = _lexical.kept_embedding(
+        [near_second], _ = lexical_scan.kept_embedding(
             [filed(text, RESTATED, char_start=second + 3, char_end=second + 3 + len(RESTATED))],
             now,
         )
-        [near_first], _ = _lexical.kept_embedding([filed(text, RESTATED, char_start=2)], now)
+        [near_first], _ = lexical_scan.kept_embedding([filed(text, RESTATED, char_start=2)], now)
 
         assert near_second["char_start"] == second
         assert near_second["paragraph"] == 3
@@ -97,13 +97,13 @@ class TestKeptEmbeddingFindings:
         old = filed(f"Intro.\n\n{RESTATED} tail.\n", RESTATED)
         now = scanned("Intro.\n\nnothing alike remains here at all.\n")
 
-        assert _lexical.kept_embedding([old], now) == ([], 1)
+        assert lexical_scan.kept_embedding([old], now) == ([], 1)
 
     def test_words_inside_a_word_are_not_a_match(self, source):
         old = filed(f"{RESTATED}\n", RESTATED)
         now = scanned(f"x{RESTATED}\n")
 
-        assert _lexical.kept_embedding([old], now) == ([], 1)
+        assert lexical_scan.kept_embedding([old], now) == ([], 1)
 
     def test_a_finding_a_lexical_run_now_overlaps_is_dropped(self, source):
         text = f"[@{OVERVIEW}] {SOURCE} end.\n"
@@ -112,14 +112,16 @@ class TestKeptEmbeddingFindings:
         other = filed(text, SOURCE, citekey=SYNC)
 
         assert [f["tier"] for f in now.findings] == ["exact"]
-        assert _lexical.kept_embedding([same], now) == ([], 0)
-        assert _lexical.kept_embedding([other], now)[1] == 0
-        assert len(_lexical.kept_embedding([other], now)[0]) == 1
+        assert lexical_scan.kept_embedding([same], now) == ([], 0)
+        assert lexical_scan.kept_embedding([other], now)[1] == 0
+        assert len(lexical_scan.kept_embedding([other], now)[0]) == 1
 
     def test_only_embedding_findings_are_kept(self, source):
         text = f"Intro.\n\n{RESTATED} tail.\n"
 
-        assert _lexical.kept_embedding([filed(text, RESTATED, tier="exact")], scanned(text)) == (
+        assert lexical_scan.kept_embedding(
+            [filed(text, RESTATED, tier="exact")], scanned(text)
+        ) == (
             [],
             0,
         )
@@ -131,15 +133,15 @@ class TestKeptEmbeddingFindings:
         cited = f"Intro.\n\n{RESTATED} tail [@{key}].\n"
 
         assert old["aligned_citekeys"] == [OVERVIEW, SYNC]
-        assert _lexical.kept_embedding([old], scanned(bare))[0][0]["cites_source"] is False
-        assert _lexical.kept_embedding([old], scanned(cited))[0][0]["cites_source"] is True
+        assert lexical_scan.kept_embedding([old], scanned(bare))[0][0]["cites_source"] is False
+        assert lexical_scan.kept_embedding([old], scanned(cited))[0][0]["cites_source"] is True
 
     def test_removing_the_citation_makes_a_kept_finding_uncited(self, source):
         cited = f"Intro.\n\n{RESTATED} tail [@{OVERVIEW}].\n"
         bare = f"Intro.\n\n{RESTATED} tail.\n"
         old = filed(cited, RESTATED, cites_source=True)
 
-        assert _lexical.kept_embedding([old], scanned(bare))[0][0]["cites_source"] is False
+        assert lexical_scan.kept_embedding([old], scanned(bare))[0][0]["cites_source"] is False
 
     def test_an_older_finding_keeps_its_filed_citation(self, source):
         bare = f"Intro.\n\n{RESTATED} tail.\n"
@@ -151,21 +153,24 @@ class TestKeptEmbeddingFindings:
             del old["aligned_citekeys"]
             return old
 
-        assert _lexical.kept_embedding([older(bare, cites_source=True)], scanned(bare))[0][0][
+        assert lexical_scan.kept_embedding([older(bare, cites_source=True)], scanned(bare))[0][0][
             "cites_source"
         ]
-        assert _lexical.kept_embedding([older(bare)], scanned(own))[0][0]["cites_source"]
-        assert not _lexical.kept_embedding([older(bare)], scanned(other))[0][0]["cites_source"]
-        assert not _lexical.kept_embedding([older(bare)], scanned(bare))[0][0]["cites_source"]
-        assert _lexical.kept_embedding([older(bare)], scanned(bare))[0][0]["aligned_citekeys"] == []
+        assert lexical_scan.kept_embedding([older(bare)], scanned(own))[0][0]["cites_source"]
+        assert not lexical_scan.kept_embedding([older(bare)], scanned(other))[0][0]["cites_source"]
+        assert not lexical_scan.kept_embedding([older(bare)], scanned(bare))[0][0]["cites_source"]
+        assert (
+            lexical_scan.kept_embedding([older(bare)], scanned(bare))[0][0]["aligned_citekeys"]
+            == []
+        )
 
     def test_quoting_a_kept_finding_marks_it_quoted(self, source):
         bare = f"Intro.\n\n{RESTATED} tail.\n"
         quoted = f'Intro.\n\n"{RESTATED}" tail.\n'
         old = filed(bare, RESTATED)
 
-        assert _lexical.kept_embedding([old], scanned(bare))[0][0]["quoted"] is False
-        assert _lexical.kept_embedding([old], scanned(quoted))[0][0]["quoted"] is True
+        assert lexical_scan.kept_embedding([old], scanned(bare))[0][0]["quoted"] is False
+        assert lexical_scan.kept_embedding([old], scanned(quoted))[0][0]["quoted"] is True
 
 
 def embedding(monkeypatch, found, not_run=()):
@@ -251,7 +256,7 @@ class TestLexicalRefile:
         ]
         embedding(monkeypatch, found)
         vc.build_verbatim_scan(draft, write=True)
-        assert _lexical.filed_changed({"tiers_not_run": refile(draft)["tiers_not_run"]}) == 0
+        assert lexical_scan.filed_changed({"tiers_not_run": refile(draft)["tiers_not_run"]}) == 0
 
         draft.write_text(text.replace("quartz", "topaz"), encoding="utf-8")
         [entry] = refile(draft)["tiers_not_run"]
@@ -432,7 +437,7 @@ class TestScanOfGivenText:
         draft = content_draft(config, "drafts/g.md")
         draft.write_text("Nothing here.\n", encoding="utf-8")
 
-        now = _lexical.scan(draft, None, 1, text=f"[@{OVERVIEW}] {SOURCE} end.\n")
+        now = lexical_scan.scan(draft, None, 1, text=f"[@{OVERVIEW}] {SOURCE} end.\n")
 
         assert [f["tier"] for f in now.findings] == ["exact"]
         assert now.context.text.startswith("[@")
@@ -475,7 +480,7 @@ class TestOneIdTwoPlaces:
     def test_each_lands_on_its_own_occurrence_after_a_large_insertion(self, source):
         now = scanned("x" * 300 + "\n\n" + self.TEXT)
 
-        kept, dropped = _lexical.kept_embedding(self.two(), now)
+        kept, dropped = lexical_scan.kept_embedding(self.two(), now)
 
         assert dropped == 0
         assert [f["char_start"] for f in kept] == [302, 302 + self.TEXT.rindex(RESTATED)]
@@ -483,7 +488,7 @@ class TestOneIdTwoPlaces:
     def test_deleting_one_occurrence_drops_one_finding_not_duplicates_it(self, source):
         now = scanned(f"{RESTATED} one.\n")
 
-        kept, dropped = _lexical.kept_embedding(self.two(), now)
+        kept, dropped = lexical_scan.kept_embedding(self.two(), now)
 
         assert dropped == 1
         assert [f["char_start"] for f in kept] == [0]
@@ -497,7 +502,7 @@ class TestOneIdTwoPlaces:
             filed(text, RESTATED, char_start=third, char_end=third + len(RESTATED)),
         ]
 
-        kept, dropped = _lexical.kept_embedding(old, now)
+        kept, dropped = lexical_scan.kept_embedding(old, now)
 
         assert dropped == 0
         assert [f["char_start"] for f in kept] == [0, third]
@@ -511,7 +516,7 @@ class TestOneIdTwoPlaces:
             filed(self.TEXT, RESTATED, char_start=second),
         ]
 
-        kept, dropped = _lexical.kept_embedding(old, now)
+        kept, dropped = lexical_scan.kept_embedding(old, now)
 
         assert dropped == 1
         assert [f["char_start"] for f in kept] == [0, second]
@@ -563,9 +568,9 @@ class TestAnAllowlistThatGrewSinceTheFullScan:
     def test_a_restatement_under_the_floor_that_no_phrase_covers_is_kept(self, source):
         short = "quartz ember lantern"
         now = scanned(f"{short} done.\n")
-        kept, _ = _lexical.kept_embedding([filed(now.context.text, short)], now)
+        kept, _ = lexical_scan.kept_embedding([filed(now.context.text, short)], now)
 
-        assert _lexical.not_allowlisted(kept, now) == (kept, 0)
+        assert lexical_scan.not_allowlisted(kept, now) == (kept, 0)
         assert len(kept) == 1
 
 
@@ -582,7 +587,7 @@ SAMPLE_IDS = {
 def _filed_lexical_ids(name):
     path = SAMPLE / "content" / "review" / name.rsplit(".", 1)[0]
     filed = json.loads(path.with_name(f"{path.name}.verbatim.json").read_text(encoding="utf-8"))
-    return {f["id"] for f in filed["findings"] if f["tier"] in _lexical.LEXICAL_TIERS}
+    return {f["id"] for f in filed["findings"] if f["tier"] in lexical_scan.LEXICAL_TIERS}
 
 
 @pytest.mark.skipif(not pdftotext_available, reason="needs pdftotext")
@@ -598,7 +603,7 @@ class TestTheSampleProjectsIds:
             draft = content_draft(config, f"drafts/{name}")
             draft.write_text((SAMPLE / "content" / "drafts" / name).read_text("utf-8"), "utf-8")
             expected = _filed_lexical_ids(name) if pinned is None else pinned
-            found[name] = ({f["id"] for f in _lexical.scan(draft, None, 1).findings}, expected)
+            found[name] = ({f["id"] for f in lexical_scan.scan(draft, None, 1).findings}, expected)
         assert {name: got for name, (got, _) in found.items()} == {
             name: expected for name, (_, expected) in found.items()
         }

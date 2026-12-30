@@ -20,7 +20,7 @@ from chitragupta.core.review.quotation import build_quotation
 from chitragupta.core.review.synthesis import build_synthesis
 from chitragupta.core.review.uncited_cards import filed_genre
 from chitragupta.core.review.uncited_prose import build_uncited
-from chitragupta.core.review.verbatim_check._scan_cmd import build_verbatim_scan
+from chitragupta.core.review.verbatim_check import build_verbatim_scan
 from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
 from chitragupta.webapp._paths import confined
 from chitragupta.webapp._routes._reads import Count, Many, Text, given

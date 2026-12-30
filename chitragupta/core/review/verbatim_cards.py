@@ -15,9 +15,12 @@ from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _filed_reports, _verbatim_cards, _verbatim_run
 from chitragupta.core.review._verbatim_cards import VerbatimCard
-from chitragupta.core.review.verbatim_check import _lexical
-from chitragupta.core.review.verbatim_check._scan import TierNotRun, published
-from chitragupta.core.review.verbatim_check._scan_notes import _not_run_lines
+from chitragupta.core.review.verbatim_check import (
+    lexical_scan,
+    TierNotRun,
+    published,
+    not_run_lines,
+)
 
 __all__ = ["Restatements", "VerbatimCard", "VerbatimCardsPayload", "build_verbatim_cards"]
 
@@ -60,18 +63,18 @@ def _built(draft: Path, text: str, filed: dict | None) -> tuple[list[VerbatimCar
     """At the filed report's floor and never its limit. The count is how many of the last full run's
     restatements no longer match the draft.
     """
-    min_run = _lexical.filed_int(filed, "min_run", overlap.DEFAULT_N)
+    min_run = lexical_scan.filed_int(filed, "min_run", overlap.DEFAULT_N)
     try:
-        scanned = _lexical.scan(draft, min_run, _lexical.filed_int(filed, "gap", 1), text)
+        scanned = lexical_scan.scan(draft, min_run, lexical_scan.filed_int(filed, "gap", 1), text)
     except ValueError as exc:
         raise UsageRefused(str(exc)) from exc
-    for line in _not_run_lines(scanned.not_run):
+    for line in not_run_lines(scanned.not_run):
         events.note(line)
     before = (filed or {}).get("findings")
-    kept, changed = _lexical.kept_embedding(before if isinstance(before, list) else [], scanned)
-    kept, _ = _lexical.not_allowlisted(kept, scanned)
+    kept, changed = lexical_scan.kept_embedding(before if isinstance(before, list) else [], scanned)
+    kept, _ = lexical_scan.not_allowlisted(kept, scanned)
     findings = [published(finding) for finding in scanned.findings + kept]
-    changed += _lexical.filed_changed(filed)
+    changed += lexical_scan.filed_changed(filed)
     return _verbatim_cards.cards(draft, scanned, findings, filed), changed
 
 
@@ -80,7 +83,7 @@ def _restatements(draft: Path, filed: dict | None, changed: int) -> Restatements
     # `changed` counts what its entry says was dropped.
     not_run = [NEVER_RUN]
     if filed is not None:
-        not_run = [e for e in _lexical.filed_not_run(filed) if not e.get("earlier")]
+        not_run = [e for e in lexical_scan.filed_not_run(filed) if not e.get("earlier")]
     run_at, seconds = _verbatim_run.last(draft)
     ran = all(entry["partial"] for entry in not_run)
     return Restatements(

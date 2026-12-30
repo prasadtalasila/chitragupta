@@ -14,7 +14,7 @@ from chitragupta.core.review.results_view._authors import declared, shown
 from chitragupta.core.review.results_view._phrases import reason, top
 from chitragupta.core.review.results_view._words import in_doubt, share
 from chitragupta.core.review.figure_layout._report import finding_text
-from chitragupta.core.review.verbatim_check._scan_notes import _page_range
+from chitragupta.core.review.verbatim_check import page_range
 
 
 class CheckFinding(TypedDict):
@@ -93,7 +93,7 @@ _LIKENESS = {"exact": "the same on", "skip-gram": "nearly the same on"}
 
 def _verbatim(row: dict) -> CheckFinding:
     like = _LIKENESS.get(row["tier"], "close in meaning to")
-    note = f"{row['span_words']} words, {like} {_page_range(row)} of the paper"
+    note = f"{row['span_words']} words, {like} {page_range(row)} of the paper"
     note += "" if row["cites_source"] else ", its paragraph does not cite the paper"
     note += ", touches quotation marks" if row["quoted"] else ""
     return _finding(row, row["draft_text"], note)

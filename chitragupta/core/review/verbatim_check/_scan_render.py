@@ -15,11 +15,11 @@ from chitragupta.core.review.verbatim_check._scan import (
     _bucket_title,
 )
 from chitragupta.core.review.verbatim_check._scan_notes import (
-    _draft_position,
-    _flags,
-    _page_range,
-    _tier_note,
-    _words_note,
+    draft_position,
+    finding_flags,
+    page_range,
+    tier_note,
+    words_note,
 )
 from chitragupta.core.review.verbatim_check._scan_preamble import _how_to_read
 from chitragupta.core.wording import one_line
@@ -72,14 +72,14 @@ def _bucketed_lines(findings: list[dict]) -> list[str]:
             continue
         lines += [f"### {_bucket_title(key)}", ""]
         for f in bucket_findings:
-            flags = _flags(f)
+            flags = finding_flags(f)
             flag_text = f" -- **{', '.join(flags)}**" if flags else ""
             lines += [
-                f"#### {_words_note(f)} -- `{f['citekey']}` "
-                f"{_page_range(f)} ({_tier_note(f)}){flag_text}",
+                f"#### {words_note(f)} -- `{f['citekey']}` "
+                f"{page_range(f)} ({tier_note(f)}){flag_text}",
                 "",
             ]
-            position = _draft_position(f)
+            position = draft_position(f)
             if position:
                 lines += [f"At draft {position}.", ""]
             lines += _passage_lines(f)

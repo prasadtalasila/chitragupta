@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.style import exceptions as style_exceptions
-from chitragupta.core.review.verbatim_check import _lexical
+from chitragupta.core.review.verbatim_check import lexical_scan
 from tests.kits.draft import drafted_as
 
 
@@ -202,8 +202,8 @@ class TestTheMove:
     def test_the_verbatim_scan_reads_the_same_terms(self):
         draft = drafted_as("# One\n\nText.\n")
         _terms(config.OLD_STYLE_EXCEPTIONS_PATH, "Rational Rose")
-        assert ("rational", "rose") in _lexical.scan(draft, None, 0).context.allowlist
+        assert ("rational", "rose") in lexical_scan.scan(draft, None, 0).context.allowlist
         _terms(config.STYLE_EXCEPTIONS_PATH, "Unified Process")
-        masked = _lexical.scan(draft, None, 0).context.allowlist
+        masked = lexical_scan.scan(draft, None, 0).context.allowlist
         assert ("unified", "process") in masked
         assert ("rational", "rose") not in masked

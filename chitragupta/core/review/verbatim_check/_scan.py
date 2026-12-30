@@ -8,7 +8,7 @@ from typing import Literal, NotRequired, TypedDict, get_args
 
 from chitragupta.core import overlap
 from chitragupta.core.corpus import ledger
-from chitragupta.core.review.verbatim_check import _lexical
+from chitragupta.core.review.verbatim_check import lexical_scan
 from chitragupta.core.review.verbatim_check._embed import _embed_tier_findings
 from chitragupta.core.review.verbatim_check._names import names_heavy
 
@@ -43,7 +43,7 @@ def scan_findings(
     """
     if min_run is None:
         min_run = overlap.DEFAULT_N
-    lexical = _lexical.scan(Path(draft), min_run, gap)
+    lexical = lexical_scan.scan(Path(draft), min_run, gap)
 
     # This tier already filters against these spans before its cap (#499).
     embed_findings, embed_suppressed, embed_reasons = _embed_tier_findings(
