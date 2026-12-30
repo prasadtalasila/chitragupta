@@ -30,7 +30,7 @@ def read(
         held = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         raise damaged from exc
     if isinstance(held, dict) and isinstance(held.get("v"), int) and held["v"] > version:
         raise later

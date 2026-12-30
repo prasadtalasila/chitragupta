@@ -88,6 +88,13 @@ def test_a_file_that_is_not_the_stores_own_is_damaged(store, data):
     assert path.read_bytes() == data
 
 
+@pytest.mark.parametrize("opening", ["[", '{"v":'])
+def test_a_file_nested_too_deeply_to_read_is_damaged(store, opening):
+    name, path = store
+    path.write_text(opening * 200_000, encoding="utf-8")
+    assert refusal(name) == said(DAMAGED, name, path)
+
+
 def test_a_folder_in_its_place_is_damaged(store):
     name, path = store
     path.mkdir()
