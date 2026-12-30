@@ -112,23 +112,16 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
 
 ### Private names used as public API
 
-- **R27.** **251 distinct `_`-prefixed names are imported across module
-  boundaries.** The leaders are `core/draft/render_output/__init__.py` (47),
-  `core/overlap/__init__.py` (26) and `core/review/verbatim_check/__init__.py`
-  (18), and the name most modules import is
-  `core/draft/dossier/_versions_figures.py`'s `_as_read_text` (13). A leading
-  underscore no longer tells a reader what is safe to
-  change. *Refactor:* promote the cross-module
-  ones, or re-export them through each package's `__init__`.
-- **R28.** **`chitragupta.cli.review._emit` is imported by 13
-  modules**: it is the review layer's printing API under a private name.
-  *Refactor:* make it `cli/review/emit.py`.
-- **R29.** **`render_output._figures` has two de-facto-public helpers.**
-  `_resolve_sibling` and `_figure_refs` are imported by 11 and 7
-  modules. *Refactor:* name them as the package's API.
-- **R30.** **`verbatim_check._shared._line_at` is imported by 5 sibling
-  modules, and `_masking._DraftWord` by 2.** *Refactor:* the same promotion,
-  inside the package.
+- **R27.** **`tests/private_imports.toml` lists 177 private modules and 56
+  private names that code outside their package uses.** Most are builders
+  the CLI and the webapp import from a module such as
+  `core/draft/dossier/_prune.py`; `core/draft/dossier/` holds 54 of them
+  and `core/draft/render_output/` 37. For these an underscore does not
+  say what is safe to change. *Refactor:* take one package at a time,
+  drop the underscore from what others use or export it from the
+  package's `__init__.py`, and delete the line. Exporting every builder
+  of `dossier/` would load all of it at each import, so rename those
+  modules instead.
 
 ### Packages that import each other
 
