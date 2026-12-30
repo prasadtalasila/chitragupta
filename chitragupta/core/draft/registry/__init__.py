@@ -23,7 +23,9 @@ from chitragupta.core.sentences import split as split_sentences
 # Anchored on the closing bracket so a bare `(#id)` in prose is not one.
 _MD_REFERENCE = re.compile(r"\]\(#([A-Za-z0-9][A-Za-z0-9._:-]*)\)")
 
-_TEX_REFERENCE = re.compile(r"\\(?:auto|[cC])?ref\{([^}]+)\}")
+_TEX_REFERENCE = re.compile(
+    r"\\(?:eq|page|name|auto(?:page)?|[cC](?:page)?|labelc|name[cC])?ref\*?\{([^}]+)\}"
+)
 
 # A Pandoc `{#id}` or LaTeX label.
 _MD_LABEL = re.compile(r"\{#([A-Za-z0-9][A-Za-z0-9._:-]*)\}")
@@ -77,7 +79,8 @@ def _unique(values: list[str]) -> list[str]:
 
 
 def references(text: str) -> list[str]:
-    return _unique(_MD_REFERENCE.findall(text) + _TEX_REFERENCE.findall(text))
+    listed = [label.strip() for ids in _TEX_REFERENCE.findall(text) for label in ids.split(",")]
+    return _unique(_MD_REFERENCE.findall(text) + [label for label in listed if label])
 
 
 def labels(text: str) -> set[str]:
