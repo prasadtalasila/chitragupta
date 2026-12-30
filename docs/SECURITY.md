@@ -1307,20 +1307,20 @@ person depends on where the agent runs, as below.
   over a card or under a sample's name; a model later reads that card's
   text, so look at one you did not ask for. OpenCode's plugin denies and
   refuses sign-offs, and every shell call and file edit asks through
-  OpenCode's own patterns until the person answers "Allow always". A chitragupta command line under
-  Codex or OpenCode passes only as a plain command on the policy's list,
-  and a line the policy would ask about is refused there when one of
-  its words, read from the session's directory or one a plain `cd`
-  moves to, names or could glob a `.bib` file, `papers/`, the ledger,
-  `.claude`, `.codex`, `.agents`, `.opencode`, the root's `AGENTS.md`
-  or `CLAUDE.md`, its `opencode.json[c]`, the root itself or a
-  directory holding one of them, holds an expansion the policy cannot
-  read, or when the line changes directory in a way the policy cannot
-  follow (`cd -`, `git -C`, `env -C`, ...). A plain read on the read
-  list is not checked. Claude Code asks about such a line instead
-  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)).
-  Static deny rules generated from the same data stand behind the hook,
-  for Claude Code and OpenCode.
+  OpenCode's own patterns until the person answers "Allow always". A
+  chitragupta command line under Codex or OpenCode passes only as a plain
+  command on the policy's list, and a line the policy would ask about is
+  refused there when one of its words, read from the session's directory or
+  one a plain `cd` moves to, names or could glob a `.bib` file, `papers/`, the
+  ledger, `.claude`, `.codex`, `.agents`, `.opencode`, the root's `AGENTS.md`
+  or `CLAUDE.md`, its `opencode.json[c]`, the root itself or a directory
+  holding one of them, holds an expansion the policy cannot read, or when the
+  line changes directory in a way the policy cannot follow (`cd -`, `git -C`,
+  `env -C`, ...). A plain read on the read list is not checked. Claude Code
+  asks about such a line instead
+  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)). Static deny rules
+  generated from the same data stand behind the hook, for Claude Code and
+  OpenCode.
 
 What remains, and what to do about it:
 

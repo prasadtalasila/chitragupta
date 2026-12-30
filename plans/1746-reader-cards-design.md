@@ -70,16 +70,16 @@ author's cards. With no card in a project, every command behaves as today.
 
 ## Decided by the owner, 2026-12-30
 
-12. **A reading does not take the draft from the person.** An agent in a *Reads
-    only* conversation may save the reader report, "if this does not effect the
-    user for more than five seconds and user gets a status message while this
-    process is being run". It may save nothing else.
-13. The status message has a **Cancel** button, and says what editing meanwhile
-    costs: a finding whose sentence changed does not show.
-14. **An agent in a terminal saves a new card without asking.** Changing a card
-    asks, as before, and so does a new one in the webapp.
-15. **Reader knows this** on a sample offers the person's own cards, beside a
-    new copy.
+1. **A reading does not take the draft from the person.** An agent in a *Reads
+   only* conversation may save the reader report, "if this does not effect the
+   user for more than five seconds and user gets a status message while this
+   process is being run". It may save nothing else.
+2. The status message has a **Cancel** button, and says what editing meanwhile
+   costs: a finding whose sentence changed does not show.
+3. **An agent in a terminal saves a new card without asking.** Changing a card
+   asks, as before, and so does a new one in the webapp.
+4. **Reader knows this** on a sample offers the person's own cards, beside a
+   new copy.
 
 ## Approaches considered
 
@@ -238,8 +238,9 @@ started, so that a draft edited meanwhile makes the new report stale.
 The command checks the card, the draft and the report on file first, and what it
 refuses then leaves the file where it is, as does a file written for another
 card. Otherwise it takes the file and deletes it, whether or not it can be used.
-It checks each finding, files the report, and prints counts, what was dropped and why, and the report's path. It
-prints no long list, because the agent stream cuts output at 16 KB.
+It checks each finding, files the report, and prints counts, what was dropped
+and why, and the report's path. It prints no long list, because the agent
+stream cuts output at 16 KB.
 
 **The person keeps the draft.** The conversation may only read, so it changes
 neither the draft nor its dossier but for two things: `reader.json` in the

@@ -515,10 +515,11 @@ shared by every draft there; its mirrors are its directory under
 directly in `figures/`. Under `read` it may write one file:
 `reader.json` in the dossier of a draft that is there, whose findings
 `review reader` checks and files. `feedback.json` still asks there, since
-`review feedback` runs only for a bound draft. In the webapp `scope.md` asks, as `set-language`
-and `stamp` write it; in the terminal a file tool may write it like the
-others (owner's decision). Only commands write `outline.md` (the person's
-picks) and `versions/` (what a rollback trusts). Any other write asks.
+`review feedback` runs only for a bound draft. In the webapp `scope.md` asks,
+as `set-language` and `stamp` write it; in the terminal a file tool may write
+it like the others (owner's decision). Only commands write `outline.md` (the
+person's picks) and `versions/` (what a rollback trusts). Any other write
+asks.
 
 You may edit `outline.md` yourself in Prepare › Outline, while the draft
 is not handed over. Its save goes
