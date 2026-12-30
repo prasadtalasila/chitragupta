@@ -80,9 +80,10 @@ def sentences_citing(draft: str | Path, citekey: str) -> list[str]:
     sibling `{key}a` would match.
     """
     text = Path(draft).read_text(encoding="utf-8")
+    latex = citation_gate.is_latex(draft)
     paras = re.split(r"\n\s*\n", text)
     return [
         re.sub(r"\s+", " ", p)
         for p in paras
-        if citekey in citation_gate.extract_citekeys_from_line(p)
+        if citekey in citation_gate.extract_citekeys_from_line(p, latex=latex)
     ]

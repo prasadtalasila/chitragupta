@@ -1213,6 +1213,22 @@ class TestRenderText:
             verbatim_cli.RENDERS["overlap"], payload, tmp_path, monkeypatch
         )
 
+    @pytest.mark.parametrize(
+        "cite",
+        [
+            "\\citep{smith_2024}",
+            "\\citep[see][p.~3]{smith_2024}",
+            "\\citet{smith_2024, jones_2023}",
+            "\\parencites[see]{jones_2023}[p.~3]{smith_2024}",
+        ],
+    )
+    def test_overlap_leaves_a_latex_citation_out_whole(self, ledger_con, tmp_path, cite):
+        add_parsed_item(ledger_con, tmp_path, "smith_2024", "Intro. brown fox jumps over. More.")
+        draft = content_draft(config, "draft.tex")
+        draft.write_text(f"The brown fox {cite} jumps over the rest.\n", encoding="utf-8")
+        payload = vc.build_verbatim_overlap(draft, "smith_2024", 4)
+        assert [run["fragment"] for run in payload["runs"]] == ["brown fox jumps over"]
+
     def test_overlap_without_a_source_renders_too(self, isolated_config, tmp_path, monkeypatch):
         draft = content_draft(config, "draft.md")
         draft.write_text("Some claim citing smith_2024.\n", encoding="utf-8")
