@@ -5,6 +5,7 @@ from chitragupta.core.policy import decide as policy_decide
 from chitragupta.core.policy.actions import Command, ReadFile, WriteFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
+from tests.policy_rows import numbers
 
 PY = "python -m chitragupta"
 BOUND = "content/drafts/rag/survey.md"
@@ -33,15 +34,47 @@ def _spellings(layout, path):
 
 
 def test_the_draft_rows_are_b4s_rows_whose_first_word_is_the_draft():
-    assert {row.number for row in DRAFT_ROWS} == {
-        *(11, 12, 14, 15, 16, 18, 20, 21, 22, 37, 38, 39, 59, 60),
-        *(64, 68, 70, 72, 74, 76, 78, 82, 85, 100, 109, 115, 116, 117, 136, 154, 155, 156),
-    }
+    assert {row.number for row in DRAFT_ROWS} == numbers(
+        "draft dossier init",
+        "draft dossier init --outline",
+        "draft dossier mark-revision",
+        "draft dossier apply-renames",
+        "draft dossier snapshot",
+        "draft dossier stamp",
+        "draft dossier sections --write",
+        "draft dossier prune",
+        "draft dossier prune --apply",
+        "draft references",
+        "draft evidence",
+        "draft render",
+        "draft diff",
+        "draft diff --format",
+        "review verbatim scan --write",
+        "review coverage --write",
+        "review synthesis --write",
+        "review figure --write",
+        "review uncited --write",
+        "review quotation --write",
+        "review support --write",
+        "review agenda --baseline",
+        "review digest --baseline",
+        "draft dossier style --from",
+        "draft tokens mark",
+        "draft style fix",
+        "draft style dismiss",
+        "draft style restore",
+        "review feedback",
+        "draft dossier points --settle",
+        "draft dossier stage",
+        "draft dossier init --skeleton",
+    )
 
 
 def test_the_rows_whose_draft_is_a_flags_value_each_have_that_flag_as_their_one_role():
     flagged = [row for row in rows.ROWS if row.draft and not row.read and row.draft_arg is None]
-    assert {row.number for row in flagged} == {34, 36}
+    assert {row.number for row in flagged} == numbers(
+        "draft retrieve search --log", "draft retrieve evidence --log"
+    )
     for row in flagged:
         assert [f"--{name}" for name in binding.ROLES[row.number]] == list(row.flags)
 

@@ -540,10 +540,11 @@ The detectors that extend the enforced half, each at a binary bar.
    module under `chitragupta/` is named `*_cli.py` or `__main__.py`
    except the `chitragupta/__main__.py` shim the console scripts name,
    and no module under `cli/` has a `__main__` block.
-   `tests/cli/test_command_order.py` pins the order `--help` lists the
-   top-level commands and each layer's verbs in.
+   `tests/cli/test_command_order.py` holds that `--help` lists the
+   top-level commands and each layer's verbs in the order of
+   `cli/command_help.py`.
    `tests/cli/test_census.py` walks the parsers to every command and
-   mode (121 leaves) and fails on one that is not split into a core
+   mode and fails on one that is not split into a core
    builder and a `cli/` renderer, the `webapp` server alone excepted. It
    also checks each builder's name against its help path and that each
    `render_text` takes one parameter typed as its builder's payload.
@@ -579,6 +580,14 @@ The detectors that extend the enforced half, each at a binary bar.
    that import each other. An import that is inside a function only
    because it is slow to load is not counted. `tests/import_cycles.toml`
    lists what remains, and only shrinks.
+
+**A census fails on what is missing; it does not pin a total.** A test
+that compares two lists, such as the commands and the policy's rows,
+names the entry to add. A count beside it catches nothing more, and
+every branch that adds a command then edits the same number. Keep a
+hand-written list only where it is a decision a person has to make, such
+as what an agent may never run, and write it as commands, with
+`numbers` from `tests/policy_rows.py`.
 
 **Not built, and not a backlog item:** a detector for free-standing
 factual claims in prose, the kind with no register behind them. There is

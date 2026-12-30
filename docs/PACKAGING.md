@@ -70,6 +70,10 @@ version of the code that runs: in a checkout, the checkout's own.
 | `chitragupta figure check` | Report every rule one figure breaks ([figure-checks/README.md](figure-checks/README.md)) |
 | `chitragupta figure new` | Start a figure from a layout's scaffold |
 | `chitragupta figure look` | Set one figure on the page it prints on, as a PDF and a PNG |
+| `chitragupta config list` | List every setting, its value and its default ([CONFIG.md](CONFIG.md)) |
+| `chitragupta config get` | Show one setting's value and what it does |
+| `chitragupta config set` | Change settings: all are saved, or none |
+| `chitragupta config wizard` | Answer the common settings one by one |
 | `chitragupta webapp` | Serve the webapp on `127.0.0.1` until you stop it ([web/README.md](web/README.md)) |
 
 ### 📚 `corpus` -- the deterministic run
@@ -81,7 +85,8 @@ version of the code that runs: in a checkout, the checkout's own.
 
 | `chitragupta draft ...` | Subcommands |
 | --- | --- |
-| `gate`, `references`, `evidence`, `render`, `style`, `figures`, `paper`, `diff`, `carry` | none; `gate` is the hard gate |
+| `gate`, `references`, `evidence`, `render`, `figures`, `paper`, `diff`, `carry` | none; `gate` is the hard gate |
+| `style` | none, to check a draft; `fix`, `dismiss` and `restore` act on one finding |
 | `retrieve` | `search`, `evidence` |
 | `dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `points`, `stage`, `rename-heading`, `drop-pick`, `declare-author`, `set-language`, `acronyms-suggest`, `check-evidence`, `upkeep`, `discover`, `list`, `export`, `backups`, `restore`, `rollback`, `style`, `pick` |
 | `spec` | `init`, `show`, `sign`, `status`, `align`, `seed`, `write` |
@@ -99,7 +104,7 @@ version of the code that runs: in a checkout, the checkout's own.
 `chitragupta review` takes the twelve aids (`provenance`, `coverage`,
 `synthesis`, `figure`, `uncited`, `quotation`, `agenda`, `support`,
 `union`, `digest`, `authorship`, and `verbatim` with its `overlap`,
-`scan`, `recheck` and `locate`), six commands that read what the aids
+`scan`, `recheck` and `locate`), the commands that read what the aids
 filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
 and `verbatim-cards`), and `feedback`, which checks an agent's comments on
 one section.
@@ -109,11 +114,8 @@ one section.
 `chitragupta enrich` runs all seven stages, or the ones `--stages`
 names.
 
-That is 4 layers and 47 verbs and aids (6 + 21 + 19 + 1), plus 4
-package-level commands beside `webapp`, giving
-**113 invocable leaf commands**: 8 + 6 + (9 + 67) + (18 + 4) + 1. A test
-pins these counts by walking the live parsers, so a verb added without
-its name here fails the suite.
+A test walks the live parsers, so a command or verb added without its
+name here fails the suite.
 
 `chitragupta/sync.py` looks like a fifth entry point. It is a
 **tombstone** that refuses with exit 64 and names the current command,

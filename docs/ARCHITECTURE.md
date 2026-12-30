@@ -540,9 +540,10 @@ break. The outline of a book, `spec.md`, keeps a reader of its own,
 
 ## 📚 Layer 1: the corpus layer
 
-One entry point, `python -m chitragupta.corpus`, with five verbs: `sync`
-does the work; `ledger`, `topics` and `discover` read what was recorded;
-`citations` reads an optional file from outside the pipeline.
+One entry point, `python -m chitragupta.corpus`. Its verb `sync` does the
+work; `ledger`, `topics` and `discover` read what was recorded; `pdf`
+says where a paper's PDF is; `citations` reads an optional file from
+outside the pipeline.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts
@@ -638,7 +639,7 @@ default when it does not.
 ## 🔍 Layer 4: the review layer
 
 Twelve aids behind one command, run over a finished draft (or, for `union`,
-a book), and seven verbs that file no report: six that only read
+a book), and verbs that file no report: those that only read
 (`activity`, `results`, and the cards' `sources`, `candidates`,
 `uncited-cards` and `verbatim-cards`), and `feedback`, which checks the
 comments an agent hands over on one section. [REVIEW.md](REVIEW.md) covers

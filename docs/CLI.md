@@ -501,9 +501,9 @@ A release's version is the highest class among all its changes.
 
 ## 🌐 Where each command lives in the webapp
 
-149 of the 167 commands and modes have a route in the webapp; 18 do not,
-and each line says why. A test renders this table from the parity census
-in `tests/feature-parity/`, and fails when the two differ. The page's
+Each command and mode, with its route in the webapp or the reason it has
+none. A test renders this table from the parity census in
+`tests/feature-parity/`, and fails when the two differ. The page's
 buttons and the routes they post are listed in
 `frontend/src/workspace/catalogue.ts` (a draft's steps),
 `frontend/src/corpus/views.ts` (the Corpus screen),

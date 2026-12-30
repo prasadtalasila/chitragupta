@@ -258,7 +258,6 @@ def test_every_authored_route_names_the_drafts_it_writes_or_leaves_every_draft_a
 
 def test_every_authored_route_is_one_the_census_has_read(client):
     assert set(client.app.app.state.authored) == set(_authored_routes())
-    assert len(_authored_routes()) == 42
 
 
 def test_no_route_asks_whether_a_turn_runs_instead_of_whether_the_agent_works():

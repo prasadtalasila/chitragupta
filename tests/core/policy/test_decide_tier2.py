@@ -4,16 +4,25 @@ from chitragupta.core.policy import rows
 from chitragupta.core.policy.actions import Command, ReadFile
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, Scope
+from tests.policy_rows import numbers
 
 PY = "python -m chitragupta"
 BOUND = "content/drafts/rag/survey.md"
 OTHER = "content/drafts/agents/chapter.md"
 SCOPES = [READ, Scope(BOUND)]
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
-UNFILED = {61, 81, 84}
-EVERY_TIME = {30, 51, 52, 53, 80, 122, 132}
-DISCOVER = {7}
-FIGURES = {94, 95}
+UNFILED = numbers("review provenance", "review agenda", "review digest")
+EVERY_TIME = numbers(
+    "draft dossier export",
+    "draft registry build",
+    "draft registry build --glossary --notation --index --solutions",
+    "draft registry index",
+    "review union --write",
+    "review authorship --write",
+    "draft book assemble",
+)
+DISCOVER = numbers("corpus discover --out")
+FIGURES = numbers("figure look", "figure look --draft")
 DRAFT_ROWS = TIER_2 - UNFILED - EVERY_TIME - DISCOVER - FIGURES
 SERVER = "http://127.0.0.1:8123/api/draft/render"
 
@@ -61,13 +70,11 @@ def _shape(decision):
 
 def test_every_tier_2_row_has_a_sample_line_and_its_line_selects_it():
     assert set(LINES) == TIER_2
-    assert len(TIER_2) == 27
-    assert len(DRAFT_ROWS | FIGURES | UNFILED) == 19
 
 
 @pytest.mark.parametrize("scope", SCOPES, ids=["read", "draft"])
 @pytest.mark.parametrize("number", sorted(UNFILED))
-def test_the_three_always_filing_aids_allow_under_every_scope_on_any_draft(layout, scope, number):
+def test_the_always_filing_aids_allow_under_every_scope_on_any_draft(layout, scope, number):
     for draft in (BOUND, OTHER):
         assert _shape(_decided(layout, number, draft, scope)) == ("allow", "listed")
 
