@@ -186,6 +186,7 @@ REGISTER = {
         AUTHORED
     ),
     ("_routes/draft_text.py", "chitragupta.core._atomic_write.write_atomically"): SAVED,
+    ("_routes/draft_text.py", "chitragupta.core.journal.read_held"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.journal.refuse_in_flight"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.draft.dossier.dossier_dir"): SAVED,
     (
@@ -200,6 +201,8 @@ REGISTER = {
     ("_routes/draft_text.py", "chitragupta.core.events.sink"): SAVED,
     ("_routes/draft_text.py", "chitragupta.core.failures.as_read_text"): SAVED,
     ("_routes/dossier_file.py", "chitragupta.core._atomic_write.write_atomically"): DOSSIER_SAVED,
+    ("_routes/dossier_file.py", "chitragupta.core.failures.as_read_text"): DOSSIER_SAVED,
+    ("_routes/dossier_file.py", "chitragupta.core.journal.read_held"): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.journal.refuse_in_flight"): DOSSIER_SAVED,
     (
         "_routes/dossier_file.py",

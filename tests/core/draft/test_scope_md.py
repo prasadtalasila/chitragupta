@@ -112,10 +112,42 @@ def test_what_a_setter_writes_is_read_back(draft, key):
     for text in scopes(key):
         put(draft, text)
         write(draft)
-        nothing_written = path_of(draft).read_bytes() == text.encode("utf-8")
-        if not given_back(draft) and not (key == "language" and nothing_written):
+        if not given_back(draft):
             lost.append(text)
     assert not lost, (len(lost), lost[0])
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("key", SETTERS)
+def test_a_value_recorded_below_an_older_one_is_read_back(draft, key, ending):
+    write, given_back = SETTERS[key]
+    write(draft)
+    value = scope_md.value_in(path_of(draft).read_text(encoding="utf-8"), key)
+    put(draft, f"# Scope\n\n  - {key}: old\n- {key}: {value}\n".replace("\n", ending))
+    write(draft)
+    assert given_back(draft)
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("key", SETTERS)
+def test_a_value_already_recorded_and_read_changes_no_byte(draft, key, ending):
+    write, given_back = SETTERS[key]
+    put(draft, f"# Scope: twins\n\n- collection: x\n\n{SECTIONS}".replace("\n", ending))
+    write(draft)
+    held = path_of(draft).read_bytes()
+    assert f"- {key}: ".encode() in held and given_back(draft)
+    write(draft)
+    assert path_of(draft).read_bytes() == held
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_a_language_with_no_genre_line_and_another_title_joins_the_header(draft, ending):
+    text = "# Scope: dt-survey\n\n- collection: (whole corpus)\n\n## Reader\n"
+    put(draft, text.replace("\n", ending))
+    _language.build_dossier_set_language(str(draft), "en-GB")
+    after = text.replace("\n\n## Reader", "\n\n- language: en-GB\n\n## Reader")
+    assert path_of(draft).read_bytes() == after.replace("\n", ending).encode()
+    assert scope_md.language_of(draft) == "en-GB"
 
 
 @pytest.mark.parametrize("key", ["language", "style"])

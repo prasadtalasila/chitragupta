@@ -146,9 +146,10 @@ gate on it:
   **Stop** stays in the Agent pane while a subagent runs on, and ends it.
   A save that meets the agent at work, or a rollback of the draft, is
   refused.
-- Save is refused when the file changed on disk since Edit read it.
-  **Compare** shows both texts, **Discard mine** loads the one on disk,
-  and **Keep mine**, then **Replace it**, replaces it.
+- Save is refused when the file changed on disk since Edit read it, up
+  to the moment before Save writes it. **Compare** shows both texts,
+  **Discard mine** loads the one on disk, and **Keep mine**, then
+  **Replace it**, replaces it.
 - Save is refused, before any snapshot, while an unfinished carry, Undo
   or rollback still has a file this Save writes to place: the draft, or
   the dossier's revision log or style-fix record when the Save carries
