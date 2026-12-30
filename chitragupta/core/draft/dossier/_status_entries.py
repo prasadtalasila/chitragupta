@@ -121,9 +121,18 @@ class StepStage(TypedDict):
     filled: bool
 
 
+class AgendaReading(TypedDict):
+    # Every card whose reader found it.
+    cards: list[str]
+    term: str | None
+    quote: str
+    why: str
+    fix: str
+
+
 # Copied unchanged from a filed `review agenda` item; tests/core/draft/test_dossier_steps.py pins
-# the keys to the review layer's `AgendaItem`, which this layer may not import. `cards`: the reader
-# cards its `detail` names, empty for any other class.
+# the keys to the review layer's `AgendaItem`, which this layer may not import. `reading`: what its
+# `detail` holds where a reader found it; null for any other class.
 AgendaItemEntry = TypedDict(
     "AgendaItemEntry",
     {
@@ -133,7 +142,7 @@ AgendaItemEntry = TypedDict(
         "citekey": str | None,
         "unattended": bool,
         "summary": str,
-        "cards": list[str],
+        "reading": AgendaReading | None,
     },
 )
 

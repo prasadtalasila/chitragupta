@@ -23,6 +23,8 @@ export function useHand(draft: () => string, planned: () => boolean = () => fals
   const moving = ref(false);
   const unsaved = ref<(string | null)[]>([]);
   const bound = computed(() => agent.holding);
+  // From the press to the answer, so that a second press asks for nothing twice.
+  const busy = ref(false);
 
   async function unstarted(found: string): Promise<boolean | null> {
     if (planned()) return true;
@@ -51,6 +53,13 @@ export function useHand(draft: () => string, planned: () => boolean = () => fals
 
   async function hand(): Promise<void> {
     moving.value = false;
+    if (busy.value) return;
+    busy.value = true;
+    await handOver();
+    busy.value = false;
+  }
+
+  async function handOver(): Promise<void> {
     const found = draft();
     const refused = await agent.claim(found);
     problem.value = refused ? noticeOf(refused) : "";
@@ -75,5 +84,5 @@ export function useHand(draft: () => string, planned: () => boolean = () => fals
     else void hand();
   }
 
-  return { hand, handOrAsk, moving, unsaved, bound, problem };
+  return { hand, handOrAsk, moving, unsaved, bound, busy, problem };
 }

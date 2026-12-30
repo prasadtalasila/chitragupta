@@ -114,7 +114,7 @@ describe("Profiles, on a copy of the sample project", () => {
     await page.locator("[data-new-card] button[type=submit]").click();
     const asked = await page.waitForFunction(() => (document.querySelector("#agent-prompt") as HTMLTextAreaElement).value, WAIT);
     expect(await asked.jsonValue()).toMatch(/reader-card-writer[\s\S]*A second-year physics student/);
-    expect(await page.$$('[data-pane="agent"] [data-kind="prompt"]')).toHaveLength(0);
+    expect(await page.$$('[data-pane="agent"] [data-item="prompt"]')).toHaveLength(0);
   });
 
   it.each(["light", "dark"])("has no serious axe-core violation in the %s theme, and on a phone 44px controls and no sideways scroll", async (theme) => {

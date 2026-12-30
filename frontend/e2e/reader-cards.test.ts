@@ -23,6 +23,17 @@ const FINDINGS = [
   { kind: "wording", quote: "Three gaps stand out.", why: "See [@not_in_ledger_2020].", fix: "Three gaps remain." },
 ];
 
+const PROMPTS = '[data-pane="agent"] [data-item="prompt"]';
+const sent = (page: Page) => page.$$eval(PROMPTS, (found) => found.length);
+
+// Where the line about the last answer stands, and what holds the focus. Nothing here scrolls.
+const answeredLine = (page: Page) =>
+  page.$eval("[data-agenda-answered]", (line) => {
+    const [own, pane] = [line.getBoundingClientRect(), line.closest("[data-pane-body]")!.getBoundingClientRect()];
+    return { inView: own.top >= pane.top - 1 && own.bottom <= pane.bottom + 1 && own.bottom <= innerHeight, focus: document.activeElement!.textContent!.trim(), within: line.contains(document.activeElement) };
+  });
+const IN_SIGHT = { inView: true, focus: "Undo", within: true };
+
 interface Agenda {
   items: { class: string }[];
 }
@@ -80,17 +91,23 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
     await page.locator(`${DETAIL} [data-read-as]`).click();
     await page.waitForFunction(() => document.querySelectorAll("[data-read-as-part] option").length > 1 && document.querySelector('[data-read-as-card] option[value="my-ece"]'), WAIT);
     await page.select("[data-read-as-card]", "my-ece");
-    expect(await seriousViolations(page)).toEqual([]);
+    expect(await words(page, "[data-read-as-hand]")).toContain("you cannot edit the draft until you take it back, with Take back under Draft › Content");
     expect(await words(page, "[data-read-as-add]")).toBe("Hand over and add to prompt");
-    await page.locator("[data-read-as-add]:not(:disabled)").click();
+    await page.waitForSelector("[data-read-as-add]:not(:disabled)", WAIT);
+    // Both presses before the server answers.
+    await page.$eval("[data-read-as-add]", (found) => ((found as HTMLElement).click(), (found as HTMLElement).click()));
     const asked = await page.waitForFunction(() => (document.querySelector("#agent-prompt") as HTMLTextAreaElement).value, WAIT);
     expect(await asked.jsonValue()).toBe(`Read this draft as the reader on a card with the reader-read-through skill.\nDraft: ${SURVEY}\nCard: my-ece\nPart: the whole draft`);
+    await page.waitForSelector("[data-agent-grant]", WAIT);
+    await textOf(page, "[data-agent-grant]", "Digital Twins");
+    expect(await sent(page)).toBe(0);
   });
 
   it("shows what the agent filed there, with no reload, and leaves out a finding that names an unknown citekey", async () => {
     const write = { tool: "Write", input: { file_path: join(app.project, HANDOFF), content: JSON.stringify({ section: null, findings: FINDINGS }) }, apply: true };
     const command = { tool: "Bash", input: { command: `python -m chitragupta.review reader ${SURVEY} --card my-ece`, description: "d" }, run: 1, raw: true };
     await sendSteps(page, [write, command]);
+    await page.waitForFunction((where) => document.querySelectorAll(where).length === 1, WAIT, PROMPTS);
     await page.waitForFunction(() => document.querySelectorAll("[data-finding]").length === 3, WAIT);
     expect(existsSync(join(app.project, HANDOFF))).toBe(false);
     const checks = cliJson<{ checks: { aid: string; said: string }[] }>(app.project, ["chitragupta.review", "results", SURVEY]).checks;
@@ -153,6 +170,34 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
     await cardsAre(page, 1);
   });
 
+  it.each([[1440, "wide"], [375, "narrow"]] as const)("keeps the line and its Undo in sight at %i px, for the last finding of a long list", async (width, tier) => {
+    await atWidth(page, width, tier);
+    await go(page, `${AT}?step=report`, "[data-agenda-item]");
+    await agendaShows(page, 1);
+    const last = await page.$$eval("[data-agenda-item]", (rows) => [rows.length, rows.at(-1)!.textContent!.includes("reader-wording")] as const);
+    expect([last[0] > 20, last[1]]).toEqual([true, true]);
+    await page.locator("[data-agenda-item]:last-child button").click();
+    await agendaShows(page, 0);
+    expect(await answeredLine(page)).toEqual(IN_SIGHT);
+    if (tier === "narrow") expect(await smallTargets(page, "[data-agenda-answered]")).toEqual([]);
+    await page.keyboard.press("Enter");
+    await agendaShows(page, 1);
+    await page.waitForFunction(() => document.activeElement?.closest("[data-agenda-item]:last-child")?.textContent?.includes("reader-wording"), WAIT);
+    await atWidth(page, 1440, "wide");
+  });
+
+  it("does the same after Accept finding, whose dialog closes first", async () => {
+    const accepts = "[data-agenda-item]:nth-last-child(2) button";
+    expect(await words(page, accepts)).toBe("Accept finding");
+    await page.locator(accepts).click();
+    await page.locator("[data-confirm-go]:not(:disabled)").click();
+    await page.waitForFunction(() => document.querySelector("[data-agenda-answered]") && !document.querySelector("[data-confirm-write]"), WAIT);
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Undo", WAIT);
+    expect(await answeredLine(page)).toEqual(IN_SIGHT);
+    await page.locator("[data-agenda-answered] button").click();
+    await page.waitForFunction(() => !document.querySelector("[data-agenda-answered]"), WAIT);
+  });
+
   it.each(["light", "dark"])("has no serious axe-core violation in the %s theme, and on a phone 44px controls and no sideways scroll", async (theme) => {
     await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), theme);
     for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
@@ -174,6 +219,17 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
         expect(await hasHorizontalScroll(page), `${hash}, ${width}`).toBe(false);
         if (tier === "narrow") expect(await smallTargets(page, part), `${hash}, ${width}`).toEqual([]);
       }
+    }
+    for (const [width, tier] of [[1440, "wide"], [375, "narrow"]] as const) {
+      await atWidth(page, width, tier);
+      await go(page, `${AT}?step=checks&check=reader`, DETAIL);
+      await page.locator(`${DETAIL} [data-read-as]`).click();
+      await page.waitForSelector("[data-read-as-add]:not(:disabled)", WAIT);
+      expect(await seriousViolations(page), `Read as…, ${width}`).toEqual([]);
+      expect(await hasHorizontalScroll(page), `Read as…, ${width}`).toBe(false);
+      if (tier === "narrow") expect(await smallTargets(page, "[data-read-as-form]")).toEqual([]);
+      await page.locator("[data-read-as-form] button::-p-text(Cancel)").click();
+      await page.waitForFunction(() => !document.querySelector("[data-read-as-form]"), WAIT);
     }
     await atWidth(page, 1440, "wide");
   });

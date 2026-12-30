@@ -64,13 +64,6 @@ describe("Reader on the Checks page", () => {
     expect(old()).toEqual([]);
   });
 
-  it("names the reader of each finding once two have read the draft", async () => {
-    const [term, , wrong] = FINDINGS;
-    const reads = { ...READS, "/api/review/reader?": reading({ parts: [part("mine"), part("ece")], states: [state("mine"), state("ece")], findings: [term!, wrong!, { ...wrong!, card: "ece" }] }) };
-    await readerAt({ reads, findings: { reader: [finding("aaaa", { text: "", note: "New." }), finding("cccc", { text: "", note: null }), finding("dddd", { text: "", note: "Gone since." })] } });
-    await vi.waitFor(() => expect(all("[data-finding] p").map(words)).toEqual(["ECE + ME: New.", "ECE + ME, ECE", "Gone since."]));
-  });
-
   it("shows a model's words as text", async () => {
     const markup = "<img src=x onerror=alert(1)>";
     await readerAt({ findings: { reader: [finding("a", { text: markup, note: markup })] } });

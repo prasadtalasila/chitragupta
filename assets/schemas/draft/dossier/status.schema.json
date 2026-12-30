@@ -114,11 +114,15 @@
         "summary": {
           "type": "string"
         },
-        "cards": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
+        "reading": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgendaReading"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -128,7 +132,46 @@
         "citekey",
         "unattended",
         "summary",
-        "cards"
+        "reading"
+      ],
+      "additionalProperties": false
+    },
+    "AgendaReading": {
+      "title": "AgendaReading",
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "term": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quote": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cards",
+        "term",
+        "quote",
+        "why",
+        "fix"
       ],
       "additionalProperties": false
     },

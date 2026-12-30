@@ -90,6 +90,7 @@ def test_an_item_is_the_finding_as_it_was_filed(draft):
     assert unclear["detail"] == {
         "cards": ["mine"],
         "term": "broker",
+        "quote": "a message broker",
         "why": "New to this reader.",
         "fix": "a relay",
     }
@@ -267,11 +268,11 @@ def test_what_a_reader_wrote_is_inert_in_the_agendas_report(draft):
 
 
 def test_the_checks_count_each_cards_findings(draft):
-    made_card("other", CARD.replace("# Mine", "# ECE + ME"))
+    made_card("other", CARD.replace("# Mine", "# Theirs"))
     read_as(draft, [wording()])
     read_as(draft, [wording(), wording("cheap", term=None), correction()], card="other")
     check = result(draft)
-    assert check["said"] == "Mine: 1 wording, 0 corrections. ECE + ME: 2 wording, 1 correction."
+    assert check["said"] == "Mine: 1 wording, 0 corrections. Theirs: 2 wording, 1 correction."
     assert (check["findings"], check["slow"], check["stale"]) == ([], True, False)
     assert set(check["files"]) == {"md", "json"}
 
@@ -280,8 +281,8 @@ def test_a_check_finding_says_why_in_the_readers_words(draft):
     filed = read_as(draft, [wording(), correction()])["findings"]
     found = result(draft, "reader")["findings"]
     assert [(f["id"], f["text"], f["note"]) for f in found] == [
-        (filed[0]["id"], "a message broker", "New to this reader."),
-        (filed[1]["id"], "926 bit/s", "It is 920."),
+        (filed[0]["id"], "a message broker", "Wording: New to this reader."),
+        (filed[1]["id"], "926 bit/s", "Correction: It is 920."),
     ]
     assert [(f["line"], f["section"], f["citekey"]) for f in found] == [
         (filed[0]["line"], "Cost", None),
@@ -295,7 +296,30 @@ def test_one_error_two_readers_found_is_counted_for_each_and_listed_once(draft):
     read_as(draft, [correction()], card="other")
     check = result(draft, "reader")
     assert check["said"] == "Mine: 0 wording, 1 correction. Other: 0 wording, 1 correction."
-    assert len(check["findings"]) == 1
+    (found,) = check["findings"]
+    assert found["note"] == "Correction found by Mine, Other: It is 920."
+
+
+def test_two_cards_of_one_title_are_told_apart_by_name_in_counts_and_findings(draft):
+    made_card("other")
+    read_as(draft, [wording()])
+    read_as(draft, [wording()], card="other")
+    check = result(draft, "reader")
+    assert check["said"] == (
+        "Mine (mine): 1 wording, 0 corrections. Mine (other): 1 wording, 0 corrections."
+    )
+    assert [found["note"].partition(":")[0] for found in check["findings"]] == [
+        "Wording found by Mine (mine)",
+        "Wording found by Mine (other)",
+    ]
+
+
+def test_a_title_shared_with_a_card_that_read_nothing_takes_the_name_too(draft):
+    made_card("other")
+    read_as(draft, [wording()])
+    check = result(draft, "reader")
+    assert check["said"] == "Mine (mine): 1 wording, 0 corrections."
+    assert check["findings"][0]["note"] == "Wording: New to this reader."
 
 
 def test_a_settled_or_gone_finding_is_not_listed_among_the_checks(draft):

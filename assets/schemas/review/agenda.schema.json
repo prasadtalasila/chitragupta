@@ -842,6 +842,9 @@
             }
           ]
         },
+        "quote": {
+          "type": "string"
+        },
         "why": {
           "type": "string"
         },
@@ -1198,6 +1201,9 @@
             }
           ]
         },
+        "quote": {
+          "type": "string"
+        },
         "why": {
           "type": "string"
         },
@@ -1214,6 +1220,7 @@
       "required": [
         "cards",
         "term",
+        "quote",
         "why",
         "fix"
       ],

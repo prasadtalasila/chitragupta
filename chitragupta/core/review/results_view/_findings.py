@@ -170,7 +170,8 @@ def _author(row: dict, rows: list[dict]) -> CheckFinding:
 
 def _reader(row: dict) -> CheckFinding:
     # Its own section is the one that was asked to be read, which may hold the finding's.
-    return _finding({**row, "section": None}, row["quote"], row["why"])
+    said = f"{row['kind'].capitalize()}{row['found_by']}: {row['why']}"
+    return _finding({**row, "section": None}, row["quote"], said)
 
 
 def _figure(_: dict, rows: list[dict]) -> list[CheckFinding]:

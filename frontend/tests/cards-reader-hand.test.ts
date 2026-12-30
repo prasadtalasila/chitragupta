@@ -34,7 +34,7 @@ describe("Read as… while the agent may not write the draft, and so would file 
     session({ binding: null });
     const claim = vi.spyOn(useAgentStore(), "claim").mockImplementation(async () => (session({}), null));
     await ask();
-    expect(text(form().querySelector("[data-read-as-hand]"))).toBe("The agent files a reading only for a draft it may write, so this hands it over. Take the draft back to edit it again.");
+    expect(text(form().querySelector("[data-read-as-hand]"))).toBe("The agent reads as this reader and leaves the text as it is. To file what it finds it must hold the draft, so this hands it over: you cannot edit the draft until you take it back, with Take back under Draft › Content.");
     expect(prompt()).toBe("");
     await click(button(form(), HAND));
     await vi.waitFor(() => expect(prompt()).toBe(["Read this draft as the reader on a card with the reader-read-through skill.", `Draft: ${DRAFT}`, "Card: mine", "Part: the whole draft"].join("\n")));
@@ -50,6 +50,7 @@ describe("Read as… while the agent may not write the draft, and so would file 
     expect(claim).not.toHaveBeenCalled();
     await click(document.querySelector<HTMLElement>("[data-move-grant]")!);
     expect([claim.mock.calls.length, prompt()]).toEqual([1, ""]);
+    expect(text(form().querySelector("[role=alert]"))).toContain("could not send that");
   });
 
   it("asks to save the dossier's unsaved files first, and hands nothing over when that is closed", async () => {
@@ -98,6 +99,58 @@ describe("Read as… while the agent may not write the draft, and so would file 
     await settle();
     expect([text(form().querySelector("[data-read-as-hand]")), button(form(), HAND).disabled]).toEqual(["This conversation is open in another tab.", true]);
     useAgentStore().superseded = false;
+  });
+
+  // The claim is out until `done`.
+  async function pressed() {
+    let done: () => void = () => undefined;
+    await opened();
+    session({ binding: null });
+    const claim = vi.spyOn(useAgentStore(), "claim").mockImplementation(() => new Promise((free) => (done = () => (session({}), free(null)))));
+    await ask();
+    await click(button(form(), HAND));
+    return { claim, done: () => done() };
+  }
+  const HEAD = "Read this draft as the reader on a card";
+
+  it("hands over and asks once, however often it is pressed", async () => {
+    const { claim, done } = await pressed();
+    expect(button(form(), "Handing over…").disabled).toBe(true);
+    form().querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    done();
+    await vi.waitFor(() => expect(prompt()).toContain(HEAD));
+    expect([claim.mock.calls.length, prompt().split(HEAD).length]).toEqual([1, 2]);
+  });
+
+  it("can be neither cancelled nor closed while the draft is being handed over", async () => {
+    const { done } = await pressed();
+    expect(button(form(), "Cancel").disabled).toBe(true);
+    await click(document.querySelector<HTMLElement>("[data-read-as]")!);
+    document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await settle();
+    expect(form()).not.toBeNull();
+    done();
+    await vi.waitFor(() => expect([form(), prompt().includes(HEAD)]).toEqual([null, true]));
+  });
+
+  it("asks for what was chosen when it was pressed", async () => {
+    const { done } = await pressed();
+    const part = form().querySelector<HTMLSelectElement>("[data-read-as-card]")!;
+    part.value = "ece";
+    part.dispatchEvent(new Event("change", { bubbles: true }));
+    done();
+    await vi.waitFor(() => expect(prompt()).toContain("Card: mine"));
+  });
+
+  it("shows no old refusal when the form is opened again", async () => {
+    await opened();
+    session({ binding: null });
+    vi.spyOn(useAgentStore(), "claim").mockResolvedValue(refused("Another turn runs."));
+    await ask();
+    await click(button(form(), HAND));
+    await click(button(form(), "Cancel"));
+    await ask();
+    expect(form().querySelector("[role=alert]")).toBeNull();
   });
 
   it("shows a refusal in the form", async () => {

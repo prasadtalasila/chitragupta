@@ -405,11 +405,14 @@ ITEM = {
     "detail": {"note": "left out"},
 }
 SHOWN = {key: ITEM[key] for key in ("id", "class", "section", "citekey", "unattended", "summary")}
-SHOWN["cards"] = []
+SHOWN["reading"] = None
+READING = {"cards": ["ece", "me"], "term": None, "quote": "q", "why": "w", "fix": "f"}
 
 
 def test_the_carried_item_keys_are_the_review_layers():
-    carried = {key: hint for key, hint in AgendaItemEntry.__annotations__.items() if key != "cards"}
+    carried = {
+        key: hint for key, hint in AgendaItemEntry.__annotations__.items() if key != "reading"
+    }
     assert set(carried) <= set(AgendaItem.__annotations__)
     for key, hint in carried.items():
         assert hint == AgendaItem.__annotations__[key] or key == "class"
@@ -452,19 +455,23 @@ class TestAgenda:
         assert entry["stages"][4]["findings"] == 2
 
     @pytest.mark.parametrize(
-        "detail, cards",
+        "detail, reading",
         [
-            ({"cards": ["ece", "me"]}, ["ece", "me"]),
-            ({"cards": "ece"}, []),
-            ({"cards": ["ece", 1]}, ["ece"]),
-            ("none", []),
+            ({**READING, "also_flagged": []}, READING),
+            ({**READING, "term": "broker"}, {**READING, "term": "broker"}),
+            ({**READING, "cards": "ece"}, None),
+            ({**READING, "cards": ["ece", 1]}, None),
+            ({**READING, "fix": 1}, None),
+            ({**READING, "term": 1}, None),
+            ({key: READING[key] for key in ("cards", "term", "why", "fix")}, None),
+            ("none", None),
         ],
         ids=str,
     )
-    def test_an_item_carries_the_cards_whose_reader_found_it(self, draft, detail, cards):
+    def test_a_readers_finding_is_carried_whole_or_not_at_all(self, draft, detail, reading):
         dossier.init(draft, "survey")
         self.agenda(draft, {"aid": "agenda", "items": [{**ITEM, "detail": detail}]})
-        assert entry_of(draft)["agenda"]["items"] == [{**SHOWN, "cards": cards}]
+        assert entry_of(draft)["agenda"]["items"] == [{**SHOWN, "reading": reading}]
 
     def test_an_agenda_filed_for_the_other_draft_of_the_stem_is_not_used(self, draft):
         dossier.init(draft, "survey")

@@ -37,6 +37,7 @@ def reader_items(findings: list[ReaderFinding], sections: list[Section]) -> list
             detail={
                 "cards": list(dict.fromkeys(found["card"] for found in same)),
                 "term": same[0]["term"],
+                "quote": same[0]["quote"],
                 "why": same[0]["why"],
                 "fix": same[0]["fix"],
             },

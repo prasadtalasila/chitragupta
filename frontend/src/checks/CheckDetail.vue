@@ -42,7 +42,7 @@ const waits = computed(() => props.runs.running !== null && !formRuns.value);
 const authorship = computed(() => props.check.aid === "authorship");
 // Its Run asks an agent, and so waits for no check.
 const agents = computed(() => props.check.run === null);
-const { states, old: changed, named: byReader } = useReading(props.draft, () => (agents.value ? props.result : null));
+const { states, old: changed } = useReading(props.draft, () => (agents.value ? props.result : null));
 const age = computed(() => (agents.value ? props.result.read : props.result.modified));
 const blocked = computed(() => (props.runs.running === null ? null : waitFor(props.runs.running, props.runs.several)));
 // Its own run shows on its button, and is said here for the forms it disables; the run that makes its PDF is not that one.
@@ -51,9 +51,7 @@ const saysWait = computed(() => waits.value && ((!mine.value && !agents.value) |
 const only = computed(() => (authorship.value ? undefined : props.paper));
 const named = computed(() => {
   const key = only.value;
-  const all = props.findings;
-  const about = key === undefined ? all : all && all.filter((each) => names([each.citekey, each.text, each.note].join("\n"), key));
-  return about && about.map(byReader);
+  return key === undefined ? props.findings : props.findings && props.findings.filter((each) => names([each.citekey, each.text, each.note].join("\n"), key));
 });
 const fixed = computed(() => ({ draft: props.draft }));
 const baseline = computed((): Record<string, string> => (props.result.files.json ? { baseline: props.result.files.json } : {}));

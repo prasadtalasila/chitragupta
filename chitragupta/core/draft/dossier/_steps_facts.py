@@ -13,6 +13,7 @@ from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
     AgendaItemEntry,
+    AgendaReading,
     TaskState,
 )
 from chitragupta.core.draft.dossier._stage import newest_edited
@@ -32,23 +33,29 @@ def local_time(seconds: float) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seconds))
 
 
-def _cards(item: dict) -> list[str]:
+def _reading(item: dict) -> AgendaReading | None:
     detail = item.get("detail")
-    cards = detail.get("cards") if isinstance(detail, dict) else None
-    return [card for card in cards if isinstance(card, str)] if isinstance(cards, list) else []
+    if not isinstance(detail, dict) or not isinstance(cards := detail.get("cards"), list):
+        return None
+    words = {key: detail.get(key) for key in ("quote", "why", "fix")}
+    term = detail.get("term")
+    if not all(isinstance(value, str) for value in (*cards, *words.values(), term or "")):
+        return None
+    return AgendaReading(cards=cards, term=term, **words)
 
 
 def _items(document: object) -> list[AgendaItemEntry] | None:
     if not isinstance(document, dict) or document.get("aid") != "agenda":
         return None
     items = document.get("items")
-    keys = set(AgendaItemEntry.__annotations__) - {"cards"}
+    keys = set(AgendaItemEntry.__annotations__) - {"reading"}
     if not isinstance(items, list) or not all(
         isinstance(item, dict) and keys <= set(item) for item in items
     ):
         return None
     return [
-        AgendaItemEntry(**{key: item[key] for key in keys}, cards=_cards(item)) for item in items
+        AgendaItemEntry(**{key: item[key] for key in keys}, reading=_reading(item))
+        for item in items
     ]
 
 

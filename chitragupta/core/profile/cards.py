@@ -2,6 +2,7 @@
 
 import os
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import NamedTuple, TypedDict
@@ -171,10 +172,25 @@ def _listed(name: str) -> CardRow | None:
         return None
 
 
+def _rows() -> list[CardRow]:
+    names = sorted(_names(config.READER_CARDS_DIR) | _names(config.SAMPLE_CARDS_DIR))
+    return [row for name in names if (row := _listed(name))]
+
+
 @results.command(Invocation("profile card list"))
 def build_card_list() -> CardListPayload:
-    names = sorted(_names(config.READER_CARDS_DIR) | _names(config.SAMPLE_CARDS_DIR))
-    return CardListPayload(cards=[row for name in names if (row := _listed(name))])
+    return CardListPayload(cards=_rows())
+
+
+def labels() -> dict[str, str]:
+    """Each card's title, and its name too while another card has that title, as a copy and its
+    sample do at first. The webapp's `labelOf` says the same.
+    """
+    titles = {row["name"]: row["title"] for row in _rows()}
+    held_by = Counter(titles.values())
+    return {
+        name: f"{title} ({name})" if held_by[title] > 1 else title for name, title in titles.items()
+    }
 
 
 @results.command(Invocation("profile card show", Positional("name")))
