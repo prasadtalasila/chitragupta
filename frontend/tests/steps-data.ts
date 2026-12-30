@@ -48,8 +48,8 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
       filed_at: "2026-12-01T10:00:00",
       older_than_draft: true,
       items: [
-        { id: "a", class: "missing-citekey", section: "1. One", citekey: KEY, unattended: true, summary: "A missing citekey" },
-        { id: "b", class: "prose", section: null, citekey: null, unattended: false, summary: "A prose finding" },
+        { id: "a", class: "missing-citekey", section: "1. One", citekey: KEY, unattended: true, summary: "A missing citekey", cards: [] },
+        { id: "b", class: "prose", section: null, citekey: null, unattended: false, summary: "A prose finding", cards: [] },
       ],
     },
     ...fields,

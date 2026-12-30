@@ -21,7 +21,7 @@ vi.setConfig({ testTimeout: 15_000 });
 const DRAFT = "content/drafts/dt-overview/survey.md";
 const ENVELOPE = { command: "c", version: "1", notes: [] };
 const CONFIRMED = { title: "Sure?", text: "It writes.", details: [], choices: null, expect: "e".repeat(64), snapshot: false, action: null, blocked: false };
-const AGENDA = { path: "content/review/a.agenda.json", filed_at: "t", older_than_draft: false, items: [{ id: "a1", class: "missing-citekey", summary: "A missing citekey", section: null, citekey: null }] };
+const AGENDA = { path: "content/review/a.agenda.json", filed_at: "t", older_than_draft: false, items: [{ id: "a1", class: "missing-citekey", summary: "A missing citekey", section: null, citekey: null, unattended: false, cards: [] }] };
 const FILED = { payload: FILED_AGENDA, snapshot: null, gate: null };
 const STARTED = { payload: { ...ENVELOPE, verb: "draft spec init", path: "p", book: "content/drafts/mine", scaffolded: [] }, snapshot: null, gate: null };
 const SUMMED = { payload: { ...ENVELOPE, verb: "draft tldr write", path: "p" }, snapshot: null, gate: null };
@@ -70,7 +70,7 @@ describe("Accept finding", () => {
     await mountWithApp({ components: { AgendaList, ConfirmWrite }, template: `<AgendaList :agenda="agenda" draft="${DRAFT}" @accepted="accepted" /><ConfirmWrite />`, setup: () => ({ agenda: AGENDA, accepted }) });
     (document.querySelector('[aria-label="Accept finding: A missing citekey"]') as HTMLButtonElement).click();
     await confirmed();
-    await vi.waitFor(() => expect(document.body.textContent).toContain("Accepted."), WAIT);
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Accepted: A missing citekey"), WAIT);
     expect(sentTo(fetcher, "/api/review/agenda/accept")).toEqual([{ draft: DRAFT, accept: ["a1"], expect: "e".repeat(64) }]);
     expect(accepted).toHaveBeenCalledOnce();
     server({ "/api/review/agenda/accept": () => answer({ refusal: { reason: "refused", message: "Not acceptable.", exit_code: 1 } }, 422) });

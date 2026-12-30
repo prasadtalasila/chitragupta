@@ -13,7 +13,7 @@ const props = defineProps<{ checks: readonly CheckResult[]; others: readonly Oth
 const emit = defineEmits<{ choose: [aid: string]; all: []; stop: [] }>();
 
 const groups = computed(() =>
-  QUESTIONS.map((group) => ({ ...group, checks: group.checks.flatMap((each) => props.checks.filter((found) => found.aid === each.aid).map((found) => ({ ...found, label: each.label }))) })).filter((group) => group.checks.length),
+  QUESTIONS.map((group) => ({ ...group, checks: group.checks.flatMap((each) => props.checks.filter((found) => found.aid === each.aid).map((found) => ({ ...found, label: each.label, left: found.needs ?? each.left }))) })).filter((group) => group.checks.length),
 );
 const stopping = computed(() => props.runs.several && props.runs.stopped);
 const button = computed(() => (stopping.value ? "Stopping…" : props.runs.several ? "Stop" : "Run all but slow"));
@@ -48,7 +48,7 @@ function press(): void {
             <span v-else-if="check.stale" class="text-xs font-normal text-amber-700 dark:text-amber-300">{{ " old" }}</span>
             <span v-else-if="check.said === null" class="text-muted-foreground group-hover:text-accent-foreground group-aria-[current]:text-accent-foreground text-xs font-normal">{{ " not run" }}</span>
           </button>
-          <p v-if="runs.told && check.needs" data-check-left class="text-muted-foreground px-2 pb-1 text-xs">{{ check.needs }}</p>
+          <p v-if="runs.told && check.left" data-check-left class="text-muted-foreground px-2 pb-1 text-xs">{{ check.left }}</p>
         </li>
       </ul>
     </section>

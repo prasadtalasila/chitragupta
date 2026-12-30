@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 // A button beside Save that opens a form filling the agent's box. `name`: its parts' data attributes. `dirty`: the
-// button is off, since the agent reads the saved file, and `said` is the id of the line that says so.
-const props = defineProps<{ name: string; label: string; title: string; dirty: boolean; said: string; ready: boolean }>();
+// button is off, since the agent reads the saved file, and `said` is the id of the line that says so. `adds`: what the
+// button that fills the box says.
+const props = defineProps<{ name: string; label: string; title: string; dirty: boolean; said: string; ready: boolean; adds?: string }>();
 const open = defineModel<boolean>("open", { required: true });
 defineEmits<{ add: [] }>();
 const named = computed(() => (part: string) => ({ [`data-${props.name}${part}`]: "" }));
@@ -21,7 +22,7 @@ const named = computed(() => (part: string) => ({ [`data-${props.name}${part}`]:
         <p class="font-semibold">{{ title }}</p>
         <slot />
         <div class="flex items-center gap-2">
-          <slot name="action"><Button type="submit" size="sm" :disabled="!ready" v-bind="named('-add')">Add to prompt</Button></slot>
+          <slot name="action"><Button type="submit" size="sm" :disabled="!ready" v-bind="named('-add')">{{ adds ?? "Add to prompt" }}</Button></slot>
           <Button type="button" size="sm" variant="outline" @click="open = false">Cancel</Button>
         </div>
       </form>

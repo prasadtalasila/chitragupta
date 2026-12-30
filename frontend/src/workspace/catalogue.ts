@@ -41,7 +41,7 @@ function filed(leaf: string): readonly Run[] {
   return [`GET /api/review/${leaf}`, `POST /api/review/${leaf}/write`];
 }
 
-// Every run of each check, by its aid.
+// Every run of each check, by its aid: the one that prints its report first.
 export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
   provenance: ["GET /api/review/provenance", "POST /api/review/provenance", "POST /api/review/provenance/recheck", "GET /api/review/sources"],
   support: filed("support"),
@@ -61,10 +61,11 @@ export const CHECK_RUNS: Readonly<Record<string, readonly Run[]>> = {
   digest: ["GET /api/review/digest", "POST /api/review/digest", "POST /api/review/digest/baseline"],
   union: filed("union"),
   figure: filed("figure"),
+  reader: ["GET /api/review/reader", "GET /api/review/reader/brief"],
 };
 
 // The Reader cards' own.
-const READER_RUNS: readonly Run[] = ["GET /api/review/reader", "GET /api/review/reader/brief", "POST /api/review/reader/move", "POST /api/profile/card/knows"];
+const READER_RUNS: readonly Run[] = ["POST /api/review/reader/move", "POST /api/profile/card/knows"];
 
 // The Checks page's own: Figures has the check on figures.
 const CHECKED = Object.keys(CHECK_RUNS).filter((aid) => aid !== "figure");
@@ -223,6 +224,7 @@ export function prepMarks(entry: StepsEntry | null): Record<"scope" | "outline" 
 export const RUN_LABELS: Readonly<Partial<Record<Run, string>>> = {
   "GET /api/review/verbatim/overlap": "Text overlap…",
   "GET /api/review/verbatim/locate": "Locate…",
+  "GET /api/review/reader/brief": "Print a card with the terms taught earlier…",
   "GET /api/review/agenda": "Show the agenda",
   "POST /api/review/agenda": "Rerun the agenda",
   "POST /api/review/agenda/baseline": "Recheck the agenda",

@@ -15,8 +15,8 @@ async function fileText(draft: string, name: string): Promise<string> {
 const FILL_FAILED = "The agent writes this draft now, but its request could not be filled in.";
 
 // A title-only draft, or one whose skeleton is planned, is handed over with its request already in the prompt box;
-// nothing is sent.
-export function useHand(draft: () => string, planned: () => boolean) {
+// nothing is sent. `asks`: the page's own request, filled in once the draft is handed over in place of that one.
+export function useHand(draft: () => string, planned: () => boolean = () => false, asks?: () => void) {
   const agent = useAgentStore();
   const app = getCurrentInstance()!.appContext.app;
   const problem = ref("");
@@ -55,6 +55,7 @@ export function useHand(draft: () => string, planned: () => boolean) {
     const refused = await agent.claim(found);
     problem.value = refused ? noticeOf(refused) : "";
     if (refused) return;
+    if (asks) return asks();
     const block = await request(found);
     if (!block) return;
     try {

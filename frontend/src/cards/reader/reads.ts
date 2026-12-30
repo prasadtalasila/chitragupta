@@ -18,7 +18,7 @@ export const WAITED = "Another command is still reading this draft's reader repo
 export const keyOf = (finding: Finding) => `${finding.card}:${finding.id}`;
 
 const noReport = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "not_found";
-const newestFirst = (one: ReaderState, other: ReaderState) => (other.latest ?? "").localeCompare(one.latest ?? "");
+export const newestFirst = (one: ReaderState, other: ReaderState) => (other.latest ?? "").localeCompare(one.latest ?? "");
 
 // The draft's report, and the one card of those read whose findings are shown.
 export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
@@ -50,15 +50,19 @@ export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
     Object.assign(state, { payload: found, known: true, unread: null });
   }
 
+  const none = () => void Object.assign(state, { payload: null, known: true, unread: null });
+
   async function read(): Promise<void> {
     const mine = asked;
     const wanted = () => mine === asked;
     try {
       const found = await patiently(() => getReading(draft), wanted, WAITED);
-      if (wanted()) take(found!);
+      if (!wanted()) return;
+      if (found) take(found);
+      else none();
     } catch (error) {
       if (!wanted()) return;
-      if (noReport(error)) Object.assign(state, { payload: null, known: true, unread: null });
+      if (noReport(error)) none();
       else state.unread = writeProblem(error);
     }
     if (state.payload && !profile.cards) void profile.load();

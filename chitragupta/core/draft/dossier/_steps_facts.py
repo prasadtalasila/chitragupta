@@ -32,16 +32,24 @@ def local_time(seconds: float) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seconds))
 
 
+def _cards(item: dict) -> list[str]:
+    detail = item.get("detail")
+    cards = detail.get("cards") if isinstance(detail, dict) else None
+    return [card for card in cards if isinstance(card, str)] if isinstance(cards, list) else []
+
+
 def _items(document: object) -> list[AgendaItemEntry] | None:
     if not isinstance(document, dict) or document.get("aid") != "agenda":
         return None
     items = document.get("items")
-    keys = AgendaItemEntry.__annotations__
+    keys = set(AgendaItemEntry.__annotations__) - {"cards"}
     if not isinstance(items, list) or not all(
-        isinstance(item, dict) and set(keys) <= set(item) for item in items
+        isinstance(item, dict) and keys <= set(item) for item in items
     ):
         return None
-    return [AgendaItemEntry(**{key: item[key] for key in keys}) for item in items]
+    return [
+        AgendaItemEntry(**{key: item[key] for key in keys}, cards=_cards(item)) for item in items
+    ]
 
 
 def read_agenda(draft: Path) -> AgendaEntry | None:

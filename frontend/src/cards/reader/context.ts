@@ -6,11 +6,11 @@ import { settledBy } from "@/cards/settled";
 import { useOutsideChanges } from "@/cards/sources/outside";
 import type { CardRow } from "@/cards/types";
 import { useFillPrompt } from "@/composables/useFillPrompt";
-import { useAgentStore } from "@/stores/agent";
 import { useProfileStore } from "@/stores/profile";
 
 import { readerAnswers } from "./answers";
 import { fixAsk, glossaryAsk } from "./ask";
+import { onReading } from "./filed";
 import { type Settled, settledSays } from "./labels";
 import { useReaderLeft } from "./left";
 import { keyOf, READER_NAME, readerReads, type ReaderSource } from "./reads";
@@ -23,17 +23,11 @@ export interface ReaderRow extends CardRow {
   edited: boolean;
 }
 
-// `--brief` files nothing; the lookahead stays within its own command, whose line a backslash may carry on.
-const FILES = /\breview reader\b(?!(?:\\\r?\n|[^;&|\n])*--brief)/;
-
 function createShared(draft: string, enabled: boolean) {
-  const agent = useAgentStore();
   const views = new Set<ReaderSource>();
   const reads = readerReads(draft, views);
   const answers = readerAnswers(draft, reads);
-  // A subagent's commands are items too.
-  const filed = computed(() => agent.items.filter((item) => item.kind === "command" && item.result?.ok && FILES.test(item.subject)).length);
-  watch(filed, (now, before) => enabled && now > before && void reads.load());
+  onReading(() => enabled && void reads.load());
   const quiet = useOutsideChanges({ draft, enabled }, ["reader"], () => void reads.load());
   function stop(): void {
     reads.end();

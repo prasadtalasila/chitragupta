@@ -6,8 +6,10 @@ export interface Check {
   asks: string;
   // The heading of its findings' own words.
   finds: string;
-  // Files its report, with the CLI's defaults.
-  run: Run;
+  // Files its report, with the CLI's defaults; null where only an agent can.
+  run: Run | null;
+  // Why it is not among those run together.
+  left?: string;
 }
 
 export const QUESTIONS: readonly { asks: string; checks: readonly Check[] }[] = [
@@ -29,6 +31,19 @@ export const QUESTIONS: readonly { asks: string; checks: readonly Check[] }[] = 
     checks: [
       { aid: "uncited", label: "Uncited", asks: "Which sentences cite nothing? Some need no source, such as your own transitions.", finds: "Sentence", run: "POST /api/review/uncited/write" },
       { aid: "synthesis", label: "Synthesis", asks: "Which paragraphs rest on one paper?", finds: "Finding", run: "POST /api/review/synthesis/write" },
+    ],
+  },
+  {
+    asks: "Can this reader follow it?",
+    checks: [
+      {
+        aid: "reader",
+        label: "Reader",
+        asks: "What can the reader on a card not follow, and what looks wrong to them? An agent reads the draft as that reader.",
+        finds: "Quote",
+        run: null,
+        left: "Not among those run: an agent does the reading, when you ask for one.",
+      },
     ],
   },
   {

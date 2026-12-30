@@ -122,7 +122,8 @@ class StepStage(TypedDict):
 
 
 # Copied unchanged from a filed `review agenda` item; tests/core/draft/test_dossier_steps.py pins
-# the keys to the review layer's `AgendaItem`, which this layer may not import.
+# the keys to the review layer's `AgendaItem`, which this layer may not import. `cards`: the reader
+# cards its `detail` names, empty for any other class.
 AgendaItemEntry = TypedDict(
     "AgendaItemEntry",
     {
@@ -132,6 +133,7 @@ AgendaItemEntry = TypedDict(
         "citekey": str | None,
         "unattended": bool,
         "summary": str,
+        "cards": list[str],
     },
 )
 

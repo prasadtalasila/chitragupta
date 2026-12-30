@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import type { Payload } from "@/api/commands";
+import { onReading } from "@/cards/reader/filed";
 import { Button } from "@/components/ui/button";
 import { useShellWidth } from "@/composables/useShellWidth";
 import { useShellStore } from "@/stores/shell";
@@ -35,6 +36,7 @@ let pushed = false;
 
 useShellWidth(root, (found) => (width.value = found));
 onMounted(read);
+onReading(() => void read());
 watch(
   () => runs.ended,
   (ended) => {
@@ -78,7 +80,7 @@ async function runOne(making = false): Promise<void> {
 }
 
 async function runAll(): Promise<void> {
-  const chosen = checks.value!.filter((each) => !each.slow && each.needs === null).map((each) => each.aid);
+  const chosen = checks.value!.filter((each) => !each.slow && each.needs === null && checkOf(each.aid)!.run).map((each) => each.aid);
   await store.run(props.draft, chosen, { several: true });
   shell.said = runs.stopped ? "Stopped" : "Done: Run all but slow";
   props.onChanged?.();

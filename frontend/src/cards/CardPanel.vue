@@ -34,6 +34,8 @@ const menu = ref<InstanceType<typeof CardsMenu> | null>(null);
 const { width } = useElementSize(root, undefined, { box: "border-box" });
 const { height: headHeight } = useElementSize(head, undefined, { box: "border-box" });
 const wide = computed(() => width.value >= WIDE);
+// Closed under the text, as on a phone, a second row of them is taken from the text.
+const capsules = computed(() => (state.hidden && !wide.value ? props.types.filter((type) => !type.unused?.()) : props.types));
 const shownWidth = computed(() => fittedWidth(state.width, width.value));
 const rows = useCardRows(props, state);
 const { counted, any, missing, shown, count, statuses, groups, dots } = rows;
@@ -139,7 +141,7 @@ useEventListener(
           </Button>
         </div>
         <div class="flex flex-wrap gap-1">
-          <TypeCapsule v-for="type in types" :key="type.name" :type="type" :rows="rows" :said="off" />
+          <TypeCapsule v-for="type in capsules" :key="type.name" :type="type" :rows="rows" :said="off" />
         </div>
         <p v-if="missing" :id="off" data-types-off class="text-muted-foreground text-xs">{{ missing }}</p>
         <template v-if="!state.hidden">

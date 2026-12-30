@@ -125,6 +125,19 @@ describe("answering a reader's finding", () => {
     expect(settledSays("aaaa")).toBe("“synchronisation” is under Use freely line 22");
   });
 
+  it("sends the next answer only once the agenda is filed again, which would refuse it meanwhile", async () => {
+    let filed: () => void = () => undefined;
+    vi.mocked(fileAgenda).mockImplementationOnce(() => new Promise((done) => (filed = done)));
+    await opened();
+    agendaOnFile();
+    await click(button(await openCard("aaaa"), "Reader knows this"));
+    await vi.waitFor(() => expect(fileAgenda).toHaveBeenCalled());
+    await click(button(await openCard("cccc"), "Dismiss"));
+    expect(acceptSources).not.toHaveBeenCalled();
+    filed();
+    await vi.waitFor(() => expect(acceptSources).toHaveBeenCalledWith(DRAFT, ["cccc"]));
+  });
+
   it("says that the agenda is behind when it could not be filed again", async () => {
     vi.mocked(fileAgenda).mockRejectedValue(refused("The folder cannot be written."));
     await opened();

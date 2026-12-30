@@ -5,7 +5,7 @@ import { requestsSeen, shows } from "./presses";
 
 // The server still runs what the page before a reload asked for, refuses the new page's beside it, and the page asks
 // again; Versions left and opened again does the same with its list of backups. `saved()` in cards/sources/shared.ts is the one sender that does not first ask whether a re-check runs.
-const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/provenance/recheck", "/api/draft/dossier/backups"];
+const ASKED_AGAIN = ["/api/review/verbatim-cards", "/api/review/reader", "/api/review/provenance/recheck", "/api/draft/dossier/backups"];
 const LEAVING = "chitragupta-e2e: leaving";
 // How long before a navigation's own request Firefox may report the aborts it causes.
 const LEAVING_MS = 1_000;

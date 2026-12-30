@@ -53,6 +53,8 @@ export interface ChecksPlan {
   // What a run says of the PDF it could not make.
   skipped: string;
   outputs: Record<string, string>;
+  // Answers to other reads, by the start of their address: a payload, or a refusal's words.
+  reads: Record<string, unknown>;
 }
 
 const WRITE = /^\/api\/review\/(provenance|digest|[a-z/]+?\/write)$/;
@@ -82,11 +84,13 @@ function results(plan: ChecksPlan, path: string) {
 }
 
 export function checksServer(given: Partial<ChecksPlan> = {}) {
-  const plan: ChecksPlan = Object.assign({ checks: checksOf(), findings: {}, refused: {}, unread: false, skipped: "", outputs: {}, authors: [], others: [], filed: FILED, steps: {} }, given);
+  const plan: ChecksPlan = Object.assign({ checks: checksOf(), findings: {}, refused: {}, unread: false, skipped: "", outputs: {}, authors: [], others: [], filed: FILED, steps: {}, reads: {} }, given);
   const fetcher = stepsServer(Object.assign(plan.steps, { outputs: plan.outputs }));
   const answered = fetcher.getMockImplementation()!;
   fetcher.mockImplementation((path: string, init?: RequestInit) => {
     if (path.startsWith("/api/review/results?")) return results(plan, path);
+    const read = Object.keys(plan.reads).find((start) => path.startsWith(start));
+    if (read) return typeof plan.reads[read] === "string" ? answer({ refusal: { reason: "refused", message: plan.reads[read], exit_code: 1 } }, 422) : answer(plan.reads[read]);
     if (WRITE.test(path)) return written(plan, path, JSON.parse(String(init!.body)) as { formats?: unknown });
     return answered(path);
   });

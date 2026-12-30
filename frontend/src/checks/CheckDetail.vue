@@ -16,6 +16,8 @@ import DownloadMenu from "./DownloadMenu.vue";
 import FindingsTable from "./FindingsTable.vue";
 import OnlyPaper from "./OnlyPaper.vue";
 import { type Check, waitFor } from "./questions";
+import ReaderRun from "./ReaderRun.vue";
+import { useReading } from "./reading";
 import ReadReport from "./ReadReport.vue";
 import type { CheckRuns } from "./runs";
 
@@ -38,19 +40,25 @@ const filed = computed(() => Object.keys(props.result.files).length > 0);
 const problem = computed(() => (inForm.value && (more.value || props.result.needs) ? "" : props.runs.problems[props.check.aid]) || props.runs.skipped[props.check.aid] || undownloaded.value);
 const waits = computed(() => props.runs.running !== null && !formRuns.value);
 const authorship = computed(() => props.check.aid === "authorship");
+// Its Run asks an agent, and so waits for no check.
+const agents = computed(() => props.check.run === null);
+const { states, old: changed, named: byReader } = useReading(props.draft, () => (agents.value ? props.result : null));
+const age = computed(() => (agents.value ? props.result.read : props.result.modified));
 const blocked = computed(() => (props.runs.running === null ? null : waitFor(props.runs.running, props.runs.several)));
 // Its own run shows on its button, and is said here for the forms it disables; the run that makes its PDF is not that one.
-const saysWait = computed(() => waits.value && (!mine.value || making.value || more.value || authorship.value || Boolean(props.result.needs)));
+const saysWait = computed(() => waits.value && ((!mine.value && !agents.value) || making.value || more.value || authorship.value || Boolean(props.result.needs)));
 // The paper a link asks about. Authorship names none.
 const only = computed(() => (authorship.value ? undefined : props.paper));
 const named = computed(() => {
   const key = only.value;
-  return key === undefined ? props.findings : props.findings && props.findings.filter((each) => names([each.citekey, each.text, each.note].join("\n"), key));
+  const all = props.findings;
+  const about = key === undefined ? all : all && all.filter((each) => names([each.citekey, each.text, each.note].join("\n"), key));
+  return about && about.map(byReader);
 });
 const fixed = computed(() => ({ draft: props.draft }));
 const baseline = computed((): Record<string, string> => (props.result.files.json ? { baseline: props.result.files.json } : {}));
-const print = computed(() => props.check.run.replace("POST", "GET").replace(/\/write$/, "") as Run);
-const labels = computed(() => ({ [props.check.run]: "Run with options…", [print.value]: "Print to the console" }));
+const print = computed(() => CHECK_RUNS[props.check.aid]![0]!);
+const labels = computed(() => ({ ...(props.check.run ? { [props.check.run]: "Run with options…" } : {}), [print.value]: "Print to the console" }));
 // Beside the query form, not the two that ask for the same query.
 const others = computed(() => CHECK_RUNS[props.check.aid]!.filter((run) => !props.result.needs || ![props.check.run, print.value].includes(run)));
 
@@ -87,7 +95,7 @@ async function fromForm(run: Run, body: Record<string, unknown>): Promise<Payloa
 async function again(): Promise<void> {
   begin();
   formRuns.value = true;
-  await props.refile!(props.check.aid, props.check.run, { draft: props.draft, formats: ["md"] });
+  await props.refile!(props.check.aid, props.check.run!, { draft: props.draft, formats: ["md"] });
   formRuns.value = false;
 }
 
@@ -107,7 +115,9 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     </div>
     <div>
       <p data-check-said class="font-semibold">{{ result.said ?? "Not run yet." }}</p>
-      <p v-if="result.stale" data-check-old class="text-xs text-amber-700 dark:text-amber-300">{{ old ?? "older than the draft" }}</p>
+      <template v-if="result.stale">
+        <p v-for="words in agents ? changed : [old ?? 'older than the draft']" :key="words" data-check-old class="text-xs text-amber-700 dark:text-amber-300">{{ words }}</p>
+      </template>
     </div>
     <OnlyPaper v-if="only" :only="only" />
     <p v-if="only && filed && named && !named.length" data-none-named role="status" class="text-muted-foreground">No finding here names {{ only }}</p>
@@ -115,11 +125,12 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     <FindingsTable v-else-if="named?.length" :key="only" :findings="named" :finds="check.finds" class="w-full" />
     <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
     <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">
-      <Button v-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-describedby="saysWait && !running ? 'check-waits' : undefined" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
+      <ReaderRun v-if="agents" :draft="draft" :states="states" />
+      <Button v-else-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-describedby="saysWait && !running ? 'check-waits' : undefined" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
       <span v-if="saysWait && !result.needs" id="check-waits" data-check-waits class="text-muted-foreground text-xs">{{ blocked }}</span>
       <Button v-if="result.files.md" data-read-report size="sm" variant="outline" :aria-expanded="whole" @click="whole = !whole">{{ whole ? "Close the report" : "Read the report" }}</Button>
-      <DownloadMenu v-if="filed" :name="check.label" :files="result.files" :makes="!result.files.pdf && !result.needs" :making="making" :blocked="blocked" @make="make" @failed="undownloaded = writeProblem($event, 'file')" />
-      <span v-if="result.modified" data-check-age :title="timeOf(result.modified)" class="text-muted-foreground text-xs">{{ ageOf(result.modified) }}</span>
+      <DownloadMenu v-if="filed" :name="check.label" :files="result.files" :makes="!agents && !result.files.pdf && !result.needs" :making="making" :blocked="blocked" @make="make" @failed="undownloaded = writeProblem($event, 'file')" />
+      <span v-if="result.modified" data-check-age :title="age ? timeOf(age) : undefined" class="text-muted-foreground text-xs">{{ age ? ageOf(age) : "age unknown" }}</span>
       <span v-if="result.chosen" data-check-chosen class="text-muted-foreground text-xs">{{ result.chosen }}</span>
     </div>
     <ReadReport v-if="whole && result.files.md" :draft="draft" :name="check.label" :path="result.files.md" :modified="result.modified" :only="only" />
@@ -127,7 +138,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
       <p data-check-needs>{{ result.needs }}</p>
       <p v-if="saysWait" id="check-waits" data-check-waits class="text-muted-foreground text-xs">{{ blocked }}</p>
       <fieldset data-check-query :disabled="waits" :aria-describedby="saysWait ? 'check-waits' : undefined" class="w-full">
-        <RunsView :runs="[check.run]" :fixed="fixed" :title="check.label" :file="query" />
+        <RunsView :runs="[check.run!]" :fixed="fixed" :title="check.label" :file="query" />
       </fieldset>
     </template>
     <details v-if="!result.needs || filed" data-check-more class="w-full" @toggle="more = ($event.target as HTMLDetailsElement).open">

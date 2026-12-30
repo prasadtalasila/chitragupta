@@ -51,6 +51,15 @@ describe("the Reader card type", () => {
     expect(track).toHaveBeenLastCalledWith("Reader", FINDINGS.map((one) => ({ id: `mine:${one.id}`, line: one.line, span: null })));
   });
 
+  it.each([
+    ["a report", () => says({}), false],
+    ["no report", () => vi.mocked(getReading).mockResolvedValue(null), true],
+    ["a report that cannot be read", () => vi.mocked(getReading).mockRejectedValue(refused("The report cannot be read.")), false],
+  ])("counts as unused only while nobody has read the draft: with %s", async (_, given, unused) => {
+    given();
+    expect((await typeOf()).type.unused!()).toBe(unused);
+  });
+
   it("has no rows before the editor holds the text", async () => {
     expect((await typeOf(OPENED, false)).type.rows()).toEqual([]);
   });

@@ -16,7 +16,7 @@ import { settle } from "./landing-dom";
 import { hoursAgo, reading, state } from "./reader-data";
 import { change, NONE_YET, prompt, refused, setUpReader, TAUGHT } from "./reader-dom";
 import { DRAFT } from "./sources-data";
-import { button, buttons, click, opened, tearDown, text, view } from "./sources-dom";
+import { button, buttons, click, opened as shownInEdit, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
 vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), moveFindings: vi.fn(), markKnown: vi.fn(), fileAgenda: vi.fn() }));
@@ -32,7 +32,12 @@ const field = <T extends HTMLElement = HTMLSelectElement>(name: string) => form(
 const names = (name: string) => [...field(name).options].map((one) => [one.text.trim(), one.disabled]);
 const ask = () => click(document.querySelector<HTMLElement>("[data-read-as]")!);
 const add = () => click(button(form(), "Add to prompt"));
-const session = (fields: object) => useAgentStore().$patch({ session: { ...SESSION, ...fields } as never });
+const session = (fields: object) => useAgentStore().$patch({ session: { ...SESSION, binding: { draft: DRAFT }, ...fields } as never });
+// The agent writes the draft, unless a test says otherwise.
+async function opened(): Promise<void> {
+  await shownInEdit();
+  session({});
+}
 
 describe("Read as…", () => {
   beforeEach(() => {
@@ -56,7 +61,7 @@ describe("Read as…", () => {
   });
 
   it("starts on the first card that can be used when nobody has read the draft, or its last card is gone", async () => {
-    vi.mocked(getReading).mockRejectedValue(NONE_YET);
+    vi.mocked(getReading).mockResolvedValue(null);
     await opened();
     await ask();
     expect(field("card").value).toBe("ece");

@@ -110,7 +110,7 @@ export const useCheckRuns = defineStore("check-runs", {
       for (let aid = mine.waiting.shift(); aid !== undefined; aid = mine.waiting.shift()) {
         const { label, run } = checkOf(aid)!;
         if (several) useShellStore().said = `Running ${label}`;
-        await this.post(draft, aid, run, several ? { draft, formats: ["md"] } : { draft }).catch(() => undefined);
+        await this.post(draft, aid, run!, several ? { draft, formats: ["md"] } : { draft }).catch(() => undefined);
         await this.again(draft);
       }
       Object.assign(mine, { running: null, several: false, making: false });

@@ -34,6 +34,8 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
   const [profile, lefts, log] = [useProfileStore(), useReaderLeft(), useConsoleStore()];
   const state = reactive({ doing: null as string | null, trouble: null as string | null, done: null as (Answer & { says: string }) | null });
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The agenda being filed again. An accept sent meanwhile is refused, since the file it was confirmed for changes.
+  let filing: Promise<unknown> = Promise.resolve();
   // A card as it was before its last terms were marked, and the fingerprint they left it with.
   let before: { card: string; terms: readonly string[]; text: string; expect: string } | null = null;
 
@@ -42,9 +44,9 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
   async function agenda(filed: boolean): Promise<void> {
     const steps = useStepsStore();
     if (!filed && steps.drafts[draft]?.entry?.agenda) {
-      await patiently(() => fileAgenda(draft), () => true, BUSY).catch((error: unknown) => {
+      await (filing = patiently(() => fileAgenda(draft), () => true, BUSY).catch((error: unknown) => {
         state.trouble = `The review agenda was not filed again, so it may still list this: ${writeProblem(error)}`;
-      });
+      }));
     }
     await steps.refresh(draft);
   }
@@ -54,6 +56,7 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
     Object.assign(state, { doing, trouble: null, done: null });
     let done: typeof state.done = null;
     try {
+      await filing;
       done = await work();
       return true;
     } catch (error) {
