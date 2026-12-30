@@ -10,7 +10,7 @@ from chitragupta.core import events, failures, results
 from chitragupta.core.journal import write_draft_file
 from chitragupta.core.markup.structure import read
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier._brief import RecordedSection, recorded_sections
+from chitragupta.core.draft.dossier._recorded_sections import RecordedSection, recorded_sections
 from chitragupta.core.draft.dossier_files import (
     SECTIONS_MD,
     _SECTIONS_TEMPLATE,

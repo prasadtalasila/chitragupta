@@ -11,8 +11,8 @@ from chitragupta.core import results
 from chitragupta.core.draft.dossier._citekeys import (
     citekeys_by_section,
     evidence_blocks,
-    section_rows,
 )
+from chitragupta.core.draft.dossier._recorded_sections import normalised
 from chitragupta.core.draft.dossier_files import (
     EVIDENCE_MD,
     SECTIONS_MD,
@@ -36,45 +36,17 @@ class Brief:
     known_sections: list[str] = field(default_factory=list)
 
 
-class RecordedSection(TypedDict):
-    title: str
-    # What `brief --section` cannot give of it; null when it gives all.
-    note: str | None
-
-
-def _normalised(title: str) -> str:
-    return " ".join(title.split()).casefold()
-
-
-def recorded_sections(dossier: Path) -> list[RecordedSection]:
-    """Each section `_match_section` can find, once."""
-    rows: dict[str, list[str]] = {}
-    for title, _ in section_rows(dossier):
-        if title:
-            rows.setdefault(_normalised(title), []).append(title)
-    return [
-        RecordedSection(
-            title=titles[0],
-            note=None
-            if len(titles) == 1
-            else f"sections.md has {len(titles)} rows for this section, and the papers of only "
-            "one of them are read. Merge them.",
-        )
-        for titles in rows.values()
-    ]
-
-
 def _match_section(wanted: str, known: dict[str, list[str]]) -> str | None:
     """Exact first (case and whitespace aside), then a unique substring. An ambiguous name matches
     *nothing*: a guess hands a writer another section's evidence, which returns as a correctly cited
     section about the wrong thing.
     """
-    target = _normalised(wanted)
+    target = normalised(wanted)
     for title in known:
-        if _normalised(title) == target:
+        if normalised(title) == target:
             return title
     partial = [
-        title for title in known if target in _normalised(title) or _normalised(title) in target
+        title for title in known if target in normalised(title) or normalised(title) in target
     ]
     return partial[0] if len(partial) == 1 else None
 

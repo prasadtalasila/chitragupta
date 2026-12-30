@@ -16,7 +16,6 @@ from chitragupta.core.draft.dossier_files import (
 )
 from chitragupta.core.draft.dossier._drift import DriftEntry, drift, drift_all
 from chitragupta.core.draft.dossier._status_facts import Status, in_flight, status
-from chitragupta.core.draft.dossier._steps import steps_entry
 from chitragupta.core.draft.dossier._status_entries import (
     DriftStatusEntry,
     StatusEntry,
@@ -96,6 +95,9 @@ def build_dossier_status(
     if all_dossiers:
         return _payload("drift", draft, [report.as_dict() for report in drift_all()])
     if steps:
+        # Deferred for its cost: only `--steps` needs it.
+        from chitragupta.core.draft.dossier._steps import steps_entry
+
         entry = steps_entry(Path(draft))
         return _payload(
             "steps" if _resolve_dossier(Path(draft)).is_dir() else "no_dossier", draft, [entry]

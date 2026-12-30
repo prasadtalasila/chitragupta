@@ -1,7 +1,6 @@
 import ast
 import re
 import tomllib
-from collections import Counter
 from functools import cache
 from pathlib import Path
 
@@ -129,12 +128,12 @@ def _package_imports(sources):
     packages = {_module_name(path) for path in sources if path.endswith("/__init__.py")}
     modules = {_module_name(path) for path in sources}
     onload, late = _edges(sources, late=False), _edges(sources, late=True)
-    found = Counter()
+    found = set()
     for path, source in sources.items():
         importer = _module_name(path)
         for name in onload[importer] | late[importer] | (set(_read(source)[1]) & modules):
             inner, outer = _holders(importer, packages), _holders(name, packages)
-            found.update((a, b) for a in inner - outer for b in outer - inner)
+            found |= {(a, b) for a in inner - outer for b in outer - inner}
     return found
 
 
