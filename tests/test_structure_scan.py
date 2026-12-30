@@ -40,6 +40,7 @@ EXCEPTIONS = {
     "draft/draft_diff/_titles.py": LATEXDIFF,
     "draft/draft_diff/_revlog.py": OURS,
     "draft/scope_md.py": OURS,
+    "draft/scope_sections.py": OURS,
     "draft/style/latex.py": VALE,
     "draft/style/profile.py": VALE,
     "draft/style/_tables.py": "what in a sentence holds no number",

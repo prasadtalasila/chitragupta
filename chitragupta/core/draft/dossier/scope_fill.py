@@ -6,7 +6,8 @@ from typing import TypedDict
 
 from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
-from chitragupta.core.draft.scope_md import hold, section_rows
+from chitragupta.core.draft.scope_md import hold
+from chitragupta.core.draft.scope_sections import section_rows
 from chitragupta.core.wording import one_line
 
 _ARROW = " -> "

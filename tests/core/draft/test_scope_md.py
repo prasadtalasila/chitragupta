@@ -2,7 +2,7 @@ import itertools
 
 import pytest
 
-from chitragupta.core.draft import dossier, scope_md
+from chitragupta.core.draft import dossier, scope_md, scope_sections
 from chitragupta.core.draft.dossier import (
     _draft_fingerprint,
     _figure_conventions,
@@ -204,7 +204,9 @@ def test_a_filled_scope_is_read_back_with_its_line_ends(draft, ending):
     )
     raw, text = path.read_bytes(), path.read_text(encoding="utf-8")
     assert raw.count(b"\r\n") == (raw.count(b"\n") if ending == "\r\n" else 0)
-    given = [scope_md.section_text(text, name) for name in ("Reader", "Covers", "Does not cover")]
+    given = [
+        scope_sections.section_text(text, name) for name in ("Reader", "Covers", "Does not cover")
+    ]
     assert given == ["An engineer.", "Twins.", "Cost."]
     found = argument_fields(draft)
     assert found[:4] == ("a twin drifts", "nobody trusts it", "how soon?", ("drift", "shadow"))
@@ -227,24 +229,26 @@ def test_a_fill_is_refused_when_the_file_changed_meanwhile(draft, monkeypatch):
 @pytest.mark.parametrize("space", [" ", "\t", "  "])
 def test_a_space_after_a_heading_does_not_change_what_it_is(draft, space):
     text = f"## Reader{space}\n\nA student.\n\n## Covers{space}\n\nTwins.\n"
-    assert scope_md.section_text(text, "Reader") == "A student."
+    assert scope_sections.section_text(text, "Reader") == "A student."
     assert {"reader", "covers"} <= filled_fields(text, draft)
 
 
 def test_a_code_block_left_open_hides_no_later_section():
     text = "## Reader\n\nx\n```\ny\n\n## Covers\n\nAll.\n~~~\n\n## Does not cover\n\nCost.\n"
-    given = [scope_md.section_text(text, name) for name in ("Reader", "Covers", "Does not cover")]
+    given = [
+        scope_sections.section_text(text, name) for name in ("Reader", "Covers", "Does not cover")
+    ]
     assert given == ["x\n```\ny", "All.\n~~~", "Cost."]
 
 
 def test_a_heading_in_a_closed_code_block_is_no_section():
     text = "```\n## Covers\n```\n\n```\n"
-    assert scope_md.section_text(text, "Covers") == ""
-    assert scope_md.left_open(text, "Covers") == 5
+    assert scope_sections.section_text(text, "Covers") == ""
+    assert scope_sections.left_open(text, "Covers") == 5
 
 
 def test_a_longer_heading_is_another_section():
-    assert scope_md.section_text("## Reader notes\n\nA student.\n", "Reader") == ""
+    assert scope_sections.section_text("## Reader notes\n\nA student.\n", "Reader") == ""
 
 
 @pytest.mark.parametrize(

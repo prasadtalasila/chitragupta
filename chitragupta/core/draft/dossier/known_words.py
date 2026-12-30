@@ -11,14 +11,12 @@ from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
-from chitragupta.core.draft.scope_md import (
+from chitragupta.core.draft.scope_md import hold, is_digest_line, text_of
+from chitragupta.core.draft.scope_sections import (
     described_rows,
-    hold,
-    is_digest_line,
     left_open,
     section_rows,
     section_text,
-    text_of,
 )
 from chitragupta.core.markup._prose_lines import _prose_lines
 from chitragupta.core.profile import term_key

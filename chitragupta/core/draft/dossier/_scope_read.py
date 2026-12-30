@@ -5,7 +5,8 @@ from pathlib import Path
 from chitragupta.core.draft.dossier._argument import _items
 from chitragupta.core.draft.dossier.known_words import reader_text
 from chitragupta.core.draft.dossier.scope_fill import _FIELDS, _SECTIONS
-from chitragupta.core.draft.scope_md import fields, language_of, section_text
+from chitragupta.core.draft.scope_md import fields, language_of
+from chitragupta.core.draft.scope_sections import section_text
 
 
 def filled_fields(text: str, draft: Path) -> set[str]:

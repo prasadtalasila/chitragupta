@@ -305,6 +305,14 @@ def test_a_word_that_would_be_hidden_is_refused(draft):
     assert path.read_text(encoding="utf-8") == "## Reader\n\n```\nAn engineer.\n"
 
 
+def test_a_word_a_comment_would_hide_is_refused(draft):
+    text = "## Reader\n\nAn engineer.\n\n<!-- Who?\n"
+    path = scope_of(draft, text)
+    with pytest.raises(DossierError, match="comment in scope.md is not closed"):
+        mark_known(draft, "ece-me", "broker", "It goes A --> B.")
+    assert path.read_text(encoding="utf-8") == text
+
+
 def test_what_cannot_be_written_is_refused(draft, monkeypatch):
     assert known_words(draft, "ece-me") == ([], [])
     with pytest.raises(NotFound, match="dossier init"):
