@@ -1,6 +1,7 @@
-import { type InjectionKey, nextTick, reactive, toRefs, watch } from "vue";
+import { type InjectionKey, reactive, toRefs, watch } from "vue";
 
 import type { UncitedCard } from "@/api/generated/review/uncited-cards";
+import { useClaims } from "@/cards/claimed";
 import { useFindSource } from "@/cards/findSource";
 import { settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
@@ -35,17 +36,7 @@ export function uncitedContext(source: UncitedSource) {
   watch(() => source.eager, (eager) => eager && shared.state.payload && shared.nudge());
 
   const editHere = (card: UncitedCard) => source.editor!.selectClaim(UNCITED_NAME, keyOf(card));
-  // Read view's Edit here, taken once the editor holds the file and is shown; another type's claim is its own.
-  watch(
-    () => source.claim?.type === UNCITED_NAME && source.reads && shared.state.payload,
-    (ready) => {
-      if (!ready) return;
-      const card = ready.cards.find((one) => keyOf(one) === source.claim!.id);
-      source.claimed!();
-      if (card && !edited(card)) void nextTick(() => editHere(card));
-    },
-    { flush: "post" },
-  );
+  useClaims(source, { owner: UNCITED_NAME, keyOf, payload: () => shared.state.payload, edited, take: editHere });
   const { refiling, failed, problem, ready, accept, unaccept, undo, retry } = shared;
   return reactive({ ...toRefs(shared.state), finder, refiling, failed, problem, ready, retry, rows, find: (card: UncitedCard) => finder.find(keyOf(card), card.sentence), accept, unaccept, undo, editHere });
 }

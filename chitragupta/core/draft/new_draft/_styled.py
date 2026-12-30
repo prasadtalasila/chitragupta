@@ -5,10 +5,10 @@ from pathlib import Path
 from chitragupta.core.draft.dossier_files import STYLE_MD, DossierError, dossier_dir
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._language import set_language
-from chitragupta.core.draft.dossier._style import learnt_from, read_doc, remeasure
-from chitragupta.core.draft.dossier._style_scope import record_style, source_line
-from chitragupta.core.draft.dossier._style_sources import Specs
-from chitragupta.core.draft.style.language import language_of
+from chitragupta.core.draft.style.learnt import learnt_from, read_doc, remeasure
+from chitragupta.core.draft.style.style_line import record_style, source_line
+from chitragupta.core.draft.style.example_papers import Specs
+from chitragupta.core.draft.scope_md import language_of
 
 
 def init_styled(

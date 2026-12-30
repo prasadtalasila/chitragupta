@@ -7,7 +7,6 @@ from typing import NamedTuple, TypedDict
 
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier.known_words import cleaned, known_words, word_key
-from chitragupta.core.draft.dossier_files import SCOPE_MD
 from chitragupta.core.review._reader_checks import ReaderFinding
 from chitragupta.core.review._taught import UNREADABLE, Before, passed_over
 
@@ -50,7 +49,7 @@ def _listed(path: Path, title: str | None, card: str, notes: list[str]) -> list[
         notes.append(passed_over(title or draft, exc))
         return []
     notes += [
-        f"{title or draft}: line {line} of its {SCOPE_MD} is not read as a word its reader knows."
+        f"{title or draft}: line {line} of its scope.md is not read as a word its reader knows."
         for line in found.unread
     ]
     return [

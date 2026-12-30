@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "@/api/client";
 import type { CitedSentence } from "@/api/generated/review/sources";
 import { getSources, recheckSources } from "@/api/sources";
-import { POLL } from "@/cards/sources/runs";
+import { POLL } from "@/cards/runs";
 
 import { fire, opened, part, pass, preview } from "./cite-preview-dom";
 import { answering, begin, chipAt, editor, end, held, saveNow, shownIn, SURVEY } from "./cite-views-dom";

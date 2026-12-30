@@ -1,4 +1,4 @@
-"""`dossier init --style-from`: what `init` adds once it has the skeleton (#1181)."""
+"""`dossier init`."""
 
 from pathlib import Path
 
@@ -7,16 +7,16 @@ from chitragupta.core.draft.dossier_files import (
     dossier_dir,
     draft_relpath,
     known_citekeys,
-    require_own_dossier,
 )
+from chitragupta.core.draft.scope_md import require_own_dossier
 from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
-from chitragupta.core.draft.dossier._init_prepare import load as load_prepare
-from chitragupta.core.draft.dossier._init_styled import init_styled
-from chitragupta.core.draft.dossier._init_create import NewScope, NewSection, create
-from chitragupta.core.draft.dossier._style_sources import Specs
+from chitragupta.core.draft.new_draft._prepare import load as load_prepare
+from chitragupta.core.draft.new_draft._styled import init_styled
+from chitragupta.core.draft.new_draft._create import NewScope, NewSection, create
+from chitragupta.core.draft.style.example_papers import Specs
 from chitragupta.core.draft.dossier._stage import (
     Stage,
     check_plannable,

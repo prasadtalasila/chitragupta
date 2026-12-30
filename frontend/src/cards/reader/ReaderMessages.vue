@@ -19,7 +19,7 @@ const reader = inject(READER)!;
     <p v-if="reader.doing" role="status" data-reader-doing class="text-muted-foreground">{{ reader.doing }}</p>
     <p v-if="reader.done" role="status" data-reader-toast class="bg-accent flex items-center gap-2 rounded px-2 py-1">
       <span class="min-w-0">{{ reader.done.says }}</span>{{ " " }}
-      <button type="button" class="shrink-0 underline underline-offset-2" @click="reader.undo(reader.done!)">Undo</button>
+      <button type="button" class="shrink-0 underline underline-offset-2" @click="reader.undo()">Undo</button>
     </p>
   </div>
 </template>

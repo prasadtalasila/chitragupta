@@ -15,7 +15,6 @@ from chitragupta.core.draft.dossier import (
     REJECTED_MD,
     REVISIONS_MD,
     SECTIONS_MD,
-    _ROW_SPLIT,
     dossier_dir,
     known_citekeys,
 )
@@ -27,6 +26,7 @@ from chitragupta.core.draft.dossier._citekeys import (
 )
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected
 from chitragupta.core.draft.dossier._sections import sections_markdown
+from chitragupta.core.draft.dossier_rows import raw_cells
 from chitragupta.core.failures import decoded
 
 _CLAIM = re.compile(r"^claim:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
@@ -109,7 +109,7 @@ def _claim(block: str) -> str | None:
 def _tokens(row: str, known: "set[str] | None" = None) -> list[str]:
     # Every backticked token and every key `rejected_rows` reads there: either reader alone would
     # drop a row still naming a paper the other sees.
-    cell = _ROW_SPLIT.split(row.strip().strip("|"))[0]
+    cell = raw_cells(row)[0]
     ticked = _TOKEN.findall(cell)
     return ticked + [key for key in rejected_cell_citekeys(cell, known) if key not in ticked]
 
@@ -136,7 +136,7 @@ def _rows_naming(rejected: str, key: str, known: "set[str] | None" = None) -> li
 
 
 def _reopened(key: str, rows: list[str], known: "set[str] | None" = None) -> Reopened:
-    cells = [_ROW_SPLIT.split(row.strip().strip("|")) for row in rows]
+    cells = [raw_cells(row) for row in rows]
     others = {other for row in rows for other in _tokens(row, known) if other != key}
     return Reopened(
         citekey=key,

@@ -5,7 +5,7 @@ import type { CheckResult } from "@/api/generated/review/results";
 import { getReading } from "@/api/reader";
 import { STALE } from "@/cards/reader/labels";
 import { WAITED } from "@/cards/reader/reads";
-import { patiently } from "@/cards/sources/runs";
+import { patiently } from "@/cards/runs";
 import { Flights } from "@/stores/flights";
 import { useProfileStore } from "@/stores/profile";
 

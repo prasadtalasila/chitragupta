@@ -21,12 +21,9 @@ from chitragupta.core.draft.dossier_files import (
     STYLE_DISMISSED_MD,
     STYLE_FIXED_MD,
     STYLE_MD,
-    _CORPUS_LINE,
     _REVISION_MARKER_MODE,
-    _ROW_SPLIT,
     _SECTIONS_TEMPLATE,
     _corpus_rows,
-    _recorded,
     _resolve_dossier,
     all_dossiers,
     digest,
@@ -36,6 +33,8 @@ from chitragupta.core.draft.dossier_files import (
     draft_relpath,
     find_draft,
     known_citekeys,
+)
+from chitragupta.core.draft.scope_md import (
     recorded_corpus,
     recorded_genre,
     recorded_style,

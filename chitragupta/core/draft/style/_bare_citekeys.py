@@ -9,6 +9,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+from chitragupta.core.draft.dossier._points import marker_lines
+from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
 from chitragupta.core.markup import _latex_cites, _markdown_inert, _pandoc_cites
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
@@ -138,10 +140,6 @@ def _marker_lines(draft: Path, text: str) -> set[int]:
     """The lines that open a skeleton's entries. In finished prose `**Exercise:**` opens ordinary
     text, so only a draft whose prose is not written has any.
     """
-    # Deferred: the dossier package imports the style rules.
-    from chitragupta.core.draft.dossier._points import marker_lines
-    from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
-
     if stage_of_draft(draft) not in UNWRITTEN:
         return set()
     return {line for line, _ in marker_lines(draft, text)}

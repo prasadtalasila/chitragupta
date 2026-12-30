@@ -277,12 +277,12 @@ A module's own docstring says what it does. This table says where to look:
 | `cli/enrich.py`, `cli/webapp.py`, `cli/doctor.py`, `cli/init.py`, `cli/install.py` | The parsers and printers of the commands outside the four layers, over `core/corpus/enrich/`, `webapp/`, `core/doctor.py`, `core/init.py` and `core/install.py` |
 | `cli/command_help.py`, `cli/help_format.py`, `cli/param_spec.py` | Every one-line help in one table, read without importing a layer; the click-style `--help`; and each leaf command's parameters as its parser declares them, which the webapp's forms are drawn from |
 | `core/corpus/` | The corpus layer: the bibliography reader, the ledger, `sync`, the PDF backends (`pdf_text/`), the passages of each source and which may be quoted (`passages/`), keyword retrieval (`retrieval/`), the splitting of long PDFs (`pdf_split/`), `discover/` and `citations/`. Enrichment is `core/corpus/enrich/` |
-| `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check (`style/`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), its snapshots (`snapshots.py`), and one package each for `dossier/`, `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
+| `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check and the style learnt from example papers (`style/`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), the one reader and writer of its `scope.md` (`scope_md.py`), the cells of its tables (`dossier_rows.py`), its snapshots (`snapshots.py`), and one package each for `dossier/`, `new_draft/` (what `dossier init` creates), `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
 | `core/review/` | The review layer, with a package each for the agenda, the verbatim scan, the verbatim digest, the figure layout check, the citation coverage and the results view; `feedback/`, with its `rewrite.py`, checks what an agent hands back about one section or one selection; `reader/` takes in and merges what an agent found reading as a card's reader, while the modules the agenda reads (`_reader_filed.py`, `_reader_report.py` and what they import) stay beside it, since the package imports the agenda |
 | `core/figure/` | The `figure` commands and every figure rule |
 | `core/profile/` | The reader cards: reading and checking one, and listing, copying, saving and deleting them. It imports neither the drafting nor the review layer; `core/review/reader/` imports it |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
-| `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary |
+| `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py`, `core/report_kinds.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary, the kinds of review report and which draft a filed one belongs to |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
 | `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb and marks a slow one |
 | `core/markup/` | What a Markdown or LaTeX text cites, and which of it is prose. The citation gate reads drafts through it (`citekeys.py`), but not through `structure.py`, which gives every other reader a draft's headings, fenced code and reference list ([below](#-one-reader-for-a-drafts-structure)); it imports no layer |
@@ -544,9 +544,10 @@ break. The outline of a book, `spec.md`, keeps a reader of its own,
 
 ## 📚 Layer 1: the corpus layer
 
-One entry point, `python -m chitragupta.corpus`, with five verbs: `sync`
-does the work; `ledger`, `topics` and `discover` read what was recorded;
-`citations` reads an optional file from outside the pipeline.
+One entry point, `python -m chitragupta.corpus`. Its verb `sync` does the
+work; `ledger`, `topics` and `discover` read what was recorded; `pdf`
+says where a paper's PDF is; `citations` reads an optional file from
+outside the pipeline.
 
 `sync` reads `papers/bibliography.bib`, updates one ledger row per
 citekey, resolves each PDF from the entry's `file` field, and extracts
@@ -644,7 +645,7 @@ default when it does not.
 ## 🔍 Layer 4: the review layer
 
 Thirteen aids behind one command, run over a finished draft (or, for `union`,
-a book), and seven verbs that file no report: six that only read
+a book), and verbs that file no report: those that only read
 (`activity`, `results`, and the cards' `sources`, `candidates`,
 `uncited-cards` and `verbatim-cards`), and `feedback`, which checks the
 comments an agent hands over on one section. [REVIEW.md](REVIEW.md) covers

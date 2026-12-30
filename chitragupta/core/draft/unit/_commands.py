@@ -13,7 +13,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, spec
 from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest
+from chitragupta.core.draft.scope_md import recorded_draft_digest
 from chitragupta.core.draft.dossier._stage import UNWRITTEN, stage_of_draft
 from chitragupta.core.draft.spec._matter import APPENDICES, BACK, FRONT
 from chitragupta.core.envelope import Envelope

@@ -4,7 +4,8 @@ collection or origin each was scoped to.
 
 from pathlib import Path
 
-from chitragupta.core.draft.dossier_files import RETRIEVAL_MD, _REVISION_MARKER_MODE, _ROW_SPLIT
+from chitragupta.core.draft.dossier_files import RETRIEVAL_MD, _REVISION_MARKER_MODE
+from chitragupta.core.draft.dossier_rows import raw_cells, unescaped
 
 
 def _retrieval_rows(dossier: Path) -> list[list[str]]:
@@ -19,7 +20,7 @@ def _retrieval_rows(dossier: Path) -> list[list[str]]:
     rows: list[list[str]] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         # Split on unescaped pipes only.
-        cells = [cell.strip() for cell in _ROW_SPLIT.split(line.strip().strip("|"))]
+        cells = [cell.strip() for cell in raw_cells(line)]
         if len(cells) not in (6, 7, 8, 9, 11, 12):
             continue
         try:
@@ -40,7 +41,7 @@ def recorded_queries(dossier: Path) -> list[str]:
         if cells[1] == _REVISION_MARKER_MODE:
             continue
         # Unescape the pipe so the ranker sees the query as typed.
-        query = cells[2].replace("\\|", "|").strip()
+        query = unescaped(cells[2]).strip()
         if query:
             seen[query] = None
     return list(seen)
@@ -54,10 +55,10 @@ def recorded_queries_with_collection(dossier: Path) -> list[tuple[str, str]]:
     for cells in _retrieval_rows(dossier):
         if cells[1] == _REVISION_MARKER_MODE:
             continue
-        query = cells[2].replace("\\|", "|").strip()
+        query = unescaped(cells[2]).strip()
         if not query:
             continue
-        collection = cells[6].replace("\\|", "|").strip()
+        collection = unescaped(cells[6]).strip()
         seen[(query, collection)] = None
     return list(seen)
 
@@ -88,10 +89,10 @@ def recorded_queries_with_evidence(dossier: Path) -> list[tuple[str, str, bool]]
     for cells in _retrieval_rows(dossier):
         if cells[1] == _REVISION_MARKER_MODE:
             continue
-        query = cells[2].replace("\\|", "|").strip()
+        query = unescaped(cells[2]).strip()
         if not query:
             continue
-        origin = cells[7].replace("\\|", "|").strip()
+        origin = unescaped(cells[7]).strip()
         key = (query, origin)
         seen[key] = seen.get(key, False) or _returned_something(cells[4])
     return [(query, origin, evidence) for (query, origin), evidence in seen.items()]
@@ -101,7 +102,7 @@ def recorded_queries_with_section(dossier: Path) -> dict[str, str]:
     """The section each query's last call named, for the calls that named one."""
     found: dict[str, str] = {}
     for cells in _retrieval_rows(dossier):
-        section = cells[11].replace("\\|", "|").strip()
+        section = unescaped(cells[11]).strip()
         if cells[1] != _REVISION_MARKER_MODE and section:
-            found[cells[2].replace("\\|", "|").strip()] = section
+            found[unescaped(cells[2]).strip()] = section
     return found

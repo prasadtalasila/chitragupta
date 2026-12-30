@@ -24,8 +24,8 @@ from chitragupta.core.draft.dossier_files import (
     dossier_dir,
     find_draft,
     known_citekeys,
-    recorded_corpus,
 )
+from chitragupta.core.draft.scope_md import recorded_corpus
 from chitragupta.core.journal import paths_in_flight
 from chitragupta.core.markup.structure import COMMENT
 

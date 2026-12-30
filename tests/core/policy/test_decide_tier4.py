@@ -5,6 +5,7 @@ from chitragupta.core.policy.actions import Command
 from chitragupta.core.policy.decide import decide
 from chitragupta.core.policy.scope import READ, TERMINAL, Scope
 from chitragupta.core.policy.several import decide_all
+from tests.policy_rows import numbers
 
 PY = "python -m chitragupta"
 BOUND = "content/drafts/rag/survey.md"
@@ -12,7 +13,14 @@ OTHER = "content/drafts/agents/chapter.md"
 BOOK = "content/drafts/twin-basics"
 SCOPES = [READ, Scope(BOUND)]
 TIER_4 = {row.number for row in rows.ROWS if row.tier == 4}
-THEIRS = {100, 101, 103, 106, 113, 114}
+THEIRS = numbers(
+    "draft dossier style --from",
+    "draft style-notes write",
+    "draft dossier init --style-from",
+    "draft dossier pick --apply",
+    "draft dossier init --title",
+    "draft dossier init --style-like",
+)
 OURS = TIER_4 - THEIRS
 LINES = {
     11: f"{PY}.draft dossier init {{d}} --genre survey",
@@ -71,39 +79,61 @@ LINES = {
     152: f"{PY}.draft preferences remove p7adf710",
     145: f"{PY}.draft query send 20261223-twins-0a1b2c --draft {{d}} --heading Gaps --apply",
 }
-BOUND_ROWS = {11, 12, 14, 15, 16, 18, 22, 37, 91, 93, 109, 115, 116, 117, 136, 154, 155, 156}
-LOGGED = {34, 36}
-HUMAN = {
-    25,
-    27,
-    32,
-    41,
-    47,
-    83,
-    112,
-    119,
-    120,
-    123,
-    126,
-    127,
-    129,
-    130,
-    139,
-    142,
-    143,
-    145,
-    147,
-    148,
-    150,
-    151,
-    152,
-    158,
-    160,
-    173,
-    174,
-    176,
-}
-SIGN_OFF = {43, 49}
+BOUND_ROWS = numbers(
+    "draft dossier init",
+    "draft dossier init --outline",
+    "draft dossier mark-revision",
+    "draft dossier apply-renames",
+    "draft dossier snapshot",
+    "draft dossier stamp",
+    "draft dossier prune --apply",
+    "draft references",
+    "figure sync",
+    "figure new",
+    "draft tokens mark",
+    "draft style fix",
+    "draft style dismiss",
+    "draft style restore",
+    "review feedback",
+    "draft dossier points --settle",
+    "draft dossier stage",
+    "draft dossier init --skeleton",
+)
+LOGGED = numbers("draft retrieve search --log", "draft retrieve evidence --log")
+HUMAN = numbers(
+    "draft dossier set-language",
+    "draft dossier acronyms-suggest --apply",
+    "draft dossier restore --force",
+    "draft spec init",
+    "draft spec seed",
+    "review agenda --accept",
+    "draft dossier rollback --force",
+    "draft carry --apply",
+    "draft carry --apply --move",
+    "review agenda --unaccept",
+    "review coverage --reject",
+    "review coverage --unreject",
+    "draft carry --apply --add-to-spec",
+    "draft spec write",
+    "draft query run --save",
+    "draft query summary",
+    "draft query delete",
+    "draft query send --apply",
+    "draft actions save",
+    "draft actions delete",
+    "draft preferences accept",
+    "draft preferences decline",
+    "draft preferences remove",
+    "draft dossier rename-heading --apply",
+    "draft dossier drop-pick --apply",
+    "profile card copy",
+    "profile card delete",
+    "review reader --knows --forgets",
+)
+SIGN_OFF = numbers("draft spec sign", "draft unit accept")
+DENIED = numbers("draft dossier skeleton", "draft unit accept-many", "draft dossier declare-author")
+TLDR = numbers("draft tldr write")
+FIGURES = numbers("figure sync", "figure new")
 SKELETON = [
     f"{PY}.draft dossier skeleton {BOUND}",
     f"chitragupta draft dossier skeleton {BOUND}",
@@ -138,11 +168,10 @@ def _decided(layout, number, scope, draft=BOUND):
 
 def test_every_tier_4_row_of_this_issue_has_a_sample_line():
     assert set(LINES) == OURS
-    assert len(OURS) == 54
-    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | {56, 98, 131, 137} == OURS
+    assert BOUND_ROWS | LOGGED | HUMAN | SIGN_OFF | DENIED | TLDR == OURS
 
 
-@pytest.mark.parametrize("number", sorted(OURS - {98, 131, 137}))
+@pytest.mark.parametrize("number", sorted(OURS - DENIED))
 def test_every_tier_4_row_but_the_generator_asks_under_read(layout, number):
     assert _decided(layout, number, READ).verdict == "ask"
 
@@ -159,7 +188,7 @@ def test_the_draft_scopes_rows_run_without_a_card_on_the_bound_draft(layout, num
     assert (decision.verdict, decision.reason, decision.card) == ("allow", "listed", None)
 
 
-@pytest.mark.parametrize("number", sorted(BOUND_ROWS - {91, 93}))
+@pytest.mark.parametrize("number", sorted(BOUND_ROWS - FIGURES))
 def test_the_same_rows_on_another_draft_ask_to_bind_it(layout, number):
     decision = _decided(layout, number, Scope(BOUND), OTHER)
     assert (decision.verdict, decision.reason, decision.bind) == ("ask", "other_draft", OTHER)

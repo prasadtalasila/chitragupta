@@ -113,6 +113,8 @@ export async function reader(citekey = OVERVIEW, outline: Outline | null = outli
     },
   });
   await settle();
+  await vi.dynamicImportSettled();
+  await settle();
   return { ...mounted, key, loaded, exposed };
 }
 

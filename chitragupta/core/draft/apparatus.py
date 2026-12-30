@@ -7,7 +7,8 @@ what is reported, collected and hidden is the same span.
 import re
 from pathlib import Path
 
-from chitragupta.core.draft.dossier_files import DossierError, dossier_dir, recorded_genre
+from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
+from chitragupta.core.draft.scope_md import recorded_genre
 from chitragupta.core.markup import structure
 
 OBJECTIVES = "objectives"

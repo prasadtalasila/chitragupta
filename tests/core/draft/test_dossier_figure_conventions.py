@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import DossierError, _figure_conventions
-from chitragupta.core.draft.dossier._init_style import build_dossier_init
+from chitragupta.core.draft.new_draft.command import build_dossier_init
 
 
 def _scope(draft):

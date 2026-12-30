@@ -26,11 +26,10 @@ from chitragupta.core.draft.dossier import (
     _stage,
     _stage_command,
     _stage_cuts,
-    _style,
-    _style_scope,
     _versions_commands,
     dossier_dir,
 )
+from chitragupta.core.draft.style import learnt, style_line
 from chitragupta.core.draft.dossier._outline import Pick
 from chitragupta.core.draft.query import _send
 from chitragupta.core.draft.spec import _edit, _seed, spec_path
@@ -74,7 +73,7 @@ def test_a_stamp_is_refused(draft):
     "call",
     [
         lambda draft: _language.set_language(draft, "en-GB"),
-        lambda draft: _style_scope.record_style(draft, "- style: plain"),
+        lambda draft: style_line.record_style(draft, "- style: plain"),
         lambda draft: _figure_conventions.switch_on(draft, "survey"),
     ],
 )
@@ -123,7 +122,7 @@ def test_a_sections_table_is_refused(draft):
 
 def test_a_style_profile_is_refused_before_the_ledger_is_read(draft):
     target = dossier_dir(draft) / "style.md"
-    _refused("The style profile", target, lambda: _style.remeasure(draft, KEY))
+    _refused("The style profile", target, lambda: learnt.remeasure(draft, KEY))
 
 
 @pytest.mark.parametrize(

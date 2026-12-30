@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { getVerbatimCards, runVerbatim } from "@/api/verbatim";
-import { POLL, TRIES } from "@/cards/sources/runs";
+import { POLL, TRIES } from "@/cards/runs";
 import { WAITED } from "@/cards/verbatim/runs";
 
 import { settle } from "./landing-dom";

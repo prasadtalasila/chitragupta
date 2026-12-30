@@ -19,6 +19,7 @@ from chitragupta.webapp._routes.jobs import (
     enrich_options,
     sync_options,
 )
+from tests.policy_rows import label
 
 ISSUES = {1: "#1269", 2: "#1270", 3: "#1271", 4: "#1272"}
 CASE_MODULES = "tests/feature-parity/_parity_cases_*.py"
@@ -29,26 +30,6 @@ JOBS = {
     "/api/draft/book/assemble": ("draft book assemble", AssembleBody, assemble_options),
 }
 Route = tuple[str, str]
-
-
-def _flag(name: str) -> str:
-    return f"--{name.replace('_', '-')}"
-
-
-def label(row: Row, table: Iterable[Row] = rows.ROWS) -> str:
-    if row.flags:
-        words = list(row.flags)
-    elif row.base:
-        words = [
-            _flag(name)
-            for other in table
-            if other.verb == row.verb
-            for name, state in other.when.items()
-            if state is False
-        ]
-    else:
-        words = [_flag(name) for name, state in row.when.items() if state is not False]
-    return " ".join([row.verb, *words])
 
 
 def app_routes(app) -> set[Route]:

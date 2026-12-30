@@ -1,7 +1,9 @@
 """What every step shares: the book, where it builds, and what earlier steps found for later."""
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from chitragupta.core.draft.book._plan import Plan
 from chitragupta.core.draft.book._status import Status
@@ -12,6 +14,9 @@ from chitragupta.core.draft.book._types import (
     StepId,
     StepState,
 )
+
+# The review layer's `build_verbatim_scan`. The CLI passes it in: `core/draft` imports no review.
+ScanVerbatim = Callable[[Path], Mapping[str, Any]]
 
 
 class Stop(Exception):
@@ -41,6 +46,7 @@ class Context:
     pdf: bool
     status: Status
     previous: AssembleStatus | None
+    scan_verbatim: ScanVerbatim | None = None
     libraries: set[str] = field(default_factory=set)
     includes: set[str] = field(default_factory=set)
     fragments: dict[str, Path] = field(default_factory=dict)

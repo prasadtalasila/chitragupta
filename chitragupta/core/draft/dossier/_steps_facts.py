@@ -5,12 +5,14 @@ import sqlite3
 import time
 from pathlib import Path
 
-from chitragupta.core import config, events, review
+from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier_files import SCOPE_MD, draft_relpath
+from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
-from chitragupta.core.draft.dossier._scope_read import filled_fields, reader_text
+from chitragupta.core.draft.dossier._scope_read import filled_fields
+from chitragupta.core.draft.dossier.known_words import reader_text
+from chitragupta.core.draft.scope_md import text_of
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
     AgendaItemEntry,
@@ -23,6 +25,7 @@ from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.ledger_citable import citability
 from chitragupta.core.draft.references_section import own_heading
 from chitragupta.core.markup.structure import is_reference_title
+from chitragupta.core.report_kinds import filed_for
 
 
 def agenda_path(draft: Path) -> Path:
@@ -68,7 +71,7 @@ def read_agenda(draft: Path) -> AgendaEntry | None:
         document = json.loads(path.read_text(encoding="utf-8"))
     except ValueError:
         document = None
-    if isinstance(document, dict) and not review.filed_for(draft, document):
+    if isinstance(document, dict) and not filed_for(draft, document):
         return None
     items = _items(document)
     if items is None:
@@ -142,10 +145,8 @@ def references_heading(draft: Path | None) -> str | None:
 
 
 def scope_filled(dossier: Path, draft: Path) -> set[str]:
-    return filled_fields((dossier / SCOPE_MD).read_text(encoding="utf-8"), draft)
+    return filled_fields(text_of(dossier), draft)
 
 
 def reader_line(dossier: Path) -> str | None:
-    scope = dossier / SCOPE_MD
-    text = reader_text(scope.read_text(encoding="utf-8")) if scope.is_file() else ""
-    return text.partition("\n")[0].strip() or None
+    return reader_text(text_of(dossier)).partition("\n")[0].strip() or None

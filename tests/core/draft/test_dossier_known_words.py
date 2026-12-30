@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._argument import argument_fields
-from chitragupta.core.draft.dossier._draft_fingerprint import recorded_draft_digest, stamp
+from chitragupta.core.draft.dossier._draft_fingerprint import stamp
 from chitragupta.core.draft.dossier.known_words import (
     Word,
     forget_known,
@@ -15,8 +15,14 @@ from chitragupta.core.draft.dossier.known_words import (
     without_word,
     words_in,
 )
-from chitragupta.core.draft.dossier._scope_read import filled_fields, reader_text
-from chitragupta.core.draft.dossier_files import recorded_corpus, recorded_genre, recorded_style
+from chitragupta.core.draft.dossier._scope_read import filled_fields
+from chitragupta.core.draft.dossier.known_words import reader_text
+from chitragupta.core.draft.scope_md import (
+    recorded_corpus,
+    recorded_draft_digest,
+    recorded_genre,
+    recorded_style,
+)
 from chitragupta.core.refusals import Conflict, NotFound
 
 SCOPE = "# Scope\n\n- genre: survey\n\n## Reader\n\nAn engineer.\n\n## Covers\n\nTwins.\n"

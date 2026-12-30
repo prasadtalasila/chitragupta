@@ -3,12 +3,12 @@ import { type InjectionKey, reactive, toRefs, watch } from "vue";
 import type { GlossaryLine, ReaderFinding } from "@/api/generated/review/reader";
 import { perDraft } from "@/cards/perDraft";
 import { settledBy } from "@/cards/settled";
-import { useOutsideChanges } from "@/cards/sources/outside";
+import { useOutsideChanges } from "@/cards/outside";
 import type { CardRow } from "@/cards/types";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { useProfileStore } from "@/stores/profile";
 
-import { type Answer, readerAnswers } from "./answers";
+import { readerAnswers } from "./answers";
 import { fixAsk, glossaryAsk } from "./ask";
 import { onReading } from "./filed";
 import { type Settled, settledSays } from "./labels";
@@ -39,8 +39,6 @@ function createShared(draft: string, enabled: boolean) {
 
 const useSharedReader = perDraft<ReaderSource, ReturnType<typeof createShared>>(createShared);
 
-const answerOf = ({ finding, why }: ReaderRow): Answer => ({ how: why!.how, id: finding.id, card: finding.card });
-
 export function readerContext(source: ReaderSource) {
   const { reads, answers } = useSharedReader(source);
   const [profile, fill] = [useProfileStore(), useFillPrompt()];
@@ -62,7 +60,7 @@ export function readerContext(source: ReaderSource) {
 
   return reactive({
     ...toRefs(reads.state),
-    ...toRefs(answers.state),
+    ...answers.state,
     states: reads.states,
     now: reads.now,
     parts: reads.parts,
@@ -78,7 +76,7 @@ export function readerContext(source: ReaderSource) {
     knows: answers.knows,
     forgetThere: answers.forgetThere,
     undo: answers.undo,
-    undoRow: (row: ReaderRow) => answers.undo(answerOf(row)),
+    undoRow: (row: ReaderRow) => answers.undoRow(row.why!.how, row.finding),
     fix: (finding: ReaderFinding) => fill(fixAsk(source.draft, finding), "Request added to the prompt"),
     addLine: (line: GlossaryLine) => fill(glossaryAsk(source.draft, line), "Request added to the prompt"),
   });

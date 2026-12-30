@@ -9,10 +9,8 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.draft.dossier._draft_fingerprint import _DRAFT_DIGEST_LINE
 from chitragupta.core.draft.dossier_files import SCOPE_MD, DossierError, dossier_dir
-from chitragupta.core.failures import decoded
-from chitragupta.core.journal import write_unchanged
+from chitragupta.core.draft.scope_md import hold, is_digest_line, section_text, text_of
 from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.profile import term_key
 from chitragupta.core.progname import prog_for
@@ -95,7 +93,7 @@ def _part(seen: list[str], first: int, end: int) -> _Part:
     unread = []
     for row in range(first + 1, end):
         line = seen[row]
-        if not line or _DRAFT_DIGEST_LINE.match(line):
+        if not line or is_digest_line(line):
             continue
         if bullet := _BULLET.fullmatch(line):
             entries.append(_Entry(_read(bullet[1], _FIELD_SIGN, _COMMENT_SIGN), row, []))
@@ -196,9 +194,15 @@ def without_word(text: str, card: str, term: str, sentence: str | None = None) -
     return "\n".join(kept)
 
 
+def reader_text(text: str) -> str:
+    """Who the draft is for: what stands above the words that reader knows."""
+    return re.split(r"^###[ \t]", section_text(text, "Reader"), maxsplit=1, flags=re.MULTILINE)[
+        0
+    ].strip()
+
+
 def known_words(draft: Path, card: str) -> Words:
-    path = dossier_dir(draft) / SCOPE_MD
-    return words_in(decoded(path.read_bytes(), path), card) if path.is_file() else Words([], [])
+    return words_in(text_of(dossier_dir(draft)), card)
 
 
 def _edited(draft: Path, change: Callable[[str], str]) -> bool:
@@ -210,12 +214,11 @@ def _edited(draft: Path, change: Callable[[str], str]) -> bool:
             f"{draft} has no {SCOPE_MD}, where its reader's known words are kept. Run "
             f"`{prog_for('draft')} dossier init {draft} --genre <genre>` first."
         )
-    held = path.read_bytes()
-    before = decoded(held, path)
-    after = change(before)
-    if after == before:
+    held = hold(path.parent)
+    after = change(held.text)
+    if after == held.text:
         return False
-    write_unchanged(f"The change to {SCOPE_MD}", path, held, after.encode("utf-8"))
+    held.save(f"The change to {SCOPE_MD}", after)
     return True
 
 

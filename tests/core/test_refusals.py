@@ -16,7 +16,8 @@ from chitragupta.core.draft.style import (
     profile as style_profile,
 )
 from chitragupta.core.draft.authorship import _files
-from chitragupta.core.draft.dossier import _renames, _style_doc
+from chitragupta.core.draft.dossier import _renames
+from chitragupta.core.draft.style import style_md
 from chitragupta.core.draft.render_output import _errors
 from chitragupta.core.figure import _new
 from chitragupta.core import init
@@ -48,7 +49,7 @@ CODES = {
     "chitragupta.core.draft.style.profile.ProfileValeMissing": (1, 503),
     "chitragupta.core.draft.dossier_files.DossierError": (1, 422),
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
-    "chitragupta.core.draft.dossier._style_doc.StyleError": (1, 422),
+    "chitragupta.core.draft.style.style_md.StyleError": (1, 422),
     "chitragupta.core.draft.snapshots.VersionError": (1, 422),
     "chitragupta.core.draft.authorship._files.JournalRefused": (1, 422),
     "chitragupta.core.draft.spec._base.SpecError": (1, 403),
@@ -67,7 +68,7 @@ CODES = {
     "chitragupta.core.draft.query._store.QueryFromLater": (1, 409),
     "chitragupta.core.draft.query._store.QueryUnreadable": (1, 409),
     "chitragupta.core.figure._new.Refused": (2, 422),
-    "chitragupta.core.draft.dossier._style.StyleAbsent": (1, 404),
+    "chitragupta.core.draft.style.learnt.StyleAbsent": (1, 404),
     "chitragupta.core.figure._commands.FigureUnreadable": (2, 404),
     "chitragupta.core.figure._commands.FigureHomeless": (2, 403),
     "chitragupta.core.figure._commands.FigureToolMissing": (2, 503),
@@ -95,7 +96,7 @@ REASONS = {
     "chitragupta.core.corpus.ledger_refusals.LedgerUnusable": "refused",
     "chitragupta.core.refusals.NotFound": "not_found",
     "chitragupta.core.corpus.discover._data.MissingArtefact": "not_found",
-    "chitragupta.core.draft.dossier._style.StyleAbsent": "not_found",
+    "chitragupta.core.draft.style.learnt.StyleAbsent": "not_found",
     "chitragupta.core.figure._commands.FigureUnreadable": "not_found",
     "chitragupta.core.refusals.OutsideProject": "outside_project",
     "chitragupta.core.config_path.OutsideContentDir": "outside_project",
@@ -136,7 +137,7 @@ REASONS = {
     "chitragupta.core.corpus.enrich._scope.ScopeRefused": "refused",
     "chitragupta.core.draft.dossier_files.DossierError": "refused",
     "chitragupta.core.draft.dossier._renames.RenamesRefused": "refused",
-    "chitragupta.core.draft.dossier._style_doc.StyleError": "refused",
+    "chitragupta.core.draft.style.style_md.StyleError": "refused",
     "chitragupta.core.draft.render_output._errors.ConversionError": "refused",
     "chitragupta.core.draft.snapshots.VersionError": "refused",
     "chitragupta.core.draft.authorship._files.JournalRefused": "refused",
@@ -166,7 +167,7 @@ BASES = {
     style_profile.ProfileValeMissing: (refusals.ToolMissing, RuntimeError),
     dossier.DossierError: (refusals.Refusal,),
     _renames.RenamesRefused: (dossier.DossierError,),
-    _style_doc.StyleError: (dossier.DossierError,),
+    style_md.StyleError: (dossier.DossierError,),
     snapshots.VersionError: (refusals.Refusal, ValueError),
     _files.JournalRefused: (refusals.Refusal, ValueError),
     spec.SpecError: (refusals.OutsideProject,),
@@ -195,7 +196,7 @@ BEFORE = {
     style_profile.ProfileValeMissing: RuntimeError,
     dossier.DossierError: Exception,
     _renames.RenamesRefused: dossier.DossierError,
-    _style_doc.StyleError: dossier.DossierError,
+    style_md.StyleError: dossier.DossierError,
     snapshots.VersionError: ValueError,
     _files.JournalRefused: ValueError,
     spec.SpecError: Exception,

@@ -3,7 +3,7 @@ import { onScopeDispose, type Ref, watch } from "vue";
 import type { AgendaEntry } from "@/api/generated/draft/dossier/status";
 import { fileAgenda, getReading } from "@/api/reader";
 import { WAITED } from "@/cards/reader/reads";
-import { patiently } from "@/cards/sources/runs";
+import { patiently } from "@/cards/runs";
 
 const isReaders = (kind: string) => kind.startsWith("reader-");
 

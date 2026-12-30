@@ -19,7 +19,7 @@ from chitragupta.core.draft.book import (
     _split,
     _units,
 )
-from chitragupta.core.draft.book._context import Context, Outcome, Stop
+from chitragupta.core.draft.book._context import Context, Outcome, ScanVerbatim, Stop
 from chitragupta.core.draft.book._files import built_files
 from chitragupta.core.draft.book._plan import read_plan
 from chitragupta.core.draft.book._status import Status, read_status
@@ -129,8 +129,11 @@ def build_book_assemble(
     pdf: bool = True,
     style: bool = False,
     verbatim: bool = False,
+    scan_verbatim: ScanVerbatim | None = None,
     on_event: OnEvent = ignore,
 ) -> AssemblePayload:
+    if verbatim and scan_verbatim is None:
+        raise ValueError("verbatim=True needs the scan itself, as scan_verbatim.")
     path = Path(book)
     plan = read_plan(path)
     tex = book_tex(path)
@@ -147,6 +150,7 @@ def build_book_assemble(
         pdf=pdf,
         status=status,
         previous=previous,
+        scan_verbatim=scan_verbatim,
     )
     folder.mkdir(parents=True, exist_ok=True)
     with _one_run(folder), sigterm.interrupts(), events.sink(_forwarding(on_event)):

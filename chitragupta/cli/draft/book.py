@@ -18,6 +18,7 @@ from chitragupta.core.draft.book._types import STEP, AssemblePayload
 from chitragupta.core.draft.spec import SpecError
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import Refusal
+from chitragupta.core.review.verbatim_check import build_verbatim_scan
 
 _BOOK_HELP = "The book's directory under content/drafts/"
 _MARKS = {"ok": "ok", "warn": "warn", "failed": "FAILED", "skipped": "skipped"}
@@ -130,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         "pdf": args.pdf,
         "style": args.style,
         "verbatim": args.verbatim,
+        "scan_verbatim": build_verbatim_scan,
     }
     if args.json:
         run = partial(run_lines, build_book_assemble, options)

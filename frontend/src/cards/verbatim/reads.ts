@@ -1,13 +1,12 @@
 import type { VerbatimCard, VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { writeProblem } from "@/api/problems";
-import { patiently } from "@/cards/sources/runs";
-import type { SourcesSource } from "@/cards/sources/shared";
+import { type CardSource, place } from "@/cards/placed";
+import { patiently } from "@/cards/runs";
 
 import { useVerbatimRuns, WAITED } from "./runs";
 
-// One view of the draft's Verbatim cards, as Sources has them; `outdated` is Sources' to tell, and nothing here is
-// started by a view coming into sight.
-export type VerbatimSource = Omit<SourcesSource, "outdated" | "eager">;
+// One view of the draft's Verbatim cards, as Sources has them; nothing here is started by a view coming into sight.
+export type VerbatimSource = Omit<CardSource, "eager">;
 
 // The same words twice in one section share an id: one row per id and start.
 export const keyOf = (card: VerbatimCard) => `${card.id}:${card.line}:${card.span.from_col}`;
@@ -22,12 +21,6 @@ interface Read {
   payload: VerbatimCardsPayload | null;
   unread: string | null;
   trouble: string | null;
-}
-
-function place(view: VerbatimSource, found: VerbatimCardsPayload): void {
-  if (!view.editor) return;
-  const same = found.fingerprint === view.expect;
-  view.editor.track(VERBATIM_NAME, found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
 }
 
 export function verbatimReads(draft: string, views: ReadonlySet<VerbatimSource>, state: Read) {
@@ -50,7 +43,7 @@ export function verbatimReads(draft: string, views: ReadonlySet<VerbatimSource>,
     try {
       const found = await patiently(() => runs.read(draft, wanted), wanted, WAITED);
       if (!found || mine !== asked) return null;
-      views.forEach((view) => place(view, found));
+      views.forEach((view) => place(view, VERBATIM_NAME, keyOf, found));
       state.payload = found;
       if (found.scan_running && !runs.running[draft]) void runs.following(draft);
       return found;
@@ -72,7 +65,7 @@ export function verbatimReads(draft: string, views: ReadonlySet<VerbatimSource>,
       if (reading === null) void load(view.expect);
       return;
     }
-    place(view, found);
+    place(view, VERBATIM_NAME, keyOf, found);
     if (found.fingerprint !== view.expect) reread(view.expect);
   }
 

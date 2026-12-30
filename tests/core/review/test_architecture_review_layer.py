@@ -71,7 +71,7 @@ class TestTheStatedCount:
         expected = _NUMBER_WORDS[len(review.AIDS)]
         assert f"{expected} aids behind one command" in section, (
             f"docs/ARCHITECTURE.md's Layer 4 should open with "
-            f"'{expected} aids behind one command' -- chitragupta/core/review/__init__.py's "
+            f"'{expected} aids behind one command' -- chitragupta/core/report_kinds.py's "
             f"AIDS has {len(review.AIDS)} entries ({', '.join(sorted(review.AIDS))})."
         )
 
@@ -136,7 +136,7 @@ class TestAgentsMdStatesTheCount:
         expected = sentence.format(word=_NUMBER_WORDS[len(review.AIDS)].lower())
         assert expected in agents_layer, (
             f"AGENTS.md's Layer 4 bullet should say '{expected}': "
-            f"chitragupta/core/review/__init__.py's AIDS has {len(review.AIDS)} entries. "
+            f"chitragupta/core/report_kinds.py's AIDS has {len(review.AIDS)} entries. "
             "Correct the number word in that sentence."
         )
 

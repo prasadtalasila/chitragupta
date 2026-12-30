@@ -4,12 +4,12 @@ import { Refusal } from "@/api/client";
 import type { ReaderPayload, ReaderState } from "@/api/generated/review/reader";
 import { writeProblem } from "@/api/problems";
 import { getReading } from "@/api/reader";
-import { patiently } from "@/cards/sources/runs";
-import type { SourcesSource } from "@/cards/sources/shared";
+import { type CardSource, place } from "@/cards/placed";
+import { patiently } from "@/cards/runs";
 import { Flights } from "@/stores/flights";
 import { useProfileStore } from "@/stores/profile";
 
-export type ReaderSource = Omit<SourcesSource, "outdated" | "eager" | "claim" | "claimed">;
+export type ReaderSource = Omit<CardSource, "eager" | "claim" | "claimed">;
 type Finding = ReaderPayload["findings"][number];
 
 export const READER_NAME = "Reader";
@@ -35,12 +35,9 @@ export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
   const parts = computed(() => state.payload!.parts.filter((one) => one.card === now.value?.card));
   const findings = computed(() => (state.payload?.findings ?? []).filter((one) => one.card === now.value?.card && !state.payload!.gone.includes(one.id)));
 
-  function place(view: ReaderSource): void {
-    const same = state.payload?.fingerprint === view.expect;
-    view.editor?.track(READER_NAME, findings.value.map((one) => ({ id: keyOf(one), line: one.line, span: same ? one.span : null })));
-  }
+  const placed = (view: ReaderSource) => place(view, READER_NAME, keyOf, { fingerprint: state.payload?.fingerprint ?? "", cards: findings.value });
   // At once: a row is asked about only when its view knows its place.
-  watch(findings, () => views.forEach(place), { flush: "sync" });
+  watch(findings, () => views.forEach(placed), { flush: "sync" });
 
   // A card picked stays while the report holds the same readings: one newer than all of them is shown in its place.
   function take(found: ReaderPayload): void {
@@ -74,7 +71,7 @@ export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
   }
 
   function join(view: ReaderSource): void {
-    if (state.payload) place(view);
+    if (state.payload) placed(view);
     if (state.payload ? state.payload.fingerprint !== view.expect : !asked) void load();
   }
 

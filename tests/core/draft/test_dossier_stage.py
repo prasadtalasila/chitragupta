@@ -69,6 +69,34 @@ def expanded(text=SURVEY, **where):
     return draft
 
 
+class TestToSkeletonUndone:
+    @staticmethod
+    def _failed(draft, monkeypatch, meanwhile):
+        def fail(*_):
+            meanwhile(held(draft, "scope.md"))
+            raise VersionError("no room for the snapshot")
+
+        monkeypatch.setattr(_stage_command, "take_skeleton", fail)
+        with pytest.raises(VersionError, match="no room for the snapshot"):
+            build_dossier_stage(str(draft), "skeleton")
+
+    def test_the_line_is_taken_back(self, monkeypatch):
+        draft = skeleton()
+        before = held(draft, "scope.md").read_bytes()
+        self._failed(draft, monkeypatch, lambda path: None)
+        assert held(draft, "scope.md").read_bytes() == before
+
+    def test_what_a_person_saved_meanwhile_is_kept(self, monkeypatch):
+        draft = skeleton()
+        self._failed(draft, monkeypatch, lambda path: path.write_text("by hand\n", "utf-8"))
+        assert held(draft, "scope.md").read_text(encoding="utf-8") == "by hand\n"
+
+    def test_a_file_that_is_gone_does_not_hide_the_error(self, monkeypatch):
+        draft = skeleton()
+        self._failed(draft, monkeypatch, lambda path: path.unlink())
+        assert not held(draft, "scope.md").exists()
+
+
 class TestToSkeleton:
     @pytest.mark.parametrize("before", [None, "skeleton-planned"])
     def test_it_snapshots_the_points_and_writes_the_line(self, before):

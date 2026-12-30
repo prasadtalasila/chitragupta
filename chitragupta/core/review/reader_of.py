@@ -4,9 +4,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._scope_read import reader_text
-from chitragupta.core.draft.dossier_files import SCOPE_MD
-from chitragupta.core.failures import as_read_text
+from chitragupta.core.draft.dossier.known_words import reader_text
+from chitragupta.core.draft.scope_md import text_of
 from chitragupta.core.profile import Card
 from chitragupta.core.profile.cards import DRAFT_READER, OWN_TITLE, usable
 from chitragupta.core.refusals import UsageRefused
@@ -25,8 +24,7 @@ def called(name: str) -> str:
 
 def described(draft: Path) -> str:
     """Empty when nothing says who the draft's reader is."""
-    path = dossier_dir(draft) / SCOPE_MD
-    return reader_text(as_read_text(path.read_bytes(), path)) if path.is_file() else ""
+    return reader_text(text_of(dossier_dir(draft)))
 
 
 def reader_of(name: str, draft: Path) -> Read:
@@ -37,11 +35,11 @@ def reader_of(name: str, draft: Path) -> Read:
     if not text:
         raise UsageRefused(
             f"Nothing says who {draft_relpath(draft)} is written for. Write it under `## Reader` "
-            f"in {dossier_dir(draft) / SCOPE_MD}, or name a card with --card."
+            f"in {draft_relpath(dossier_dir(draft))}/scope.md, or name a card with --card."
         )
     given = (
         f"# {OWN_TITLE}\n\n## Reader\n{text}\n\n"
-        f"This is what {SCOPE_MD} says, and it lists no terms: judge from it what such a person "
+        f"This is what scope.md says, and it lists no terms: judge from it what such a person "
         "knows."
     )
     return Read(given, Card(OWN_TITLE, text, (), (), (), (), (), (), ""))

@@ -5,7 +5,7 @@ import { writeProblem } from "@/api/problems";
 import { getTaught } from "@/api/reader";
 import AskForm from "@/cards/AskForm.vue";
 import { type Part, partsOf } from "@/cards/parts";
-import { patiently } from "@/cards/sources/runs";
+import { patiently } from "@/cards/runs";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { useShowPane } from "@/composables/useShowPane";

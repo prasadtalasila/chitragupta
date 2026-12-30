@@ -2,8 +2,8 @@
 
 from pathlib import PurePosixPath
 
-from chitragupta.core import review
 from chitragupta.core.draft.dossier_files import EVIDENCE_SUFFIX
+from chitragupta.core.report_kinds import AIDS
 
 
 def matches(relative: PurePosixPath, names: list[str]) -> bool:
@@ -15,11 +15,11 @@ def matches(relative: PurePosixPath, names: list[str]) -> bool:
 
 
 def _strip_aid_suffix(relative: PurePosixPath) -> PurePosixPath:
-    """`survey.provenance.md` -> `survey`. Only if the suffix is in `review.AIDS`, so a draft named
+    """`survey.provenance.md` -> `survey`. Only if the suffix is in `AIDS`, so a draft named
     `survey.v2.md` keeps its `.v2`.
     """
     stem = relative.with_suffix("")
-    if stem.suffix.lstrip(".") in review.AIDS:
+    if stem.suffix.lstrip(".") in AIDS:
         return stem.with_suffix("")
     return stem
 

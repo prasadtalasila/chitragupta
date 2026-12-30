@@ -6,7 +6,8 @@ from typing import Literal, TypedDict
 
 from chitragupta.core import results
 from chitragupta.core.draft import citation_gate
-from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath, recorded_genre
+from chitragupta.core.draft.dossier_files import dossier_dir, draft_relpath
+from chitragupta.core.draft.scope_md import recorded_genre
 from chitragupta.core.draft.dossier._citekeys import evidence_blocks
 from chitragupta.core.draft.dossier._heading_mismatch import HeadingMismatch, heading_mismatches
 from chitragupta.core.draft.dossier._points import Entry, Parsed, parse

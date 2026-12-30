@@ -5,7 +5,7 @@ from chitragupta.core import events
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.carry import dossier_edits
 from chitragupta.core.draft.dossier._outline_add import read_outline
-from chitragupta.core.draft.dossier._stage import read_scope
+from chitragupta.core.draft.scope_md import hold
 from chitragupta.core.draft.dossier._versions import take
 from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.failures import explained
@@ -61,7 +61,7 @@ def test_a_command_names_the_scope_that_is_not_text(draft, capsys, argv):
     _named(capsys, dossier.dossier_dir(draft) / "scope.md", ["dossier", argv[0], draft, *argv[1:]])
 
 
-@pytest.mark.parametrize("read", [read_outline, dossier_edits.read, lambda p: read_scope(p.parent)])
+@pytest.mark.parametrize("read", [read_outline, dossier_edits.read, lambda p: hold(p.parent)])
 def test_a_reader_that_keeps_line_ends_names_its_file(tmp_path, read):
     path = tmp_path / "scope.md"
     path.write_bytes(BINARY)

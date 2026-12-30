@@ -5,11 +5,10 @@ prose against it.
 import re
 from pathlib import Path
 
-from chitragupta.core.failures import decoded
 from chitragupta.core.progname import prog_for
 from chitragupta.core import results
-from chitragupta.core.journal import write_unchanged
 from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
+from chitragupta.core.draft.scope_md import header_end, hold, with_line
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import NotFound, Refusal
@@ -19,28 +18,12 @@ from chitragupta.core.refusals import NotFound, Refusal
 _LANGUAGE_TAG = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*")
 
 
-_LANGUAGE_LINE = re.compile(r"^- language:.*$", re.MULTILINE)
-_SECTION = re.compile(r"^## ", re.MULTILINE)
-
-
-def read_scope(path: Path) -> tuple[str, str, bytes]:
-    """LF text, the line ending to write it back with, and the bytes read: `read_text` and
-    `write_text` would turn a CRLF `scope.md` into LF.
-    """
-    held = path.read_bytes()
-    raw = decoded(held, path)
-    return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n", held
-
-
-def write_scope(path: Path, text: str, ending: str, held: bytes) -> None:
-    data = text.replace("\n", ending).encode("utf-8")
-    write_unchanged("The change to scope.md", path, held, data)
-
-
-def header_end(text: str) -> int:
-    """Where the header bullets end: a `- key:` bullet under a `##` section is the author's."""
-    found = _SECTION.search(text)
-    return found.start() if found else len(text)
+def _place(text: str, line: str) -> str:
+    end = header_end(text)
+    head, rest = text[:end], text[end:]
+    if "- genre:" in head:
+        return head.replace("- genre:", f"{line}\n- genre:", 1) + rest
+    return head.replace("# Scope\n", f"# Scope\n\n{line}\n", 1) + rest
 
 
 def check_language(tag: str) -> None:
@@ -51,7 +34,7 @@ def check_language(tag: str) -> None:
 
 
 def set_language(draft: Path, tag: str) -> Path:
-    """Older dossiers lack the line, so it is then inserted after `- genre:`."""
+    """Older dossiers lack the line, so it is then inserted before `- genre:`."""
     check_language(tag)
     scope = dossier_dir(draft) / SCOPE_MD
     if not scope.is_file():
@@ -59,19 +42,9 @@ def set_language(draft: Path, tag: str) -> Path:
             f"No scope.md for {draft}. Run `{prog_for('draft')} dossier init "
             f"{draft} --genre <genre>` first."
         )
-    text, ending, held = read_scope(scope)
-    end = header_end(text)
-    head, rest = text[:end], text[end:]
-    line = f"- language: {tag}"
-    if _LANGUAGE_LINE.search(head):
-        head = _LANGUAGE_LINE.sub(line, head, count=1)
-    else:
-        head = (
-            head.replace("- genre:", f"{line}\n- genre:", 1)
-            if "- genre:" in head
-            else head.replace("# Scope\n", f"# Scope\n\n{line}\n", 1)
-        )
-    write_scope(scope, head + rest, ending, held)
+    held = hold(scope.parent)
+    text = with_line(held.lf(), "language", f"- language: {tag}", _place)
+    held.save_lf("The change to scope.md", text)
     return scope
 
 

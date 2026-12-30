@@ -1,6 +1,6 @@
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier._language import set_language
-from chitragupta.core.draft.dossier._scope_fill import fill_scope
+from chitragupta.core.draft.dossier.scope_fill import fill_scope
 from chitragupta.core.draft.dossier._scope_read import filled_fields
 
 

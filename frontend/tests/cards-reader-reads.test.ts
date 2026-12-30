@@ -30,6 +30,14 @@ describe("when the reader's report is read", () => {
   beforeEach(setUpReader);
   afterEach(tearDown);
 
+  it("takes the cards away when the report they came from is gone", async () => {
+    await opened();
+    expect(shownIds()).not.toEqual([]);
+    vi.mocked(getReading).mockResolvedValue(null);
+    await runs(`python -m chitragupta.review reader ${DRAFT} --card mine`);
+    expect(shownIds()).toEqual([]);
+  });
+
   it("is on mount and after a Save", async () => {
     await opened();
     expect(asked()).toBe(1);

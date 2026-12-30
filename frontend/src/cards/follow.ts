@@ -3,14 +3,14 @@ import { ref, shallowRef, watch } from "vue";
 import { placeFeedback } from "@/api/feedback";
 import { writeProblem } from "@/api/problems";
 import type { FeedbackEvent } from "@/api/generated/webapp/agent-event";
-import type { SourcesSource, Spans } from "@/cards/sources/shared";
 import type { ClaimSpan } from "@/editor/tracked";
 
+import type { CardSource, Spans } from "./placed";
 import { ACCEPTED, settledBy } from "./settled";
 
 export const MOVED = "The sentence no longer reads as it did; nothing was changed.";
 
-export interface FollowSource extends Pick<SourcesSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
+export interface FollowSource extends Pick<CardSource, "draft" | "revision" | "saves" | "reads" | "enabled" | "expect"> {
   editor:
     | (Spans & { reads(owner: string, id: string, match: string): boolean; claim(owner: string, id: string): string | null; holds(owner: string, id: string): boolean | null })
     | null;

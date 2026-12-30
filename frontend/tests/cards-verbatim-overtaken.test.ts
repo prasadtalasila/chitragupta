@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { getVerbatimCards, refileVerbatim, runVerbatim } from "@/api/verbatim";
-import { POLL } from "@/cards/sources/runs";
+import { POLL } from "@/cards/runs";
 import { useVerbatimRuns } from "@/cards/verbatim/runs";
 import { CHANGED } from "@/cards/verbatim/shared";
 

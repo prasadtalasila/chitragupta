@@ -2,7 +2,6 @@
 never fatal: missing or unparsable inputs are reported, not failed on.
 """
 
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,7 +17,6 @@ from chitragupta.core.draft.dossier._citekeys import (
 )
 from chitragupta.core.draft.dossier_files import (
     EVIDENCE_MD,
-    SCOPE_MD,
     SECTIONS_MD,
     _corpus_rows,
     all_dossiers,
@@ -26,8 +24,8 @@ from chitragupta.core.draft.dossier_files import (
     dossier_name,
     draft_relpath,
     find_draft,
-    recorded_corpus,
 )
+from chitragupta.core.draft.scope_md import recorded_collection, recorded_corpus
 from chitragupta.core.draft.dossier._renames import cited as mentioned_in
 from chitragupta.core.draft.dossier._renames import RenamedEntry, renamed_in
 from chitragupta.core.draft.dossier._retrieval import recorded_queries_with_collection
@@ -185,7 +183,7 @@ def drift(dossier: Path, corpus: "Corpus | None" = None) -> Drift:
     report.unconsidered = len(corpus.citekeys - mentioned)
 
     queries, report.unresolved_collections = corpus.resolve(
-        recorded_queries_with_collection(dossier), _scope_collection(dossier)
+        recorded_queries_with_collection(dossier), recorded_collection(dossier)
     )
     matched = sorted(corpus.matches(queries).items())
     report.candidates = [
@@ -213,15 +211,6 @@ def _missing_and_renamed(report: Drift, corpus: Corpus, declared, sections_citin
     report.missing = {
         citekey: sections_citing.get(citekey, []) for citekey in sorted(gone - set(report.renamed))
     }
-
-
-def _scope_collection(dossier: Path) -> str:
-    """Empty for none or the whole corpus."""
-    scope = dossier / SCOPE_MD
-    text = scope.read_text(encoding="utf-8") if scope.is_file() else ""
-    match = re.search(r"^- collection:\s*(.*)$", text, re.MULTILINE)
-    value = match.group(1).strip() if match else ""
-    return "" if value.startswith("(") else value
 
 
 def _texts_of(draft: Path | None, dossier: Path) -> list[Path]:

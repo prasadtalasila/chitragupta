@@ -2,45 +2,18 @@ import { computed, reactive, watch } from "vue";
 
 import type { SourceCard, SourcesPayload } from "@/api/generated/review/sources";
 import { writeProblem } from "@/api/problems";
-import { acceptSources, getSources, unacceptSources } from "@/api/sources";
+import { getSources } from "@/api/sources";
+import { type Accepted, useAccepting } from "@/cards/accepting";
+import { useOutsideChanges } from "@/cards/outside";
 import { perDraft } from "@/cards/perDraft";
-import type { Claim } from "@/cards/types";
-import type { ClaimSpan } from "@/editor/tracked";
-import { useConsoleStore } from "@/stores/console";
+import { type CardSource, place } from "@/cards/placed";
 
 import { useNudges } from "./nudges";
-import { useOutsideChanges } from "./outside";
 import { useSourceRuns } from "./runs";
 
-// Where the cards' sentences are in the text a view shows: the editor's, or Read view's, which hands Rephrase to Edit.
-// Each card type's rows are its own, under its name.
-export interface Spans {
-  track(owner: string, rows: readonly { id: string; line: number; span: ClaimSpan | null; taken?: boolean }[]): void;
-  unsaved(owner: string, id: string): boolean;
-  saved(owner: string, id: string): boolean;
-  // False when the view no longer holds the sentence; Read view, which hands it on, cannot tell.
-  selectClaim(owner: string, id: string): boolean | void;
-  // Absent in Read view, which has no buffer to change.
-  replaceClaim?(owner: string, id: string, match: string, text: string): boolean;
-}
-
-// One view of the draft's cards. `saves` moves on each save of the draft, `reads` each time the view holds the file
-// on disk again. `claim`: a card Read view's Rephrase asked Edit view to select, once its cards are placed;
-// `claimed` says it was taken. `outdated`: the cards were read from a newer file than the view shows. `eager`: the
-// view is in sight and starts a provenance re-check when the report is not current; one out of sight only reads.
-export interface SourcesSource {
-  draft: string;
-  editor: Spans | null;
-  revision: number;
-  saves: number;
-  reads: number;
-  enabled: boolean;
-  // The fingerprint of the text the view last read from or saved to disk.
-  expect: string;
-  claim?: Claim | null;
-  claimed?: () => void;
+// `outdated`: the cards were read from a newer file than the view shows.
+export interface SourcesSource extends CardSource {
   outdated?: (fingerprint: string) => void;
-  eager: boolean;
 }
 
 export interface Seeing {
@@ -57,25 +30,12 @@ export interface Bare {
   by: symbol;
 }
 
-export interface Accepted {
+interface AcceptedSource extends Accepted {
   citekey: string;
-  line: number;
-  ids: string[];
 }
-
-const SHOWN = 5000;
 
 export const keyOf = (card: SourceCard) => card.key;
 export const SOURCES_NAME = "Sources";
-
-// Each view places the cards against its own text: spans read from other text are placed nowhere, and every card
-// is edited until they agree. `answered`: the cards were just read, so a view showing older text is told.
-function place(view: SourcesSource, found: SourcesPayload, answered = false): void {
-  if (!view.editor) return;
-  const same = found.fingerprint === view.expect;
-  view.editor.track(SOURCES_NAME, found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
-  if (!same && answered) view.outdated?.(found.fingerprint);
-}
 
 function createShared(draft: string, enabled: boolean) {
   const runs = useSourceRuns();
@@ -84,15 +44,14 @@ function createShared(draft: string, enabled: boolean) {
     payload: null as SourcesPayload | null,
     busy: false,
     trouble: null as string | null,
-    accepted: null as Accepted | null,
+    accepted: null as AcceptedSource | null,
     seeing: null as Seeing | null,
     bare: null as Bare | null,
   });
   const { nudge, want } = useNudges({ draft, views, state, runs });
   let asked = 0;
-  // `awaiting`: the message that a card was accepted waits for the read that takes the card away.
-  let [loading, awaiting] = [false, false];
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let loading = false;
+  const accepting = useAccepting({ draft, state, reread: () => load(true) });
   const checking = computed(() => Boolean(runs.checking[draft]));
   const running = computed(() => Boolean(runs.running[draft]));
   const problem = computed(() => state.trouble ?? runs.checkProblems[draft] ?? runs.problems[draft] ?? null);
@@ -105,7 +64,11 @@ function createShared(draft: string, enabled: boolean) {
     try {
       const found = await getSources(draft);
       if (mine !== asked) return;
-      views.forEach((view) => place(view, found, true));
+      views.forEach((view) => {
+        place(view, SOURCES_NAME, keyOf, found);
+        // A view showing older text than the cards just read is told.
+        if (view.editor && found.fingerprint !== view.expect) view.outdated?.(found.fingerprint);
+      });
       state.payload = found;
       state.trouble = null;
       if (found.fingerprint !== runs.checked[draft]) runs.checked[draft] = null;
@@ -119,7 +82,7 @@ function createShared(draft: string, enabled: boolean) {
     } finally {
       if (mine === asked) {
         loading = false;
-        if (awaiting) hold();
+        accepting.settled();
       }
     }
   }
@@ -139,52 +102,14 @@ function createShared(draft: string, enabled: boolean) {
       if (!loading) void load();
       return;
     }
-    place(view, found);
+    place(view, SOURCES_NAME, keyOf, found);
     if (found.fingerprint !== view.expect) void load();
     else nudge();
   }
 
-  async function write(verb: string, send: () => Promise<object>): Promise<boolean> {
-    state.busy = true;
-    state.trouble = null;
-    try {
-      useConsoleStore().payload(await send(), false);
-      return true;
-    } catch (error) {
-      useConsoleStore().refused(verb, error, false);
-      state.trouble = writeProblem(error);
-      return false;
-    } finally {
-      state.busy = false;
-    }
-  }
-
-  // Started once the last read after a write has answered, so Undo has its full time after the card has gone.
-  function hold(): void {
-    awaiting = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => (state.accepted = null), SHOWN);
-  }
-
-  async function accept(card: SourceCard): Promise<void> {
+  function accept(card: SourceCard): Promise<void> {
     const ids = card.agenda_ids.filter((id) => !card.accepted_ids.includes(id));
-    if (!(await write("review agenda", () => acceptSources(draft, card.agenda_ids)))) return;
-    clearTimeout(timer);
-    state.accepted = { citekey: card.citekey, line: card.line, ids };
-    awaiting = true;
-    await load(true);
-  }
-
-  async function unaccept(ids: readonly string[]): Promise<void> {
-    if (!(await write("review agenda", () => unacceptSources(draft, ids)))) return;
-    if (state.accepted?.ids.every((id) => ids.includes(id))) state.accepted = null;
-    await load(true);
-  }
-
-  async function undo(): Promise<void> {
-    clearTimeout(timer);
-    await unaccept(state.accepted!.ids);
-    if (state.accepted) hold();
+    return accepting.accept(card.agenda_ids, { citekey: card.citekey, line: card.line, ids });
   }
 
   function dismiss(): void {
@@ -207,10 +132,10 @@ function createShared(draft: string, enabled: boolean) {
   const quiet = useOutsideChanges({ draft, enabled }, ["provenance", "support"], () => void load());
   function stop(): void {
     asked++;
-    clearTimeout(timer);
+    accepting.stop();
     quiet();
   }
-  return { state, views, checking, running, problem, join, nudge, want, accept, unaccept, undo, dismiss, support, saved, stop };
+  return { state, views, checking, running, problem, join, nudge, want, accept, unaccept: accepting.unaccept, undo: accepting.undo, dismiss, support, saved, stop };
 }
 
 export const useSharedSources = perDraft<SourcesSource, ReturnType<typeof createShared>>(createShared);

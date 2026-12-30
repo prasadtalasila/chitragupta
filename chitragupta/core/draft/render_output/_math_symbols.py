@@ -1,16 +1,12 @@
 """`math.md`'s `## Symbols`: what each mapped symbol means. The mapping table stays the only source
 of a symbol's LaTeX.
-
-Also owns the reader of `scope.md`'s `## Glossary`, since this package may not import
-`chitragupta/core/draft/dossier/` but the reverse is allowed.
 """
 
 import re
 from pathlib import Path
 from typing import NamedTuple
 
-from chitragupta.core.markup.structure import COMMENT
-from chitragupta.core import overlay
+from chitragupta.core.draft.scope_md import glossary_of, is_digest_line
 from chitragupta.core.draft.render_output._math import (
     MAPPING_FILENAME,
     SYMBOLS_SECTION_RE,
@@ -25,13 +21,6 @@ _ROW_RE = re.compile(r"^\|\s*`(?P<symbol>[^`]+)`\s*\|(?P<meaning>(?:[^|\\\n]|\\.
 _SEE_RE = re.compile(r"^see\s+(?P<unit>\S+)$")
 _LINK_RE = re.compile(r"^\*\*(?P<term>[^*]+)\*\*(?:\s*,\s*(?P<note>.+))?$")
 _SEPARATOR_RE = re.compile(r"^\|[\s:|-]+\|\s*$")
-
-_GLOSSARY_HEADING = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
-_NEXT_HEADING = re.compile(r"^## ", re.MULTILINE)
-# Owned by `core/draft/dossier/_draft_fingerprint._DRAFT_DIGEST_LINE`, which this package may not
-# import.
-_DIGEST_LINE = re.compile(r"^-\s*draft digest:.*$", re.MULTILINE)
-SCOPE_FILENAME = "scope.md"
 
 
 class Meaning(NamedTuple):
@@ -154,24 +143,10 @@ def _malformed(symbols: "list[tuple[str, Meaning]]") -> "list[MathFinding]":
     return found
 
 
-def glossary_section(text: str) -> "tuple[int, str] | None":
-    """HTML comments are blanked, not removed, so line numbers stay the file's own."""
-    text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
-    heading = _GLOSSARY_HEADING.search(text)
-    if not heading:
-        return None
-    end = _NEXT_HEADING.search(text, heading.end())
-    first_line = text.count("\n", 0, heading.end()) + 1
-    return first_line, text[heading.end() + 1 : end.start() if end else len(text)]
-
-
 def glossary_spans(draft: Path) -> "frozenset[str]":
     path = mapping_path(draft)
-    scope = path.parent / SCOPE_FILENAME if path is not None else None
-    if scope is None or not overlay.is_file(scope):
-        return frozenset()
-    section = glossary_section(overlay.read(scope))
+    section = glossary_of(path.parent) if path is not None else None
     if section is None:
         return frozenset()
-    body = _DIGEST_LINE.sub("", section[1])
+    body = "\n".join(line for line in section[1].split("\n") if not is_digest_line(line))
     return frozenset(m.group("body").strip() for m in _SPAN_RE.finditer(body))

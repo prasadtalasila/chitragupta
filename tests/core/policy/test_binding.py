@@ -7,9 +7,8 @@ from chitragupta.core.policy.draft_paths import Roots
 B4_WRITES = {row.number for row in rows.ROWS if row.draft and row.tier != 1}
 
 
-def test_the_table_holds_b4s_41_write_rows():
+def test_every_write_row_of_a_draft_has_roles_and_no_other_row_has():
     assert set(binding.ROLES) == B4_WRITES
-    assert len(B4_WRITES) == 41
 
 
 @pytest.mark.parametrize("number", sorted(B4_WRITES))

@@ -7,6 +7,7 @@ from chitragupta.cli import main as front
 from chitragupta.cli.draft import book as book_cli
 from chitragupta.core.draft.book._run import AssembleEvent
 from chitragupta.core.draft.book._status import status_path
+from chitragupta.core.draft.dossier import init
 from chitragupta.core.draft.spec._pipeline import book_tex
 from tests.cli._same_dict import assert_same_lines, assert_stream
 from tests.core.draft import book_kit
@@ -61,6 +62,16 @@ def test_the_options_reach_the_builder_and_the_command_names_them(book, capsys):
         "style": False,
         "verbatim": False,
     }
+
+
+@pytest.mark.parametrize("json_flag", [[], ["--json"]], ids=["text", "json"])
+def test_verbatim_runs_the_review_layers_own_scan_on_every_chapter(book, capsys, json_flag):
+    for name in book_kit.UNITS:
+        init(book_kit.draft(book, name), "textbook-chapter", False)
+    argv = ["draft", "book", "assemble", str(book), "--no-pdf", "--verbatim", *json_flag]
+    assert front.main(argv) == 0
+    out = capsys.readouterr().out
+    assert [f"Verbatim: {name}: 0 finding(s)" in out for name in book_kit.UNITS] == [True] * 5
 
 
 def test_a_blocked_run_says_where_and_exits_1(signed_book, monkeypatch, capsys):

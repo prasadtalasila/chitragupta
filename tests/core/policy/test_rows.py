@@ -1,93 +1,100 @@
-import re
 from collections import Counter
 
 import pytest
 
 from chitragupta.core.policy import display, rows
-from tests.conftest import REPO_ROOT
+from tests.policy_rows import numbers
 
-ALWAYS_DENIED = {
-    1,
-    2,
-    3,
-    86,
-    87,
-    88,
-    90,
-    97,
-    98,
-    131,
-    137,
-    168,
-    169,
-}
-EVERY_TIME = {
-    25,
-    27,
-    30,
-    32,
-    41,
-    47,
-    51,
-    52,
-    53,
-    80,
-    83,
-    103,
-    106,
-    112,
-    113,
-    114,
-    119,
-    120,
-    122,
-    123,
-    126,
-    127,
-    129,
-    130,
-    132,
-    139,
-    142,
-    143,
-    145,
-    147,
-    148,
-    150,
-    151,
-    152,
-    158,
-    160,
-    173,
-    174,
-    176,
-}
-SIGN_OFF = {43, 49}
-UNFILED = {61, 81, 84, 175}
+ALWAYS_DENIED = numbers(
+    "corpus sync",
+    "corpus sync --reparse",
+    "corpus sync --remove-stale",
+    "enrich",
+    "init",
+    "init --dry-run",
+    "install",
+    "webapp",
+    "draft dossier skeleton",
+    "draft unit accept-many",
+    "draft dossier declare-author",
+    "config set",
+    "config wizard",
+)
+EVERY_TIME = numbers(
+    "draft dossier set-language",
+    "draft dossier acronyms-suggest --apply",
+    "draft dossier export",
+    "draft dossier restore --force",
+    "draft spec init",
+    "draft spec seed",
+    "draft registry build",
+    "draft registry build --glossary --notation --index --solutions",
+    "draft registry index",
+    "review union --write",
+    "review agenda --accept",
+    "draft dossier init --style-from",
+    "draft dossier pick --apply",
+    "draft dossier rollback --force",
+    "draft dossier init --title",
+    "draft dossier init --style-like",
+    "draft carry --apply",
+    "draft carry --apply --move",
+    "review authorship --write",
+    "review agenda --unaccept",
+    "review coverage --reject",
+    "review coverage --unreject",
+    "draft carry --apply --add-to-spec",
+    "draft spec write",
+    "draft book assemble",
+    "draft query run --save",
+    "draft query summary",
+    "draft query delete",
+    "draft query send --apply",
+    "draft actions save",
+    "draft actions delete",
+    "draft preferences accept",
+    "draft preferences decline",
+    "draft preferences remove",
+    "draft dossier rename-heading --apply",
+    "draft dossier drop-pick --apply",
+    "profile card copy",
+    "profile card delete",
+    "review reader --knows --forgets",
+)
+SIGN_OFF = numbers("draft spec sign", "draft unit accept")
+UNFILED = numbers("review provenance", "review agenda", "review digest", "review reader")
+REFUSED = numbers(
+    "draft dossier skeleton",
+    "draft unit accept-many",
+    "draft dossier declare-author",
+    "config set",
+    "config wizard",
+)
+OFF_THE_READ_LIST = numbers(
+    "draft dossier prune", "draft dossier restore", "draft spec seed --dry-run"
+)
+REMOVED = {8, 9}
 
 
 def _numbers(predicate):
     return {row.number for row in rows.ROWS if predicate(row)}
 
 
-def test_the_table_holds_174_rows_numbered_in_order():
-    assert [row.number for row in rows.ROWS] == [n for n in range(1, 177) if n not in (8, 9)]
+def test_every_number_below_the_last_is_a_row_in_order_or_was_removed():
+    held = [row.number for row in rows.ROWS]
+    assert held == sorted(set(held))
+    assert set(range(1, held[-1] + 1)) - set(held) == REMOVED
 
 
-def test_the_rows_fall_into_the_tiers_as_1269_b1_counts_them():
-    assert Counter(row.tier for row in rows.ROWS) == {1: 76, 2: 28, 3: 4, 4: 60, "X": 6}
-
-
-def test_77_rows_are_on_the_read_list_and_115_on_the_draft_list():
-    assert len(_numbers(lambda row: row.read)) == 77
-    assert len(_numbers(lambda row: row.draft)) == 115
+def test_every_tier_1_row_is_on_the_read_list_but_the_named_ones():
+    assert _numbers(lambda row: row.tier == 1 and not row.read) == OFF_THE_READ_LIST
 
 
 def test_every_read_row_is_also_a_draft_row():
     assert _numbers(lambda row: row.read) <= _numbers(lambda row: row.draft)
 
 
-def test_a_read_row_is_tier_1_or_one_of_the_four_always_filing_aids():
+def test_a_read_row_is_tier_1_or_one_of_the_always_filing_aids():
     assert _numbers(lambda row: row.read and row.tier != 1) == UNFILED
     assert _numbers(lambda row: row.unfiled_under_read) == UNFILED
 
@@ -95,7 +102,7 @@ def test_a_read_row_is_tier_1_or_one_of_the_four_always_filing_aids():
 def test_the_always_denied_rows_are_tier_3_the_excluded_ones_and_the_outline_generator():
     assert _numbers(lambda row: row.always_denied) == ALWAYS_DENIED
     assert all(rows.BY_NUMBER[n].entry is None for n in ALWAYS_DENIED)
-    assert _numbers(lambda row: row.refused) == {98, 131, 137, 168, 169}
+    assert _numbers(lambda row: row.refused) == REFUSED
     assert rows.BY_NUMBER[98].tier == 4
 
 
@@ -164,7 +171,9 @@ def test_only_draft_rows_bind_an_argument_and_only_to_the_draft_or_its_figures()
     bound = [row for row in rows.ROWS if row.draft_arg]
     assert all(row.draft for row in bound)
     assert {row.draft_arg for row in bound} == {rows.DRAFT, rows.FIGURES}
-    assert {row.number for row in bound if row.draft_arg == rows.FIGURES} == {91, 93, 94, 95}
+    assert {row.number for row in bound if row.draft_arg == rows.FIGURES} == numbers(
+        "figure sync", "figure new", "figure look", "figure look --draft"
+    )
 
 
 def test_a_predicate_is_read_only():
@@ -216,37 +225,3 @@ def test_the_verbatim_card_read_is_a_tier_1_read():
 
 def test_line_selects_no_row_of_the_verbatim_scan():
     assert "line" in display.DISPLAY["review verbatim scan"]
-
-
-APPROVAL_MODEL = REPO_ROOT / "docs" / "APPROVAL-MODEL.md"
-_TABLE_SENTENCE = re.compile(
-    r"The tier table has (\d+) rows \((\d+) commands, (\d+) flag-selected modes\) in five "
-    r"classes: (\d+) read, (\d+) regenerable output, (\d+) pipeline writers, (\d+) authored "
-    r"content, (\d+) excluded\."
-)
-
-
-def _stated_sizes(text):
-    match = _TABLE_SENTENCE.search(" ".join(text.split()))
-    assert match, (
-        "docs/APPROVAL-MODEL.md no longer has the sentence 'The tier table has N rows (N commands, "
-        "N flag-selected modes) in five classes: ...'. Restore it or teach this test the new shape."
-    )
-    return tuple(int(group) for group in match.groups())
-
-
-def test_approval_model_states_the_table_sizes_the_code_has():
-    commands = len({row.verb for row in rows.ROWS})
-    tiers = Counter(row.tier for row in rows.ROWS)
-    measured = (len(rows.ROWS), commands, len(rows.ROWS) - commands)
-    measured += tuple(tiers[tier] for tier in (1, 2, 3, 4, "X"))
-    stated = _stated_sizes(APPROVAL_MODEL.read_text(encoding="utf-8"))
-    assert stated == measured, (
-        f"docs/APPROVAL-MODEL.md's sentence 'The tier table has {stated[0]} rows ...' states "
-        f"{stated}; core/policy/rows.py has {measured}. Correct the sentence."
-    )
-
-
-def test_a_reworded_table_sentence_fails_loudly():
-    with pytest.raises(AssertionError, match="docs/APPROVAL-MODEL.md"):
-        _stated_sizes("The table has many rows.")

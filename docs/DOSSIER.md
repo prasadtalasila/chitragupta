@@ -122,6 +122,9 @@ The header's lines:
 | `style:`, `figure-conventions:` | present when the draft uses `style.md` or `figure-conventions.md` |
 | `problem.condition:` to `objections:` | the argument fields, below |
 
+Only a line above the first `##` is a setting. The exception is
+`draft digest:`: a stamp adds it at the end of a file that has none.
+
 A tutorial adds a `## Verified environment` section, what it was run on.
 
 #### What the reader knows

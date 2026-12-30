@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "@/api/client";
 import { acceptSources } from "@/api/sources";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
-import { POLL, TRIES } from "@/cards/sources/runs";
+import { POLL, TRIES } from "@/cards/runs";
 import { WAITED } from "@/cards/uncited/runs";
 
 import { settle } from "./landing-dom";
