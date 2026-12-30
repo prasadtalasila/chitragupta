@@ -112,7 +112,13 @@ chapter, and that a badly made card does harm.
 One chapter was written with a `rule-and-practice` card and one with a
 `plain-guide` card. Each visibly follows its card, and the owner finds the cards
 clearly helpful. One chapter repeated a check ("ten times") from its card in the
-text, so marking the checks as not for the text is proposed and still open.
+text, so every card now says that its checks are not for the text.
+
+**The two cards are kept** in `assets/profiles/writing/cards/`, named
+`<profile>.<genre>.md`, beside where the profiles will be. Two things differ from
+the trial: the line about the checks, and "the oven" became "the chapter's own
+example". The headings are now Markdown. They were made by hand, and no command
+reads them yet.
 
 **Decided from it by the owner, 2026-12-30:** decisions 10 to 12 above.
 
@@ -143,11 +149,11 @@ costs = "..."
 unsuited = { }             # genre = "reason", beyond what its steps forbid
 ```
 
-- **94 techniques** are selectable: today's 92 and the two of decision 12. The five section beats that point to another
-  technique (SA3, SA4, SA7, SA8, SA9) are aliases, and a profile may use either
-  id. A shape may hold another shape. Of the 18, a profile may name the seven for
-  a chapter (CS) and the nine for a section (SS). The two for a whole work (WS)
-  wait for a book-wide choice.
+- **94 techniques** are selectable: today's 92 and the two of decision 12. The
+  five section beats that point to another technique (SA3, SA4, SA7, SA8, SA9)
+  are aliases, and a profile may use either id. A shape may hold another shape.
+  Of the 18, a profile may name the seven for a chapter (CS) and the nine for a
+  section (SS). The two for a whole work (WS) wait for a book-wide choice.
 - **A shape does not suit a genre** when one of its steps is forbidden there, or
   when its `unsuited` names the genre. The second is needed: the catalogue says
   that CS5 and SS7 hold the claim back and so do not fit a survey, a thesis
@@ -215,7 +221,10 @@ A profile that fails cannot make a card. It can always be opened and mended.
 ## The card
 
 `card(profile, genre)` is plain code with no model. The same inputs give the
-same text. It is printed, never stored.
+same text. It is printed, and an author's project never stores one. The two
+hand-made cards in `assets/profiles/writing/cards/` are what the generator is
+compared with. Once it makes both, its output replaces them, and a test fails
+when a file there is out of date.
 
 1. **Order.** The chapter shape's steps in words, then the section shapes'. With
    none, the genre's own order stands, and the card says so. **Where a genre
@@ -235,8 +244,8 @@ same text. It is printed, never stored.
 
 It opens with the order of precedence: standards and genre, then the reader,
 then this card. It then names the method words that must not appear as labels,
-which the profile lists under `never_say`. A draft in a genre the profile does not list gets no card, and
-the message names the genres it suits.
+which the profile lists under `never_say`. A draft in a genre the profile does
+not list gets no card, and the message names the genres it suits.
 
 **What genres allow today.** In a survey every shape loses a step, so a profile
 has no shape there. `CS6` is the only chapter shape that a thesis chapter or a
@@ -360,7 +369,7 @@ techniques; the other 65 need a person or a model.
 
 ## Done when
 
-- [ ] The owner has compared the three trial chapters and said to go on
+- [x] The owner has compared the trial chapters and said to go on
 - [ ] The generated catalogue pages hold every entry and note of today's pages
 - [ ] Each starter profile passes its check, and has a card for each genre it
   lists

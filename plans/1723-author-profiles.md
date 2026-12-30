@@ -24,7 +24,8 @@ webapp.
 - Citekeys come only from the ledger and are never generated, guessed or
   rewritten. No check becomes a gate.
 - With no profile chosen, every command and skill behaves as today.
-- One PR for #1723, with one MINOR bump on it.
+- One PR for #1723, with one MINOR bump on it. It stays a draft, and is
+  considered for merging only when all five phases are done.
 - No issue numbers in skills or docs.
 
 ## Phase 1: the trial
@@ -152,6 +153,8 @@ card: the chapter with the card was kept. Go on to phase 2.
 - Create: `chitragupta/core/profile/_author_profile.py`, `_author_card.py`;
   `chitragupta/cli/profile/author.py`, `technique.py`;
   `assets/profiles/writing/*.toml`, five samples
+- Replace: the two hand-made cards in `assets/profiles/writing/cards/`, by the
+  generated ones
 - Tests: each check of the design refuses a file made to break it, and names the
   id; no card asks for what its genre forbids, over every sample and genre; the
   same inputs give the same card; a copy to a name in use is refused.
