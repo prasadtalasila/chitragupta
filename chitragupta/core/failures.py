@@ -46,6 +46,14 @@ def decoded(raw: bytes, path: Path | None = None) -> str:
     return raw.decode("utf-8")
 
 
+def as_read_text(raw: bytes, path: Path | None = None) -> str:
+    """As `Path.read_text(encoding="utf-8")` returns it, so the fingerprint matches `dossier
+    stamp`'s. From the bytes already read, so copy and fingerprint agree even if the draft is saved
+    in between.
+    """
+    return decoded(raw, path).replace("\r\n", "\n").replace("\r", "\n")
+
+
 def explained(exc: BaseException) -> Refusal | None:
     if isinstance(exc, UnicodeDecodeError):
         return EnvironmentRefused(_not_utf8(exc))

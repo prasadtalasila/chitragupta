@@ -33,7 +33,7 @@ from chitragupta.core.draft.dossier_files import (
 from chitragupta.core.draft.dossier._citekeys import section_citekeys
 from chitragupta.core.draft.dossier._rejected_rows import drop_rejected, kept
 from chitragupta.core.draft.dossier._upkeep_words import renamed
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Positional
 from chitragupta.core.refusals import Conflict
@@ -110,7 +110,7 @@ def _texts(draft: Path) -> tuple[dict[Path, str], dict[Path, bytes]]:
     for path in (p for p in paths if p.is_file()):
         held[path] = path.read_bytes()
         try:
-            texts[path] = _as_read_text(held[path])
+            texts[path] = as_read_text(held[path])
         except UnicodeDecodeError as exc:
             raise DossierError(f"{path} is not UTF-8 text; nothing was changed") from exc
     return texts, held

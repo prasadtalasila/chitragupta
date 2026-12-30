@@ -9,7 +9,6 @@ from chitragupta.core.draft.render_output import (
     resolve_sibling,
     MARKDOWN_SUFFIXES,
 )
-from chitragupta.core.failures import decoded
 
 _FIGURE_FORMS = (".tex", ".txt")
 
@@ -35,11 +34,3 @@ def figure_files(draft: Path, text: str) -> list[tuple[str, Path]]:
             if figure is not None:
                 found.append((ref, figure))
     return found
-
-
-def _as_read_text(raw: bytes, path: Path | None = None) -> str:
-    """As `Path.read_text(encoding="utf-8")` returns it, so the fingerprint matches `dossier
-    stamp`'s. From the bytes already read, so copy and fingerprint agree even if the draft is saved
-    in between.
-    """
-    return decoded(raw, path).replace("\r\n", "\n").replace("\r", "\n")

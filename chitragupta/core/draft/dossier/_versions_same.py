@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 
 from chitragupta.core.journal import journal_debris
 from chitragupta.core.draft.dossier_files import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_figures import figure_files
+from chitragupta.core.failures import as_read_text
 
 if TYPE_CHECKING:
     from chitragupta.core.draft.dossier._versions import Snapshot
@@ -51,7 +52,7 @@ def holds(
     """
     if (snap.draft_name, snap.fingerprint) != (draft.name, fingerprint):
         return False
-    text = _as_read_text(raw, draft)
+    text = as_read_text(raw, draft)
     try:
         return (
             snap.source.read_bytes() == raw

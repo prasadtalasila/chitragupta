@@ -20,7 +20,8 @@ from chitragupta.core.draft.dossier._versions import (
     list_versions,
     take_or_held,
 )
-from chitragupta.core.draft.dossier._versions_figures import _as_read_text, figure_files
+from chitragupta.core.draft.dossier._versions_figures import figure_files
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.draft.dossier._versions_same import holds
 from chitragupta.core.text_digest import digest
 from chitragupta.core.envelope import Envelope
@@ -57,13 +58,13 @@ def unchanged_since(draft: Path) -> Snapshot | None:
     if snap is None or not named_by_hand(snap) or _run_may_be_open(draft) or not draft.is_file():
         return None
     raw = draft.read_bytes()
-    same = holds(snap, draft, raw, digest(_as_read_text(raw, draft)), with_dossier=True)
+    same = holds(snap, draft, raw, digest(as_read_text(raw, draft)), with_dossier=True)
     return snap if same else None
 
 
 def compared_files(draft: Path) -> list[Path]:
     """What decides that, beside the draft and its dossier's files."""
-    text = _as_read_text(draft.read_bytes(), draft) if draft.is_file() else ""
+    text = as_read_text(draft.read_bytes(), draft) if draft.is_file() else ""
     snap = latest_kept(list_versions(draft))
     figures = [path for _, path in figure_files(draft, text)]
     return [*figures, open_path(draft), *([snap.manifest] if snap else [])]
