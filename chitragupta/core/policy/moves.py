@@ -5,10 +5,9 @@ each for its own reason: made alike, some line a rule refuses today would pass.
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import line_reader, lines
 
 _GLOB = frozenset("*?[{")
-_PATH_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
 _SUBSHELL = re.compile(r"`|\$\(|(?:^|[\s;&|])\(")
 _DIRECTORY_FLAG = re.compile(
     r"\b(?:env|git|make|tar)\b[^;&|]*?\s(?:-[A-Za-z]*[CD]|--directory(?:[\s=]|$))"
@@ -92,6 +91,6 @@ def _long_move(word: str) -> bool:
 # abbreviated.
 def may_move(line: str) -> bool:
     for text in lines.spellings(line):
-        if _MOVING.search(text) or any(_long_move(w) for w in _PATH_WORDS.split(text)):
+        if _MOVING.search(text) or any(_long_move(w) for w in line_reader.PATH_WORDS.split(text)):
             return True
     return False

@@ -6,12 +6,10 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines, private, walks
+from chitragupta.core.policy import homes, line_reader, lines, private, walks
 from chitragupta.core.policy.moves import may_move
 
 _GLOB = frozenset("*?[{")
-_PATH_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
-_WORDS = re.compile(r"[\s;&|()<>`]+")
 _UNSAFE_WORD = re.compile(r"^[/\\]|^[A-Za-z]:|[$~\\{}]|(?:^|/)\.\.(?:/|$)")
 EXPANSION_LIMIT = walks.LIMIT
 _GREPS = frozenset({"grep", "egrep", "fgrep"})
@@ -72,7 +70,7 @@ def unplaced_search(line: str, layout) -> bool:
     hidden = private.owned(layout)
     placed = sum(recursive(program, args) for program, args in lines.programs(line))
     for text in lines.spellings(line):
-        words = [word for word in _PATH_WORDS.split(text) if word]
+        words = [word for word in line_reader.PATH_WORDS.split(text) if word]
         named = 0
         for at, word in enumerate(words):
             args = words[at + 1 :]
@@ -108,7 +106,10 @@ def _expansion_reaches(root: Path, word: str, hidden: Sequence[Path], secret=Fal
 # stays in the root, and its expansion now reaches nothing private.
 def glob_word(line: str, root: Path, private: Sequence[Path]) -> str | None:
     globs = dict.fromkeys(
-        w for text in lines.spellings(line) for w in _WORDS.split(text) if _GLOB & set(w)
+        w
+        for text in lines.spellings(line)
+        for w in line_reader.SHELL_WORDS.split(text)
+        if _GLOB & set(w)
     )
     unsafe = next((word for word in globs if _UNSAFE_WORD.search(word)), None)
     if unsafe is not None or not globs:

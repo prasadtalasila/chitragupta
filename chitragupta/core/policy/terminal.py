@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core.policy import lines, reads, rows, scope, terminal_paths
+from chitragupta.core.policy import line_reader, lines, reads, rows, scope, terminal_paths
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout, Tool, WriteFile
 from chitragupta.core.policy.several import decide_all
 
@@ -23,7 +23,6 @@ _SCOPE_FILE = re.compile(r"scope-[0-9a-f]{16}")
 _SIGN_OFFS = tuple(row.verb.split(" ", 1)[1] for row in rows.ROWS if row.sign_off)
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _QUOTES = str.maketrans("", "", "'\"")
-_WORDS = re.compile(r"[\s;&|()<>]+")
 _GLOB = frozenset("*?[]{}$`~")
 _EXPANSION = re.compile(r"\$\{[^}]*\}?|\$\w*|`[^`]*`?|\{[^}]*\}?|~")
 _NAMES = ("chitragupta", "cg")
@@ -87,8 +86,8 @@ def _expands_to_chitragupta(word: str) -> bool:
 # always-denied mode.
 def _chitragupta_ish(line: str) -> bool:
     normalised = _normalised(line)
-    words = _WORDS.split(normalised)
-    programs = {_program(word) for word in _WORDS.split(_joined(line))}
+    words = line_reader.WHOLE_WORDS.split(normalised)
+    programs = {_program(word) for word in line_reader.WHOLE_WORDS.split(_joined(line))}
     return (
         "chitragupt" in normalised
         or "cg" in words

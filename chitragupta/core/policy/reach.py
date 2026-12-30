@@ -7,6 +7,7 @@ from pathlib import Path
 
 from chitragupta.core.policy import (
     homes,
+    line_reader,
     lines,
     moves,
     opencode,
@@ -24,7 +25,6 @@ CONFIG = "config.toml"
 MAX_LINE = 16 * 1024
 MAX_WORD = 4 * 1024
 
-_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
 _GLOB = frozenset("*?[{")
 _CLUSTER = re.compile(r"-[A-Za-z0-9]+")
 _FIXED_NAMES = frozenset({"opencode", ".codex", "chitragupta-webapp"})
@@ -114,7 +114,9 @@ def _candidates(words: Iterable[str]) -> Iterator[str]:
 def blocked_word(line: str, layout) -> tuple[str, str] | None:
     hidden = [_folded(d.resolve()) for d in private.owned(layout)]
     exempt = {_folded(d.resolve()) for d in (layout.root, *search_roots(layout))}
-    words = dict.fromkeys(w for text in lines.spellings(line) for w in _WORDS.split(text) if w)
+    words = dict.fromkeys(
+        w for text in lines.spellings(line) for w in line_reader.PATH_WORDS.split(text) if w
+    )
     for word in _candidates(words):
         if _GLOB & set(word):
             continue
@@ -136,7 +138,7 @@ def _private_names(layout) -> set[str]:
 def _names_relative(line: str, names: set[str]) -> str | None:
     found = None
     for text in lines.spellings(line):
-        for word in filter(None, _WORDS.split(text.casefold())):
+        for word in filter(None, line_reader.PATH_WORDS.split(text.casefold())):
             if word in names:
                 return "scope_file"
             if re.search(r"[/\\]", word) and not re.match(r"^(?:[/\\~$]|[a-z]:)", word):

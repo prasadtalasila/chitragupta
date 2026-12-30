@@ -12,6 +12,7 @@ from pathlib import Path
 from chitragupta.core.policy import (
     decide,
     homes,
+    line_reader,
     lines,
     moves,
     opencode,
@@ -26,7 +27,6 @@ UNPLACED = (
     "harness cannot ask about: `{}`"
 )
 EXPANSION_LIMIT = 1_000
-_WORDS = re.compile(r"[\s;&|()<>]+")
 _UNQUOTED = str.maketrans("", "", "'\"\\")
 _PATTERN = frozenset("*?[]")
 _GLOB_LETTERS = str.maketrans("*?[]", "xxxx")
@@ -77,7 +77,7 @@ def _targets(layout: Layout) -> list[tuple[str, ...]]:
 
 
 def _words(part: str) -> list[str]:
-    return [word for word in _WORDS.split(part.translate(_UNQUOTED)) if word]
+    return [word for word in line_reader.WHOLE_WORDS.split(part.translate(_UNQUOTED)) if word]
 
 
 def _literal(word: str, layout: Layout) -> bool:

@@ -11,17 +11,15 @@ from collections.abc import Sequence
 from itertools import takewhile
 from pathlib import Path
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import line_reader, lines
 
 CODEX_VARIABLE = "CODEX_HOME"
 INSTRUCTIONS = ("AGENTS.md", "CLAUDE.md")
 
 _HOME_PREFIX = re.compile(r"^(?:~|\$HOME|\$\{HOME\})(?=[/\\]|$)")
-_WORDS = re.compile(r"[\s;&|()<>`]+")
 _GLOB = frozenset("*?[{")
 _BRACES = re.compile(r"\{[^}]*\}")
 _EXPANSION = re.compile(r"[$`{~]")
-_SEGMENTS = re.compile(r"[\s/\\'\"=;&|()<>`:$]+")
 
 
 def names_variable(line: str, variable: str) -> bool:
@@ -51,7 +49,7 @@ def codex_segment(line: str) -> str | None:
     """
     found = None
     for text in lines.spellings(line):
-        for segment in _SEGMENTS.split(text.casefold()):
+        for segment in line_reader.PATH_SEGMENTS.split(text.casefold()):
             if segment == ".codex":
                 return segment
             # A bare `*` stays: only a shell with dot-globbing on reaches `.codex`.
@@ -115,7 +113,7 @@ def _word_reaches(word: str, root: Path, home: Path | None, dirs: Sequence[Path]
 
 def names_codex_dirs(line: str, root: Path, home: Path | None, dirs: Sequence[Path]) -> bool:
     for text in lines.spellings(line):
-        for word in filter(None, _WORDS.split(text)):
+        for word in filter(None, line_reader.SHELL_WORDS.split(text)):
             if any(_word_reaches(w, root, home, dirs) for w in (word, word.split("=", 1)[-1])):
                 return True
     return False

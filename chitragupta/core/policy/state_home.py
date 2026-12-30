@@ -6,13 +6,12 @@ could glob to, one. Another application's folder beside it stays an ordinary rea
 import fnmatch
 import re
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import line_reader, lines
 
 VARIABLES = ("XDG_STATE_HOME", "LOCALAPPDATA")
 FOLDER = "chitragupta"
 PARENTS = (("state",), ("appdata", "local"))
 
-_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
 _SEGMENTS = re.compile(r"[/\\:$%]+")
 _BRACES = re.compile(r"\{[^}]*\}")
 
@@ -39,7 +38,9 @@ def _reaches(segments: list[str]) -> bool:
 
 
 def names_folder(text: str) -> bool:
-    words = (word for spelled in lines.spellings(text) for word in _WORDS.split(spelled))
+    words = (
+        word for spelled in lines.spellings(text) for word in line_reader.PATH_WORDS.split(spelled)
+    )
     return any(_reaches([p for p in _SEGMENTS.split(word.casefold()) if p]) for word in words)
 
 

@@ -7,13 +7,12 @@ import fnmatch
 import re
 from pathlib import Path
 
-from chitragupta.core.policy import lines
+from chitragupta.core.policy import line_reader, lines
 
 PASSWORD = "OPENCODE_SERVER_PASSWORD"
 ROOT_CONFIGS = ("opencode.json", "opencode.jsonc")
 
 _XDG_VARIABLES = ("xdg_data_home", "xdg_config_home")
-_PATH_WORDS = re.compile(r"[\s;&|()<>`'\"=]+")
 _GLOB = frozenset("*?[{")
 
 
@@ -39,7 +38,7 @@ def names_person_dirs(line: str, layout) -> bool:
         folded = text.casefold()
         if any(name in folded for name in _XDG_VARIABLES):
             return True
-        if any(_opencode_segment(word) for word in _PATH_WORDS.split(folded)):
+        if any(_opencode_segment(word) for word in line_reader.PATH_WORDS.split(folded)):
             return True
     return False
 
