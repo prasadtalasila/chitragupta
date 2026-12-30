@@ -2,14 +2,12 @@
 project in `content/style/actions.json`, which holds only what differs from the built-in ones.
 """
 
-import json
 import unicodedata
 from pathlib import Path
 from typing import Any, TypedDict
 
 from chitragupta.core import _file_lock, config, results
-from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.draft import _moved
+from chitragupta.core.draft import _moved, _versioned_json
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Option, Positional
 from chitragupta.core.invocation import Invocation
@@ -40,7 +38,6 @@ _JOINERS = "\u200c\u200d"
 RESERVED = "own"
 
 DAMAGED = "{path} is damaged and cannot be read. Fix or delete it; nothing was changed."
-LATER = "{path} was written by a later version of chitragupta. Update chitragupta to read it."
 BUSY = "Another change to the actions is under way. Try again in a moment."
 
 
@@ -81,6 +78,7 @@ def _sound(held: Any) -> bool:
             for each in held["actions"]
         )
         and len({_key(_own(each)["name"]) for each in held["actions"]}) == len(held["actions"])
+        and held["v"] == VERSION
     )
 
 
@@ -93,16 +91,16 @@ def _own(entry: dict[str, str]) -> dict[str, str]:
 
 def _read(path: Path) -> list[dict[str, str]]:
     try:
-        held = json.loads(path.read_text(encoding="utf-8"))
+        held = _versioned_json.read(
+            path,
+            VERSION,
+            _sound,
+            damaged=Conflict(DAMAGED.format(path=path)),
+            later=Conflict(_versioned_json.LATER.format(path=path)),
+        )
     except FileNotFoundError:
         # A change made meanwhile moves the old file.
         return [] if path == config.ACTIONS_PATH else _read(config.ACTIONS_PATH)
-    except (OSError, ValueError) as exc:
-        raise Conflict(DAMAGED.format(path=path)) from exc
-    if isinstance(held, dict) and isinstance(held.get("v"), int) and held["v"] > VERSION:
-        raise Conflict(LATER.format(path=path))
-    if not _sound(held) or held["v"] != VERSION:
-        raise Conflict(DAMAGED.format(path=path))
     return [_own(each) for each in held["actions"]]
 
 
@@ -144,9 +142,7 @@ def _rows(stored: list[dict[str, str]]) -> list[ActionRow]:
 
 
 def _write(stored: list[dict[str, str]]) -> None:
-    config.ACTIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps({"v": VERSION, "actions": stored}, indent=2, ensure_ascii=False) + "\n"
-    write_atomically(config.ACTIONS_PATH, text)
+    _versioned_json.write(config.ACTIONS_PATH, {"v": VERSION, "actions": stored})
 
 
 def _place() -> Path:
@@ -171,13 +167,10 @@ def _changing(change) -> list[dict[str, str]]:
 
 
 def _locked(change) -> ActionsPayload:
-    try:
-        with _file_lock.held(lock_path()):
-            old_alone = config.OLD_ACTIONS_PATH.exists() and not config.ACTIONS_PATH.exists()
-            stored = _moving(change) if old_alone else _changing(change)
-            return ActionsPayload(actions=_rows(stored))
-    except _file_lock.Busy:
-        raise Conflict(BUSY) from None
+    with _versioned_json.locked(lock_path(), BUSY):
+        old_alone = config.OLD_ACTIONS_PATH.exists() and not config.ACTIONS_PATH.exists()
+        stored = _moving(change) if old_alone else _changing(change)
+        return ActionsPayload(actions=_rows(stored))
 
 
 def _invisible(text: str, allowed: str = "") -> bool:

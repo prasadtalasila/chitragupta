@@ -5,6 +5,7 @@ from datetime import datetime
 import pytest
 
 from chitragupta.core import config
+from chitragupta.core.draft import _versioned_json
 from chitragupta.core.draft.query import _store, build_query_list, build_query_run
 from chitragupta.core.draft.query._store import attach_summary, delete, load, save, saved_files
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
@@ -116,7 +117,7 @@ def test_a_failed_write_leaves_the_old_file(papers, monkeypatch):
     def fails(_path, _text):
         raise OSError("disk full")
 
-    monkeypatch.setattr(_store, "write_atomically", fails)
+    monkeypatch.setattr(_versioned_json, "write_atomically", fails)
     with pytest.raises(OSError):
         attach_summary(first["id"], summary_of(papers))
     assert load(first["id"]) == first

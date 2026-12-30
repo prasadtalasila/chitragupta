@@ -4,7 +4,7 @@ import os
 import pytest
 
 from chitragupta.core import _file_lock, config, results
-from chitragupta.core.draft import actions
+from chitragupta.core.draft import _versioned_json, actions
 from chitragupta.core.draft.actions import (
     BUILT_IN,
     action_of,
@@ -363,7 +363,7 @@ class TestTheMove:
         def full(path, _text):
             raise OSError(28, "No space left on device", str(path))
 
-        monkeypatch.setattr(actions, "write_atomically", full)
+        monkeypatch.setattr(_versioned_json, "write_atomically", full)
         with pytest.raises(EnvironmentRefused, match="The disk is full"):
             build_actions_save("Plain", instruction="Plain.")
         assert old.read_text("utf-8") == MINE

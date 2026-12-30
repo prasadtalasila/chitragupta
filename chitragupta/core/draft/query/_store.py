@@ -3,7 +3,6 @@
 A file holds the passages' text, so it can be read after the paper is parsed again.
 """
 
-import json
 import re
 import secrets
 from datetime import datetime
@@ -11,7 +10,7 @@ from pathlib import Path
 from typing import Any, Literal, NamedTuple, TypedDict, get_args
 
 from chitragupta.core import config
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core.draft import _versioned_json
 from chitragupta.core.draft.query._changed import corpus_digest
 from chitragupta.core.draft.query._collections import QueryCollection, named, slug_of
 from chitragupta.core.draft.query._papers import QueryPaper
@@ -170,26 +169,28 @@ def _default_limit(held: Any) -> None:
         check.setdefault("limit", DEFAULT_WORDS)
 
 
+def _usable(held: Any) -> bool:
+    _default_limit(held)
+    return _sound(held)
+
+
 def load(id: str) -> SavedQuery:  # pylint: disable=redefined-builtin
     path = _path(id)
     try:
-        held = json.loads(path.read_text(encoding="utf-8"))
+        held = _versioned_json.read(
+            path,
+            VERSION,
+            _usable,
+            damaged=QueryUnreadable(DAMAGED.format(id=id)),
+            later=QueryFromLater(LATER.format(id=id)),
+        )
     except FileNotFoundError:
         raise NotFound(GONE.format(id=id)) from None
-    except (OSError, ValueError) as exc:
-        raise QueryUnreadable(DAMAGED.format(id=id)) from exc
-    if isinstance(held, dict) and isinstance(held.get("v"), int) and held["v"] > VERSION:
-        raise QueryFromLater(LATER.format(id=id))
-    _default_limit(held)
-    if not _sound(held):
-        raise QueryUnreadable(DAMAGED.format(id=id))
     return SavedQuery(**{**held, "id": id})  # type: ignore[typeddict-item]
 
 
 def _write(held: SavedQuery) -> SavedQuery:
-    config.QUERIES_DIR.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(held, indent=2, ensure_ascii=False) + "\n"
-    write_atomically(_path(held["id"]), text)
+    _versioned_json.write(_path(held["id"]), held)
     return held
 
 
