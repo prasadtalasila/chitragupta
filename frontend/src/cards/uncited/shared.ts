@@ -1,46 +1,31 @@
 import { computed, reactive, watch } from "vue";
 
+import { Refusal } from "@/api/client";
 import type { UncitedCard, UncitedCardsPayload } from "@/api/generated/review/uncited-cards";
 import { writeProblem } from "@/api/problems";
-import { acceptSources, unacceptSources } from "@/api/sources";
-import { Refusal } from "@/api/client";
 import { getUncitedCards } from "@/api/uncited";
-import { perDraft } from "@/cards/perDraft";
+import { type Accepted, useAccepting } from "@/cards/accepting";
 import { useOutsideChanges } from "@/cards/outside";
-import type { SourcesSource } from "@/cards/sources/shared";
-import { useConsoleStore } from "@/stores/console";
+import { perDraft } from "@/cards/perDraft";
+import { type CardSource, place } from "@/cards/placed";
 
 import { useUncitedRuns } from "./runs";
 
-// One view of the draft's Uncited cards, as Sources has them; `outdated` is Sources' to tell.
-export type UncitedSource = Omit<SourcesSource, "outdated">;
-
-export interface Accepted {
-  line: number;
-  id: string;
-}
+export type UncitedSource = CardSource;
 
 export const CHANGED = "This sentence changed since the last check; re-checking…";
-const SHOWN = 5000;
 
 // Two identical sentences in one section share the agenda's id: one row per id and line.
 export const keyOf = (card: UncitedCard) => `${card.id}:${card.line}`;
 export const UNCITED_NAME = "Uncited";
-
-function place(view: UncitedSource, found: UncitedCardsPayload): void {
-  if (!view.editor) return;
-  const same = found.fingerprint === view.expect;
-  view.editor.track(UNCITED_NAME, found.cards.map((card) => ({ id: keyOf(card), line: card.line, span: same ? card.span : null })));
-}
 
 function createShared(draft: string, enabled: boolean) {
   const runs = useUncitedRuns();
   const views = new Set<UncitedSource>();
   const state = reactive({ payload: null as UncitedCardsPayload | null, busy: false, trouble: null as string | null, accepted: null as Accepted | null });
   let asked = 0;
-  // `awaiting`: the message that a card was accepted waits for the read that takes the card away.
-  let [loading, awaiting] = [false, false];
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let loading = false;
+  const accepting = useAccepting({ draft, state, reread: () => load(), refused });
   const refiling = computed(() => Boolean(runs.refiling[draft]));
   // `agenda --accept` resolves ids against the filed report, so Accept waits for a current one.
   const ready = computed(() => state.payload?.report === "current" && !state.payload.refile_running && !refiling.value);
@@ -59,7 +44,7 @@ function createShared(draft: string, enabled: boolean) {
     try {
       const found = await getUncitedCards(draft);
       if (mine !== asked) return;
-      views.forEach((view) => place(view, found));
+      views.forEach((view) => place(view, UNCITED_NAME, keyOf, found));
       state.payload = found;
       // A refused accept's word stays until the re-file it started has made the report current.
       state.trouble = state.trouble === CHANGED && found.report !== "current" ? CHANGED : null;
@@ -71,7 +56,7 @@ function createShared(draft: string, enabled: boolean) {
     } finally {
       if (mine === asked) {
         loading = false;
-        if (awaiting) hold();
+        accepting.settled();
       }
     }
   }
@@ -87,56 +72,20 @@ function createShared(draft: string, enabled: boolean) {
       if (!loading) void load();
       return;
     }
-    place(view, found);
+    place(view, UNCITED_NAME, keyOf, found);
     if (found.fingerprint !== view.expect) void load();
   }
 
   // A `usage` refusal (an id the filed report does not hold) means the draft or its report moved since the cards were
   // read: said plainly, and read again, which re-files a report that is not current. Any other refusal says its own
   // reason, and reads nothing again, which would clear it.
-  async function write(send: () => Promise<object>): Promise<boolean> {
-    state.busy = true;
-    state.trouble = null;
-    try {
-      useConsoleStore().payload(await send(), false);
-      return true;
-    } catch (error) {
-      useConsoleStore().refused("review agenda", error, false);
-      const moved = error instanceof Refusal && error.refusal?.reason === "usage";
-      state.trouble = moved ? CHANGED : writeProblem(error);
-      if (moved) void load();
-      return false;
-    } finally {
-      state.busy = false;
-    }
+  function refused(error: unknown): string | null {
+    if (!(error instanceof Refusal) || error.refusal?.reason !== "usage") return null;
+    void load();
+    return CHANGED;
   }
 
-  // Started once the last read after a write has answered, so Undo has its full time after the card has gone.
-  function hold(): void {
-    awaiting = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => (state.accepted = null), SHOWN);
-  }
-
-  async function accept(card: UncitedCard): Promise<void> {
-    if (!(await write(() => acceptSources(draft, [card.id])))) return;
-    clearTimeout(timer);
-    state.accepted = { line: card.line, id: card.id };
-    awaiting = true;
-    await load();
-  }
-
-  async function unaccept(id: string): Promise<void> {
-    if (!(await write(() => unacceptSources(draft, [id])))) return;
-    if (state.accepted?.id === id) state.accepted = null;
-    await load();
-  }
-
-  async function undo(): Promise<void> {
-    clearTimeout(timer);
-    await unaccept(state.accepted!.id);
-    if (state.accepted) hold();
-  }
+  const accept = (card: UncitedCard) => accepting.accept([card.id], { line: card.line, ids: [card.id] });
 
   // The cards are read live from the saved text; only the filed report, which Accept needs, is re-filed.
   function saved(): void {
@@ -148,11 +97,11 @@ function createShared(draft: string, enabled: boolean) {
   const quiet = useOutsideChanges({ draft, enabled }, ["uncited"], () => void load());
   function stop(): void {
     asked++;
-    clearTimeout(timer);
+    accepting.stop();
     quiet();
   }
   const retry = () => void runs.refile(draft);
-  return { state, views, refiling, failed, problem, ready, join, nudge, accept, unaccept, undo, saved, retry, stop };
+  return { state, views, refiling, failed, problem, ready, join, nudge, accept, unaccept: accepting.unaccept, undo: accepting.undo, saved, retry, stop };
 }
 
 export const useSharedUncited = perDraft<UncitedSource, ReturnType<typeof createShared>>(createShared);

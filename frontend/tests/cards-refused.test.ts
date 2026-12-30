@@ -4,7 +4,7 @@ import * as client from "@/api/client";
 import { getSources, recheckSources, runSupport, unacceptSources } from "@/api/sources";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
 import { getVerbatimCards, runVerbatim } from "@/api/verbatim";
-import { POLL, TRIES } from "@/cards/sources/runs";
+import { POLL, TRIES } from "@/cards/runs";
 import { useVerbatimRuns } from "@/cards/verbatim/runs";
 
 import { SYNC } from "./corpus-data";

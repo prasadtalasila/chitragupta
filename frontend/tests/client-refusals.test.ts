@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adoptToken, getPayload, getStatus, isConflict, postFile, postJson, type Validator } from "@/api/client";
-import { busy, full } from "@/cards/sources/runs";
+import { busy, full } from "@/cards/runs";
 
 const REFUSAL = { refusal: { reason: "not_found", message: "missing.md: no such draft", exit_code: 2 } };
 

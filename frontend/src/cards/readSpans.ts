@@ -1,6 +1,6 @@
 import { ref, shallowRef } from "vue";
 
-import type { Spans } from "./sources/context";
+import type { Spans } from "./placed";
 import type { CardRow, CardType, Claim } from "./types";
 
 // Read view shows no unsaved text: a card is edited only when the cards were read from other text than it shows.

@@ -5,7 +5,8 @@ import type { CitedSentence, SourceCard, SourcesPayload } from "@/api/generated/
 import { getSources, recheckSources } from "@/api/sources";
 import CitePreview from "@/cards/sources/CitePreview.vue";
 import { type PreviewHost, useCiteHost } from "@/cards/sources/citeHost";
-import { SOURCES, type SourcesContext, sourcesContext, type Spans } from "@/cards/sources/context";
+import type { Spans } from "@/cards/placed";
+import { SOURCES, type SourcesContext, sourcesContext } from "@/cards/sources/context";
 import SeeSource from "@/cards/sources/SeeSource.vue";
 import { readSpans } from "@/cards/readSpans";
 import { useSearchKeys } from "@/composables/useSearchKeys";

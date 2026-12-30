@@ -3,9 +3,8 @@ import { defineStore } from "pinia";
 import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { writeProblem } from "@/api/problems";
 import { getVerbatimCards, runVerbatim } from "@/api/verbatim";
-import { busy, later, TRIES } from "@/cards/sources/runs";
+import { busy, polled, TRIES } from "@/cards/runs";
 
-const POLLS = 1200;
 export const WAITED = "Another verbatim check of this draft is still running; the cards update when you save again.";
 export const HELD = "A full verbatim run is in progress; accept again when it ends.";
 
@@ -33,13 +32,14 @@ export const useVerbatimRuns = defineStore("verbatim-runs", {
     // re-file was in this one's way, and it may be sent again.
     async elsewhere(draft: string, filed: string | null): Promise<boolean> {
       let seen = false;
-      for (let polls = 0; polls < POLLS; polls++) {
-        await later();
-        const found = await this.read(draft, () => true).catch(() => null);
-        if (found && !found.scan_running) return seen || found.restatements.run_at !== filed;
-        seen ||= found !== null;
-      }
-      return true;
+      const last = await polled(
+        () => this.read(draft, () => true),
+        ({ scan_running }) => {
+          seen ||= scan_running;
+          return !scan_running;
+        },
+      );
+      return !last || seen || last.restatements.run_at !== filed;
     },
     ended(draft: string): void {
       this.running[draft] = false;
