@@ -183,6 +183,12 @@ def test_a_file_that_is_not_utf8_is_one_fault(small, own):
     assert "UTF-8" in only_fault(small)
 
 
+@pytest.mark.parametrize("value", ["9" * 5000, "[" * 20000])
+def test_a_file_that_the_reader_gives_up_on_is_one_fault(small, own, value):
+    own.write_text(f"[X-a]\nname = {value}\n", encoding="utf-8")
+    only_fault(small)
+
+
 def test_a_folder_in_its_place_is_one_fault(small, own):
     own.mkdir()
     only_fault(small)

@@ -152,6 +152,9 @@ Planned in full in [1723-phase-2-catalogue.md](1723-phase-2-catalogue.md).
   id; no card asks for what its genre forbids, over every sample and genre; the
   same inputs give the same card; a copy to a name in use is refused.
 
+- From the review of phase 2: `unsuited` names a step twice when a shape holds it
+  twice (EX1 in CS4); show each reason once.
+
 ### Phase 4: the dossier line and the skills
 
 - Create: one shared reference in `.claude/skills-common/`;

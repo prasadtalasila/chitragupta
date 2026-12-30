@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 GENRES = ("survey", "thesis-chapter", "textbook-chapter", "tutorial", "deep-research", "digest")
 TIERS = ("validator", "sensor")
+BREAKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 SHIPPED_ID = re.compile(r"[A-Z]{2}[1-9]\d*")
 
 Check = Callable[[object], str | None]
@@ -19,7 +20,7 @@ class Fault(NamedTuple):
 
 
 def line(value: object) -> str | None:
-    if isinstance(value, str) and value.strip() and len(value.splitlines()) == 1:
+    if isinstance(value, str) and value.strip() and not BREAKS.search(value):
         return None
     return "must be one line of text"
 

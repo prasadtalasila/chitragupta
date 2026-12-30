@@ -94,6 +94,10 @@ def test_a_missing_key_is_a_fault(key):
         ("name", "  "),
         ("name", 3),
         ("does", "one line\nand another"),
+        ("does", "one line\n"),
+        ("does", "one\tline"),
+        ("does", "one\u2028line"),
+        ("does", "\u001b[31mred"),
         ("tier", "gate"),
         ("tier", ["sensor"]),
         ("reader", "all"),
@@ -118,6 +122,10 @@ def test_a_missing_key_is_a_fault(key):
 )
 def test_a_wrong_value_is_a_fault_that_names_the_key(key, value):
     assert f"`{key}`" in fault(ROUTE | {"because": "a file"} | {key: value})
+
+
+def test_a_no_break_space_and_other_scripts_are_text():
+    assert one(ROUTE | {"does": "Dire\u00a0: où va-t-on"}).does == "Dire\u00a0: où va-t-on"
 
 
 def test_a_fit_needs_its_reason():

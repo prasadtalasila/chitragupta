@@ -52,7 +52,8 @@ def _raw(path: Path) -> dict[str, object]:
         return tomllib.loads(path.read_bytes().decode("utf-8-sig"))
     except UnicodeDecodeError as exc:
         raise CatalogueError(f"{path} is not UTF-8 text; save it as UTF-8.") from exc
-    except (tomllib.TOMLDecodeError, OSError) as exc:
+    # tomllib lets a plain ValueError or a RecursionError out of a freak value.
+    except (ValueError, RecursionError, OSError) as exc:
         raise CatalogueError(f"{path} could not be read as TOML: {exc}") from exc
 
 

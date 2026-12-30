@@ -136,7 +136,7 @@ tier   = "sensor"          # or "validator"
 reader = "one they know of"
 needs  = "nothing"         # or "true material", "standing", "open fiction allowed"
 rules  = ["T5", "T13"]
-rules_note = ""            # e.g. "nearest T16", where no rule fits
+# rules_note = "nearest T16"   where no rule fits
 strains = []               # e.g. [{ rule = "§4.26", when = "it opens \"I think that\"" }]
 
 because = "..."            # one text for the entry, when a genre is not "may"
