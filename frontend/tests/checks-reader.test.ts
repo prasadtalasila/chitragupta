@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useAgentStore } from "@/stores/agent";
+import { useConnectionStore } from "@/stores/connection";
 
 import { SESSION } from "./agent-dom";
 import { all, check, checksAt, checksOf, find, finding, NOT_RUN, open, press, row, shown, unfold, words } from "./checks-dom";
@@ -47,6 +48,17 @@ afterEach(() => {
 });
 
 describe("Reader on the Checks page", () => {
+  it("does not say that it never ran above the line of its first reading", async () => {
+    await readerAt({ checks: [...checksOf(), check("reader", NOT_RUN)], reads: { "/api/profile/card/list": READS["/api/profile/card/list"] } });
+    expect(words(find("[data-check-said]"))).toBe("Not run yet.");
+    const agent = useAgentStore();
+    useConnectionStore().link = "connected";
+    agent.session = { ...SESSION } as never;
+    agent.receive({ kind: "reading", seq: 9, agent: null, id: "r1", draft: DRAFT, card: "ece", started: "2026-12-22T09:59:00+00:00", state: "reading", says: null, open: null });
+    await vi.waitFor(() => expect(find("[data-reading]")).not.toBeNull());
+    expect(find("[data-check-said]")).toBeNull();
+  });
+
   it("is listed under its own question", async () => {
     await readerAt({}, "");
     const group = all("[data-checks-group]").find((each) => each.querySelector('[data-check="reader"]'))!;

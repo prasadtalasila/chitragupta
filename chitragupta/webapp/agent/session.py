@@ -209,8 +209,8 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Readi
         await self._settle_all("closed", BY_CLOSED)
         await self.adapter.stop()
         await self._reading
+        self._end_readings(_reading.RENEWED, drops=True)
         await asyncio.gather(*self._marks)
-        self._readings.clear()
         await self._runs.settled()
         await self.binder.release()
         self.background = ()
@@ -237,7 +237,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Readi
             await adapter.stop()
             # Only once the process has ended: its subagents run inside it.
             self.background = ()
-            self._readings_lost(_reading.CRASHED)
+            self._end_readings(_reading.CRASHED, drops=True)
 
     async def _item(self, item: Item) -> None:
         if self.running:

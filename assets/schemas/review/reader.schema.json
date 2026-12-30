@@ -368,6 +368,16 @@
             "type": "string"
           }
         },
+        "replaced": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "written": {
           "type": "object",
           "additionalProperties": {
@@ -397,6 +407,7 @@
         "gone",
         "fingerprint",
         "dropped",
+        "replaced",
         "written",
         "notes"
       ],

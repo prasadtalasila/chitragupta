@@ -5,6 +5,7 @@ import type { Payload } from "@/api/commands";
 import type { CheckAuthor, CheckFinding, CheckResult } from "@/api/generated/review/results";
 import { writeProblem } from "@/api/problems";
 import ReadingLine from "@/cards/reader/ReadingLine.vue";
+import { useReadings } from "@/cards/reader/readings";
 import { Button } from "@/components/ui/button";
 import { names } from "@/document/focus";
 import { ageOf } from "@/landing/age";
@@ -44,6 +45,7 @@ const authorship = computed(() => props.check.aid === "authorship");
 // Its Run asks an agent, and so waits for no check.
 const agents = computed(() => props.check.run === null);
 const { states, old: changed } = useReading(props.draft, () => (agents.value ? props.result : null));
+const readings = agents.value ? useReadings(() => props.draft) : ref([]);
 const age = computed(() => (agents.value ? props.result.read : props.result.modified));
 const blocked = computed(() => (props.runs.running === null ? null : waitFor(props.runs.running, props.runs.several)));
 // Its own run shows on its button, and is said here for the forms it disables; the run that makes its PDF is not that one.
@@ -112,7 +114,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
       <h2 tabindex="-1" class="text-base font-semibold outline-none">{{ check.label }}<span v-if="result.slow" class="text-xs font-normal text-amber-800 dark:text-amber-300">{{ " slow" }}</span></h2>
       <p class="text-muted-foreground">{{ check.asks }}</p>
     </div>
-    <div>
+    <div v-if="result.said !== null || !readings.length">
       <p data-check-said class="font-semibold">{{ result.said ?? "Not run yet." }}</p>
       <template v-if="result.stale">
         <p v-for="words in agents ? changed : [old ?? 'older than the draft']" :key="words" data-check-old class="text-xs text-amber-700 dark:text-amber-300">{{ words }}</p>

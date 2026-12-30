@@ -245,6 +245,8 @@ stream cuts output at 16 KB.
 **The person keeps the draft.** The conversation may only read, so it changes
 neither the draft nor its dossier but for two things: `reader.json` in the
 dossier of a draft that is there, and the report `review reader` files from it.
+Both are saved unasked only for a draft and card whose reading the webapp
+follows while a page can show its line. Any other asks, naming both.
 `review feedback` differs: it files nothing, and its conversation still asks
 before it writes `feedback.json`. `--move-to` stays a person's, and a
 conversation that holds one draft still files no reading of another. The person
@@ -420,9 +422,14 @@ that a subagent ended.
 | What the server hears | The reading |
 | --- | --- |
 | `review reader <draft> --card <name> --brief` | starts, at the time it was heard |
-| the same command without `--brief` | is being saved |
+| the same command without `--brief`, alone or in a chain | is being saved |
 | its answer | the filed report is read: the counts, or not saved and reading on, since the skill may mend a file once |
-| the turn and every background agent ended, by Stop, an error or itself | is over |
+| the turn and every background agent ended, by Stop, an error or itself | is over, once the filed report was looked at again |
+
+Several agents may read one draft as one card, each a section: the reading ends
+with the last of them, and Cancel stops them all. A hand-over left by a cancelled
+reading, a closed conversation or a crashed agent is deleted when it names that
+reading's card, or names none and its reader was heard to write it.
 
 The conversation that was asked may run `--brief` to look at a card. There the
 command counts only after the skill's `reading.md` was opened, as OpenCode does,

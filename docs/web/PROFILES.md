@@ -63,7 +63,8 @@ card is saved, and **Delete…** asks first.
 written the draft. It leaves the text as it is.
 
 **You keep the draft and can go on editing.** An agent that *Reads only* may
-save this report and nothing else. While it writes another draft, it saves
+save this report and nothing else, and only while the line below shows; it
+asks you about any other. While it writes another draft, it saves
 findings for that one alone, and the form asks you to take that draft back
 first.
 
@@ -74,10 +75,13 @@ Reader** says who reads and since when:
   does not show.** The report then counts as out of date.
 - **Cancel** stops the reading and saves nothing. The earlier report stays as
   it was. If your request asked for more than the reading, the line first says
-  that the whole request stops. Cancel is off while the findings are being
+  that your whole request stops. Cancel is off while the findings are being
   saved, which takes seconds. You can edit and answer findings meanwhile.
-- When it ends, the line gives the counts, or says why nothing was saved.
-  **Close** takes it away.
+- When it ends, the line gives the counts, with **See the findings**, or says
+  why nothing was saved. A reading that found nothing says how many earlier
+  findings it replaces. **Close** takes the line away.
+- When a reader stops without saving, the webapp does not hear of it. The
+  line then stays until the whole request ends.
 
 The line is in the browser tab whose agent reads.
 

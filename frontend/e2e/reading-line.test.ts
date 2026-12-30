@@ -142,15 +142,34 @@ describe("a reading while the person goes on editing, by a stand-in agent that r
     await page.reload();
     await lineIs(page, "reading");
     await lineIs(page, "done");
-    expect(await says(page)).toBe("Reading as ECE: Saved: 1 wording, 0 corrections. The draft changed meanwhile.");
+    expect(await says(page)).toBe("Reading as ECE: Saved: 1 wording, 0 corrections. The draft changed since.");
     const { findings, states } = report(app);
     expect(findings.map((found) => found.quote)).toEqual([FINDINGS[0]!.quote]);
     expect(states).toEqual([expect.objectContaining({ card: "ece", why: "draft" })]);
     await page.waitForSelector(CARD, WAIT);
     await textOf(page, "[data-cards-status]", "the draft changed since");
     expect(existsSync(join(app.project, HANDOFF))).toBe(false);
+    await page.locator("[data-reading-findings]").click();
+    await page.waitForSelector("[data-check-detail] [data-finding]", WAIT);
+    await go(page, EDIT, LINE);
     await page.locator(`${LINE} button`).click();
     await page.waitForFunction((where) => !document.querySelector(where), WAIT, LINE);
+  });
+
+  it("asks before it saves a report whose reading nobody began in sight", async () => {
+    const before = readFileSync(join(app.project, REPORT), "utf8");
+    plans(1);
+    const [, , ...unseen] = JSON.parse(readFileSync(plan, "utf8")) as object[];
+    writeFileSync(plan, JSON.stringify(unseen));
+    await page.type("#agent-prompt", "Save it.");
+    await send(page);
+    await textOf(page, "#approval-why", `The draft: \`${SURVEY}\`. The card: \`ece\`.`);
+    expect(await page.$(LINE)).toBeNull();
+    await page.locator("[role=alertdialog] button::-p-text(Deny)").click();
+    await textOf(page, "#approval-subject", "--card ece");
+    await page.locator("[role=alertdialog] button::-p-text(Deny)").click();
+    await page.waitForFunction(() => !document.querySelector("[role=alertdialog]"), WAIT);
+    expect(readFileSync(join(app.project, REPORT), "utf8")).toBe(before);
   });
 
   it("cancels a reading at once, saves nothing, and leaves the earlier report as it was", async () => {
@@ -169,11 +188,11 @@ describe("a reading while the person goes on editing, by a stand-in agent that r
     plans(30, [{ text: "x" }]);
     await read(page, "\nThen fix the first finding.");
     await page.locator(`${LINE} button`).click();
-    await textOf(page, "[data-reading-more]", "Cancelling stops all of it.");
-    await page.locator(`${LINE} button::-p-text(Keep it running)`).click();
+    await textOf(page, "[data-reading-more]", "This stops your whole request.");
+    await page.locator(`${LINE} button::-p-text(Keep it)`).click();
     await page.waitForFunction(() => !document.querySelector("[data-reading-more]"), WAIT);
     await page.locator(`${LINE} button`).click();
-    await page.locator(`${LINE} button::-p-text(Stop the whole request)`).click();
+    await page.locator(`${LINE} button::-p-text(Stop it all)`).click();
     await lineIs(page, "cancelled");
   });
 
@@ -181,7 +200,7 @@ describe("a reading while the person goes on editing, by a stand-in agent that r
     plans(1, [], [{ kind: "wording", quote: "Words the draft does not hold.", why: "x", fix: "y" }]);
     await read(page);
     await lineIs(page, "failed");
-    expect(await says(page)).toContain("Reading as ECE: Nothing was saved: Every finding given was left out");
+    expect(await says(page)).toBe("Reading as ECE: Nothing was saved: Every finding given was left out.");
   });
 
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {

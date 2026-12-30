@@ -266,6 +266,8 @@ class ReadingEvent(TypedDict):
     state: Literal["reading", "saving", "stopping", "done", "failed", "cancelled"]
     # With the last three: the line to show.
     says: str | None
+    # The card's open findings once it saved some.
+    open: int | None
 
 
 class _RewriteHead(TypedDict):

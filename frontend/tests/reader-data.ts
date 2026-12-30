@@ -38,6 +38,7 @@ export function reading(fields: Partial<ReaderPayload> = {}): ReaderPayload {
     gone: [],
     fingerprint: OPENED,
     dropped: [],
+    replaced: null,
     written: {},
     notes: [],
     ...fields,

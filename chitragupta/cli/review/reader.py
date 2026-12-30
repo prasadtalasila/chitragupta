@@ -17,6 +17,7 @@ from chitragupta.core.review.reader import (
     build_reader_brief,
     counts,
 )
+from chitragupta.core.review.reader.saved import replaces
 from chitragupta.core.wording import counted, one_line
 
 BUILDS = {"reader": build_reader, "brief": build_reader_brief}  # pylint: disable=invalid-name
@@ -120,6 +121,8 @@ def render_text(payload: ReaderPayload) -> str:
         lines.append(f"  {state['card']}: {counts(state['card'], payload)}{stale}")
     if payload["gone"]:
         lines.append(f"  not shown: {counted(len(payload['gone']), 'finding')} on changed words")
+    if payload["replaced"] is not None:
+        lines.append(f"  The hand-over held no findings.{replaces(payload['replaced'])}")
     lines += _listed("Left out", [one_line(why) for why in payload["dropped"]])
     lines += _listed(
         "Glossary lines earlier chapters lack",

@@ -5,9 +5,9 @@ it was written for another run.
 
 import json
 from collections.abc import Callable
-from datetime import datetime
 from pathlib import Path
 
+from chitragupta.core.clock import seconds_of
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.failures import as_read_text
 from chitragupta.core.refusals import UsageRefused
@@ -45,10 +45,19 @@ def taken(draft: Path, name: str, limit: int, meant: Callable[[object], None] = 
     return raw
 
 
-def discard(draft: Path, name: str, since: str) -> None:
-    """Deletes one written at `since` or later, by a run that was stopped before it was taken in."""
+def discard(draft: Path, name: str, since: str, card: str, sure: bool) -> None:
+    """Deletes what a reading as `card`, begun at `since` and stopped, left waiting. A file that
+    names no card goes only when the caller is `sure` that the reading wrote it.
+    """
     path = dossier_dir(draft) / name
-    if path.is_file() and path.stat().st_mtime >= datetime.fromisoformat(since).timestamp():
+    if not path.is_file() or path.stat().st_mtime < seconds_of(since):
+        return
+    try:
+        raw = json.loads(path.read_bytes())
+    except (ValueError, RecursionError):
+        raw = None
+    said = raw.get("card") if isinstance(raw, dict) else None
+    if said.strip() == card if isinstance(said, str) else sure:
         path.unlink()
 
 

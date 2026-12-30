@@ -4,7 +4,16 @@ from chitragupta.core.draft.draft_diff._sections import cuts
 from chitragupta.core.profile import term_key
 from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.core.review._reader_checks import ReaderFinding, carried, finding_id
-from chitragupta.core.review._reader_report import Held, Now, Part, section_key, standing
+from chitragupta.core.review._reader_report import (
+    Held,
+    Now,
+    Part,
+    cards_of,
+    named_in_ledger,
+    section_key,
+    settled,
+    standing,
+)
 from chitragupta.core.review.reader._handover import Reading
 
 
@@ -40,6 +49,15 @@ def _replaced(found: ReaderFinding, reading: Reading, gone: dict[str, None]) -> 
         return section_key(found) == section_key(reading.part)
     first, last = reading.lines
     return first <= found["span"]["from_line"] and found["span"]["to_line"] <= last
+
+
+def replaced(held: Held, reading: Reading, at: Now, accepted: set[str]) -> int | None:
+    """How many open findings a reading that found nothing replaces; None for any other."""
+    if reading.findings:
+        return None
+    earlier, gone = standing(named_in_ledger(held.findings, at), at)
+    here = [f for f in earlier if f["id"] not in gone and _replaced(f, reading, gone)]
+    return len(here) - len(settled(here, cards_of(here), accepted))
 
 
 def _in_order(found: Held, before: Held) -> Held:

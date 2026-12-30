@@ -6,7 +6,8 @@ import threading
 import pytest
 
 from chitragupta.core import _file_lock, config, review
-from chitragupta.core.draft.dossier import _versions, dossier_dir, draft_relpath
+from chitragupta.core.clock import utc_instant
+from chitragupta.core.draft.dossier import READER_JSON, _versions, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier.archive import bundle_members
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.policy import scope
@@ -16,6 +17,8 @@ from chitragupta.core.review import _reader_run, reader
 from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.agenda import _accept, build_agenda
 from chitragupta.core.review.reader import build_reader, build_reader_brief
+from chitragupta.core.review.handoff import discard
+from chitragupta.core.review.reader.saved import saved_since
 from chitragupta.core.review.results_view import build_results
 from tests.conftest import add_citable
 from tests.core.review.reader_kit import (
@@ -384,7 +387,7 @@ The second is long.
 def test_two_sections_with_one_title_are_two_parts(monkeypatch):
     draft = made_draft(TWICE)
     times = iter(f"2026-12-0{n}T10:00:00+00:00" for n in range(1, 9))
-    monkeypatch.setattr(reader, "utc_now", lambda: next(times))
+    monkeypatch.setattr(reader, "utc_instant", lambda: next(times))
     read_as(draft, [wording("is short", term=None)], section="Summary", line=5)
     draft.write_text(TWICE.replace("first is", "first one is"), encoding="utf-8")
     found = read_as(draft, [wording("is long", term=None)], section="Summary", line=11)
@@ -425,10 +428,14 @@ def test_no_report_and_no_hand_over_is_not_found(draft):
         build_reader(draft, card="mine")
 
 
-def test_a_conversation_that_may_only_read_files_a_reading(draft):
+def test_a_conversation_that_may_only_read_files_a_followed_reading_alone(draft):
     read_as(draft, [wording()])
     hand_over(draft, [correction()])
     found = build_reader(draft, card="mine", formats=("md",), write_scope=scope.READ)
+    assert quotes_of(found) == ["a message broker"] and handoff(draft).is_file()
+    assert "may not save one for this draft" in found["notes"][0]
+    followed = scope.Scope(readings=((draft_relpath(draft), "mine"),))
+    found = build_reader(draft, card="mine", formats=("md",), write_scope=followed)
     assert quotes_of(found) == ["926 bit/s"]
     assert not handoff(draft).exists()
     assert quotes_of(shown(draft)) == ["926 bit/s"]
@@ -441,7 +448,98 @@ def test_a_conversation_that_writes_another_draft_takes_nothing_in(draft):
     found = build_reader(draft, card="mine", write_scope=held)
     assert quotes_of(found) == ["a message broker"]
     assert handoff(draft).is_file()
-    assert "this conversation writes another draft" in found["notes"][0]
+    assert "may not save one for this draft" in found["notes"][0]
+
+
+THEN = "2020-01-01T00:00:00+00:00"
+
+
+def said_of(draft, since=THEN, card="mine"):
+    found = saved_since(draft, card, since)
+    return found and tuple(found)
+
+
+def test_what_a_reading_saved_is_read_from_the_filed_report(draft):
+    assert said_of(draft) is None
+    read_as(draft, [wording(), correction()])
+    assert said_of(draft) == ("Saved: 1 wording, 1 correction.", 2)
+    assert said_of(draft, card="other") is None
+    assert said_of(draft, since=utc_instant()) is None
+    read_as(draft, [wording()], as_read="0" * 12)
+    assert said_of(draft) == ("Saved: 1 wording, 0 corrections. The draft changed since.", 1)
+
+
+def test_a_reading_filed_in_the_second_the_last_one_was_is_told_from_it(draft):
+    read_as(draft, [wording()])
+    since = utc_instant()
+    assert said_of(draft, since) is None
+    read_as(draft, [wording()])
+    assert said_of(draft, since) is not None
+
+
+@pytest.mark.parametrize(
+    ("earlier", "says"),
+    [
+        ([], "Saved: no findings."),
+        ([wording()], "Saved: no findings. It replaces 1 earlier one."),
+        ([wording(), correction()], "Saved: no findings. It replaces 2 earlier ones."),
+    ],
+)
+def test_an_empty_reading_says_how_many_open_findings_it_replaced(draft, earlier, says):
+    read_as(draft, earlier)
+    found = read_as(draft, [])
+    assert found["replaced"] == len(earlier)
+    assert said_of(draft) == (says, 0)
+    assert shown(draft)["replaced"] is None
+
+
+def test_what_was_settled_gone_or_another_cards_is_not_counted_as_replaced(draft):
+    made_card("other")
+    kept = read_as(draft, [wording(), correction(), wording("It is cheap.", term=None)])
+    read_as(draft, [wording()], card="other")
+    dismiss(draft, kept["findings"][1]["id"])
+    draft.write_text(DRAFT.replace("It is cheap.", "It is dear."), encoding="utf-8")
+    assert read_as(draft, [])["replaced"] == 1
+
+
+def test_an_empty_section_counts_only_what_it_read(draft):
+    read_as(draft, [wording(), wording("It is cheap.", term=None)])
+    assert read_as(draft, [], section="Money")["replaced"] == 1
+    assert said_of(draft)[0] == "Saved: no findings. It replaces 1 earlier one."
+    assert read_as(draft, [wording()])["replaced"] is None
+
+
+def test_a_report_whose_filing_was_cut_short_is_not_vouched_for(draft):
+    read_as(draft, [wording()])
+    later = report_json(draft).stat().st_mtime + 5
+    os.utime(report_json(draft), (later, later))
+    with pytest.raises(Conflict, match="cut short"):
+        saved_since(draft, "mine", utc_instant())
+    assert said_of(draft, since="2999-01-01T00:00:00+00:00") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "sure", "goes"),
+    [
+        ('{"card": "mine"}', False, True),
+        ('{"card": " mine "}', False, True),
+        ('{"card": "ece"}', True, False),
+        ('{"findings": []}', False, False),
+        ('{"findings": []}', True, True),
+        ("{", False, False),
+        ("{", True, True),
+        ("[]", True, True),
+        ('{"card": 3}', True, True),
+    ],
+)
+def test_a_hand_over_is_discarded_only_when_it_is_that_readings(draft, text, sure, goes):
+    handoff(draft).write_text(text, encoding="utf-8")
+    discard(draft, READER_JSON, THEN, "mine", sure)
+    assert handoff(draft).exists() is not goes
+    handoff(draft).write_text(text, encoding="utf-8")
+    os.utime(handoff(draft), (1, 1))
+    discard(draft, READER_JSON, THEN, "mine", sure)
+    assert handoff(draft).is_file()
 
 
 def mark_of(draft):
@@ -851,7 +949,7 @@ def test_a_hand_over_another_run_took_first_prints_the_report(draft, monkeypatch
 
 def test_the_report_holds_no_date_and_the_run_file_does(draft, monkeypatch):
     times = iter(["2026-12-01T10:00:00+00:00", "2026-12-02T10:00:00+00:00"])
-    monkeypatch.setattr(reader, "utc_now", lambda: next(times))
+    monkeypatch.setattr(reader, "utc_instant", lambda: next(times))
     read_as(draft, [], section="Cost")
     found = read_as(draft, [wording(SOLD)], section="Other")
     assert found["states"][0]["read"] == "2026-12-01T10:00:00+00:00"

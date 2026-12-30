@@ -112,6 +112,7 @@ def test_the_command_that_starts_a_reading_shows_it_with_its_draft_card_and_time
         f"{READS} --bri",
         f"{BRIEF} --alone",
         f"{BRIEF} 2>&1",
+        f"ls content; {BRIEF}",
         "python -P -m chitragupta.review reader ./content/drafts/dt/survey.md --brief --card=mine",
     ],
 )
@@ -126,7 +127,7 @@ def test_any_spelling_the_policy_reads_starts_one(made, line):
     [
         "ls content",
         f"echo {BRIEF}",
-        f"{BRIEF} && ls",
+        f"{BRIEF} || ls",
         f"{AID} --brief",
         f"{AID} other.md --card mine --brief",
         "python -m chitragupta.review reader notes.md --card mine --brief",
@@ -224,20 +225,22 @@ def test_a_draft_edited_meanwhile_is_said_with_the_counts(made, draft):  # noqa:
     found = play(
         made, *BEGUN, SAVES, filing(draft, wording(), as_read="0" * 12), result("c3"), ended()
     )
-    assert found[0]["says"] == "Saved: 1 wording, 0 corrections. The draft changed meanwhile."
+    assert found[0]["says"] == "Saved: 1 wording, 0 corrections. The draft changed since."
 
 
-def test_an_earlier_report_is_never_taken_for_this_reading(made, draft, monkeypatch):  # noqa: F811
+def test_an_earlier_report_is_never_taken_for_this_reading(made, draft):  # noqa: F811
     read_as(draft, [wording()])
-    monkeypatch.setattr(_reading, "utc_now", lambda: "2999-01-01T00:00:00+00:00")
     found = play(made, *BEGUN, SAVES, result("c3"), ended())
     assert (found[0]["state"], found[0]["says"]) == (
         "failed",
-        f"Nothing was saved: {_reading.NOT_HANDED}",
+        f"Nothing was saved: {_reading.UNSAVED}",
     )
 
 
-REFUSED = "Exit code 1\n[error] Every finding given was left out.\n  Finding 1 of those given: x\n"
+REFUSED = (
+    "Exit code 1\n[error] Every finding given was left out, so nothing was filed and no report "
+    "was changed.\n  Finding 1 of those given: x\n"
+)
 
 
 def test_a_refused_filing_goes_on_reading_and_a_mended_one_is_done(made, draft):  # noqa: F811
@@ -333,7 +336,7 @@ def test_cancel_stops_the_request_and_takes_the_hand_over_away(made, draft):  # 
     before = report_json(draft).read_bytes()
 
     def written(_session):
-        hand_over(draft, [correction()])
+        hand_over(draft, [correction()], card="mine")
 
     found = live(made, *BEGUN, written, cancel, ended("interrupted"))
     assert states(found) == ["reading", "stopping", "cancelled"]
@@ -448,25 +451,30 @@ def test_a_report_that_cannot_be_read_says_where_to_look(made, monkeypatch, capl
     def broken(*_):
         raise OSError("gone")
 
-    monkeypatch.setattr(_reading, "outcome", broken)
+    monkeypatch.setattr(_reading, "saved_since", broken)
     found = play(made, *BEGUN, SAVES, result("c3"), ended())
     assert (found[0]["state"], found[0]["says"]) == ("failed", _reading.UNKNOWN)
     assert "OSError" in caplog.text
 
 
-def test_a_stream_that_breaks_ends_the_reading(made):
+def test_a_stream_that_breaks_ends_the_reading(made, draft):  # noqa: F811
     session, adapter = made
 
     async def body():
         await session.start()
         await session.prompt("read it")
-        for item in (*BEGUN, RuntimeError("protocol")):
+        for item in BEGUN:
             adapter.queue.put_nowait(item)
+        await _drained(adapter)
+        hand_over(draft, [wording()], card="mine")
+        adapter.queue.put_nowait(RuntimeError("protocol"))
         await session._reading
+        await asyncio.gather(*session._marks)
         return told(session)
 
     (event,) = asyncio.run(body())
     assert event["says"] == f"Nothing was saved: {_reading.CRASHED}"
+    assert not handoff(draft).exists()
 
 
 def test_a_new_conversation_forgets_the_reading(made):
@@ -487,6 +495,188 @@ def test_a_readings_tokens_are_marked_for_its_draft(made, monkeypatch):
     monkeypatch.setattr(tokens, "mark_run", lambda *args: marked.append(args[2]))
     play(made, lambda _: setattr(made[1], "session_id", "s1"), *BEGUN, ended())
     assert marked == ["content/drafts/dt/survey.md"]
+
+
+HANDOFF_OF = "content/dossiers/dt/survey/reader.json"
+CHAIN = f"ls content; python -m chitragupta.draft gate content/drafts/dt/survey.md && {READS}"
+
+
+def test_a_filing_at_the_end_of_a_chain_is_followed_to_its_counts(made, draft):  # noqa: F811
+    saves = command(CHAIN, "c3")
+    found = live(made, *BEGUN, saves, filing(draft, wording()), result("c3"), ended())
+    assert states(found) == ["reading", "saving", "done"]
+
+
+def test_a_chain_that_fails_is_not_quoted_for_what_another_command_printed(made):
+    failed = result("c3", ok=False, output="a citation is unknown")
+    found = play(made, *BEGUN, command(CHAIN, "c3"), failed, ended())
+    assert found[0]["says"] == f"Nothing was saved: {_reading.REFUSED}"
+
+
+@pytest.mark.parametrize(
+    "ends",
+    [
+        (ended(),),
+        (ended("interrupted"),),
+        (ended("error"),),
+        (lost(),),
+        (lambda session: session.interrupt(), ended("interrupted")),
+        (result(ok=False, output="no"),),
+        (Background((SUB,)), ended(), Background(())),
+    ],
+)
+def test_no_ending_says_that_nothing_was_saved_when_a_report_was(made, draft, ends):  # noqa: F811
+    unheard = filing(draft, wording())
+    found = (
+        play(made, *BEGUN[: 1 if ends[0]["kind"] == "result" else 2], unheard, *ends)
+        if (isinstance(ends[0], dict))
+        else play(made, *BEGUN, unheard, *ends)
+    )
+    assert (found[0]["state"], found[0]["says"]) == ("done", "Saved: 1 wording, 0 corrections.")
+    assert found[0]["open"] == 1
+
+
+def scoped(made):
+    return made[0].scope_file.scope.readings
+
+
+MINE = (("content/drafts/dt/survey.md", "mine"),)
+
+
+def test_the_scope_follows_the_reading_while_its_line_can_be_shown(made, draft):  # noqa: F811
+    seen = []
+
+    def look(session):
+        seen.append(session.scope_file.scope.readings)
+
+    attached = [lambda session: session.attach() and None, look]
+    steps_ = [*BEGUN, look, *attached, lambda session: session.detach(), look]
+    play(made, *steps_, *attached, cancel, look, ended("interrupted"), look)
+    assert seen == [(), MINE, (), MINE, (), ()]
+
+
+def test_what_began_to_be_saved_in_sight_is_saved_while_the_page_loads_again(made):
+    seen = []
+
+    def look(session):
+        seen.append(session.scope_file.scope.readings)
+
+    away = lambda session: session.detach()  # noqa: E731
+    play(made, lambda s: s.attach() and None, *BEGUN, SAVES, away, look, result("c3"), look)
+    assert seen == [MINE, ()]
+
+
+def test_a_scope_that_cannot_be_written_follows_nothing(made, monkeypatch, caplog):
+    def refuse(*_):
+        raise PermissionError("no")
+
+    monkeypatch.setattr(made[0].scope_file, "write", refuse)
+    play(made, lambda session: session.attach() and None, *BEGUN)
+    assert scoped(made) == () and "PermissionError" in caplog.text
+
+
+def test_two_readers_of_one_draft_and_card_end_with_the_last(made, draft):  # noqa: F811
+    other = [command(BRIEF, "d1", "agent-2"), result("d1", agent="agent-2")]
+    first = [SAVES, filing(draft, wording()), result("c3")]
+    last = [command(READS, "d2", "agent-2"), filing(draft, correction()), result("d2")]
+    found = live(made, *BEGUN, *other, *first, *last, ended())
+    assert states(found) == ["reading", "saving", "reading", "saving", "done"]
+    assert found[-1]["says"] == "Saved: 0 wording, 1 correction."
+
+
+def test_a_reader_that_saved_nothing_beside_one_that_did_is_said(made, draft):  # noqa: F811
+    other = command(BRIEF, "d1", "agent-2")
+    first = [SAVES, filing(draft, wording()), result("c3")]
+    found = play(made, *BEGUN, other, *first, ended())
+    says = "Saved: 1 wording, 0 corrections. 1 of 2 readers saved nothing."
+    assert (found[0]["state"], found[0]["says"]) == ("done", says)
+
+
+def test_cancel_stops_every_reader_of_the_reading(made):
+    other = [command(BRIEF, "d1", "agent-2"), result("d1", agent="agent-2")]
+    late = [command(BRIEF, "e1", "agent-3"), command(READS, "e2", "agent-4")]
+    asks = [_request(f"r{n}", words(READS), agent=f"agent-{n}") for n in (2, 3, 4)]
+    play(made, *BEGUN, *other, cancel, *late, *asks)
+    assert [allow for _, allow, _ in made[1].answers] == [False] * 3
+
+
+def test_a_filing_begun_again_while_the_last_one_is_looked_up_is_waited_for(
+    made,
+    draft,  # noqa: F811
+):
+    session, adapter = made
+
+    async def body():
+        await session.start()
+        await session.prompt("read it")
+        gates = [asyncio.Event() for _ in range(3)]
+        calls = iter(gates)
+
+        async def run(fn, *args):
+            await next(calls).wait()
+            return fn(*args)
+
+        session._run = run
+        for items in ((*BEGUN, SAVES, result("c3")), (command(READS, "c4"),)):
+            for item in items:
+                adapter.queue.put_nowait(item)
+            await _drained(adapter)
+        gates[0].set()
+        await asyncio.gather(*session._marks)
+        between = told(session)
+        filing(draft, wording())(session)
+        gates[1].set()
+        gates[2].set()
+        adapter.queue.put_nowait(result("c4"))
+        await _drained(adapter)
+        await asyncio.gather(*session._marks)
+        return between, told(session)
+
+    between, after = asyncio.run(body())
+    assert (states(between), states(after)) == (["saving"], ["done"])
+
+
+@pytest.mark.parametrize("card, stays", [("ece", True), (None, True), ("mine", False)])
+def test_cancel_takes_only_this_readings_hand_over(made, draft, card, stays):  # noqa: F811
+    more = {"card": card} if card else {}
+    play(
+        made,
+        *BEGUN,
+        lambda _: hand_over(draft, [wording()], **more),
+        cancel,
+        ended("interrupted"),
+    )
+    assert handoff(draft).exists() is stays
+
+
+@pytest.mark.parametrize("who, stays", [(SUB, False), ("agent-2", True)])
+def test_a_nameless_hand_over_goes_when_its_reader_was_heard_to_write_it(
+    made,
+    draft,  # noqa: F811
+    who,
+    stays,
+):
+    wrote = {**command(f"content/x.md, ./{HANDOFF_OF}", "w1", who), "tool": "apply_patch"}
+    play(
+        made,
+        *BEGUN,
+        wrote,
+        lambda _: hand_over(draft, [wording()]),
+        cancel,
+        ended("interrupted"),
+    )
+    assert handoff(draft).exists() is stays
+
+
+@pytest.mark.parametrize("last", [lambda session: session.renew(), lost()])
+def test_a_conversation_that_is_gone_leaves_no_hand_over_waiting(made, draft, last):  # noqa: F811
+    play(made, *BEGUN, lambda _: hand_over(draft, [wording()], card="mine"), last)
+    assert not handoff(draft).exists()
+
+
+def test_a_request_that_ends_leaves_the_hand_over(made, draft):  # noqa: F811
+    play(made, *BEGUN, lambda _: hand_over(draft, [wording()], card="mine"), ended())
+    assert handoff(draft).is_file()
 
 
 async def _cancelled(client, ident, tab=TAB):
@@ -586,4 +776,32 @@ def test_the_page_cancels_a_reading_in_each_harness(agent):
 
     asyncio.run(asyncio.wait_for(body(), 60))
     assert not (agent.root / HANDOFF).exists()
+    assert not (agent.root / "content/review/dt-overview/survey.reader.json").exists()
+
+
+@pytest.mark.parametrize("begun", [False, True], ids=["unfollowed", "another card"])
+def test_no_harness_saves_a_report_nobody_follows_without_asking(agent, begun):
+    agent, harness = agent
+    calls = CALLS[harness](agent.root, False)
+    if harness == "codex":
+        child = calls[0]["child"]
+        calls[0]["child"] = [{"command": BRIEFED.replace("ece", "me")}, *child[1:]]
+        calls[0]["child"] = calls[0]["child"] if begun else child[1:]
+    else:
+        at = next(i for i, each in enumerate(calls) if BRIEFED in json.dumps(each))
+        other = json.loads(json.dumps(calls[at]).replace("--card ece", "--card me"))
+        calls[at : at + 1] = [other] if begun else []
+
+    async def body():
+        async with served(agent) as client, opened(client) as stream:
+            session = agent.sessions.session(TAB)
+            await eventually(lambda: session.adapter.note is None)
+            await prompt(client, steps(*calls))
+            return (await stream.until(lambda e: e["kind"] == "approval"))[-1]
+
+    asked = asyncio.run(asyncio.wait_for(body(), 60))
+    assert (asked["reason"], asked["answers"]) == ("reading", ["once", "deny"])
+    assert SURVEY in asked["card"] and SURVEY in asked["why"]
+    # Codex's patch gives the policy no text, so its write is held to the draft and its command asks.
+    assert (agent.root / HANDOFF).exists() is (harness == "codex" and begun)
     assert not (agent.root / "content/review/dt-overview/survey.reader.json").exists()

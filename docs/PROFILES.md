@@ -113,7 +113,9 @@ to see them. It checks each finding first, and leaves out a finding whose
 quote is not in the draft exactly once, and one that names a citekey your
 corpus does not hold, and says so. When it leaves out every finding, it
 files nothing, the glossary lines handed over with them included, and the
-report stays as it was. To see how the report stands now:
+report stays as it was. A hand-over with no findings is filed, and the
+command says how many earlier ones it replaces. To see how the report stands
+now:
 
 ```console
 $ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md

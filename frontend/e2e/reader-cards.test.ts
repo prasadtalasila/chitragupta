@@ -104,7 +104,8 @@ describe("a draft read as a card's reader, by a stand-in agent that runs the rea
   it("shows what the agent filed there, with no reload, and leaves out a finding that names an unknown citekey", async () => {
     const write = { tool: "Write", input: { file_path: join(app.project, HANDOFF), content: JSON.stringify({ card: "my-ece", section: null, findings: FINDINGS }) }, apply: true };
     const command = { tool: "Bash", input: { command: `python -m chitragupta.review reader ${SURVEY} --card my-ece`, description: "d" }, run: 1, raw: true };
-    await sendSteps(page, [write, command]);
+    const begins = { ...command, input: { ...command.input, command: `${command.input.command} --brief` } };
+    await sendSteps(page, [begins, write, command].map((step) => ({ ...step, agent: "reader-1" })));
     await page.waitForFunction((where) => document.querySelectorAll(where).length === 1, WAIT, PROMPTS);
     await page.waitForFunction(() => document.querySelectorAll("[data-finding]").length === 3, WAIT);
     expect(existsSync(join(app.project, HANDOFF))).toBe(false);

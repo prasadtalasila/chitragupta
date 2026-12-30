@@ -29,7 +29,6 @@ SAVED = "inside _read or _save, which the draft text routes run only on the exec
 KEPT = "inside _keep, which the skeleton route runs only on the executor"
 CARRIED = "inside _carry, _undone or _list, which the carry routes run only on the executor"
 FEEDBACK = "inside _place or rechecked, which the route and the relay run only on the executor"
-READING = "inside outcome, which the relay runs only on the executor"
 QUERIES = "inside _save, _copy or _send, which the query routes run only on the executor"
 SUMMARY = "pure: words, checks or names a summary from its arguments, and reads no project file"
 REWRITE = "inside _new, prepared or checked_reply, run only on the executor"
@@ -275,15 +274,13 @@ REGISTER = {
     ("_routes/rewrite.py", "chitragupta.core.review.handoff.read_draft"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.feedback.rewrite.asked_now"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.feedback.rewrite.reply_of"): REWRITE,
-    ("agent/_reading.py", "chitragupta.core.policy.lines.command"): POLICY,
-    ("agent/_reading.py", "chitragupta.core.policy.lines.entry"): POLICY,
-    ("agent/_reading.py", "chitragupta.core.policy.spelling.untrailed"): POLICY,
-    ("agent/_reading.py", "chitragupta.core.policy.cards.parsed"): POLICY,
-    ("agent/_reading.py", "chitragupta.core.policy.draft_paths.real"): POLICY,
-    ("agent/_reading.py", "chitragupta.core.policy.draft_paths.draft_named"): POLICY,
-    ("agent/_reading.py", "chitragupta.core.clock.utc_now"): PURE,
-    ("agent/_reading.py", "chitragupta.core.review.reader.build_reader"): READING,
-    ("agent/_reading.py", "chitragupta.core.review.reader.counts"): READING,
+    ("agent/_reading_state.py", "chitragupta.core.policy.lines.command"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.lines.entry"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.spelling.untrailed"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.sequence.split"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.reading.asked"): POLICY,
+    ("agent/_reading.py", "chitragupta.core.policy.sequence.split"): POLICY,
+    ("agent/_reading.py", "chitragupta.core.clock.utc_instant"): PURE,
     ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.check"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.asked_of"): FEEDBACK,

@@ -32,6 +32,16 @@ def test_the_text_gives_the_counts_what_was_left_out_and_the_report(draft, capsy
     assert "not shown: 1 finding on changed words" in out
 
 
+def test_an_empty_hand_over_says_what_it_replaced(draft, capsys):
+    hand_over(draft, [wording(), correction()])
+    ran(draft, "--card", "mine", "--formats", "md")
+    hand_over(draft, [])
+    ran(draft, "--card", "mine", "--formats", "md")
+    assert "The hand-over held no findings. It replaces 2 earlier ones." in capsys.readouterr().out
+    ran(draft)
+    assert "held no findings" not in capsys.readouterr().out
+
+
 def test_a_hand_over_left_out_whole_is_refused_with_its_reasons(draft, capsys):
     hand_over(draft, [wording("nowhere")])
     ran(draft, "--card", "mine", "--formats", "md", code=2)
@@ -60,7 +70,14 @@ def test_the_glossary_lines_are_printed_and_cut(draft, capsys):
     from chitragupta.cli.review.reader import MAX_LINE, render_text
 
     line = {"term": "log", "title": "One", "definition": "x" * 500, "unit": "a", "sentence": "s"}
-    empty = {"states": [], "findings": [], "gone": [], "settled": {}, "dropped": []}
+    empty = {
+        "states": [],
+        "findings": [],
+        "gone": [],
+        "settled": {},
+        "dropped": [],
+        "replaced": None,
+    }
     out = render_text({"draft": str(draft), **empty, "glossary": [line]})
     (shown,) = [each for each in out.split("\n") if "log (One): xxx" in each]
     assert shown.endswith("...") and len(shown) == MAX_LINE + 5

@@ -23,7 +23,7 @@ vi.mock("@/api/agent", async (real) => ({ ...(await real<object>()), cancelReadi
 vi.mock("@/api/profile", () => ({ COPY: "", listCards: vi.fn() }));
 
 const STARTED = "2026-12-30T14:05:09+00:00";
-const EVENT: ReadingEvent = { kind: "reading", seq: 5, agent: null, id: "r1", draft: DRAFT, card: "ece", started: STARTED, state: "reading", says: null };
+const EVENT: ReadingEvent = { kind: "reading", seq: 5, agent: null, id: "r1", draft: DRAFT, card: "ece", started: STARTED, state: "reading", says: null, open: null };
 const SAVED = "Saved: 3 wording, 1 correction.";
 const ASK = `Read this draft as the reader on a card with the reader-read-through skill.\nDraft: ${DRAFT}\nCard: ece\nPart: the whole draft`;
 
@@ -106,6 +106,23 @@ describe("the line beside a draft while an agent reads it", () => {
     expect(line()).toBeNull();
   });
 
+  it("leads to the findings it saved, but not where they are listed or when none is open", async () => {
+    const link = () => line()!.querySelector<HTMLAnchorElement>("[data-reading-findings]");
+    const { router } = await mounted();
+    await router.push("/drafts/a/survey?step=content&mode=edit");
+    await tell();
+    await tell({ state: "done", says: SAVED, open: 4 });
+    expect([text(link()), link()!.getAttribute("href")]).toEqual(["See the findings", "#/drafts/a/survey?step=checks&check=reader"]);
+    await click(link()!);
+    await vi.waitFor(() => expect(router.currentRoute.value.query.check).toBe("reader"));
+    await settle();
+    expect(link()).toBeNull();
+    await router.push("/drafts/a/survey");
+    await tell();
+    await tell({ state: "done", says: "Saved: no findings. It replaces 2 earlier ones.", open: 0 });
+    expect([said(), link()]).toEqual(["Reading as ECE: Saved: no findings. It replaces 2 earlier ones.", null]);
+  });
+
   it("cancels a request that asks for this reading alone, at once", async () => {
     await mounted();
     await tell();
@@ -122,13 +139,14 @@ describe("the line beside a draft while an agent reads it", () => {
     asked(`${ASK}\nThen fix the first finding.`);
     await tell();
     await click(button(line()!, "Cancel"));
-    expect(text(line()!.querySelector("[data-reading-more]"))).toBe("Your request asks for more than this reading. Cancelling stops all of it.");
-    expect([cancelReading, document.activeElement?.textContent?.trim()]).toEqual([expect.objectContaining({ mock: expect.objectContaining({ calls: [] }) }), "Stop the whole request"]);
-    await click(button(line()!, "Keep it running"));
+    expect(text(line()!.querySelector("[data-reading-more]"))).toBe("This stops your whole request.");
+    expect(said()).toBe(`Reading as ECE, started ${clockOf(STARTED)}.`);
+    expect([cancelReading, document.activeElement?.textContent?.trim()]).toEqual([expect.objectContaining({ mock: expect.objectContaining({ calls: [] }) }), "Stop it all"]);
+    await click(button(line()!, "Keep it"));
     expect([buttons(line()!), document.activeElement?.textContent?.trim()]).toEqual([["Cancel"], "Cancel"]);
     expect(cancelReading).not.toHaveBeenCalled();
     await click(button(line()!, "Cancel"));
-    await click(button(line()!, "Stop the whole request"));
+    await click(button(line()!, "Stop it all"));
     expect(cancelReading).toHaveBeenCalledTimes(1);
   });
 

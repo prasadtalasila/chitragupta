@@ -169,7 +169,8 @@
             "moved",
             "secret_file",
             "rewriting",
-            "cancelled"
+            "cancelled",
+            "reading"
           ],
           "type": "string"
         },
@@ -961,6 +962,16 @@
               "type": "null"
             }
           ]
+        },
+        "open": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -972,7 +983,8 @@
         "card",
         "started",
         "state",
-        "says"
+        "says",
+        "open"
       ],
       "additionalProperties": false
     },

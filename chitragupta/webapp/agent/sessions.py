@@ -94,7 +94,7 @@ class Sessions:
         session = self._tabs.get(tab)
         if self.stopping or session is None or session.subscriber is not subscriber:
             return
-        session.subscriber = None
+        session.detach()
         self._timers[tab] = asyncio.create_task(self._expire(tab, session))
 
     async def _expire(self, tab: str, session: Session) -> None:
