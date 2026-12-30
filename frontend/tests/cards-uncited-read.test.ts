@@ -124,4 +124,27 @@ describe("Uncited cards in Read view", () => {
     expect(view().state.selection.main.empty).toBe(true);
     expect(wrapper.findComponent(DraftEditor).props("claim")).toBeNull();
   });
+
+  it("says nothing of a claim for a sentence the cards no longer flag", async () => {
+    const { mode } = await reading();
+    await shownCards();
+    const handed = button(await openCard(BARE), "Edit here");
+    vi.mocked(getUncitedCards).mockResolvedValue(uncited({ cards: CARDS.filter((one) => one.id !== BARE) }));
+    handed.click();
+    useUncitedRuns().finished[DRAFT] = 1;
+    await settle();
+    await vi.waitFor(() => expect(document.querySelector(".cm-editor")).not.toBeNull());
+    await settle();
+    expect(mode.value).toBe("edit");
+    expect(view().state.selection.main.empty).toBe(true);
+    expect(document.querySelector("[data-uncited-messages]")).toBeNull();
+  });
+
+  it("takes its own claim alone: the Source cards say nothing of it", async () => {
+    await reading();
+    await shownCards();
+    await click(button(await openCard(BARE), "Edit here"));
+    await vi.waitFor(() => expect(selected().replace(/\s+/g, " ")).toBe(CARDS[0]!.sentence));
+    expect(document.querySelector("[data-sources-messages]")).toBeNull();
+  });
 });
