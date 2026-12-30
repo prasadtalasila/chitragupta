@@ -13,6 +13,8 @@ export const useUncitedRuns = defineStore("uncited-runs", {
     refiling: {} as Record<string, boolean>,
     again: {} as Record<string, boolean>,
     finished: {} as Record<string, number>,
+    // The one that just ended was another page's: a report it leaves stale is still this page's to re-file.
+    followed: {} as Record<string, boolean>,
     problems: {} as Record<string, string | null>,
   }),
   actions: {
@@ -20,6 +22,7 @@ export const useUncitedRuns = defineStore("uncited-runs", {
     async following(draft: string): Promise<void> {
       this.refiling[draft] = true;
       await polled(() => getUncitedCards(draft), (found) => !found.refile_running);
+      this.followed[draft] = true;
       this.refiling[draft] = false;
       this.finished[draft] = (this.finished[draft] ?? 0) + 1;
       await this.next(draft);
@@ -43,6 +46,7 @@ export const useUncitedRuns = defineStore("uncited-runs", {
       } catch (error) {
         this.problems[draft] = error instanceof Refusal ? writeProblem(error) : OFFLINE;
       } finally {
+        this.followed[draft] = false;
         this.refiling[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;
       }

@@ -66,6 +66,64 @@ describe("a save while the page waits out a re-file an earlier page started", ()
   });
 });
 
+describe("another page's re-file that ends with the report still stale", () => {
+  const running = () => uncited({ report: "stale", refile_running: true });
+
+  beforeEach(() => {
+    setUpUncited();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.mocked(getUncitedCards).mockImplementation(async () => running());
+  });
+  afterEach(tearDown);
+
+  async function endsStale(): Promise<void> {
+    await opened();
+    await openCard(BARE);
+    await polls(2);
+    expect(refileUncited).not.toHaveBeenCalled();
+    vi.mocked(getUncitedCards).mockImplementation(async () => uncited({ report: "stale" }));
+    await polls(1);
+  }
+
+  it("is followed by one of this page's own, never beside another, so Accept is offered", async () => {
+    const pending = deferred();
+    vi.mocked(refileUncited).mockReturnValueOnce(pending.promise);
+    await endsStale();
+    expect(text(button(card(BARE), "re-checking…"))).toBe("re-checking…");
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    await polls(3);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    vi.mocked(getUncitedCards).mockImplementation(async () => uncited());
+    pending.done();
+    await settle();
+    expect(button(card(BARE), "Accept").disabled).toBe(false);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+  });
+
+  it("is re-filed once alone, though the report stays stale", async () => {
+    await endsStale();
+    await polls(10);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+  });
+
+  it("is re-filed once alone when that fails, and offers Retry", async () => {
+    vi.mocked(refileUncited).mockRejectedValue(new client.Refusal("no answer"));
+    await endsStale();
+    await polls(10);
+    expect(refileUncited).toHaveBeenCalledTimes(1);
+    expect(button(card(BARE), "Retry")).toBeDefined();
+  });
+
+  it("is re-filed by no page that shows its cards nowhere", async () => {
+    const { wrapper } = await opened();
+    await polls(1);
+    wrapper.unmount();
+    vi.mocked(getUncitedCards).mockImplementation(async () => uncited({ report: "stale" }));
+    await polls(3);
+    expect(refileUncited).not.toHaveBeenCalled();
+  });
+});
+
 describe("a stale report first read by Read view with its cards hidden", () => {
   async function editAfterRead() {
     const observer = stubResizeObserver();

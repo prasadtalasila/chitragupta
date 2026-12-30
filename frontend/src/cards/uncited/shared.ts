@@ -37,7 +37,7 @@ function createShared(draft: string, enabled: boolean) {
     return (said !== CHANGED ? said : null) ?? refileProblem.value ?? said;
   });
 
-  // `fresh`: read after a re-file, which is not re-filed again however it reads.
+  // `fresh`: read after a re-file of this page's, which is not re-filed again however it reads.
   async function load(fresh = false): Promise<void> {
     const mine = ++asked;
     loading = true;
@@ -94,7 +94,7 @@ function createShared(draft: string, enabled: boolean) {
     void load(true);
   }
 
-  watch(() => runs.finished[draft], () => enabled && void load(true));
+  watch(() => runs.finished[draft], () => enabled && void load(!runs.followed[draft]));
   const quiet = useOutsideChanges({ draft, enabled }, ["uncited"], () => void load());
   function stop(): void {
     asked++;
