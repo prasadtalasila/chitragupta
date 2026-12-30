@@ -85,6 +85,18 @@ def test_the_glossary_lines_are_printed_and_cut(draft, capsys):
     assert shown.endswith("...") and len(shown) == MAX_LINE + 5
 
 
+def test_a_models_words_cannot_drive_the_terminal(draft):
+    from chitragupta.cli.review.reader import render_marked, render_text
+
+    said = "log\x1b[2J\x07"
+    standing = {"draft": str(draft), "states": [], "findings": [], "gone": [], "settled": {}}
+    line = {"term": said, "title": said, "definition": said, "unit": "a", "sentence": "s"}
+    text = {**standing, "dropped": [said], "found": None, "replaced": None, "glossary": [line]}
+    marked = {"card": "mine", "term": said, "knows": True, "changed": True}
+    for out in (render_text(text), render_marked({**standing, "marked": marked})):
+        assert "\\x1b[2J\\x07" in out and all(c.isprintable() or c == "\n" for c in out)
+
+
 def test_the_text_and_the_json_are_one_dict(draft, capsys):
     hand_over(draft, [wording()])
     ran(draft, "--card", "mine", "--formats", "md")

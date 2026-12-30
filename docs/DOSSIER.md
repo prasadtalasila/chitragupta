@@ -162,8 +162,10 @@ An engineering graduate, mechanical or electronics.
 words and their sentences, so marking a word never makes a reading stale.
 Text of yours in a card's part stays in the description; a part that holds
 only words, or nothing, does not. A `###` heading of your own, such as
-`### Background`, belongs to it with all the text under it. A skill that
-rewrites `## Reader` leaves the parts as they are.
+`### Background`, belongs to it with all the text under it. Under a name no
+card has, such as `### goals`, that holds for bullets too, unless a sentence
+with `>` stands below them. A skill that rewrites `## Reader` leaves the parts
+as they are.
 
 **The argument fields** are five bullets, shipped empty:
 `problem.condition`, `problem.consequence`, `question`, `key_terms` and

@@ -17,7 +17,8 @@ from chitragupta.core.profile._card import Card, Problem, parse
 from chitragupta.core.refusals import Conflict, NotFound, OutsideProject, UsageRefused
 from chitragupta.core.text_digest import file_digest
 
-NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+# Windows takes `con.md` for a device, and a project may be opened there later.
+NAME = re.compile(r"(?!(?:con|prn|aux|nul|(?:com|lpt)\d)\Z)[a-z0-9]+(?:-[a-z0-9]+)*")
 MAX_NAME = 40
 # The reader a draft's own `scope.md` describes, which no card may be taken for.
 DRAFT_READER = "draft-reader"
@@ -79,7 +80,7 @@ def named(name: str) -> str:
         shown = printable(name[: MAX_NAME + 1])
         raise UsageRefused(
             f"`{shown}` cannot name a card: use lower-case letters, digits and single hyphens, "
-            f"at most {MAX_NAME} characters."
+            f"at most {MAX_NAME} characters, and no name Windows keeps for itself, such as `con`."
         )
     return name
 
@@ -92,6 +93,12 @@ def reader_named(name: str) -> str:
 def may_be_read_as(name: str) -> bool:
     """Whether `reader_named` takes it; a card that is gone counts too."""
     return name == DRAFT_READER or _can_name(name)
+
+
+def stands(name: str) -> bool:
+    """Whether there is such a reader now; `name` is one `may_be_read_as` takes."""
+    folders = (config.READER_CARDS_DIR, config.SAMPLE_CARDS_DIR)
+    return name == DRAFT_READER or any(os.path.lexists(each / f"{name}.md") for each in folders)
 
 
 def _real(path: Path) -> Path:

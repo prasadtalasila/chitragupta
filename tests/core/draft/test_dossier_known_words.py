@@ -38,6 +38,7 @@ SHAPES = {
     "other parts": "## Reader\n\nx\n\n### Background\n\n- not a word\n\n### me\n- load\n\n## Covers\n",
     "words": "## Reader\n\n### ece-me\n- load\n  > A load.\n\n\n## Covers\n",
     "words, no line end": "## Reader\n\n### ece-me\n- load",
+    "a block left open below": "## Reader\n\nx\n\n## Covers\n```\ny\n",
 }
 
 
@@ -225,7 +226,7 @@ They know this:
 def test_a_heading_of_the_authors_own_stays_in_the_description():
     assert reader_text(OWN).split("\n") == [
         *("An engineer.", "", "### Background", "", "He welds.", "", "- and solders", ""),
-        *("### ece", "", "They know this:"),
+        *("### gone-card", "", "- old", "", "### ece", "", "They know this:"),
     ]
     found = words_in(OWN, "ece")
     assert found.words == [Word("volt", ())]
@@ -233,6 +234,24 @@ def test_a_heading_of_the_authors_own_stays_in_the_description():
     after = with_word(OWN, "ece", "ohm", "An ohm.", False)
     assert words_in(after, "ece").words[-1] == Word("ohm", ("An ohm.",))
     assert without_word(after, "ece", "ohm") == OWN
+
+
+def test_bullets_under_a_heading_no_card_has_are_the_authors(draft):
+    own = "### background\n\n- runs a plant\n- knows PLCs\n\n### goals\n\n- judge vendors"
+    text = SCOPE.replace("An engineer.", own)
+    assert reader_text(text) == own
+    assert "reader" in filled_fields(text, draft)
+    pressed = with_word(text, "goals", "broker", SAID, False)
+    assert reader_text(pressed) == own
+    config.READER_CARDS_DIR.mkdir(parents=True)
+    (config.READER_CARDS_DIR / "goals.md").write_text("# Goals\n", encoding="utf-8")
+    assert reader_text(text) == own.partition("\n\n### goals")[0]
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_a_part_right_under_text_leaves_the_files_last_line_end(ending):
+    text = "## Reader\nfoo\n### ece-me\n- broker\n".replace("\n", ending)
+    assert without_word(text, "ece-me", "broker") == f"## Reader{ending}foo{ending}"
 
 
 def test_code_and_comments_hide_what_stands_in_them():

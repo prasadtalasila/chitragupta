@@ -129,7 +129,7 @@ def _glossary(entries: list, alone: bool, at: Now) -> tuple[list[GlossaryLine], 
 
 
 def _none_kept(dropped: list[str], lines_lost: int) -> UsageRefused:
-    whys = [one_line(why) for why in dropped]
+    whys = [printable(one_line(why)) for why in dropped]
     lines = [why if len(why) <= MAX_REASON else f"{why[:MAX_REASON]}..." for why in whys]
     more = len(lines) - MAX_REASONS
     lost = f"{counted(lines_lost, 'glossary line')} handed over with them "

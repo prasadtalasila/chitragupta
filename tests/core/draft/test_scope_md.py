@@ -231,6 +231,18 @@ def test_a_space_after_a_heading_does_not_change_what_it_is(draft, space):
     assert {"reader", "covers"} <= filled_fields(text, draft)
 
 
+def test_a_code_block_left_open_hides_no_later_section():
+    text = "## Reader\n\nx\n```\ny\n\n## Covers\n\nAll.\n~~~\n\n## Does not cover\n\nCost.\n"
+    given = [scope_md.section_text(text, name) for name in ("Reader", "Covers", "Does not cover")]
+    assert given == ["x\n```\ny", "All.\n~~~", "Cost."]
+
+
+def test_a_heading_in_a_closed_code_block_is_no_section():
+    text = "```\n## Covers\n```\n\n```\n"
+    assert scope_md.section_text(text, "Covers") == ""
+    assert scope_md.left_open(text, "Covers") == 5
+
+
 def test_a_longer_heading_is_another_section():
     assert scope_md.section_text("## Reader notes\n\nA student.\n", "Reader") == ""
 

@@ -8,7 +8,7 @@ from chitragupta.core.policy import homes, reads
 from chitragupta.core.policy.actions import Layout
 
 # `core/profile`'s rule, pinned to it by a test, since the policy imports no layer.
-_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+_NAME = re.compile(r"(?!(?:con|prn|aux|nul|(?:com|lpt)\d)\Z)[a-z0-9]+(?:-[a-z0-9]+)*")
 _LONGEST = 40
 DRAFT_READER = "draft-reader"
 

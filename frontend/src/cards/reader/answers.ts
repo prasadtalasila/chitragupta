@@ -100,11 +100,14 @@ export function readerAnswers(draft: string, reads: ReaderReads) {
     return back(how, () => answers[how].undo());
   }
 
+  // As scope.md writes it: these words at its end would otherwise name the word in another sense.
+  const asWritten = (term: string) => term.replace(/ (\\*)(?=\(in another sense\)$)/, " $1\\");
+
   // The word is on an earlier chapter's list, which other chapters read too: the server's question names that chapter.
   async function forgetThere({ card, term }: ReaderFinding, chapter: string): Promise<void> {
     let gone;
     try {
-      gone = await confirmThen(FORGETS, { draft: chapter, card, forgets: term }, { action: "Remove it there" });
+      gone = await confirmThen(FORGETS, { draft: chapter, card, forgets: asWritten(term!) }, { action: "Remove it there" });
     } catch (error) {
       own.trouble = writeProblem(error);
       return;

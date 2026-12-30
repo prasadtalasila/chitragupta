@@ -173,6 +173,7 @@ changed. A finding you answer in one place is answered in the others.
 ## 🚧 Limits
 
 A finding is a model's judgement, one reading does not find every term, and
-the chapters' glossaries decide what counts as taught. The terminal twin has
+the chapters' glossaries decide what counts as taught. Let one reading of a
+draft finish before you start the next, or the findings of one can be lost. The terminal twin has
 [the limits, with the numbers of our trial](../PROFILES.md#-limits), and
 [where the files are](../PROFILES.md#-where-the-files-are).

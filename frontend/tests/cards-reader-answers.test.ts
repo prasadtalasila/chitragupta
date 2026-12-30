@@ -209,6 +209,15 @@ describe("answering a reader's finding", () => {
     await vi.waitFor(() => expect(fileAgenda).toHaveBeenCalledWith(DRAFT));
   });
 
+  it("names a word that ends as another sense's does the way scope.md writes it", async () => {
+    then({ findings: [{ ...TERM, term: "load (in another sense)" }], settled: { aaaa: SINCE } });
+    await opened();
+    await chip("settled", "Reader");
+    vi.mocked(confirmThen).mockResolvedValueOnce(null);
+    await click(button(await openCard("aaaa"), "Remove it there"));
+    expect(vi.mocked(confirmThen).mock.calls[0]![1]).toMatchObject({ forgets: "load \\(in another sense)" });
+  });
+
   it("says why a word was not taken off there", async () => {
     then({ settled: { aaaa: SINCE } });
     await opened();

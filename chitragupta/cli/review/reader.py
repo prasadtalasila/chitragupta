@@ -17,6 +17,7 @@ from chitragupta.core.review.reader import (
     build_reader_brief,
     counts,
 )
+from chitragupta.core.printable import printable
 from chitragupta.core.review.reader_of import called
 from chitragupta.core.review.reader.marking import Marked, MarkedPayload, build_reader_known
 from chitragupta.core.review.reader.saved import replaces
@@ -136,7 +137,8 @@ def _brief(payload: BriefPayload) -> str:
 def _listed(title: str, lines: list[str]) -> list[str]:
     if not lines:
         return []
-    cut = [line if len(line) <= MAX_LINE else f"{line[:MAX_LINE]}..." for line in lines]
+    shown = [printable(one_line(line)) for line in lines]
+    cut = [line if len(line) <= MAX_LINE else f"{line[:MAX_LINE]}..." for line in shown]
     more = len(lines) - MAX_LINES
     return ["", title, *(f"  {line}" for line in cut[:MAX_LINES])] + (
         [f"  and {more} more"] if more > 0 else []
@@ -146,7 +148,8 @@ def _listed(title: str, lines: list[str]) -> list[str]:
 def _marked(marked: Marked) -> str:
     said = "is known to" if marked["knows"] else "is no longer known to"
     already = "" if marked["changed"] else ", as it was before"
-    return f"{one_line(marked['term'])} {said} {called(marked['card'])} in this draft{already}."
+    term = printable(one_line(marked["term"]))
+    return f"{term} {said} {called(marked['card'])} in this draft{already}."
 
 
 def _standing(payload: ReaderPayload | MarkedPayload) -> list[str]:
@@ -170,7 +173,7 @@ def render_text(payload: ReaderPayload) -> str:
         gone = replaces(payload["replaced"], payload["found"])
         said = f"{'' if payload['found'] else 'The hand-over held no findings.'}{gone}".strip()
         lines += [f"  {said}"] if said else []
-    lines += _listed("Left out", [one_line(why) for why in payload["dropped"]])
+    lines += _listed("Left out", payload["dropped"])
     lines += _listed(
         "Glossary lines earlier chapters lack",
         [f"{g['term']} ({g['title']}): {g['definition']}" for g in payload["glossary"]],

@@ -284,6 +284,9 @@ draft's dossier.
   may still need an explanation.
 - **A report with no findings is no proof** that this reader can follow the
   draft. No real reader has checked the cards or the findings.
+- **Let one reading of a draft finish before you start the next.** Each hands
+  its findings over in the same file, so two at once can lose the findings of
+  one, and no message says so.
 - **Only Claude Code has been tried.** The skill is written for Codex and
   OpenCode too.
 

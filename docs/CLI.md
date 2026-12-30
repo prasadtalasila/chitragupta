@@ -2191,7 +2191,7 @@ read-only. Your own live in `content/profiles/readers/cards/<name>.md`, one
 file each, and a card of yours hides a sample of the same name. A name is
 lower-case letters, digits and single hyphens, at most 40 characters. No card
 is called `draft-reader`, which stands for the reader a draft's own `scope.md`
-describes.
+describes, or has a name Windows keeps for itself, such as `con` or `aux`.
 
 | Command | Does | Exit |
 | --- | --- | --- |

@@ -22,7 +22,7 @@ from chitragupta.core.draft.scope_md import (
 )
 from chitragupta.core.markup._prose_lines import _prose_lines
 from chitragupta.core.profile import term_key
-from chitragupta.core.profile.cards import may_be_read_as
+from chitragupta.core.profile.cards import may_be_read_as, stands
 from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound
 from chitragupta.core.wording import one_line
@@ -156,8 +156,12 @@ def words_in(text: str, card: str) -> Words:
 
 
 def _known_rows(rows: list[str | None], part: _Part) -> set[int]:
-    """All of a part that holds nothing but words, or nothing at all."""
-    words = {row for entry in part.entries for row in _rows_of(entry, None)}
+    """All of a part that holds nothing but words, or nothing at all. Under a name no card has, a
+    bullet without a sentence is the author's own: a press always writes one.
+    """
+    card = stands(part.card)
+    known = (entry for entry in part.entries if card or entry.sentences)
+    words = {row for entry in known for row in _rows_of(entry, None)}
     others = (rows[row] or "" for row in range(part.first + 1, part.end) if row not in words)
     if any(row.strip() and not is_digest_line(row) for row in others):
         return words
@@ -207,12 +211,11 @@ def _open_block(text: str) -> str | None:
 
 def with_word(text: str, card: str, term: str, sentence: str, other: bool) -> str:
     """`other`: the word means something else in `sentence` than the reader knows it to."""
+    if hidden := _open_block(text):
+        raise DossierError(hidden)
     lines, section = text.split("\n"), section_rows(text, "Reader")
     if section is None:
-        raise DossierError(
-            _open_block(text)
-            or f"{SCOPE_MD} has no `## Reader` heading to keep the word under; add it."
-        )
+        raise DossierError(f"{SCOPE_MD} has no `## Reader` heading to keep the word under; add it.")
     end = section[2]
     ending = "\r" if lines[section[1]].endswith("\r") else ""
     said = f"  > {_written(sentence, _COMMENT_SIGN)}"
@@ -243,11 +246,13 @@ def _rows_of(entry: _Entry, sentence: str | None) -> set[int]:
 
 def _whole(lines: list[str], part: _Part) -> range:
     """The blank line above a part goes with it where `with_word` put one: at the end of a file
-    whose last line has no line end.
+    whose last line has no line end. Where text stands right above it, the file keeps its last line
+    end.
     """
-    cut_short = part.end == len(lines) and lines[-1].strip()
-    above = cut_short and not lines[part.first - 1].strip()
-    return range(part.first - 1 if above else part.first, part.end)
+    last, blank = part.end == len(lines), not lines[part.first - 1].strip()
+    if last and not blank and not lines[-1]:
+        return range(part.first, part.end - 1)
+    return range(part.first - 1 if last and blank and lines[-1].strip() else part.first, part.end)
 
 
 def without_word(
@@ -297,8 +302,7 @@ def mark_known(draft: Path, card: str, term: str, sentence: str, other: bool = F
         after = with_word(text, card, term, sentence, other)
         if after != text and words_in(after, card) == words_in(text, card):
             raise DossierError(
-                _open_block(text)
-                or f"A comment in {SCOPE_MD} is not closed, and would hide the word. Close it."
+                f"A comment in {SCOPE_MD} is not closed, and would hide the word. Close it."
             )
         return after
 
