@@ -112,7 +112,8 @@ The agent files them with `chitragupta review reader`, the command you use
 to see them. It checks each finding first, and leaves out a finding whose
 quote is not in the draft exactly once, and one that names a citekey your
 corpus does not hold, and says so. When it leaves out every finding, it
-files nothing and the report stays as it was. To see how the report stands now:
+files nothing, the glossary lines handed over with them included, and the
+report stays as it was. To see how the report stands now:
 
 ```console
 $ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md

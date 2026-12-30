@@ -128,14 +128,17 @@ def _glossary(entries: list, alone: bool, at: Now) -> tuple[list[GlossaryLine], 
     return kept, dropped
 
 
-def _none_kept(dropped: list[str]) -> UsageRefused:
+def _none_kept(dropped: list[str], lines_lost: int) -> UsageRefused:
     whys = [one_line(why) for why in dropped]
     lines = [why if len(why) <= MAX_REASON else f"{why[:MAX_REASON]}..." for why in whys]
     more = len(lines) - MAX_REASONS
+    lost = f"{counted(lines_lost, 'glossary line')} handed over with them "
+    lost += "was not filed either." if lines_lost == 1 else "were not filed either."
     return UsageRefused(
         "\n  ".join(
             [
                 "Every finding given was left out, so nothing was filed and no report was changed.",
+                *([lost] if lines_lost else []),
                 *lines[:MAX_REASONS],
                 *([f"and {more} more"] if more > 0 else []),
             ]
@@ -156,7 +159,7 @@ def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Readin
     glossary, more = _glossary(asked.glossary, alone, at)
     if asked.findings and not findings:
         # Filed, it would take the place of the last reading and pass for a clean one.
-        raise _none_kept(dropped + more)
+        raise _none_kept(dropped + more, len(asked.glossary))
     part = Part(
         card=name,
         section=section,

@@ -187,6 +187,21 @@ MADE_UP = wording(why="See [@made_up_2024].")
 LINE = {"term": "log", "unit": "ch-none", "sentence": "x", "definition": "y"}
 
 
+@pytest.mark.parametrize(
+    ("lines", "said"),
+    [
+        (0, None),
+        (1, "1 glossary line handed over with them was not filed either."),
+        (3, "3 glossary lines handed over with them were not filed either."),
+    ],
+)
+def test_a_refused_hand_over_counts_the_glossary_lines_lost_with_it(draft, lines, said):
+    with pytest.raises(UsageRefused) as refused:
+        read_as(draft, [wording("nowhere")], glossary=[LINE] * lines)
+    found = [row.strip() for row in str(refused.value).split("\n") if "not filed either" in row]
+    assert found == ([said] if said else [])
+
+
 def test_a_hand_over_whose_findings_are_all_left_out_files_nothing_and_says_why(draft):
     read_as(draft, [wording(), correction()])
     before = {p.name: p.read_bytes() for p in report_json(draft).parent.iterdir()}
@@ -194,12 +209,13 @@ def test_a_hand_over_whose_findings_are_all_left_out_files_nothing_and_says_why(
         read_as(draft, [wording("nowhere"), MADE_UP], glossary=[LINE])
     said = str(refused.value).split("\n")
     assert "nothing was filed" in said[0] and "no report was changed" in said[0]
-    assert [line.split(":")[0].strip() for line in said[1:]] == [
+    assert "not filed either" in said[1]
+    assert [line.split(":")[0].strip() for line in said[2:]] == [
         "Finding 1 of those given was left out",
         "Finding 2 of those given was left out",
         "Glossary line 1 of those given was left out",
     ]
-    assert "made_up_2024" in said[2]
+    assert "made_up_2024" in said[3]
     assert {p.name: p.read_bytes() for p in report_json(draft).parent.iterdir()} == before
     assert not handoff(draft).exists()
     assert quotes_of(shown(draft)) == ["a message broker", "926 bit/s"]
