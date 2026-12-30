@@ -19,6 +19,7 @@ from chitragupta.core.draft.dossier_files import (
 from chitragupta.core.draft.scope_md import (
     header_end,
     hold,
+    in_header,
     recorded,
     recorded_genre,
     with_line,
@@ -73,12 +74,10 @@ def next_step(draft: str, stage: Stage) -> str | None:
 
 
 def _place(text: str, line: str) -> str:
-    end, ending = header_end(text), ending_of(text)
-    genre = _GENRE.search(text, 0, end)
+    genre = _GENRE.search(text, 0, header_end(text))
     if genre:
-        return text[: genre.end()] + ending + line + text[genre.end() :]
-    head, rest = text[:end].rstrip(), text[end:]
-    return "".join([head, ending * 2 if head else "", line, ending, ending if rest else "", rest])
+        return text[: genre.end()] + ending_of(text) + line + text[genre.end() :]
+    return in_header(text, line)
 
 
 def with_stage(text: str, stage: Stage) -> str:

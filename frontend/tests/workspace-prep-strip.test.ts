@@ -197,6 +197,7 @@ describe("the request", () => {
   it("reads the genre and the latest topic", () => {
     expect(genreOf(SCOPE)).toBe("survey");
     expect(genreOf("# Scope\n")).toBeNull();
+    expect(genreOf("# Scope\n\n## Covers\n\n- genre: of the plant floor\n")).toBeNull();
     expect(topicOf(STEERING)).toBe("battery twins");
     expect(topicOf("- Topic: a (2026-12-01)\n- Topic: b c\n")).toBe("b c");
     expect(topicOf("# Steering\n")).toBeNull();

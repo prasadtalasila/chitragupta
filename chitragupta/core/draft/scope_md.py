@@ -15,7 +15,9 @@ from chitragupta.core.markup.structure import COMMENT
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.wording import ending_of
 
-_SECTION = re.compile(r"^## ", re.MULTILINE)
+# After a lone `\r` too, where `read_text` ends a line and a text of the raw bytes does not.
+_LINE_START = r"(?:^|(?<=\r))"
+_SECTION = re.compile(rf"{_LINE_START}## ", re.MULTILINE)
 _GLOSSARY = re.compile(r"^## Glossary[ \t]*$", re.MULTILINE)
 _FIELD = re.compile(r"^-[ \t]+(?P<key>[a-z_.]+):[ \t]*(?P<value>.*?)[ \t]*$")
 _ITEM = re.compile(r"^[ \t]+[-*+][ \t]+(?P<item>.*?)[ \t]*$")
@@ -31,7 +33,7 @@ def _indented_too(key: str) -> re.Pattern[str]:
 
 
 def _at_margin(bullet: str) -> re.Pattern[str]:
-    return re.compile(rf"^(?P<bullet>{bullet}(?P<value>[^\r\n]*))", re.MULTILINE)
+    return re.compile(rf"{_LINE_START}(?P<bullet>{bullet}(?P<value>[^\r\n]*))", re.MULTILINE)
 
 
 # The bullet each key is read from: the first that matches. They differ in the space they allow.
@@ -47,14 +49,14 @@ _READ = {
         re.MULTILINE,
     ),
     "draft digest": _at_margin(r"-\s*draft digest:"),
+    "figure-conventions": _at_margin("- figure-conventions:"),
 }
-_IN_HEADER = frozenset({"stage"})
 
 # The bullet a change of each key replaces.
 _CHANGED = {
-    "language": re.compile(r"^- language:.*$", re.MULTILINE),
-    "style": re.compile(r"^- style:.*$", re.MULTILINE),
-    "figure-conventions": re.compile(r"^- figure-conventions:.*$", re.MULTILINE),
+    "language": _at_margin("- language:"),
+    "style": _at_margin("- style:"),
+    "figure-conventions": _READ["figure-conventions"],
     "stage": _READ["stage"],
     "draft digest": _READ["draft digest"],
 }
@@ -70,7 +72,9 @@ def header_end(text: str) -> int:
 
 
 def _end_for(text: str, key: str) -> int:
-    return header_end(text) if key in _IN_HEADER else len(text)
+    # The one key read below the header too: `stamp` adds its line at the end of an older file, so
+    # drafts hold their only baseline there.
+    return len(text) if key == "draft digest" else header_end(text)
 
 
 def value_in(text: str, key: str) -> str | None:
@@ -79,13 +83,28 @@ def value_in(text: str, key: str) -> str | None:
     return found.group("value").strip() if found else None
 
 
+def in_header(text: str, line: str) -> str:
+    """`line` as the last of the header."""
+    end, ending = header_end(text), ending_of(text)
+    head, rest = text[:end].rstrip(), text[end:]
+    return "".join([head, ending * 2 if head else "", line, ending, ending if rest else "", rest])
+
+
 def with_line(text: str, key: str, line: str, place: Callable[[str, str], str]) -> str:
-    """The key's bullet replaced by `line`, or `line` put where `place` puts it."""
-    end = len(text) if key == "draft digest" else header_end(text)
-    found = _CHANGED[key].search(text, 0, end)
-    if found:
-        return text[: found.start()] + line + text[found.end() :]
-    return place(text, line)
+    """The key's bullet replaced by `line`, or `line` put where `place` puts it; where the key's
+    reader would not find it there, the bullet it does read is replaced, or the header gets it.
+    """
+    changed = _CHANGED[key].search(text, 0, _end_for(text, key))
+    if changed:
+        written = text[: changed.start()] + line + text[changed.end() :]
+    else:
+        written = place(text, line)
+    if written == text or value_in(written, key) == line.partition(":")[2].strip():
+        return written
+    read = _READ[key].search(text, 0, _end_for(text, key))
+    if read:
+        return text[: read.start("bullet")] + line + text[read.end("bullet") :]
+    return in_header(text, line)
 
 
 class Held(NamedTuple):

@@ -1875,7 +1875,8 @@ class TestDriftCollectionScoping:
             draft, "search", "digital twin", 15, 15, 100, collection="Digital twins > Modelling"
         )
         scope = target / "scope.md"
-        scope.write_text(scope.read_text() + "\n- collection: digital-twins   # Digital Twins\n")
+        line = "- collection: digital-twins   # Digital Twins\n"
+        scope.write_text(scope.read_text().replace("- draft:", f"{line}- draft:", 1))
         _seed_corpus(
             [
                 ("in_shelf_2024", "In shelf", "digital twin architecture", ("digital-twins",)),
@@ -1891,7 +1892,8 @@ class TestDriftCollectionScoping:
         target = dossier.dossier_dir(draft)
         dossier.log_retrieval(draft, "search", "digital twin", 15, 15, 100, collection="Old > X")
         scope = target / "scope.md"
-        scope.write_text(scope.read_text() + "\n- collection: (whole corpus)\n")
+        line = "- collection: (whole corpus)\n"
+        scope.write_text(scope.read_text().replace("- draft:", f"{line}- draft:", 1))
         _seed_corpus([("a_2024", "A", "digital twin architecture", ("digital-twins",))])
         assert _drift.drift(target).unresolved_collections == ["Old > X"]
 
