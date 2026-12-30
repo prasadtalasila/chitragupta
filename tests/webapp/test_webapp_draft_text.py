@@ -14,7 +14,7 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
 from tests.journal_named import refused, unfinished
-from tests.webapp._edited import edited_after
+from tests.webapp._edited import RAWS, edited_after, edited_before
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, TRUST, confirmed
 from tests.webapp.test_webapp_feedback import QUOTE, REWRITE, TAKEN
@@ -42,6 +42,21 @@ def test_a_draft_is_read_with_the_fingerprint_a_save_must_carry(project, client)
     found = _read(client)
     assert found["text"] == (project / SURVEY).read_text("utf-8")
     assert len(found["expect"]) == 64
+
+
+@pytest.mark.parametrize("raw", list(RAWS.values()), ids=list(RAWS))
+def test_the_text_read_and_its_fingerprint_are_of_the_same_bytes(project, client, raw):
+    (project / SURVEY).write_bytes(raw)
+    with edited_before(draft_text, "fingerprint", project / SURVEY, b"# Theirs\n"):
+        found = _read(client)
+    assert found["text"] == raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    assert found["expect"] == fingerprint([Path(SURVEY)], {Path(SURVEY): raw})
+    assert _save(client, found["text"], found["expect"]).status_code == 409
+    assert (project / SURVEY).read_bytes() == b"# Theirs\n"
+    (project / SURVEY).write_bytes(raw)
+    assert _read(client)["expect"] == found["expect"]
+    assert _save(client, found["text"], found["expect"]).status_code == 200
+    assert (project / SURVEY).read_bytes() == found["text"].encode("utf-8")
 
 
 def test_the_text_carries_the_title_the_steps_give_and_none_where_the_draft_has_none(

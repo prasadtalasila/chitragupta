@@ -131,8 +131,10 @@ def _read(draft: str) -> DraftText:
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No draft at {draft}: its dossier is there, but the draft is not.")
-    text = path.read_text(encoding="utf-8")
-    found = DraftText(draft=draft, text=text, expect=fingerprint([path]))
+    raw = path.read_bytes()
+    # One read for both: an edit between two would pass for text the page has shown.
+    expect = fingerprint([path], {path: raw})
+    found = DraftText(draft=draft, text=as_read_text(raw, path), expect=expect)
     title, stage = draft_title(path), stage_of_draft(path)
     if title != path.stem:
         found["title"] = title

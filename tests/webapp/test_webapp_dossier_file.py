@@ -1,11 +1,13 @@
 import os
+from pathlib import Path
 
 import pytest
 
 from chitragupta.core.draft import snapshots
+from chitragupta.core.fingerprint import fingerprint
 from chitragupta.webapp._routes import dossier_file
 from tests.journal_named import refused, unfinished
-from tests.webapp._edited import edited_after
+from tests.webapp._edited import RAWS, edited_after, edited_before
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, SURVEY_DOSSIER
 
@@ -32,6 +34,23 @@ def test_a_dossier_file_is_read_with_the_fingerprint_a_save_must_carry(project, 
     assert found["text"] == (project / SURVEY_DOSSIER / "sections.md").read_text("utf-8")
     assert found["name"] == "sections.md" and found["draft"] == SURVEY
     assert len(found["expect"]) == 64
+
+
+@pytest.mark.parametrize("raw", list(RAWS.values()), ids=list(RAWS))
+def test_the_text_read_and_its_fingerprint_are_of_the_same_bytes(project, client, raw):
+    name = Path(SURVEY_DOSSIER) / "scope.md"
+    path = project / name
+    path.write_bytes(raw)
+    with edited_before(dossier_file, "fingerprint", path, b"# Theirs\n"):
+        found = _read(client)
+    assert found["text"] == raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    assert found["expect"] == fingerprint([name], {name: raw})
+    assert _save(client, found["text"], found["expect"]).status_code == 409
+    assert path.read_bytes() == b"# Theirs\n"
+    path.write_bytes(raw)
+    assert _read(client)["expect"] == found["expect"]
+    assert _save(client, found["text"], found["expect"]).status_code == 200
+    assert path.read_bytes() == found["text"].encode("utf-8")
 
 
 def test_a_save_is_written_as_sent_and_snapshotted_first(project, client):

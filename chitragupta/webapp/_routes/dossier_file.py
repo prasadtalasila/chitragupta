@@ -16,6 +16,7 @@ from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.journal import read_held, refuse_in_flight
 from chitragupta.core.draft.dossier import dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
+from chitragupta.core.failures import as_read_text
 from chitragupta.core.refusals import NotFound
 from chitragupta.webapp import _executor
 from chitragupta.webapp._paths import DOSSIERS, DRAFTS, MAX_PATH, confined, refused, unlinked
@@ -109,10 +110,14 @@ def _located(draft: str, name: str) -> tuple[str, Path]:
 
 def _read(draft: str, name: str) -> DossierFile:
     _, path = _located(draft, name)
-    text = path.read_text(encoding="utf-8")
-    editable = name in CREATED_BY
+    raw = path.read_bytes()
     return DossierFile(
-        draft=draft, name=name, text=text, expect=fingerprint([path]), editable=editable
+        draft=draft,
+        name=name,
+        text=as_read_text(raw, path),
+        # One read for both: an edit between two would pass for text the page has shown.
+        expect=fingerprint([path], {path: raw}),
+        editable=name in CREATED_BY,
     )
 
 
