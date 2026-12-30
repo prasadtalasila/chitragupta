@@ -186,7 +186,7 @@ useEventListener(
                   <span class="rounded border px-1 text-[0.65rem] font-semibold uppercase" :style="one.row.settled ? undefined : { color: one.type.tone }">{{ one.type.name }}</span>
                   <button type="button" :data-row-toggle="one.key" :aria-expanded="isOpen(group, one.key)" class="flex min-w-40 flex-1 items-center gap-1.5 text-start" @click="flip(group, one.key)">
                     <template v-if="one.row.settled">
-                      <span :data-settled="one.row.settled">{{ one.row.settled }}</span>{{ " " }}
+                      <span :data-settled="one.row.settled" class="line-clamp-2 wrap-anywhere">{{ one.row.settled }}</span>{{ " " }}
                       <span class="ms-auto shrink-0">line {{ one.row.line }}</span>
                     </template>
                     <component :is="one.type.summary" v-else :row="one.row" />

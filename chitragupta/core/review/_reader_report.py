@@ -51,11 +51,15 @@ Why = Literal["card gone", "card unreadable", "draft", "card", "earlier chapters
 
 # Worked out on every read, never filed.
 class ReaderState(TypedDict):
+    """`read` is when the card's oldest part was read, which is the report's age; `latest` is when
+    its newest was, which one section read again moves. Null when no time is on record.
+    """
+
     card: str
     stale: bool
     why: Why | None
-    # When its oldest part was read.
     read: str | None
+    latest: str | None
 
 
 class ReaderReport(review.AidEnvelope):
@@ -226,7 +230,13 @@ def _state(name: str, parts: list[Part], cards: Cards, at: Now, read: Mapping) -
     found = {_why(part, cards[name], at) for part in parts}
     why = next((each for each in get_args(Why) if each in found), None)
     times = [read[key] for part in parts if (key := section_key(part)) in read]
-    return ReaderState(card=name, stale=why is not None, why=why, read=min(times, default=None))
+    return ReaderState(
+        card=name,
+        stale=why is not None,
+        why=why,
+        read=min(times, default=None),
+        latest=max(times, default=None),
+    )
 
 
 def states(

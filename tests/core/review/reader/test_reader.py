@@ -96,6 +96,18 @@ def test_the_nearest_of_two_places_alike_is_judged_by_the_quotes_line():
     assert shown(draft)["findings"][0]["line"] == one["line"] == 4
 
 
+def test_a_card_is_as_old_as_its_oldest_part_and_as_new_as_its_newest(draft):
+    read_as(draft, [wording()])
+    read_as(draft, [wording("cheap", term=None)], section="Money")
+    one, two = "2026-12-01T00:00:00+00:00", "2026-12-02T00:00:00+00:00"
+    _reader_run.record(draft, {("mine", None, None): one, ("mine", "Money", 1): two})
+    (state,) = shown(draft)["states"]
+    assert (state["read"], state["latest"]) == (one, two)
+    _reader_run.record(draft, {})
+    (state,) = shown(draft)["states"]
+    assert (state["read"], state["latest"]) == (None, None)
+
+
 def test_the_draft_is_never_changed(draft):
     before = draft.read_bytes()
     read_as(draft, [wording()])
@@ -385,7 +397,9 @@ CHANGES = {
 @pytest.mark.parametrize("change", CHANGES)
 def test_each_change_makes_the_part_stale_and_says_why(chapter, change):
     state = read_as(chapter, [wording()])["states"]
-    assert state == [{"card": "mine", "stale": False, "why": None, "read": state[0]["read"]}]
+    read = state[0]["read"]
+    assert read is not None
+    assert state == [{"card": "mine", "stale": False, "why": None, "read": read, "latest": read}]
     CHANGES[change](chapter)
     (state,) = shown(chapter)["states"]
     assert (state["stale"], state["why"]) == (True, change)

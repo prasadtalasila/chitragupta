@@ -18,7 +18,7 @@ export const LOOSE = finding("bbbb", { place: "Trust is behavioural as much as t
 export const WRONG = finding("cccc", { kind: "correction", place: "of forty deployments, twenty-eight systems described as twins were, by", quote: "twenty-eight systems", why: "28 of 43 is not 28 of 40.", fix: "twenty-eight of the forty-three systems" });
 export const FINDINGS = [TERM, LOOSE, WRONG];
 
-export const state = (card: string, fields: Partial<ReaderState> = {}): ReaderState => ({ card, stale: false, why: null, read: hoursAgo(2), ...fields });
+export const state = (card: string, fields: Partial<ReaderState> = {}): ReaderState => ({ card, stale: false, why: null, read: hoursAgo(2), latest: fields.read === undefined ? hoursAgo(2) : fields.read, ...fields });
 export const part = (card: string, fields: Partial<ReaderPayload["parts"][number]> = {}): ReaderPayload["parts"][number] => ({ card, section: null, nth: null, alone: false, draft: "0123456789ab", basis: { text: "t", free: [], remind: [], explain: ["synchronisation"] }, taught: {}, ...fields });
 
 export function reading(fields: Partial<ReaderPayload> = {}): ReaderPayload {

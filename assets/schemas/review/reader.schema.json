@@ -405,6 +405,7 @@
     "ReaderState": {
       "title": "ReaderState",
       "type": "object",
+      "description": "`read` is when the card's oldest part was read, which is the report's age; `latest` is when its newest was, which one section read again moves. Null when no time is on record.",
       "properties": {
         "card": {
           "type": "string"
@@ -438,13 +439,24 @@
               "type": "null"
             }
           ]
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "card",
         "stale",
         "why",
-        "read"
+        "read",
+        "latest"
       ],
       "additionalProperties": false
     },

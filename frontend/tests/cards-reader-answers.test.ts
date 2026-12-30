@@ -52,7 +52,7 @@ describe("answering a reader's finding", () => {
     expect(shownIds()).not.toContain("mine:aaaa");
     expect(text(toast())).toBe("Dismissed for ECE + ME Undo");
     await chip("settled", "Reader");
-    expect(settledSays("aaaa")).toBe("“synchronisation” dismissed for ECE + ME until this sentence changes line 22");
+    expect(settledSays("aaaa")).toBe("“synchronisation” dismissed for ECE + ME line 22");
     expect(buttons(card("aaaa")).slice(1)).toEqual(["Undo"]);
     then({});
     await click(button(toast()!, "Undo"));
@@ -67,10 +67,11 @@ describe("answering a reader's finding", () => {
     await click(button(await openCard("cccc"), "Dismiss"));
     expect(text(toast())).toBe("Dismissed for every reader Undo");
     await chip("settled", "Reader");
-    expect(settledSays("cccc")).toContain("“twenty-eight systems” dismissed for every reader until this sentence changes");
+    expect(settledSays("cccc")).toContain("“twenty-eight systems” dismissed for all");
     await click(button(card("cccc"), "Undo"));
     expect(unacceptSources).toHaveBeenCalledWith(DRAFT, ["cccc"]);
     const found = await openCard("cccc");
+    expect(text(found)).toContain("Dismissed for every reader until this sentence changes.");
     expect(text(found.querySelector("blockquote"))).toBe("twenty-eight systems");
     expect(buttons(found).slice(1)).toEqual(["Undo"]);
     await click(button(found, "Undo"));
@@ -120,7 +121,8 @@ describe("answering a reader's finding", () => {
     expect(vi.mocked(fileAgenda).mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0]!);
     expect(text(toast())).toBe("“synchronisation” is now under Use freely Undo");
     await chip("settled", "Reader");
-    expect(settledSays("aaaa")).toBe("“synchronisation” is under Use freely on ECE + ME line 22");
+    expect(text(await openCard("aaaa"))).toContain("“synchronisation” is under Use freely on ECE + ME.");
+    expect(settledSays("aaaa")).toBe("“synchronisation” is under Use freely line 22");
   });
 
   it("says that the agenda is behind when it could not be filed again", async () => {
@@ -159,7 +161,10 @@ describe("answering a reader's finding", () => {
     then({ findings: [{ ...LOOSE, quote }], settled: { bbbb: "dismissed" } });
     await opened();
     await chip("settled", "Reader");
-    expect(settledSays("bbbb")).toContain("“This survey groups the sample corpus…” dismissed for ECE + ME");
+    expect(settledSays("bbbb")).toContain("“This survey groups the…” dismissed for ECE + ME");
+    const found = await openCard("bbbb");
+    expect(text(found.querySelector("blockquote"))).toBe(quote.replace("\n", " "));
+    expect(text(found)).toContain("Dismissed for ECE + ME until this sentence changes.");
   });
 
   it("takes the term out on Undo when a first try had marked it and only its answer was lost", async () => {

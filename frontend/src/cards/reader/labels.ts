@@ -24,15 +24,19 @@ export function named(terms: readonly string[]): string {
 // A number is right or wrong for every reader; wording is one reader's.
 export const readerOf = (kind: ReaderFinding["kind"], title: string) => (kind === "correction" ? "every reader" : title);
 
-const LONGEST = 40;
+// A settled row has two lines of the narrowest panel, which also cuts what a long card title leaves over.
+const LONGEST = 24;
 
-// What a finding is about, in a few of its own words.
-function about({ term, quote }: ReaderFinding): string {
-  const words = (term ?? quote).replace(/\s+/g, " ");
-  return words.length > LONGEST ? `${words.slice(0, LONGEST).replace(/\s+\S*$/, "")}…` : words;
+function cut(words: string): string {
+  const line = words.replace(/\s+/g, " ");
+  return line.length > LONGEST ? `${line.slice(0, LONGEST).replace(/\s+\S*$/, "")}…` : line;
 }
 
-export function settledSays(how: Settled, finding: ReaderFinding, title: string): string {
-  if (how === "known") return `${named([finding.term!])} under Use freely on ${title}`;
-  return `“${about(finding)}” dismissed for ${readerOf(finding.kind, title)} until this sentence changes`;
+// The row's words; its detail says the whole, with settledWhole.
+export function settledSays(how: Settled, { term, quote, kind }: ReaderFinding, title: string): string {
+  return how === "known" ? `${named([cut(term!)])} under Use freely` : `“${cut(term ?? quote)}” dismissed for ${kind === "correction" ? "all" : title}`;
+}
+
+export function settledWhole(how: Settled, { term, kind }: ReaderFinding, title: string): string {
+  return how === "known" ? `${named([term!])} under Use freely on ${title}.` : `Dismissed for ${readerOf(kind, title)} until this sentence changes.`;
 }

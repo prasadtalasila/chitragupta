@@ -84,6 +84,20 @@ describe("when the reader's report is read", () => {
     expect(shownIds().every((id) => id!.startsWith("mine:"))).toBe(true);
   });
 
+  it("goes to a card that read one section again, though its oldest part is older than the card picked", async () => {
+    const both = (ece: object) => reading({ parts: [part("mine"), part("ece")], findings: [...FINDINGS, ...readAs("ece").findings], states: [state("mine"), state("ece", ece)] });
+    const old = hoursAgo(30);
+    vi.mocked(getReading).mockResolvedValue(both({ read: old, latest: old }));
+    await opened();
+    await change((await report()).querySelector<HTMLSelectElement>("[data-reader-pick]")!, "mine");
+    vi.mocked(getReading).mockResolvedValue(both({ read: old, latest: hoursAgo(0) }));
+    await runs(COMMAND);
+    expect(text(dot())).toBe("Reader: ECE, 1 d ago");
+    expect(shownIds().every((id) => id!.startsWith("ece:"))).toBe(true);
+    const names = [...(await report()).querySelectorAll("[data-reader-pick] option")].map((one) => one.textContent!.trim());
+    expect(names).toEqual(["ECE, 1 d ago", "ECE + ME, 2 h ago"]);
+  });
+
   it("is when the review index says that the filed report changed", async () => {
     let modified = "2026-12-30T00:00:00Z";
     const rest = vi.mocked(fetch).getMockImplementation()!;

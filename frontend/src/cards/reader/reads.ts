@@ -18,7 +18,7 @@ export const WAITED = "Another command is still reading this draft's reader repo
 export const keyOf = (finding: Finding) => `${finding.card}:${finding.id}`;
 
 const noReport = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "not_found";
-const newestFirst = (one: ReaderState, other: ReaderState) => (other.read ?? "").localeCompare(one.read ?? "");
+const newestFirst = (one: ReaderState, other: ReaderState) => (other.latest ?? "").localeCompare(one.latest ?? "");
 
 // The draft's report, and the one card of those read whose findings are shown.
 export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
@@ -44,7 +44,7 @@ export function readerReads(draft: string, views: ReadonlySet<ReaderSource>) {
 
   // A card picked stays while the report holds the same readings: one newer than all of them is shown in its place.
   function take(found: ReaderPayload): void {
-    const latest = found.states.reduce((last, { read }) => (read !== null && read > last ? read : last), newest ?? "");
+    const latest = found.states.reduce((last, { latest: one }) => (one !== null && one > last ? one : last), newest ?? "");
     if (newest !== null && latest !== newest) state.picked = null;
     newest = latest;
     Object.assign(state, { payload: found, known: true, unread: null });

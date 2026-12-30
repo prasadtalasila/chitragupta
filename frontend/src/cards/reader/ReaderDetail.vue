@@ -4,6 +4,7 @@ import { computed, inject } from "vue";
 import { Button } from "@/components/ui/button";
 
 import { READER, type ReaderRow } from "./context";
+import { settledWhole } from "./labels";
 
 const props = defineProps<{ row: ReaderRow }>();
 const reader = inject(READER)!;
@@ -14,6 +15,7 @@ const off = computed(() => props.row.edited || reader.doing !== null);
 <template>
   <div class="flex flex-col gap-1.5 wrap-anywhere">
     <p v-if="row.edited" class="text-muted-foreground">edited, re-checks after save</p>
+    <p v-if="row.state !== 'open'">{{ settledWhole(row.state, finding, reader.title(finding.card)) }}</p>
     <p data-where class="text-muted-foreground">{{ reader.title(finding.card) }} · line {{ finding.line }}</p>
     <blockquote class="border-reader-foreground/50 border-s-2 ps-2 whitespace-pre-line">{{ finding.quote }}</blockquote>
     <p class="whitespace-pre-line">{{ finding.why }}</p>

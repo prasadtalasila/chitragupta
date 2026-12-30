@@ -56,7 +56,7 @@ describe("the Reader card type", () => {
   });
 
   it("shows each open finding beside its sentence, names the card and its age, and offers its filters", async () => {
-    says({ settled: { bbbb: "known" } });
+    says({ findings: [TERM, { ...LOOSE, term: "trust" }, WRONG], settled: { bbbb: "known" } });
     await opened();
     expect(new Set(shownIds())).toEqual(new Set(["mine:aaaa", "mine:cccc"]));
     expect([text(dot()), dot()!.dataset.state]).toEqual(["Reader: ECE + ME, 2 h ago", "ok"]);
