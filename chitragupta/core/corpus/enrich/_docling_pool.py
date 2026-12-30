@@ -1,7 +1,5 @@
-"""The process-pool leg of Docling parsing. `parse_doc` and `_build_converter` are imported inside
-the functions that need them: `docling_parse.py` imports this module, so a top-level import would be
-circular. `parse_one` is pickled into spawned workers, so it must stay a plain module-level
-one-tuple function.
+"""The process-pool leg of Docling parsing. `parse_one` is pickled into spawned workers, so it must
+stay a plain module-level one-tuple function.
 """
 
 import logging
@@ -12,6 +10,13 @@ from typing import Any, Literal, TypedDict
 from chitragupta.core import config, events
 from chitragupta.core.corpus import logging_setup, pdf_split, pdf_text
 from chitragupta.core.corpus.enrich._docling_cache import _save_cache
+from chitragupta.core.corpus.enrich._docling_document import (
+    POOL_DEATH_ERROR,
+    STALL_ERROR,
+    _build_converter,
+    _failure_status,
+    parse_doc,
+)
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 
 logger = logging.getLogger("chitragupta.enrich.docling_parse")
@@ -33,26 +38,6 @@ def progress(done: int, total: int, citekey: str) -> None:
     logging_setup.log_only(logger, f"  [{done}/{total}] {citekey}")
 
 
-class _LazyConverter:
-    """One converter for the whole corpus, built on first actual use, so a fully-cached re-run never
-    loads the models. Keep the reuse even where a build looks cheap: that cost belongs to the
-    installed docling. Rebuilt when the process falls back to the CPU: the device is fixed at build.
-    """
-
-    def __init__(self) -> None:
-        self._converter = None
-        self._device = None
-
-    def convert(self, pdf_path) -> Any:
-        device = pdf_text.worker_device()
-        if self._converter is None or self._device != device:
-            from chitragupta.core.corpus.enrich.docling_parse import _build_converter
-
-            self._converter = _build_converter()
-            self._device = device
-        return self._converter.convert(pdf_path)
-
-
 # One converter per worker *process*, not per document: the pipeline cache lives on the instance,
 # so per-document builds reload every model. Keyed on everything that changes what a converter
 # *is*.
@@ -62,8 +47,6 @@ _WORKER_CONVERTER_KEY = None
 
 def _worker_converter(threads: int | None) -> Any:
     global _WORKER_CONVERTER, _WORKER_CONVERTER_KEY
-    from chitragupta.core.corpus.enrich.docling_parse import _build_converter
-
     # Not the image settings: the converter generates no bitmaps (`_docling_crops` applies the
     # scale). `_docling_cache` still records both because they change the outputs.
     key = (
@@ -101,8 +84,6 @@ def parse_one(job: tuple, converter: Any = None) -> tuple:
     took *before* converting (a PDF replaced mid-parse isn't recorded against old text).
     `converter` stands in for docling's when a split PDF's pieces are already parsed.
     """
-    from chitragupta.core.corpus.enrich.docling_parse import parse_doc
-
     doc, threads = job
     cache: dict = {}
     try:
@@ -159,8 +140,6 @@ def _adopt_cached(
     """Parsed serially in the parent rather than sent to a worker. Filtered by a citekey set, not `d
     not in pending`, to avoid a quadratic dataclass scan.
     """
-    from chitragupta.core.corpus.enrich.docling_parse import _failure_status, parse_doc
-
     pending_keys = {d.citekey for d in pending}
     for doc in docs:
         if doc.citekey in pending_keys:
@@ -251,8 +230,6 @@ def _account_for_unfinished(
     """A killed worker (realistically the OOM killer) takes the pool down; its unparsed documents
     must not vanish from `status` (#509).
     """
-    from chitragupta.core.corpus.enrich.docling_parse import POOL_DEATH_ERROR, STALL_ERROR
-
     if broken is not None:
         # States the policy, not a count of attempts this run spent.
         logging_setup.say(

@@ -4,7 +4,12 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.corpus import passages
-from chitragupta.core.corpus.enrich import _docling_cache, doc_vectors, docling_parse
+from chitragupta.core.corpus.enrich import (
+    _docling_cache,
+    _docling_document,
+    doc_vectors,
+    docling_parse,
+)
 from chitragupta.core.corpus.enrich.corpus import CorpusDoc
 from tests.core.corpus.test_enrich_docling_parse import FakeDocumentConverter, fake_docling  # noqa: F401
 
@@ -150,7 +155,7 @@ class TestTheDoclingCacheIsReadBeforeItIsTrusted:
             "ocr": config.PARSER_OCR,
             "image_scale": config.DOCLING_IMAGE_SCALE,
             "formulas": config.DOCLING_FORMULAS,
-            "items": {doc.citekey: docling_parse._fingerprint(doc)},
+            "items": {doc.citekey: _docling_document._fingerprint(doc)},
         }
         return json.dumps(payload, ensure_ascii=False)
 

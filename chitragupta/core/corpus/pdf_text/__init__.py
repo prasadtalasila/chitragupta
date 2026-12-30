@@ -17,6 +17,7 @@ from chitragupta.core.corpus.pdf_text._backends import _extract_docling, _extrac
 from chitragupta.core.corpus.pdf_text._converter import (
     _docling_converter,
     _reset_docling_converter,
+    _reset_worker_device,
     check_docling_status,
 )
 from chitragupta.core.corpus.pdf_text._errors import (
@@ -62,7 +63,6 @@ from chitragupta.core.corpus.pdf_text._startup import (
 )
 from chitragupta.core.corpus.pdf_text._worker import (
     _demote_to_cpu,
-    _reset_worker_device,
     init_worker,
     is_cuda_oom,
     worker_device,
