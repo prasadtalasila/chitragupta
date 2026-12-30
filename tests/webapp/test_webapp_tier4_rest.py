@@ -140,7 +140,7 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert answer.status_code == 200, answer.text
     found = answer.json()
     assert found["payload"]["performed"] is True
-    assert found["snapshot"].startswith("webapp-32-")
+    assert found["snapshot"].startswith("webapp-restore-2")
     assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
     assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
     assert snapshots.list_versions(project / SURVEY)[-1].label == found["snapshot"]
@@ -527,4 +527,4 @@ def test_a_restore_over_a_draft_keeps_its_snapshot_and_makes_no_second_copy(proj
     archive = build_dossier_export(["dt-overview/survey"])["archive"].rsplit("/", 1)[-1]
     found = confirmed(client, RESTORE, {"archive": archive}).json()
     assert (found["payload"]["saved"], len(list(project.glob("drafts-*")))) == (None, 1)
-    assert found["snapshot"].startswith("webapp-32-")
+    assert found["snapshot"].startswith("webapp-restore-2")

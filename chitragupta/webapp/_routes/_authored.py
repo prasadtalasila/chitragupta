@@ -21,6 +21,7 @@ from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._rollback import take_webapp_snapshot
+from chitragupta.core.policy import rows
 from chitragupta.core.policy.scope import READ, UNRESTRICTED
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _spare
@@ -36,6 +37,10 @@ ROLLING = (
     "This draft is being rolled back. Wait for the rollback to finish, then look at the draft "
     "again before you write."
 )
+
+# Left out of a snapshot's name. A test holds that two commands never get the same one.
+_LAYERS = frozenset({"draft", "review", "corpus"})
+_DO_IT = frozenset({"--apply", "--force"})
 
 Expect = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Drafts = Callable[[dict[str, Any]], tuple[str, ...]]
@@ -141,6 +146,18 @@ def confirming(route: AuthoredRoute, arguments: dict[str, Any]) -> ConfirmPayloa
     )
 
 
+def kind_of(route: AuthoredRoute) -> str:
+    """The command a snapshot is taken before, such as `apply-renames` or `style-from`."""
+    row = rows.BY_NUMBER[route.row]
+    layer, *words = row.verb.split()
+    if layer not in _LAYERS:
+        words = [layer, *words]
+    if words[0] == "dossier":
+        words = words[1:]
+    flags = [flag.removeprefix("--") for flag in row.flags if flag not in _DO_IT]
+    return "-".join([*words, *flags])
+
+
 def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> AuthoredResult:
     if watched(route, arguments) != expect:
         raise Conflict(CHANGED)
@@ -148,7 +165,7 @@ def perform(route: AuthoredRoute, arguments: dict[str, Any], expect: str) -> Aut
     # Before any snapshot: a write the journal refuses must leave none behind.
     refuse_in_flight("The write", [path for draft in kept for path in dossier_files(draft)])
     for draft in kept:
-        label = take_webapp_snapshot(Path(draft), str(route.row)).label
+        label = take_webapp_snapshot(Path(draft), kind_of(route)).label
     payload = route.builder(**arguments, write_scope=UNRESTRICTED)
     gated = list(route.gate(arguments))
     gate = build_gate(gated, write_scope=READ) if gated else None

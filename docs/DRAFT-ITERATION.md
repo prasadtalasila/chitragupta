@@ -444,7 +444,7 @@ The automatic ones, by label:
 | --- | --- |
 | `webapp-bind-*` | the agent may write the draft you handed it |
 | `webapp-edit-*` | a Save, of the draft or a dossier file, over bytes the webapp did not write |
-| `webapp-<row>-*` | a write you confirmed in the webapp, by its row in the approval model |
+| `webapp-<command>-*` | a write you confirmed in the webapp, by its command, such as `webapp-apply-renames-*`; an older snapshot may carry a number instead |
 | `before-rollback-*` | a rollback |
 | `carry-before-*`, `undo-carry-before-*` | a carry or its Undo, in each draft it writes |
 | `cli-style-fix-*` | `draft style fix` |

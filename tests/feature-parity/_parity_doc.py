@@ -2,9 +2,9 @@ import textwrap
 from collections.abc import Iterable, Mapping
 
 from _parity_cases import JobCase, NoRoute
-from _parity_census import label
 
 from chitragupta.core.policy.rows import Row
+from tests.policy_rows import label
 
 HEADING = "## 🌐 Where each command lives in the webapp"
 WRITES = {
@@ -50,10 +50,9 @@ def render(table: Iterable[Row], cases: Iterable, jobs: Iterable[JobCase], no_ro
         if route not in routes.setdefault(case.row, []):
             routes[case.row].append(route)
     opening = (
-        f"{len(routes)} of the {len(found)} commands and modes have a route in the webapp; "
-        f"{len(found) - len(routes)} do not, and each line says why. A test renders this table "
-        "from the parity census in `tests/feature-parity/`, and fails when the two differ. The "
-        "page's buttons and the routes they post are listed in `frontend/src/workspace/catalogue.ts` "
+        "Each command and mode, with its route in the webapp or the reason it has none. A test "
+        "renders this table from the parity census in `tests/feature-parity/`, and fails when the "
+        "two differ. The page's buttons and the routes they post are listed in `frontend/src/workspace/catalogue.ts` "
         "(a draft's steps), `frontend/src/corpus/views.ts` (the Corpus screen), "
         "`frontend/src/book/rows.ts` and `frontend/src/actions/actions.ts` (the Book screen)."
     )

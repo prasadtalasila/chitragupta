@@ -28,12 +28,6 @@ def test_a_changed_cell_is_caught():
     assert _section(text + "\n## next\n") != _rendered()
 
 
-def test_the_section_opens_with_the_pinned_counts():
-    assert "149 of the 167 commands and modes have a route in the webapp; 18 do not" in " ".join(
-        _rendered().split()
-    )
-
-
 def test_each_kind_of_exclusion_reads_as_its_own_line():
     text = _rendered()
     assert "| `init` | -- | CLI only: it scaffolds a project" in text
