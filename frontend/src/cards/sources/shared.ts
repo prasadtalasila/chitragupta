@@ -9,7 +9,7 @@ import type { ClaimSpan } from "@/editor/tracked";
 import { useConsoleStore } from "@/stores/console";
 
 import { useNudges } from "./nudges";
-import { useOutsideChanges } from "./outside";
+import { useOutsideChanges } from "@/cards/outside";
 import { useSourceRuns } from "./runs";
 
 // Where the cards' sentences are in the text a view shows: the editor's, or Read view's, which hands Rephrase to Edit.

@@ -6,7 +6,7 @@ import { acceptSources, unacceptSources } from "@/api/sources";
 import { Refusal } from "@/api/client";
 import { getUncitedCards } from "@/api/uncited";
 import { perDraft } from "@/cards/perDraft";
-import { useOutsideChanges } from "@/cards/sources/outside";
+import { useOutsideChanges } from "@/cards/outside";
 import type { SourcesSource } from "@/cards/sources/shared";
 import { useConsoleStore } from "@/stores/console";
 

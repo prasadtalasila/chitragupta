@@ -6,7 +6,7 @@ import { writeProblem } from "@/api/problems";
 import { acceptSources, unacceptSources } from "@/api/sources";
 import { refileVerbatim } from "@/api/verbatim";
 import { perDraft } from "@/cards/perDraft";
-import { useOutsideChanges } from "@/cards/sources/outside";
+import { useOutsideChanges } from "@/cards/outside";
 import { busy } from "@/cards/sources/runs";
 import { useConsoleStore } from "@/stores/console";
 
