@@ -1,4 +1,4 @@
-"""Reader cards. Imports only `core/` leaf modules."""
+"""Reader cards, and the catalogue of writing techniques. Imports only `core/` leaf modules."""
 
 from chitragupta.core.profile._card import (
     HEADINGS,
