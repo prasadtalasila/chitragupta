@@ -43,7 +43,7 @@ def _prose(draft: Path) -> str:
     """Offsets are kept."""
     text = draft.read_text(encoding="utf-8")
     if citation_gate.is_latex(draft):
-        return citation_gate._blank_code(text, latex=True)
+        return citation_gate.blank_code(text, latex=True)
     return structure.code_blanked(text)[: structure.reference_span(text)[0]]
 
 

@@ -36,7 +36,7 @@ _COMMENT_RE = re.compile(r"<!--(?:-?>|.*?-->)", re.DOTALL)
 # "Further reading" is this check's own addition; reference-list URLs come from the ledger.
 _FURTHER_READING_RE = re.compile(r"Further[ \t]+reading[ \t]*", re.IGNORECASE)
 
-# Code bodies come from `structure.code_bodies`, not `citation_gate._blank_code`, which includes the
+# Code bodies come from `structure.code_bodies`, not `citation_gate.blank_code`, which includes the
 # delimiter lines; an info string cannot overflow.
 
 

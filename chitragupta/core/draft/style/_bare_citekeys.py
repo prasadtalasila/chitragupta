@@ -111,7 +111,7 @@ def _tex_hits(text: str, keys: set) -> "list[tuple[int, str, str]]":
     """(offset, key, "prose" | "quoted" | "code"): comments, verbatim and every citation command are
     blanked.
     """
-    prose = citation_gate._blank_code(text, latex=True, prose_only=True)
+    prose = citation_gate.blank_code(text, latex=True, prose_only=True)
     prose = _without_citations(prose, set(), text, latex=True)
     hits = []
     for match in _TEXTTT_RE.finditer(prose):

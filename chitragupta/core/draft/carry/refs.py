@@ -67,7 +67,7 @@ def outside_code(change: Callable[[str], str], *, latex: bool = False) -> Callab
     """Code as the gate reads it is kept byte for byte: an example of a label is not one."""
 
     def changed(text: str) -> str:
-        blanked = citation_gate._blank_code(text, latex=latex)
+        blanked = citation_gate.blank_code(text, latex=latex)
         pieces = []
         for code, run in itertools.groupby(range(len(text)), lambda at: text[at] != blanked[at]):
             at = list(run)

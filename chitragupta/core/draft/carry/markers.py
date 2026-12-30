@@ -57,8 +57,8 @@ def _renamed(text: str, kind: str, old: str, new: str) -> str:
 
 def unique(text: str, target_text: str) -> tuple[str, list[str]]:
     """The references inside `text` follow. Code, in either text, declares nothing."""
-    taken = set(declared(citation_gate._blank_code(lf(target_text))))
-    carried = declared(citation_gate._blank_code(lf(text)))
+    taken = set(declared(citation_gate.blank_code(lf(target_text))))
+    carried = declared(citation_gate.blank_code(lf(text)))
     renames = []
     for kind, ident in carried:
         if kind == "figure" or (kind, ident) not in taken:

@@ -60,7 +60,7 @@ def _orphaned(text: str) -> "list[dict]":
 
 
 def _tex_delimited(text: str) -> "list[dict]":
-    prose = citation_gate._blank_code(text, prose_only=True)
+    prose = citation_gate.blank_code(text, prose_only=True)
     quotes = style_quotes.spans(prose, latex=False)
     found = []
     for pattern, dollars in _TEX_MATH:

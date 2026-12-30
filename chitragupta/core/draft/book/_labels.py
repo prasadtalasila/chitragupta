@@ -43,7 +43,7 @@ def place_labels(
     closed = _closing(within, opened)
     if closed is None:
         return text, r"its \chapter spans lines" if not wrapped else r"its \chapter never closes"
-    scannable = citation_gate._blank_code(text, latex=True)
+    scannable = citation_gate.blank_code(text, latex=True)
     missing = [name for name in labels if f"\\label{{{name}}}" not in scannable]
     inserted = "".join(f"\\label{{{name}}}" for name in missing) + f"\\zlabel{{{START}{unit}}}"
     return text[: closed + 1] + inserted + text[closed + 1 :], None
@@ -53,7 +53,7 @@ def place_section_labels(text: str, ids: list[str]) -> tuple[str, str | None]:
     r"""One outline section id per `\section`, in order: an accepted chapter's headings are the
     outline's sections, so their places match where their LaTeX spelling may not.
     """
-    scannable = citation_gate._blank_code(text, latex=True)
+    scannable = citation_gate.blank_code(text, latex=True)
     found = list(_SECTION.finditer(scannable))
     if len(found) != len(ids):
         return text, f"it has {len(found)} section(s) where the outline has {len(ids)}"

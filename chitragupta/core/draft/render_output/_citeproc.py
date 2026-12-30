@@ -146,7 +146,7 @@ def ignored_references(text: str) -> list[str]:
     """A note only: `bib_raw_tex_as_text.lua` does the dropping, and the md render reads the ledger.
     A block shown inside code is an example, not metadata.
     """
-    prose = citation_gate._blank_code(text)
+    prose = citation_gate.blank_code(text)
     if not any(_REFERENCES_KEY_RE.search(m.group(1)) for m in _YAML_BLOCK_RE.finditer(prose)):
         return []
     return [
@@ -159,7 +159,7 @@ def without_references(text: str) -> str:
     """For the md render's output, which no citeproc reads: the two keys `ignored_references`
     reports leave every metadata block, the rest stays, and a block left empty goes whole.
     """
-    prose = citation_gate._blank_code(text)
+    prose = citation_gate.blank_code(text)
     for block in reversed(list(_YAML_BLOCK_RE.finditer(prose))):
         body = text[block.start(1) : block.end(1)]
         kept = _DROPPED_KEY_RE.sub("", body)

@@ -120,7 +120,7 @@ class Place:
     @cached_property
     def _read(self) -> str:
         """Offsets kept."""
-        return citation_gate._blank_code(self.text, latex=self.latex, prose_only=True)  # pylint: disable=protected-access
+        return citation_gate.blank_code(self.text, latex=self.latex, prose_only=True)
 
     @cached_property
     def _blocks(self) -> list[tuple[int, int, str]]:

@@ -43,7 +43,7 @@ def has_captioned_table(text: str) -> bool:
 
 
 def has_citation(text: str) -> bool:
-    return _CITATION.search(citation_gate._blank_code(text, latex=True)) is not None
+    return _CITATION.search(citation_gate.blank_code(text, latex=True)) is not None
 
 
 def _when(wanted: bool, *lines: str) -> list[str]:

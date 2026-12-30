@@ -15,7 +15,7 @@ def live(pattern: "re.Pattern[str]", text: str, latex: "bool | None") -> "list[r
     found = list(pattern.finditer(text))
     if latex is None:
         return found
-    blanked = citation_gate._blank_code(text, latex=latex)
+    blanked = citation_gate.blank_code(text, latex=latex)
     return [m for m in found if blanked.startswith("<!--", m.start() + m.group().index("<!--"))]
 
 
