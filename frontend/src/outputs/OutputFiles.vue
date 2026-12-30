@@ -2,7 +2,7 @@
 import { ref } from "vue";
 
 import { getOutput } from "@/api/outputs";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { Button } from "@/components/ui/button";
 
 import { isPdf, nameOf, open, save } from "./files";
@@ -19,7 +19,7 @@ async function fetched(path: string, use: (blob: Blob) => void): Promise<void> {
   try {
     use(await getOutput(path));
   } catch (error) {
-    problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+    problem.value = writeProblem(error);
   } finally {
     busy.value = null;
   }

@@ -1,11 +1,11 @@
 import { defineStore } from "pinia";
 
-import { loadProblem } from "@/api/problems";
+import { type Noun, OFFLINE, writeProblem } from "@/api/problems";
 import { consoleText, shellCommand } from "@/console/text";
 
 import { useLayoutStore } from "./layout";
 
-export const OFFLINE = "The server is not answering.";
+export { OFFLINE };
 
 export interface ConsoleEntry {
   id: number;
@@ -44,8 +44,8 @@ export const useConsoleStore = defineStore("console", {
       const command = typeof payload.command === "string" ? shellCommand(payload.command) : null;
       return this.add({ command, title: command === null ? String(payload.verb ?? "") : null, text: text ?? consoleText(payload), failed: false }, open);
     },
-    refused(verb: string, error: unknown, open = true): number {
-      return this.add({ command: null, title: verb, text: loadProblem(error, "list") ?? OFFLINE, failed: true }, open);
+    refused(verb: string, error: unknown, open = true, noun: Noun = "list"): number {
+      return this.add({ command: null, title: verb, text: writeProblem(error, noun), failed: true }, open);
     },
     // The webapp's own acts answer in the Agent pane, a toast or a banner.
     webapp(what: string, text = "", failed = false): number {

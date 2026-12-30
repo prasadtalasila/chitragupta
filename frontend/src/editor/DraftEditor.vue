@@ -27,7 +27,7 @@ import { useVerbatimType } from "@/cards/verbatimType";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { cspNonce } from "@/lib/nonce";
-import { useConsoleStore } from "@/stores/console";
+import { OFFLINE, useConsoleStore } from "@/stores/console";
 import { useDraftTitlesStore } from "@/stores/draftTitles";
 import { useHoldsStore } from "@/stores/holds";
 import { useOutcomeStore } from "@/stores/outcome";
@@ -43,9 +43,6 @@ import { useOutlineMarks } from "./outlineMarks";
 import { openEditors } from "./unsaved";
 import { useCitekeys } from "./useCitekeys";
 import { type OnDisk, useDisk } from "./useDisk";
-
-const MOVED = /changed on disk since you opened it/;
-const OFFLINE = "The server is not answering.";
 
 // `name`: one of the dossier's own files, saved through its route with no gate; none is the draft. `claim`: a card, of
 // its type, whose sentence to select once the cards are placed, as Read view's Rephrase asks. `shown`: Edit view is in
@@ -134,10 +131,10 @@ async function check(text: string): Promise<void> {
 }
 
 async function refusedSave(error: unknown): Promise<void> {
-  const said = loadProblem(error, "list") ?? OFFLINE;
+  const said = loadProblem(error, "Save") ?? OFFLINE;
   problem.value = said;
-  if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false));
-  if (error instanceof Refusal && MOVED.test(said)) {
+  if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false, "Save"), "Save");
+  if (error instanceof Refusal && error.refusal?.reason === "changed") {
     mine.value = editor!.text();
     theirs.value = await read().catch(() => null);
   }

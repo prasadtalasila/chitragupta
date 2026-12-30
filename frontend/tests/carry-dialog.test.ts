@@ -226,7 +226,7 @@ describe("applying a carry", () => {
     expect(bodies(fetcher, PLAN)).toHaveLength(2);
     expect(document.querySelector("[data-replan]")).toBeNull();
     await press("Copy now");
-    expect(text("[data-carry-problem]")).toBe("The list could not load (500).");
+    expect(text("[data-carry-problem]")).toBe("The request failed (500).");
     expect(document.querySelector("[data-replan]")).toBeNull();
     expect(done).not.toHaveBeenCalled();
     expect(TRUST).toContain(".tex");

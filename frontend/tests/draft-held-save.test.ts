@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { bufferKey, buffers } from "@/editor/buffers";
 
+import { answer } from "./corpus-data";
 import { FAILING, FAILING_TITLE } from "./draft-dom";
 import { disk, draftAt, editor, hold, NOTHING, readText, reset, ticks, type } from "./held-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
@@ -70,6 +71,16 @@ describe("Hand to agent with unsaved text", () => {
     await press(button("Cancel"));
     if (isOpen) expect((await editor()).state.doc.toString()).toContain("Mine. ");
     else expect(buffers.get(bufferKey(DRAFT))!.text).toBe("# Mine\n");
+  });
+
+  it("names the Save that failed with the draft's editor closed", async () => {
+    const { asked } = await draftAt(observer, "step=tokens", { "/api/draft/text": () => answer({ detail: "boom" }, 500) });
+    buffers.set(bufferKey(DRAFT), { text: "# Mine\n", expect: "0".repeat(64) });
+    await press('[data-step-id="content"]');
+    await press("[data-hand]");
+    await press("[data-save-hand]");
+    await vi.waitFor(() => expect(words(find("[role=dialog] [role=alert]"))).toBe("The draft: The Save failed (500: boom)."));
+    expect(claimed(asked)).toBe(0);
   });
 
   it("keeps text typed after the question, and offers it after Take back", async () => {

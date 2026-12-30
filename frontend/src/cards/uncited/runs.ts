@@ -1,13 +1,12 @@
 import { defineStore } from "pinia";
 
 import { Refusal } from "@/api/client";
-import { loadProblem } from "@/api/problems";
+import { OFFLINE, writeProblem } from "@/api/problems";
 import { getUncitedCards, refileUncited } from "@/api/uncited";
 import { busy, full, later, TRIES } from "@/cards/sources/runs";
 
 const POLLS = 1200;
 export const WAITED = "Another re-file of this draft's uncited report is still running; Accept waits for the next save.";
-const OFFLINE = "The server is not answering.";
 
 class Waited extends Error {}
 
@@ -53,7 +52,7 @@ export const useUncitedRuns = defineStore("uncited-runs", {
       try {
         await this.refiled(draft);
       } catch (error) {
-        this.problems[draft] = error instanceof Waited ? WAITED : error instanceof Refusal ? (loadProblem(error, "list") ?? OFFLINE) : OFFLINE;
+        this.problems[draft] = error instanceof Waited ? WAITED : error instanceof Refusal ? writeProblem(error) : OFFLINE;
       } finally {
         this.refiling[draft] = false;
         this.finished[draft] = (this.finished[draft] ?? 0) + 1;

@@ -4,7 +4,7 @@ import { Refusal } from "@/api/client";
 import type { PaperPassage, PaperPayload } from "@/api/generated/api/paper";
 import { CHARS, estimate, LINE, PAD } from "@/paper/estimate";
 import { countOf, labelWord, lineOf, nameOf } from "@/paper/labels";
-import { loadProblem } from "@/api/problems";
+import { loadProblem, writeProblem } from "@/api/problems";
 import { keep, step } from "@/lib/roving";
 import { isShort, rowOf, shortCount, shownIndexes } from "@/paper/short";
 
@@ -115,6 +115,19 @@ describe("loadProblem", () => {
     [new Refusal("422"), "The list could not load (422)."],
   ])("explains %s for the corpus list", (error, text) => {
     expect(loadProblem(error, "list")).toBe(text);
+  });
+});
+
+describe("a request that was no read", () => {
+  it.each([
+    [new Refusal("500", "boom", null, true), "list", "The request failed (500: boom)."],
+    [new Refusal("422", "", null, true), "file", "The request failed (422)."],
+    [new Refusal("shape", "/", null, true), "list", "The server answered the request in a form this page cannot read."],
+    [new Refusal("500", "", null, true), "Save", "The Save failed (500)."],
+    [new Refusal("shape", "/", null, true), "Save", "The server answered the Save in a form this page cannot read."],
+    [new Refusal("no answer"), "Save", "The server is not answering."],
+  ] as const)("explains %s for a %s", (error, noun, text) => {
+    expect(writeProblem(error, noun)).toBe(text);
   });
 });
 

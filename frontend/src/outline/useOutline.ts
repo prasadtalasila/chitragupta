@@ -6,12 +6,12 @@ import { Refusal } from "@/api/client";
 import type { DossierOutlinePayload } from "@/api/generated/draft/dossier/outline";
 import { getOutline } from "@/api/outline";
 import { digestOf, getPickTargets, postPick } from "@/api/picks";
-import { loadProblem, writeProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { sendQuery } from "@/api/sendQuery";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { draftUrl, keyOf } from "@/lib/draftUrls";
 import { saidOf } from "@/paper/pick";
-import { logged, OFFLINE, useConsoleStore } from "@/stores/console";
+import { logged, useConsoleStore } from "@/stores/console";
 import { useLandingStore } from "@/stores/landing";
 import { usePointsStore } from "@/stores/points";
 import { useShellStore } from "@/stores/shell";
@@ -94,7 +94,7 @@ export function useOutline(draft: Readonly<Ref<string | null>>, onPicked: () => 
       if (draft.value !== wanted) return;
       payload.value = null;
       absent.value = error instanceof Refusal && error.refusal?.reason === "not_found";
-      problem.value = absent.value ? null : (loadProblem(error, "list") ?? OFFLINE);
+      problem.value = absent.value ? null : writeProblem(error);
     }
   }
 

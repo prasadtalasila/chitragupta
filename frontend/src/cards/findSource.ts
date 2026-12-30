@@ -1,7 +1,7 @@
 import { reactive } from "vue";
 
 import type { SearchHit } from "@/api/generated/draft/retrieve/search";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { searchPassages } from "@/api/uncited";
 
 // Null hits while the search runs.
@@ -10,7 +10,6 @@ interface Found {
   problem: string | null;
 }
 
-const OFFLINE = "The server is not answering.";
 
 // Find a source, for each card of one type, by the card's key.
 export function useFindSource(latex: () => boolean) {
@@ -22,7 +21,7 @@ export function useFindSource(latex: () => boolean) {
     try {
       own.found[key] = { hits: (await searchPassages(sentence)).results, problem: null };
     } catch (error) {
-      own.found[key] = { hits: [], problem: loadProblem(error, "list") ?? OFFLINE };
+      own.found[key] = { hits: [], problem: writeProblem(error) };
     }
   }
 

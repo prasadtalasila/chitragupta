@@ -3,10 +3,10 @@ import { onBeforeUnmount, ref } from "vue";
 
 import { findRows } from "@/api/explorer";
 import type { LedgerRow } from "@/api/generated/corpus/ledger";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { emptyQuery } from "@/explorer/query";
 import { schedule } from "@/search/schedule";
-import { OFFLINE, useConsoleStore } from "@/stores/console";
+import { useConsoleStore } from "@/stores/console";
 
 const SHOWN = 20;
 
@@ -28,7 +28,7 @@ const lane = schedule(
     } else {
       log.refused("corpus ledger", outcome.error, false);
       rows.value = [];
-      problem.value = loadProblem(outcome.error, "list") ?? OFFLINE;
+      problem.value = writeProblem(outcome.error);
     }
   },
   () => text.value.trim(),

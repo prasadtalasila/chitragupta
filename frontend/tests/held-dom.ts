@@ -27,7 +27,7 @@ const fingerprint = (text: string) => [...text].reduce((sum, letter) => (sum * 3
 
 const save: Reply = (_path, body) => {
   const name = (body.name as string | undefined) ?? NOTHING;
-  if (disk.conflict === name || body.expect !== fingerprint(disk.files[name]!)) return answer({ refusal: { reason: "conflict", message: "This file changed on disk since you opened it, perhaps by the agent or in a terminal.", exit_code: 1 } }, 409);
+  if (disk.conflict === name || body.expect !== fingerprint(disk.files[name]!)) return answer({ refusal: { reason: "changed", message: "This file changed on disk since you opened it, perhaps by the agent or in a terminal.", exit_code: 1 } }, 409);
   disk.files[name] = body.text as string;
   const saved = { draft: DRAFT, expect: fingerprint(disk.files[name]!), snapshot: null, agent_bound: false };
   const file = { path: DRAFT, ok: true, citations: 0, unknown: [], outside: null, said: "No citation." };

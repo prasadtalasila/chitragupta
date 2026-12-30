@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, ref } from "vue";
 
 import { listBackups } from "@/api/backups";
-import { Refusal } from "@/api/client";
+import { isConflict } from "@/api/client";
 import type { DossierBackupsPayload } from "@/api/generated/draft/dossier/backups";
 import { writeProblem } from "@/api/problems";
 
@@ -13,7 +13,7 @@ async function patiently(draft: string, wanted: () => boolean): Promise<DossierB
     try {
       return await listBackups(draft);
     } catch (error) {
-      if (!(error instanceof Refusal) || error.refusal?.reason !== "conflict") throw error;
+      if (!isConflict(error)) throw error;
       await new Promise((done) => setTimeout(done, wait));
       if (!wanted()) throw error;
     }

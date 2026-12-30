@@ -49,7 +49,7 @@ describe("the citekeys as Edit view's text changes hands", () => {
     serving((path) => {
       if (path === "/api/draft/text") {
         theirs = true;
-        return answer({ refusal: { reason: "conflict", message: "The draft changed on disk since you opened it.", exit_code: 1 } }, 409);
+        return answer({ refusal: { reason: "changed", message: "The draft changed on disk since you opened it.", exit_code: 1 } }, 409);
       }
       if (!path.startsWith("/api/draft/text?")) return null;
       return answer(theirs ? { draft: SURVEY.draft, text: SURVEY.text, expect: moved } : { draft: SURVEY.draft, text: mine + SURVEY.text, expect: OPENED });

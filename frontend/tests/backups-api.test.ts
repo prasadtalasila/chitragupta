@@ -42,7 +42,7 @@ describe("the backups' reads and the upload", () => {
 
   it("refuses an answer that names no file", async () => {
     serve({});
-    await expect(uploadBackup(SENT, new AbortController().signal)).rejects.toEqual(new Refusal("shape", "/"));
+    await expect(uploadBackup(SENT, new AbortController().signal)).rejects.toEqual(new Refusal("shape", "/", null, true));
   });
 
   it("holds the server's own limit and words", () => {

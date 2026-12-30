@@ -6,14 +6,14 @@ import type { RetrieveEvidencePayload } from "@/api/generated/draft/retrieve/evi
 import type { RetrieveSearchPayload, SearchHit } from "@/api/generated/draft/retrieve/search";
 import { retrieveEvidence, searchPassages } from "@/api/outline";
 import { getPaper } from "@/api/paper";
-import { loadProblem } from "@/api/problems";
+import { loadProblem, writeProblem } from "@/api/problems";
 import { confirmThen } from "@/authored/confirm";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { plural } from "@/paper/labels";
 import { queryOf } from "@/query/url";
 import UnavailableButton from "@/shell/UnavailableButton.vue";
-import { logged, OFFLINE } from "@/stores/console";
+import { logged } from "@/stores/console";
 import { useLedgerTitlesStore } from "@/stores/ledgerTitles";
 import { useShellStore } from "@/stores/shell";
 
@@ -86,7 +86,7 @@ async function run<T extends { log_error: string | null }>(options: Options, ask
   } catch (error) {
     if (late()) return null;
     if (options.refused(error)) more.value = true;
-    else problem.value = loadProblem(error, "list") ?? OFFLINE;
+    else problem.value = writeProblem(error);
     return null;
   }
 }

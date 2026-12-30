@@ -5,7 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import { getDossierFiles } from "@/api/dossierFile";
 import type { DossierFileEntry } from "@/api/generated/api/dossier-files";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import ToggleButton from "@/components/ToggleButton.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -24,7 +24,6 @@ import HeldNote from "@/workspace/HeldNote.vue";
 import { HELD_ID, useHold, useHoldWatch } from "@/workspace/hold";
 import { type Mode, modeOf } from "@/workspace/modes";
 
-const OFFLINE = "The server is not answering.";
 
 const route = useRoute();
 const router = useRouter();
@@ -47,7 +46,7 @@ async function loadFiles(path: string): Promise<void> {
   try {
     files.value = (await getDossierFiles(path)).files;
   } catch (error) {
-    problem.value = loadProblem(error, "list") ?? OFFLINE;
+    problem.value = writeProblem(error);
   }
 }
 

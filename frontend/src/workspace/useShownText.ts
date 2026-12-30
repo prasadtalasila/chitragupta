@@ -2,7 +2,7 @@ import { nextTick, type Ref, ref, watch } from "vue";
 
 import { getDossierFile, getDossierFiles } from "@/api/dossierFile";
 import { getDraftText } from "@/api/draftText";
-import { loadProblem } from "@/api/problems";
+import { writeProblem } from "@/api/problems";
 import { sameLine } from "@/document/place";
 
 import { useEvery } from "./hold";
@@ -65,7 +65,7 @@ export function useShownText({ draft, name, tex, reader, held, changed }: Shown)
     } catch (error) {
       if (mine !== asked) return;
       if (again) reloadedFor = null;
-      else problem.value = loadProblem(error, "list") ?? "The server is not answering.";
+      else problem.value = writeProblem(error);
     }
   }
 
