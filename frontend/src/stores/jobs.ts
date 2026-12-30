@@ -6,6 +6,7 @@ import { isConflict, Refusal } from "@/api/client";
 import { cancelJob, currentJob, type EnrichBody, type JobMessage, type JobReader, type JobState, openJob, startEnrich, startSync, type SyncBody, type Verb } from "@/api/jobs";
 import { consoleText, shellCommand } from "@/console/text";
 import { applyMessage, emptyView, type JobView, type Listed, outcomeWord } from "@/jobs/reduce";
+import { attach, attachLater, detach, pump, type StreamControl, wasHeld } from "@/lib/stream";
 import { useConsoleStore } from "@/stores/console";
 import { useCorpusStore } from "@/stores/corpus";
 import { useExplorerStore } from "@/stores/explorer";
@@ -16,12 +17,6 @@ import { useStepsStore } from "@/stores/steps";
 import { useOutcomeStore } from "@/stores/outcome";
 import { usePaperStore } from "@/stores/paper";
 import { useStatusStore } from "@/stores/status";
-
-interface Control {
-  controller: AbortController | null;
-  timer: ReturnType<typeof setTimeout> | null;
-  attempt: number;
-}
 
 const RETRIED = new Set(["no answer", "503"]);
 const NAMES: Record<Verb, string> = { "corpus sync": "Sync", enrich: "Enrich" };
@@ -74,7 +69,7 @@ export const useJobsStore = defineStore("jobs", {
     announcement: "",
     // The console entry of the job a person started here, which its lines update.
     entry: null as number | null,
-    control: markRaw<Control>({ controller: null, timer: null, attempt: 0 }),
+    control: markRaw<StreamControl>({ controller: null, timer: null, attempt: 0 }),
   }),
   getters: {
     running: (state): boolean => state.view.job !== null && state.view.job.state !== "ended",
@@ -131,31 +126,13 @@ export const useJobsStore = defineStore("jobs", {
       }
     },
     detach(): void {
-      this.control.controller?.abort();
-      this.control.controller = null;
-      if (this.control.timer !== null) clearTimeout(this.control.timer);
-      this.control.timer = null;
+      detach(this.control);
     },
     async attach(): Promise<void> {
-      this.detach();
-      const job = this.view.job!;
-      const controller = new AbortController();
-      this.control.controller = controller;
-      let read: JobReader;
-      try {
-        read = await openJob(job, this.view.lastId, controller.signal);
-      } catch (error) {
-        return this.lost(controller, error);
-      }
-      void this.pump(read, controller);
+      await attach(this.control, (signal) => openJob(this.view.job!, this.view.lastId, signal), this.pump, this.lost);
     },
     async pump(read: JobReader, controller: AbortController): Promise<void> {
-      try {
-        await read((message) => this.receive(message));
-      } catch (error) {
-        return this.lost(controller, error);
-      }
-      this.lost(controller, null);
+      await pump(read, this.receive, (error) => this.lost(controller, error));
     },
     receive(message: JobMessage): void {
       this.offline = false;
@@ -178,9 +155,7 @@ export const useJobsStore = defineStore("jobs", {
       refreshReads();
     },
     lost(controller: AbortController, error: unknown): void {
-      // A stream this store replaced or let go of ends quietly, as does one whose job ended.
-      if (controller !== this.control.controller) return;
-      this.control.controller = null;
+      if (!wasHeld(this.control, controller)) return;
       if (this.view.job?.state === "ended") return;
       this.problem = streamProblem(error);
       if (this.problem) {
@@ -189,9 +164,7 @@ export const useJobsStore = defineStore("jobs", {
         return;
       }
       this.offline = true;
-      const delay = retryDelay(this.control.attempt);
-      this.control.attempt += 1;
-      this.control.timer = setTimeout(() => void this.attach(), delay);
+      attachLater(this.control, retryDelay, () => void this.attach());
     },
     show(shown: boolean): void {
       this.shown = shown;
