@@ -74,32 +74,16 @@ def _serve_locked(requested: int, open_browser: bool, directory: Path, root: Pat
     from chitragupta.webapp import _server
     from chitragupta.webapp.setup.app import build_setup_app
 
-    try:
-        sock = _server.bind_socket(requested)
-    except _server.PortUnavailable as exc:
-        return _refuse(f"{exc.strerror}; choose another --port, or leave it out")
-    port = sock.getsockname()[1]
-    token = _launch.new_token()
-    url = _launch.launch_url(port, token)
-    previous = _server.catch_stop_signals()
-    try:
-        _launch.write_server_file(directory, port, os.getpid())
-        page = _launch.write_open_file(directory, url)
+    def body(started: _launch.Started) -> None:
         app = build_setup_app(
-            port=port,
-            token=token,
+            port=started.port,
+            token=started.token,
             static_dir=webapp_build.APP_DIR,
             root=root,
             done=functools.partial(finish, directory),
         )
-        said = f"chitragupta webapp setup: {url}\nIt stops after you save, or with Ctrl-C."
+        said = f"chitragupta webapp setup: {started.url}\nIt stops after you save, or with Ctrl-C."
         print(said, flush=True)
-        opener = None if not open_browser else (lambda: _launch.open_browser(page))
-        _server.serve(app, sock, on_started=opener)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        _server.restore_signals(previous)
-        sock.close()
-        _launch.remove_runtime_files(directory)
-    return 0
+        _server.serve(app, started.sock, on_started=started.on_started)
+
+    return _launch.run(requested, directory, open_browser, body)

@@ -2,7 +2,6 @@
 
 import asyncio
 import importlib.util
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -90,49 +89,31 @@ def _run(port, open_browser, app_dir, agent: Agent) -> int:
 
 
 def _serve_locked(requested_port, open_browser, directory, app_dir, agent) -> int:
-    from chitragupta.webapp import _server
-
-    try:
-        sock = _server.bind_socket(requested_port)
-    except _server.PortUnavailable as exc:
-        return _refuse(f"{exc.strerror}; choose another --port, or leave it out")
-    port = sock.getsockname()[1]
-    token = _launch.new_token()
-    url = _launch.launch_url(port, token)
-    # Before any runtime file exists, so a stop signal at any point still cleans up.
-    previous = _server.catch_stop_signals()
-    scopes = None
-    try:
-        _launch.write_server_file(directory, port, os.getpid())
-        page = _launch.write_open_file(directory, url)
+    def body(started: _launch.Started) -> None:
         scopes = _scope_directory()
+        started.closing.append(scopes.remove)
         print(
-            f"chitragupta webapp: {url}\nAgent: {agent.harness.title}.\nStop it with Ctrl-C.",
+            f"chitragupta webapp: {started.url}\nAgent: {agent.harness.title}.\n"
+            "Stop it with Ctrl-C.",
             flush=True,
         )
-        opener = None if not open_browser else (lambda: _launch.open_browser(page))
-        _serve_agent(sock, port, token, app_dir, opener, _agent_sessions(agent, scopes))
-    except KeyboardInterrupt:
-        pass
-    finally:
-        _server.restore_signals(previous)
-        sock.close()
-        if scopes is not None:
-            scopes.remove()
-        _launch.remove_runtime_files(directory)
-    print("Thank you for using Chitragupta, bye for now", flush=True)
-    return 0
+        _serve_agent(started, app_dir, _agent_sessions(agent, scopes))
+
+    code = _launch.run(requested_port, directory, open_browser, body)
+    if code == 0:
+        print("Thank you for using Chitragupta, bye for now", flush=True)
+    return code
 
 
-def _serve_agent(sock, port, token, app_dir, opener, sessions) -> None:
+def _serve_agent(started: _launch.Started, app_dir, sessions) -> None:
     from chitragupta.webapp import _server
     from chitragupta.webapp._app import build_app
 
-    app = build_app(port=port, token=token, static_dir=app_dir, sessions=sessions)
+    app = build_app(port=started.port, token=started.token, static_dir=app_dir, sessions=sessions)
     jobs = app.app.state.jobs
     try:
         stopping = [sessions.stop_all, jobs.stop_all, _stop_renders]
-        _server.serve(app, sock, on_started=opener, on_stopping=stopping)
+        _server.serve(app, started.sock, on_started=started.on_started, on_stopping=stopping)
     finally:
         # Any process the stopping callbacks did not end, such as after a forced exit, which skips
         # the lifespan's own close of the slow lanes.

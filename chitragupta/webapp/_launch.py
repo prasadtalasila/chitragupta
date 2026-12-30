@@ -8,10 +8,12 @@ import html
 import json
 import os
 import secrets
+import socket
 import stat
 import sys
 import webbrowser
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from chitragupta.core import webapp_runtime
@@ -116,3 +118,47 @@ def remove_runtime_files(directory: Path) -> None:
 
 def open_browser(page: Path, opener: Callable[[str], bool] = webbrowser.open) -> bool:
     return opener(page.as_uri())
+
+
+@dataclass(frozen=True)
+class Started:
+    sock: socket.socket
+    port: int
+    token: str
+    url: str
+    # None when no browser was asked for.
+    on_started: Callable[[], object] | None
+    # Run on every end, once the socket is closed and before the runtime files go.
+    closing: list[Callable[[], None]]
+
+
+def run(requested: int, directory: Path, browser: bool, body: Callable[[Started], None]) -> int:
+    """Both servers' start and end, around `body`. Not a context manager: an interrupt while the
+    runtime files are written is a clean stop too, and a generator could not swallow it.
+    """
+    from chitragupta.webapp import _server
+
+    try:
+        sock = _server.bind_socket(requested)
+    except _server.PortUnavailable as exc:
+        return refuse(f"{exc.strerror}; choose another --port, or leave it out")
+    port = sock.getsockname()[1]
+    token = new_token()
+    url = launch_url(port, token)
+    closing: list[Callable[[], None]] = []
+    # Before any runtime file exists, so a stop signal at any point still cleans up.
+    previous = _server.catch_stop_signals()
+    try:
+        write_server_file(directory, port, os.getpid())
+        page = write_open_file(directory, url)
+        on_started = (lambda: open_browser(page)) if browser else None
+        body(Started(sock, port, token, url, on_started, closing))
+    except KeyboardInterrupt:
+        pass
+    finally:
+        _server.restore_signals(previous)
+        sock.close()
+        for close in closing:
+            close()
+        remove_runtime_files(directory)
+    return 0

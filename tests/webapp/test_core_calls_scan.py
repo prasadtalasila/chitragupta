@@ -48,7 +48,6 @@ SETUP = "the setup server has no core executor and loads no configuration; saves
 STARTS = "before the setup server listens, or as it stops"
 
 REGISTER = {
-    ("setup/app.py", "chitragupta.core.failures.explained"): PURE,
     ("setup/app.py", "chitragupta.core.settings.doctor_report.run"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.checks.review"): SETUP,
     ("setup/app.py", "chitragupta.core.settings.commands.change_rows"): SETUP,
@@ -69,8 +68,8 @@ REGISTER = {
     ("_routes/_writes.py", "chitragupta.core.results.unprinted"): VERBS,
     ("_app.py", "chitragupta.core.version.version"): PURE,
     ("_app.py", "chitragupta.core.printable.printable"): PURE,
-    ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
-    ("_app.py", "chitragupta.core.failures.explained"): PURE,
+    ("_refusals.py", "chitragupta.core.results.refusal_document"): PURE,
+    ("_refusals.py", "chitragupta.core.failures.explained"): PURE,
     ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
     ("_launch.py", "chitragupta.core.progname.prog_for_command"): PURE,
     ("_launch.py", "chitragupta.core._atomic_write.temp_sibling"): RUNTIME,
