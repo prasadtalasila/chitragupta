@@ -4,6 +4,7 @@ the bytes on disk are not the ones this server last saved; and it is gated, a fa
 wrote it is recorded after the answer, in the spare lane, since that diffs.
 """
 
+import hashlib
 import logging
 from pathlib import Path
 from typing import Annotated, Literal, NotRequired, TypedDict
@@ -14,7 +15,7 @@ from pydantic import Field, StringConstraints
 
 from chitragupta.core import events
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.journal import refuse_in_flight
+from chitragupta.core.journal import read_held, refuse_in_flight
 from chitragupta.core.draft import _one_line, authorship
 from chitragupta.core.draft.citation_gate import GatePayload, build_gate
 from chitragupta.core.draft.dossier import REVISIONS_MD, STYLE_FIXED_MD, dossier_dir
@@ -130,8 +131,10 @@ def _read(draft: str) -> DraftText:
     path = Path(draft)
     if not path.is_file():
         raise NotFound(f"No draft at {draft}: its dossier is there, but the draft is not.")
-    text = path.read_text(encoding="utf-8")
-    found = DraftText(draft=draft, text=text, expect=fingerprint([path]))
+    raw = path.read_bytes()
+    # One read for both: an edit between two would pass for text the page has shown.
+    expect = fingerprint([path], {path: raw})
+    found = DraftText(draft=draft, text=as_read_text(raw, path), expect=expect)
     title, stage = draft_title(path), stage_of_draft(path)
     if title != path.stem:
         found["title"] = title
@@ -173,23 +176,28 @@ def _written(path: Path, body: SaveBody) -> list[Path]:
 
 def _save(saved: dict[str, str], body: SaveBody, draft: str, bound: bool) -> DraftSaved:
     path = Path(draft)
+    held = read_held(path)
     if fingerprint([path]) != body.expect:
         raise Changed(MOVED)
-    # Before the snapshot: a refused save leaves none behind.
+    # Before the snapshot: a save refused here leaves none behind.
     refuse_in_flight("The save", _written(path, body))
     label = None
     if path.is_file() and saved.get(draft) != file_digest(path) and dossier_files(draft)[1:]:
         label = take_webapp_snapshot(path, "edit", records=False).label
-    before, after = path.read_bytes() if path.is_file() else b"", body.text.encode("utf-8")
+    before, after = held or b"", body.text.encode("utf-8")
     accepted = _accepted(body)
     with authorship.saved(path, before, after, accepted):
+        # Again: the snapshot took a while, and an edit made meanwhile would be lost.
+        if read_held(path) != held:
+            raise Changed(MOVED)
         write_atomically(path, after)
     _log_accepted(path, before, after, accepted)
     _record_fixes(path, before, after, body.fixed)
-    saved[draft] = file_digest(path)
+    # From the bytes written: an edit made since would pass for this save.
+    saved[draft] = hashlib.sha256(after).hexdigest()
     return DraftSaved(
         draft=body.draft,
-        expect=fingerprint([path]),
+        expect=fingerprint([path], {path: after}),
         snapshot=label,
         gate=build_gate([draft], write_scope=READ),
         agent_bound=bound,

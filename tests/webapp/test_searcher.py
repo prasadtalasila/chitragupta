@@ -22,9 +22,6 @@ from chitragupta.core.refusals import NotFound
 while (kwargs := read_frame(sys.stdin.buffer)) is not None:
     if kwargs["query"] == "die":
         os._exit(3)
-    if kwargs["query"] == "hang up":
-        os.close(1)
-        time.sleep(60)
     time.sleep(kwargs.get("wait", 0))
     while "gate" in kwargs and not os.path.exists(kwargs["gate"]):
         time.sleep(0.01)
@@ -233,10 +230,17 @@ def test_a_child_that_dies_is_said_so_and_replaced(searcher, core):
     assert len(children(made)) == 2
 
 
-def test_a_child_that_hung_up_but_still_runs_is_ended_and_replaced(searcher, core):
+def test_a_child_that_hung_up_but_still_runs_is_ended_and_replaced(searcher, core, monkeypatch):
     made = searcher()
-    with pytest.raises(Conflict) as died:
-        ask(made, core, "hang up")
+
+    async def hung_up():
+        return await made.run(Asked(core), {"query": "a", "wait": 60})
+
+    with monkeypatch.context() as patch:
+        # A child cannot close the pipe itself on Windows: a venv's launcher holds it open too.
+        patch.setattr(_searcher, "read_frame", lambda reader: None)
+        with pytest.raises(Conflict) as died:
+            asyncio.run(asyncio.wait_for(hung_up(), WAIT))
     assert str(died.value) == DIED
     assert let_go(made, children(made)[0])
     assert ask(made, core, "b")[0]["query"] == "b"

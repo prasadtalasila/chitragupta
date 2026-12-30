@@ -1,7 +1,10 @@
 import pytest
 
 from chitragupta.core.draft.carry import CarryRefused, outline
+from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.carry.undo import undo_carry
+from chitragupta.core.draft.dossier._glossary import glossary_entries
 from tests.core.draft.carry.conftest import READ_TIME, extend
 
 TWO = "2. Keeping the twin true"
@@ -76,6 +79,80 @@ def test_a_last_bullet_without_a_newline_is_ended_before_the_term(sample, elsewh
     scope.write_text(scope.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8", newline="\n")
     plan = plan_carry(sample.survey, elsewhere, Request(section=FIVE))
     assert _written(plan, scope).endswith("  tolerates.\n" + READ_TIME)
+
+
+TERMS = ["Staleness", "Read time (RT)"]
+HEAD = "# Scope\n\n- genre: survey\n\n"
+OLD = "- **Old** -- a word"
+COMMENTED = {
+    "a commented heading": (HEAD + "<!--\n## Glossary\n\nold\n-->\n", []),
+    "a commented heading above a real one": (
+        HEAD + "<!--\n## Glossary\n-->\n\n## Glossary\n\n## Reader\n\nA student.\n",
+        [],
+    ),
+    "a comment beside the heading": (HEAD + "## Glossary <!-- terms -->\n", []),
+    "a comment that starts beside the heading": (HEAD + "## Glossary <!-- terms\nmore\n-->\n", []),
+    "a comment that starts in the last bullet": (
+        HEAD + f"## Glossary\n\n{OLD} <!-- why\nmore -->\n\n## Reader\n\nA student.\n",
+        ["Old"],
+    ),
+    "two comments that touch": (
+        HEAD + f"## Glossary\n\n{OLD} <!-- why\nmore --> <!-- and\nmore -->\n",
+        ["Old"],
+    ),
+    "a comment under the last bullet": (
+        HEAD + f"## Glossary\n\n{OLD}\n<!-- why\nmore -->\n",
+        ["Old"],
+    ),
+    "a comment that ends the file": (HEAD + f"## Glossary\n\n{OLD} <!-- why\nmore -->", ["Old"]),
+}
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+@pytest.mark.parametrize("shape", COMMENTED)
+def test_a_term_is_never_put_inside_a_comment_and_undo_gives_the_bytes_back(
+    sample, elsewhere, shape, ending
+):
+    extend(sample)
+    text, held = COMMENTED[shape]
+    before = text.replace("\n", ending).encode("utf-8")
+    scope = _scope(sample, elsewhere)
+    scope.write_bytes(before)
+    applied = apply_carry(plan_carry(sample.survey, elsewhere, Request(section=FIVE)))
+    assert [entry.term for entry in glossary_entries(elsewhere)] == [*held, *TERMS]
+    written = scope.read_bytes()
+    assert written.count(b"\r\n") == (written.count(b"\n") if ending == "\r\n" else 0)
+    undo_carry(elsewhere, applied["carry"])
+    assert scope.read_bytes() == before
+
+
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_a_term_is_carried_with_the_whole_comment_it_starts(sample, elsewhere, ending):
+    extend(sample)
+    bullet = "- **Read time (RT)** -- the moment of use <!-- as in\nthe manual -->\n"
+    source = _scope(sample, sample.survey)
+    text = source.read_text(encoding="utf-8").replace(READ_TIME, bullet)
+    source.write_bytes(text.replace("\n", ending).encode("utf-8"))
+    before = (HEAD + "## Glossary\n\n## Reader\n\nA student. <!-- 2nd year -->\n").replace(
+        "\n", ending
+    )
+    scope = _scope(sample, elsewhere)
+    scope.write_bytes(before.encode("utf-8"))
+    applied = apply_carry(plan_carry(sample.survey, elsewhere, Request(section=FIVE)))
+    assert bullet.replace("\n", ending).encode("utf-8") in scope.read_bytes()
+    assert [entry.term for entry in glossary_entries(elsewhere)] == TERMS
+    undo_carry(elsewhere, applied["carry"])
+    assert scope.read_bytes() == before.encode("utf-8")
+
+
+def test_a_term_an_older_carry_left_in_a_comment_is_added_outside_it(sample, elsewhere):
+    extend(sample)
+    scope = _scope(sample, elsewhere)
+    left = "<!--\n## Glossary\n\n" + READ_TIME + "-->\n"
+    scope.write_bytes((HEAD + left).encode("utf-8"))
+    apply_carry(plan_carry(sample.survey, elsewhere, Request(section=FIVE)))
+    assert scope.read_bytes().startswith((HEAD + left).encode("utf-8"))
+    assert [entry.term for entry in glossary_entries(elsewhere)] == TERMS
 
 
 def test_a_move_lists_a_term_the_source_no_longer_uses_and_keeps_it(sample):

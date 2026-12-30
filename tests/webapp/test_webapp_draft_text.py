@@ -14,9 +14,10 @@ from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
 from tests.journal_named import refused, unfinished
+from tests.webapp._edited import RAWS, edited_after, edited_before
 from tests.webapp._tree import tree_state
 from tests.webapp.authored import HEADERS, check_bound_save, SURVEY, TRUST, confirmed
-from tests.webapp.test_webapp_feedback import TAKEN
+from tests.webapp.test_webapp_feedback import QUOTE, REWRITE, TAKEN
 
 TEXT = "/api/draft/text"
 BROKEN = "\n\nA sentence that cites [@sample_not_in_the_ledger_2020].\n"
@@ -41,6 +42,21 @@ def test_a_draft_is_read_with_the_fingerprint_a_save_must_carry(project, client)
     found = _read(client)
     assert found["text"] == (project / SURVEY).read_text("utf-8")
     assert len(found["expect"]) == 64
+
+
+@pytest.mark.parametrize("raw", list(RAWS.values()), ids=list(RAWS))
+def test_the_text_read_and_its_fingerprint_are_of_the_same_bytes(project, client, raw):
+    (project / SURVEY).write_bytes(raw)
+    with edited_before(draft_text, "fingerprint", project / SURVEY, b"# Theirs\n"):
+        found = _read(client)
+    assert found["text"] == raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+    assert found["expect"] == fingerprint([Path(SURVEY)], {Path(SURVEY): raw})
+    assert _save(client, found["text"], found["expect"]).status_code == 409
+    assert (project / SURVEY).read_bytes() == b"# Theirs\n"
+    (project / SURVEY).write_bytes(raw)
+    assert _read(client)["expect"] == found["expect"]
+    assert _save(client, found["text"], found["expect"]).status_code == 200
+    assert (project / SURVEY).read_bytes() == found["text"].encode("utf-8")
 
 
 def test_the_text_carries_the_title_the_steps_give_and_none_where_the_draft_has_none(
@@ -106,6 +122,49 @@ def test_a_stale_expect_is_409_and_writes_nothing_then_the_new_one_saves(project
     kept = _save(client, "# Mine\n", _read(client)["expect"])
     assert kept.status_code == 200
     assert (project / SURVEY).read_text("utf-8") == "# Mine\n"
+
+
+def _records(project):
+    folder = dossier_dir(project / SURVEY)
+    journal = _files.folder(project / SURVEY)
+    held = [folder / "revisions.md", folder / "style-fixed.md"]
+    held += [path for path in journal.rglob("*") if path.is_file()]
+    return {path: path.read_bytes() for path in held if path.is_file()}
+
+
+def test_an_edit_during_the_snapshot_refuses_the_save_and_nothing_records_it(project, client, lane):
+    draft = project / SURVEY
+    draft.write_bytes(f"# T\n\n{QUOTE}\n\nWe make a decision here.\n".encode("utf-8"))
+    found, records, labels = _read(client), _records(project), _labels(project)
+    theirs = found["text"].encode("utf-8") + b"\r\nTheirs.\r\n"
+    text = found["text"].replace(QUOTE, REWRITE).replace("make a decision", "decide")
+    taken = {**TAKEN, "action": "tighten", "label": "Tighten"}
+    carried = {"accepted": [taken], "fixed": [DECISION]}
+
+    with edited_after(draft_text, "take_webapp_snapshot", draft, theirs):
+        answer = _save(client, text, found["expect"], **carried)
+
+    assert answer.status_code == 409, answer.text
+    refusal = answer.json()["refusal"]
+    assert (refusal["reason"], refusal["message"]) == ("changed", draft_text.MOVED)
+    assert draft.read_bytes() == theirs
+    assert (_pending(project), lane, _records(project)) == ([], [], records)
+    (label,) = [each for each in _labels(project) if each not in labels]
+    assert label.startswith("webapp-edit-")
+    assert _save(client, text, _read(client)["expect"], **carried).status_code == 200
+    changed = {path.name for path, raw in _records(project).items() if records.get(path) != raw}
+    assert {"revisions.md", "style-fixed.md"} <= changed
+
+
+def test_an_edit_just_after_the_write_refuses_the_next_save(project, client):
+    found = _read(client)
+    with edited_after(draft_text, "write_atomically", project / SURVEY, b"# Theirs\n"):
+        first = _save(client, "# One\n", found["expect"])
+    assert first.status_code == 200, first.text
+    assert _save(client, "# Two\n", first.json()["expect"]).status_code == 409
+    assert (project / SURVEY).read_bytes() == b"# Theirs\n"
+    kept = _save(client, "# Two\n", _read(client)["expect"]).json()
+    assert kept["snapshot"].startswith("webapp-edit-")
 
 
 def test_one_snapshot_for_a_run_of_saves_and_another_after_an_outside_write(project, client):
