@@ -142,7 +142,7 @@ optional ([DOSSIER.md](DOSSIER.md#scopemd-the-boundary)):
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
 | `- language:` | a BCP-47 tag: `en-GB`, `en-US`, `en-IN` | ships **unset**; a chapter whose dialect nobody chose silently gets the model's own |
-| `## Reader` | the student, concretely, including the courses they have had | decides what is assumed, what is recapped, and how fast the worked examples move |
+| `## Reader` | the student, concretely, including the courses they have had; the words that reader knows are kept there too | decides what is assumed, what is recapped, and how fast the worked examples move |
 | `## Covers` | the chapter's content **and its learning objectives** | this genre has no other home for the objectives, and they are the chapter's contract |
 | `## Does not cover` | what is deferred to a later chapter or a lab | students who see a term with no treatment assume they missed it |
 | `## Glossary` | each recurring term with one definition; its symbol, if it has one, goes in the dossier's `math.md` under `## Symbols` | a term that drifts between sections is a student's lost afternoon; in a book, these bullets are the Glossary, and those symbols the List of Symbols |
@@ -383,6 +383,9 @@ chitragupta review results content/drafts/course/ch3-state-estimation.md
 
 In the webapp these aids are on **Review › Checks**, and `draft style` is on
 **Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
+An agent can also read the chapter as its reader, and report what that reader
+cannot follow ([PROFILES.md](PROFILES.md)).
 
 ### The agenda: all of them as one worklist
 

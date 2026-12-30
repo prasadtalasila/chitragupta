@@ -177,7 +177,7 @@ In rank order; within a class, items rank by severity, then by position.
 | `recorded-but-uncited` | dossier | `evidence.md` or `sections.md` records a source the draft cites nowhere |
 | `verbatim-run` | verbatim scan | a run of words the draft shares with a parsed source, unless it is quoted and cited |
 | `prose` | `draft style` | a finding of the prose check: a defect marker, an unexpanded acronym, dialect drift against `scope.md` and the rest |
-| `reader-correction` | reader read-through | a number, count, reference or statement an agent reading the draft as the reader on a card found wrong; one item, naming every card whose reader found it |
+| `reader-correction` | reader read-through | a number, count, reference or statement an agent reading the draft as the reader on a card, or as its own, found wrong; one item, naming every card whose reader found it |
 | `unsupported-claim` | citation provenance | the cited source does not lexically support the claim citing it (`no support found` / `weak`) |
 | `claim-support` | claim support | the same question asked by an entailment model: one item per scored citation, ranked rather than banded |
 | `uncited-claim` | uncited prose | a sentence that reads as a factual claim with no citation |

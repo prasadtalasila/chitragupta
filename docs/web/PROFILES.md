@@ -10,6 +10,10 @@ holds](../PROFILES.md#-what-a-card-is) and [what earlier chapters
 teach](../PROFILES.md#-what-earlier-chapters-teach). This page assumes a
 finished draft ([Write a draft](WRITING-A-DRAFT.md)).
 
+A card is optional: a draft can be read as the reader its own Scope describes.
+For that, go to [Step 3](#-step-3-ask-for-a-reading). Make a card when several
+drafts share a reader, or when it matters which terms are explained.
+
 The screenshots come from the [sample project](../examples/README.md).
 
 ## ✍ Step 1: make a card
@@ -51,11 +55,15 @@ card is saved, and **Delete…** asks first.
 1. Open the draft in Edit, save it, and press **Read as…**. **Run…** opens
    the same form under **Review › Checks › Reader**.
 
-    ![Read this draft as: a reader card and a part of the draft to choose,
-    a line that you can keep editing meanwhile, and the Add to prompt
+    ![Read this draft as: This draft's reader, with the start of its
+    description, and a part of the draft to choose, a line that you can keep
+    editing meanwhile, and the Add to prompt
     button](../images/web/read-as-desktop.png)
 
-2. Choose the card, and the whole draft or one section. For a chapter of a
+2. Choose the reader, and the whole draft or one section. **This draft's
+   reader** is whom **Prepare › Scope** describes under `## Reader`; it is the
+   choice until the draft was read with a card, and is missing when Scope
+   describes nobody. The other entries are cards. For a chapter of a
    book you can tick **Read it by itself, without the earlier chapters**.
 3. Press **Add to prompt**, read the request, and press Send.
 
@@ -78,8 +86,8 @@ Reader** says who reads and since when:
   that your whole request stops. Cancel is off while the findings are being
   saved, which takes seconds. You can edit and answer findings meanwhile.
 - When it ends, the line gives the counts, with **See the findings**, or says
-  why nothing was saved. A reading that found nothing says how many earlier
-  findings it replaces. **Close** takes the line away.
+  why nothing was saved. It also says how many open findings of the last
+  reading were not found again. **Close** takes the line away.
 - When a reader stops without saving, the webapp does not hear of it. The
   line then stays until the whole request ends.
 
@@ -107,18 +115,34 @@ so check it first.
 | Button | What it does |
 | --- | --- |
 | **Ask agent to fix** | puts the finding in the agent's box, for you to send |
-| **Reader knows this** | moves the term to *Use freely* on the card, which settles it in every draft read with that card |
+| **Reader knows this** | adds the term to the words this draft's reader knows, in one click and without changing the card, a sample or yours |
 | **Dismiss** | hides the finding until its sentence changes; a correction for every card, a wording for this one |
 
 **Undo** shows for a few seconds after each of the last two, and stays on
-the finding under the filter **Settled**. A term that was already under
-*Use freely* when the draft was read has no Undo: that line is yours. The
-other filters are **All**, **Wording** and **Errors**, which holds the
-corrections.
+the finding under the filter **Settled**. The other filters are **All**,
+**Wording** and **Errors**, which holds the corrections.
 
-**On a sample, Reader knows this asks for a copy first.** Give the copy a
-name, and this draft's findings move to it with what you dismissed. Those of
-your other drafts stay with the sample.
+**In a book, a word is known from the chapter where you marked it, onwards.**
+In a later chapter its finding is settled and says where it is known since:
+
+![A settled Reader card in a later chapter: the term, "Known since" with the
+title of the earlier chapter, the quote and the reason, and the button Remove
+it there](../images/web/reader-known-since-desktop.png)
+
+**Remove it there** takes the word off in that earlier chapter, after one
+question that names it. The finding is then open again here, and in every
+other chapter after that one.
+
+- **A finding says when the reader knows the word in another sense.** It stays
+  open until you mark it too.
+- **While the agent writes the draft**, a word is neither marked nor taken off,
+  and the page says why.
+- **The words are lines in Prepare › Scope**, and you can edit them there. When
+  you have unsaved changes in Scope and mark a word, your text stays, and Scope
+  offers both versions.
+
+[What the reader knows, and
+where](../PROFILES.md#-what-the-reader-knows-and-where) has the whole table.
 
 **Filters ▾** above the cards has a Reader part:
 
@@ -130,17 +154,17 @@ your other drafts stay with the sample.
 ## 🕰 When a report is out of date
 
 The dot above the cards names the card and the age of its reading. It turns
-amber when the draft, the card or an earlier chapter changed since, or the
-card is gone or has problems, and says which. Terms marked with Reader knows
-this do not count. **Read as…** reads the draft again.
+amber when the draft, the card, the reader in Scope or an earlier chapter
+changed since, or the card is gone or has problems, and says which.
+Terms marked with Reader knows this do not count. **Read as…** reads the draft again.
 
 ## 🔍 The same findings under Review
 
 **Review › Checks › Reader** counts the findings for each card and lists
 them, with the full report. **Run all but slow** leaves this check out.
-**Review › Report** has them among the other findings of the draft, once
-you press **Rerun the agenda**, with **Dismiss** and **Undo**. A finding you dismiss
-in one place is dismissed in the other.
+**Review › Report** has them among the other findings of the draft, with
+**Dismiss** and **Undo**, and files the agenda again by itself when what is open
+changed. A finding you answer in one place is answered in the others.
 
 ## 🚧 Limits
 

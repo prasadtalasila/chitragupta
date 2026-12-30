@@ -125,6 +125,7 @@ Every review is advice. Only the gate can stop a draft.
 | Make a sample your own | **Copy to edit** |
 | Have the agent write one | **New card…** |
 | Say the reader knows a term | **Reader knows this**, on a Reader card beside the draft |
+| Take a word off again | **Undo**, or **Remove it there** when an earlier chapter marked it |
 
 ## 💾 Snapshot, compare, undo
 

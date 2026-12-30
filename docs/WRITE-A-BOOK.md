@@ -89,7 +89,9 @@ sign-offs is mechanical.
 | 7b | `review union` | you, in the webapp or a terminal | [assemble](book/ASSEMBLE.md) |
 | 8 | read it | **you, and only you** | [assemble](book/ASSEMBLE.md) |
 
-Steps 3b and 4 repeat per chapter. Steps 5 to 7 are what
+Steps 3b and 4 repeat per chapter. When an agent [reads a chapter as its
+reader](PROFILES.md), it knows what the earlier chapters taught and which words
+were marked as known in them. Steps 5 to 7 are what
 `draft book assemble` does in one run, which the webapp's Assemble stage
 starts and `.claude/skills/book-assembler/` runs and triages.
 

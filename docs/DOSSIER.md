@@ -124,6 +124,36 @@ The header's lines:
 
 A tutorial adds a `## Verified environment` section, what it was run on.
 
+#### What the reader knows
+
+Under `## Reader`, below the description, a `###` part for each [reader
+card](PROFILES.md) holds the words that this draft's reader knows. **Reader
+knows this** writes them, or `review reader --knows`, and you may:
+
+```markdown
+## Reader
+
+An engineering graduate, mechanical or electronics.
+
+### ece-me
+
+- broker
+  > The report reads from a message broker.
+```
+
+- The heading is the card's file name, or `draft-reader` when the draft was
+  read as its own reader. A heading that names neither is yours, and counts for
+  nothing.
+- A word is one bullet. The sentences it was met in stand below it, each on a
+  line with `>`. A word with no sentence counts in its usual meaning.
+- In a book the words count in the later chapters too ([what counts
+  where](PROFILES.md#-what-the-reader-knows-and-where)).
+- A line that is neither is passed over, and the report says which.
+- Taking off the last word takes the part off.
+
+Whatever reads the description of the reader stops at the first `###`. A skill
+that rewrites `## Reader` leaves these parts as they are.
+
 **The argument fields** are five bullets, shipped empty:
 `problem.condition`, `problem.consequence`, `question`, `key_terms` and
 `objections`. They are yours: no skill writes them, `agenda-reviser` may

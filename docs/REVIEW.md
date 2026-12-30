@@ -217,15 +217,16 @@ and the inspiration and caveats in
 [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
 
 **`review reader`: can the reader on a card follow this draft?** An
-agent reads the draft as that reader, who has read the book's earlier
-chapters, and hands over two kinds of finding: `wording` the reader
+agent reads the draft as that reader, or as the one the draft's own
+`scope.md` describes, who has read the book's earlier chapters and knows the
+words you marked, and hands over two kinds of finding: `wording` the reader
 cannot follow, and a `correction` to a wrong number, count or statement.
 The command checks that each quote is in the draft once and names no
 paper the ledger lacks, and files them beside what other cards' readers
 found. The `reader-read-through` skill starts a separate agent for the
 reading, which knows nothing of the conversation that asked, and
 `reader-card-writer` writes a card. Every finding is a model's judgement.
-On each run it says which parts were read before the draft, the card or an
+On each run it says which parts were read before the draft, its reader or an
 earlier chapter changed. [PROFILES.md](PROFILES.md) goes from a card to
 answering a finding, with the limits; [CLI.md](CLI.md#-chitragupta-review-reader)
 has the flags and the JSON.

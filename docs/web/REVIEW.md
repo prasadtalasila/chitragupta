@@ -32,7 +32,7 @@ window you see the list, then one check, with **‹ All checks** to go back.
 | Is the wording mine? | Verbatim: whether any wording is copied from a paper (slow) | `review verbatim` |
 | Is the argument supported? | Uncited: which sentences cite nothing | `review uncited` |
 | | Synthesis: which paragraphs rest on one paper | `review synthesis` |
-| Can this reader follow it? | Reader: what an agent found reading the draft as the reader on a card (slow) | `review reader` |
+| Can this reader follow it? | Reader: what an agent found reading the draft as the reader on a card, or as its own (slow) | `review reader` |
 | Who wrote it? | Authorship: which words are yours, a co-author's or an agent's | `review authorship` |
 | This kind of document | Digest, in a verbatim digest only | `review digest` |
 | | Union, only for a draft named `book.md` or `book.tex` in a book's folder | `review union` |

@@ -136,7 +136,7 @@ this genre and is described below.
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
 | `- language:` | a BCP-47 tag: `en-GB`, `en-US`, `en-IN` | ships **unset**. Command output and file contents keep whatever the tool emits; they are quoted material, not your prose |
-| `## Reader` | the learner in one sentence, *including what they already know* | the prerequisites section follows directly from it |
+| `## Reader` | the learner in one sentence, *including what they already know*; the words that reader knows are kept there too | the prerequisites section follows directly from it |
 | `## Covers` | **the destination artifact**, named concretely, plus the capability left behind | if you cannot write this sentence the lesson is not scoped yet |
 | `## Does not cover` | the variations, edge cases and alternate environments you refuse | this is what stops a later revision from quietly widening a 45-minute lesson |
 | `## Glossary` | each recurring term with one definition | a lesson that calls the same thing three names loses a learner mid-step |
@@ -367,6 +367,9 @@ chitragupta review results content/drafts/labs/first-twin.md
 
 In the webapp these aids are on **Review › Checks**, and `draft style` is on
 **Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
+An agent can also read the lesson as its reader, and report what that reader
+cannot follow ([PROFILES.md](PROFILES.md)).
 
 ### The agenda: all of them as one worklist
 

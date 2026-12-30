@@ -182,7 +182,7 @@ it from its strip. There are eight kinds:
 | **Coverage** | each section heading | `review candidates` |
 | **Uncited** | each sentence with no citation | `review uncited-cards` |
 | **Verbatim** | each passage copied or restated from a source | `review verbatim-cards` |
-| **Reader** | each thing the reader on a [reader card](PROFILES.md) could not follow, or found wrong | `review reader` |
+| **Reader** | each thing the reader on a [reader card](PROFILES.md), or the draft's own, could not follow or found wrong | `review reader` |
 
 **Draft › Skeleton** has a ninth, **Skeleton**, for [what is left to
 settle](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first) before a

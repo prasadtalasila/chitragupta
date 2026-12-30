@@ -1280,10 +1280,11 @@ person depends on where the agent runs, as below.
   webapp follows, with `reader.json`, the hand-over it is made from. A line
   beside that draft says that the reading runs, with Cancel; any other
   report asks. So a hostile passage that begins a reading in the open can
-  put false findings beside a draft, or replace a card's earlier ones,
-  which the line counts. It cannot change the draft, dismiss a finding or
-  write a card, and every finding is checked against the draft and the
-  ledger first. Claude Code's `can_use_tool` request names no
+  put false findings beside a draft, or replace a card's earlier ones; the
+  line counts the open ones that were not found again. It cannot
+  change the draft, dismiss a finding, mark a word as known or write a
+  card, and every finding is checked against the draft and the ledger
+  first. Claude Code's `can_use_tool` request names no
   working directory, so the webapp starts it with
   `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` to keep every `Bash`
   call at the project root, where the server judges it. That the

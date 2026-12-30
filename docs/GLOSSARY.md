@@ -96,8 +96,12 @@ you first meet them.
 - **Reader card**: a one-page file that describes one kind of reader: the
   terms they use freely, need a reminder of, or need explained
   ([PROFILES.md](PROFILES.md)). It is no *card* in the sense below.
+- **Known word**: a term that a draft's reader knows, marked by a person on a
+  finding and kept in the draft's `scope.md`. In a book it is known from that
+  chapter onwards
 - **Read-through**: a separate agent reading a draft as the reader on a
-  reader card. Its findings are the `reader` aid's report.
+  reader card, or as the reader its own `scope.md` describes. Its
+  findings are the `reader` aid's report.
 - **Card**: one finding shown beside the text it is about, in the webapp
   or the terminal, with the action it allows
   ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).

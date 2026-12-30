@@ -85,6 +85,23 @@ A problem is printed with its line. A card with problems can still be
 shown and mended, but no draft is read with it until `check` passes. The
 title is what the webapp shows, so change it in a copy.
 
+## 📄 Read a draft with no card
+
+A card is optional. The text under `## Reader` in the draft's
+[`scope.md`](DOSSIER.md#scopemd-the-boundary) can stand in for one, and you
+then need neither step above. Ask for a reading and name no card: the skill
+reads the draft as this draft's own reader. In a command, that reader is
+called `draft-reader`:
+
+```bash
+chitragupta review reader <draft> --card draft-reader --brief
+```
+
+The description lists no terms, so the agent judges from it what such a
+person knows. Make a card when several drafts share a reader, or when it
+matters which terms are explained. No card can be called `draft-reader`, and a
+draft whose `scope.md` describes no reader is refused, with what to do.
+
 ## 📖 Step 3: ask for a reading
 
 Ask your agent, and name the draft and the card: "read
@@ -113,9 +130,9 @@ to see them. It checks each finding first, and leaves out a finding whose
 quote is not in the draft exactly once, and one that names a citekey your
 corpus does not hold, and says so. When it leaves out every finding, it
 files nothing, the glossary lines handed over with them included, and the
-report stays as it was. A hand-over with no findings is filed, and the
-command says how many earlier ones it replaces. To see how the report stands
-now:
+report stays as it was. A new reading takes the place of the card's last one,
+and the command says how many open findings it did not find again. To see how
+the report stands now:
 
 ```console
 $ chitragupta review reader content/drafts/dt-overview/staleness-chapter.md
@@ -149,17 +166,25 @@ the term, it is reported.
 To read a chapter as if it stood by itself, for people who dip into a book,
 ask the agent to read it alone. With `--brief`, add `--alone`.
 
+The reader also knows the words you marked as known, here and in the earlier
+chapters ([below](#-what-the-reader-knows-and-where)). `--brief` prints them
+after the terms taught, each with its chapter and its sentence. When a word
+that is taught or known means something else in this chapter, the reader
+reports it as used in another sense.
+
 ## ✅ Step 4: answer the findings
 
 | You decide that | Do this |
 | --- | --- |
 | the text should change | tell your agent "fix 2", by the number in its list. The `draft-reviser` skill makes that one change |
-| this reader knows the term | `chitragupta profile card knows my-ece-me broker` |
+| this reader knows the term | `chitragupta review reader <draft> --card my-ece-me --knows <id>` |
+| the reader does not know it after all | `chitragupta review reader <draft> --card my-ece-me --forgets broker` |
 | the finding should not be shown again | `chitragupta review agenda <draft> --accept <id>` |
 | it should come back after all | `chitragupta review agenda <draft> --unaccept <id>` |
 
-- `knows` moves the term to *Use freely*, so it settles that term in every
-  draft read with the card. To undo it, move the term back in the file.
+- `--knows` keeps the term with this draft, for that card. No card is changed,
+  so it works for a sample too. In a book, the word is known from this chapter
+  onwards. A correction is never settled by it.
 - `--accept` dismisses a finding in this draft. The id is in the report. A
   wording is dismissed for its card, and a correction for every card. It
   stays so after a new reading, until its sentence changes.
@@ -170,16 +195,26 @@ Open findings also stand in the draft's [agenda](AGENDA.md), once you file
 it again. They are always left to you: `agenda-reviser` repairs none of
 them.
 
-**When the draft was read with a sample**, such as `ece-me`: a sample cannot
-learn a term. Copy it, then give this draft's findings, and what you
-dismissed, to the copy:
+## 🧠 What the reader knows, and where
 
-```bash
-chitragupta profile card copy ece-me my-ece-me
-chitragupta review reader <draft> --card ece-me --move-to my-ece-me
-```
+The words you mark are kept in the draft's `scope.md`, under its `## Reader`,
+for each card ([the format](DOSSIER.md#what-the-reader-knows)). You can add
+one there yourself.
 
-The findings of your other drafts stay with the sample.
+| A word is | It counts for |
+| --- | --- |
+| marked in a chapter of a book | that chapter and every later one in the outline, for that card |
+| marked in a draft of no book | that draft, for that card |
+| defined in an earlier chapter's glossary | every later chapter, for every card |
+| under *Use freely* on a card | every draft read with the card |
+
+- The outline is read each time. Move a chapter, and its words count from its
+  new place; a finding that this opens or settles needs no new reading.
+- A draft that you add to an outline later brings its words with it.
+- A word used in another sense is reported all the same. Mark that finding too,
+  and its sentence is kept beside the first.
+- A term that the reader knows in every draft belongs on the card: move it to
+  *Use freely* there.
 
 ## 🕰 When a report is out of date
 
@@ -187,7 +222,9 @@ A card's part of the report is **stale** when, since it was read:
 
 - the draft changed;
 - the card changed, is gone, or has problems and cannot be used. A term added
-  to *Use freely* does not count;
+  to *Use freely* does not count, nor does a word marked as known;
+- the draft was read as its own reader, and the text under `## Reader`
+  changed;
 - an earlier chapter's definition that the reading used changed, or is gone.
 
 The command says which:
@@ -206,12 +243,14 @@ new reading to bring the report up to date.
 | File | Holds |
 | --- | --- |
 | `content/profiles/readers/cards/<name>.md` | your cards |
+| `content/dossiers/<topic>/<stem>/scope.md` | the draft's own reader, and the words marked as known |
 | `content/review/<topic>/<stem>.reader.md` | the report, with `.json`, `.tex` and `.pdf` beside it |
 
 An upgrade never touches your cards. If it brings a sample with the name of
 one of yours, yours is used and `profile card list` says so. `draft dossier
 export` packs the reports and not the cards, so keep the cards with a [full
-backup](MIGRATION.md#-a-full-backup).
+backup](MIGRATION.md#-a-full-backup). The words marked as known go with the
+draft's dossier.
 
 ## 🚧 Limits
 
