@@ -1,6 +1,9 @@
+import pytest
+
 from chitragupta.core import config
 from chitragupta.core.draft.carry import labels, spec_edit
 from chitragupta.core.draft.spec import parse
+from tests.core.draft.test_registry import REFERENCES
 
 SPEC = """# A Book
 
@@ -72,6 +75,16 @@ def test_a_label_clash_renames_the_definition_and_every_reference_kind():
         "\\cref{other,fig:a-2}.\n"
     )
     assert len(notes) == 2
+
+
+@pytest.mark.parametrize("star", ["", "*"])
+@pytest.mark.parametrize("command", REFERENCES)
+def test_a_rename_follows_every_latex_reference_command(command, star):
+    text = f"\\label{{eq:a}} \\{command}{star}{{eq:a}} \\{command}{star}{{eq:ab}}\n"
+    renamed, _ = labels.unique(text, {"eq:a"}, latex=True)
+    assert renamed == (
+        f"\\label{{eq:a-2}} \\{command}{star}{{eq:a-2}} \\{command}{star}{{eq:ab}}\n"
+    )
 
 
 def test_a_rename_skips_suffixes_the_book_or_the_text_already_has():

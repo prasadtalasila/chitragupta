@@ -9,7 +9,18 @@ from chitragupta.core import overlap, results
 from chitragupta.core import review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
+from chitragupta.core.draft import citation_gate
+from chitragupta.core.markup import _latex_cites
 from chitragupta.core.review.verbatim_check._corpus import norm, pages, sentences_citing
+from chitragupta.core.review.verbatim_check._masking import _blank_spans
+
+
+def _uncited(text: str, *, latex: bool) -> str:
+    """Spaces, not "": deleting a citation welds its neighbours into one token and can drop a run
+    below the floor.
+    """
+    clean = re.sub(r"\[@[^\]]+\]", " ", text)
+    return _blank_spans(clean, _latex_cites.command_spans(clean)) if latex else clean
 
 
 def _gram_hit_runs(draft_hashes: list[int], grams: dict[int, int]) -> list[list[tuple[int, int]]]:
@@ -77,11 +88,10 @@ def build_verbatim_overlap(draft: Path, citekey: str, n: int = 8) -> VerbatimOve
         return VerbatimOverlapPayload(citekey=citekey, n=n, source_found=False, runs=[])
     pdf_hash, parsed_path = item
     grams = overlap.grams_for_citekey(citekey, pdf_hash, parsed_path, n)
+    latex = citation_gate.is_latex(draft_path)
     hits = []
     for s in sentences_citing(str(draft_path), citekey):
-        # A space, not "": deleting the marker welds its neighbours into one token and can drop a
-        # run below the floor.
-        w = norm(re.sub(r"\[@[^\]]+\]", " ", s))
+        w = norm(_uncited(s, latex=latex))
         draft_hashes = overlap.gram_hashes(w, n)
         for r in _gram_hit_runs(draft_hashes, grams):
             start = r[0][0]

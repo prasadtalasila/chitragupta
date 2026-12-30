@@ -228,6 +228,17 @@ class TestSentencesCiting:
         result = vc.sentences_citing(str(draft), "smith_2024a")
         assert len(result) == 1
 
+    def test_a_tex_draft_is_read_as_latex(self, tmp_path):
+        draft = tmp_path / "draft.tex"
+        draft.write_text(
+            "The ``one'' view \\citep{smith_2024} goes on, then ``two'' ends.\n\n"
+            "Only a comment names it. % \\citep{smith_2024}\n",
+            encoding="utf-8",
+        )
+        result = vc.sentences_citing(str(draft), "smith_2024")
+        assert len(result) == 1
+        assert result[0].startswith("The ``one'' view")
+
 
 class TestMergeRuns:
     def test_consecutive_positions_always_merge_at_gap_zero(self):

@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from chitragupta.core.policy import homes, lines
+from chitragupta.core.policy import homes, lines, spelling
 
 
 @dataclass(frozen=True)
@@ -163,3 +163,25 @@ def judged(line: str, searches, layout) -> str:
     if any(_outside(w, layout.root, layout.home, layout.base) for w in (*values, *words) if w):
         return "outside"
     return "other"
+
+
+_SEARCHES = frozenset({"rg", "grep", "egrep", "fgrep"})
+# To cmd.exe a single quote is a letter, so a separator inside one is real, and `%x%` or `!x!` may
+# hold a quote that ends the string it is in.
+_CMD_READS = re.compile(r"[%!]|'[^']*[;&|<>()^][^']*'")
+_PATTERN_FILE = re.compile(r"-[A-Za-z0-9]*f|--file(?:=|$)")
+
+
+def only_searches(line: str, layout) -> bool:
+    """True only when every shell reads the line as one search of the project, its output perhaps
+    trailed by a filter: then no word of it is a command, whatever the pattern holds. A search
+    behind a wrapper, with an option that may run a program, or of a path outside is not one.
+    """
+    words = lines._spelled(spelling.untrailed(line) or line)
+    if not words or words[0] not in _SEARCHES or _CMD_READS.search(line) or _steered(line):
+        return False
+    args = words[1:]
+    if _unread(words[0], args) or any(map(_PATTERN_FILE.match, args)):
+        return False
+    paths = [word.partition("=")[2] if word.startswith("-") else word for word in args]
+    return not any(_outside(w, layout.root, layout.home, layout.base) for w in paths if w)
