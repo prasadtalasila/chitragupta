@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from chitragupta.core.draft.dossier._versions import Snapshot
+from chitragupta.core.draft.snapshots import Snapshot
 from chitragupta.core.draft.draft_diff import _sections
 from chitragupta.core.draft.draft_diff._compare import compare
 from chitragupta.core.draft.draft_diff._views import FigureForms, VersionView, from_draft, from_file

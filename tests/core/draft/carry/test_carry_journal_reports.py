@@ -19,7 +19,7 @@ from chitragupta.core.draft.dossier._status import (
     build_dossier_status,
     unfinished_carries,
 )
-from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.draft.snapshots import list_versions
 from chitragupta.core.refusals import Conflict
 from tests.core.draft.carry.conftest import abandoned
 from tests.document_schemas import assert_matches_schema

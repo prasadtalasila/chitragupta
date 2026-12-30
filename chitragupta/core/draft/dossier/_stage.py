@@ -23,14 +23,15 @@ from chitragupta.core.draft.dossier_files import (
 )
 from chitragupta.core.draft.dossier._points import has_body, marker_lines
 from chitragupta.core.draft.dossier._retrieval_queries import _retrieval_rows
-from chitragupta.core.draft.dossier._runs import mark_run, run_session
-from chitragupta.core.draft.dossier._versions import (
+from chitragupta.core.draft.dossier._runs import mark_run
+from chitragupta.core.draft.dossier.session import run_session
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import (
     SKELETON,
     SKELETON_EDITED,
     Snapshot,
     label_slug,
     list_versions,
-    take,
 )
 from chitragupta.core.refusals import Conflict, NotFound
 

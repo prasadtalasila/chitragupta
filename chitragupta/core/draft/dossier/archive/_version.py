@@ -3,15 +3,11 @@
 from pathlib import Path, PurePosixPath
 
 from chitragupta.core import config, events
+from chitragupta.core.draft import authorship
 from chitragupta.core.draft.dossier.archive import _authorship
 from chitragupta.core.draft.dossier_files import dossier_dir
 from chitragupta.core.draft.dossier._rollback import held_files
-from chitragupta.core.draft.dossier._versions import (
-    Snapshot,
-    VersionError,
-    list_versions,
-    resolve,
-)
+from chitragupta.core.draft.snapshots import Snapshot, VersionError, list_versions, resolve
 from chitragupta.core.printable import printable
 from chitragupta.core.refusals import Refusal, UsageRefused
 
@@ -83,8 +79,6 @@ def version_members(name: str, ref: str) -> tuple[Snapshot, list[tuple[Path, str
 
 def version_authors(name: str, snap: Snapshot) -> dict[str, bytes]:
     """The journal's lines up to that version, by their file's name inside the archive."""
-    from chitragupta.core.draft import authorship
-
     draft = _draft_of(name)
     folder = _member_name(dossier_dir(draft) / authorship.AUTHORSHIP_DIR / "journal")
     try:

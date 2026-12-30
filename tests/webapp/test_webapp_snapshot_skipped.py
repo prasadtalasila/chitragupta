@@ -1,7 +1,8 @@
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core.draft import authorship
-from chitragupta.core.draft.dossier import _runs, _versions, dossier_dir
+from chitragupta.core.draft.dossier import _runs, _versions, dossier_dir, session
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.webapp._routes import _authored
 from tests.webapp._tree import tree_state
@@ -26,7 +27,7 @@ def _said(client, body):
 
 
 def _versions_of(project):
-    return [snap.label for snap in _versions.list_versions(project / SURVEY)]
+    return [snap.label for snap in snapshots.list_versions(project / SURVEY)]
 
 
 @pytest.mark.parametrize("body", [LABEL, {"draft": SURVEY}], ids=["labelled", "as it opens"])
@@ -105,7 +106,7 @@ def test_after_a_skill_finished_the_snapshot_is_taken_and_a_diff_can_name_it(pro
 
 
 def test_an_open_run_is_ended_by_a_snapshot_the_dialog_never_blocks(held, client, monkeypatch):
-    monkeypatch.setattr(_runs, "run_session", lambda: None)
+    monkeypatch.setattr(session, "run_session", lambda: None)
     _runs.mark_run(held / SURVEY, "start", None, ("codex", "s1"))
     assert _said(client, LABEL)["blocked"] is False
     assert confirmed(client, SNAPSHOT, LABEL).json()["payload"]["taken"] is True

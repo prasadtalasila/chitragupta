@@ -14,7 +14,8 @@ from chitragupta.core.draft.authorship import (
     start,
 )
 from chitragupta.core.draft.dossier import _retrieval
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.refusals import UsageRefused
 from chitragupta.core.review import _authorship_render, authorship
 from chitragupta.core.review.agenda._sources import AID_NAMES

@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.cli import draft
 from chitragupta.core import programs
@@ -51,7 +52,7 @@ def test_diff_against_latest_writes_report(isolated_config, ledger_con, capsys):
 def test_diff_attaches_the_revision_log_since_the_baseline(isolated_config, ledger_con, capsys):
     path = snapshotted_draft(ledger_con)
     revisions = dossier.dossier_dir(path) / dossier.REVISIONS_MD
-    snap_date = _versions.latest(path).taken_at[:10]
+    snap_date = snapshots.latest(path).taken_at[:10]
     revisions.write_text(
         f"# Revisions\n\n## {snap_date} -- tighten sync\n\nSections: Synchronisation\n",
         encoding="utf-8",

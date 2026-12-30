@@ -12,7 +12,7 @@ from chitragupta.cli.help_format import ClickParser
 from chitragupta.core import config
 from chitragupta.core.draft import render_output
 from chitragupta.core.draft.dossier import DossierError
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.draft.draft_diff._command import (
     REDLINE,
     REPORT,

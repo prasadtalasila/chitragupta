@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import _file_lock, config
 from chitragupta.core.journal import journal_dir
 from chitragupta.core.journal._steps import _relative
@@ -63,7 +64,7 @@ def _by_agent(draft, text):
 
 
 def _snap(draft, label="first"):
-    return _versions.take(draft, trigger=_versions.MANUAL, label=label, with_dossier=True)
+    return _versions.take(draft, trigger=snapshots.MANUAL, label=label, with_dossier=True)
 
 
 def _by_person(draft, text):
@@ -168,7 +169,7 @@ def test_every_authors_lines_up_to_the_version_come_from_their_own_file(draft):
 
 
 def test_a_line_that_repeats_an_id_is_never_a_way_in(draft):
-    snap = _versions.resolve(draft, "1")
+    snap = snapshots.resolve(draft, "1")
     first = journal(draft)[0]
     held = journal_upto(draft, snap)
     add_lines(draft, "zed", [first | {"ops": [["i", "zebra"]]}])
@@ -676,7 +677,7 @@ def test_clashing_version_numbers_are_both_kept(draft, bundle):
     _snap(draft, "here")
     _archive.restore(out, force=True)
 
-    names = [snap.path.name for snap in _versions.list_versions(draft)]
+    names = [snap.path.name for snap in snapshots.list_versions(draft)]
     assert names == ["001-first", "002-here", "002-there"]
 
 

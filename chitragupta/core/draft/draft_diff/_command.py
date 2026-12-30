@@ -15,7 +15,7 @@ from chitragupta.core import config, events, results
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, render_output
 from chitragupta.core.draft.dossier import REVISIONS_MD, dossier_dir, draft_relpath
-from chitragupta.core.draft.dossier._versions import resolve
+from chitragupta.core.draft.snapshots import resolve
 from chitragupta.core.draft.draft_diff import _redline
 from chitragupta.core.draft.draft_diff._compare import ChangeReport, compare
 from chitragupta.core.draft.draft_diff._report import DiffReport, to_json, to_markdown

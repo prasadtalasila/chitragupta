@@ -19,7 +19,7 @@ from chitragupta.core.draft.dossier._points_compare import NOTES, normal
 from chitragupta.core.draft.dossier._sections import attribute_citekeys, sections
 from chitragupta.core.draft.dossier._skeleton import titled
 from chitragupta.core.draft.dossier._stage import authors_version, newest_skeleton
-from chitragupta.core.draft.dossier._versions import VersionError
+from chitragupta.core.draft.snapshots import VersionError
 
 Reason = Literal["shared_points", "shared_citekeys", "position", "no_match"]
 _Sets = Mapping[str, set[str]]

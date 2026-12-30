@@ -2,6 +2,7 @@ import hashlib
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import events, figure
 from chitragupta.core.draft import dossier, retrieve
 from chitragupta.core.draft.style import (
@@ -27,7 +28,6 @@ from chitragupta.core.draft.dossier import (
     _stage_cuts,
     _style,
     _style_scope,
-    _versions,
     _versions_commands,
     dossier_dir,
 )
@@ -95,12 +95,12 @@ def test_a_stage_line_is_refused(draft):
 
 
 def test_the_stage_command_is_refused_before_its_snapshot(draft):
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
     steering = dossier_dir(draft) / "steering.md"
     _refused(
         "The stage", steering, lambda: _stage_command.build_dossier_stage(str(draft), "skeleton")
     )
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_a_recorded_cut_is_refused(draft):
@@ -230,10 +230,10 @@ def test_a_retrieval_log_line_is_refused_and_search_reports_it(draft):
 
 
 def test_a_revision_marker_is_refused_before_its_snapshot(draft):
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
     target = dossier_dir(draft) / "retrieval.md"
     _refused("The revision marker", target, lambda: _retrieval.mark_revision(draft, "sent"))
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_a_dossier_init_does_not_recreate_a_file_a_journal_names(draft):
@@ -264,9 +264,9 @@ def test_a_style_fix_is_refused_before_its_snapshot(draft, monkeypatch):
     monkeypatch.setattr(style_actions, "_findings", lambda path, ident: [])
     monkeypatch.setattr(style_fix, "plan", lambda findings, ident, with_: ([], []))
     monkeypatch.setattr(style_fix, "applied", lambda text, edits: text + "fixed\n")
-    count = len(_versions.list_versions(draft))
+    count = len(snapshots.list_versions(draft))
     _refused("The style fix", draft, lambda: style_actions.build_style_fix(str(draft), "x1"))
-    assert len(_versions.list_versions(draft)) == count
+    assert len(snapshots.list_versions(draft)) == count
 
 
 def test_a_snapshot_with_a_new_revision_is_refused_before_the_version(draft):
@@ -276,6 +276,6 @@ def test_a_snapshot_with_a_new_revision_is_refused_before_the_version(draft):
         target,
         lambda: _versions_commands.build_dossier_snapshot(str(draft), "sent", new_revision=True),
     )
-    assert _versions.list_versions(draft) == []
+    assert snapshots.list_versions(draft) == []
     _versions_commands.build_dossier_snapshot(str(draft), "sent")
-    assert len(_versions.list_versions(draft)) == 1
+    assert len(snapshots.list_versions(draft)) == 1

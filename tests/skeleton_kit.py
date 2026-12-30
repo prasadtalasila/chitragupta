@@ -2,7 +2,8 @@ from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.dossier._versions import SKELETON, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import SKELETON
 from tests._ledger_items import add_item
 
 SYNC = "sample_dt_sync_2023"

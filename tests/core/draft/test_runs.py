@@ -5,16 +5,17 @@ import pytest
 
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import _files, _store, labelled
+from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier import _retrieval, _runs, _stage, dossier_dir
 from chitragupta.core.draft.dossier._init_style import build_dossier_init
 from chitragupta.core.draft.dossier._rollback import rollback
-from chitragupta.core.draft.dossier._versions import (
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import (
     MANUAL,
     MARK_REVISION,
     SKELETON,
     SKELETON_EDITED,
     list_versions,
-    take,
 )
 from chitragupta.core.draft.dossier._versions_commands import taken_by
 from chitragupta.core.tokens import _log, _mark
@@ -190,7 +191,7 @@ def test_a_draft_that_is_not_utf8_is_a_note_not_a_failure(isolated_config):
 
 
 def test_run_session_reads_the_given_environment(isolated_config):
-    assert _runs.run_session({}) is None
+    assert run_session({}) is None
 
 
 def _old_history():

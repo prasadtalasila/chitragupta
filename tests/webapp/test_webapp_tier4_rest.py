@@ -2,6 +2,7 @@ import sys
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.core.draft.authorship import journal_files, person_step
 from chitragupta.core.draft.dossier import _versions, dossier_dir
@@ -142,7 +143,7 @@ def test_restore_lists_what_it_overwrites_snapshots_each_draft_and_gates_it(proj
     assert found["snapshot"].startswith("webapp-32-")
     assert [file["path"] for file in found["gate"]["files"]][0].endswith("survey.md")
     assert (project / SURVEY).read_text("utf-8") != "# Changed since the export\n"
-    assert _versions.list_versions(project / SURVEY)[-1].label == found["snapshot"]
+    assert snapshots.list_versions(project / SURVEY)[-1].label == found["snapshot"]
 
 
 def test_a_restore_is_confirmed_in_a_child_but_never_written_in_one_that_a_stop_would_end_half_way(
@@ -250,12 +251,12 @@ def test_rollback_says_what_it_writes_takes_its_own_safety_snapshot_and_gates(pr
 
 def test_rollback_to_a_version_with_no_dossier_is_refused_and_writes_nothing(project, client):
     plain = _versions.take(project / SURVEY, trigger="manual", label="plain")
-    count = len(_versions.list_versions(project / SURVEY))
+    count = len(snapshots.list_versions(project / SURVEY))
     body = {"draft": SURVEY, "version": plain.label}
     said = confirm(client, "/api/draft/dossier/rollback/force", body)
     assert said.status_code == 422, said.text
     assert "holds no dossier" in said.text
-    assert len(_versions.list_versions(project / SURVEY)) == count
+    assert len(snapshots.list_versions(project / SURVEY)) == count
 
 
 def test_a_refusal_the_watched_files_meet_first_reads_as_the_confirmations_own(project):
@@ -265,7 +266,7 @@ def test_a_refusal_the_watched_files_meet_first_reads_as_the_confirmations_own(p
     arguments = route.arguments(route.body(draft=SURVEY, version="plain"))
     told = []
     for act in (route.confirm, route.watch, lambda asked: _authored.confirming(route, asked)):
-        with pytest.raises(_versions.VersionError) as refused:
+        with pytest.raises(snapshots.VersionError) as refused:
             act(arguments)
         told.append(str(refused.value))
     said = f"{plain.path.name} holds no dossier, so it cannot be rolled back to."

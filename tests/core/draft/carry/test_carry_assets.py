@@ -7,7 +7,7 @@ from chitragupta.core.draft.carry import Answers, CarryRefused
 from chitragupta.core.draft.carry.apply import apply_carry
 from chitragupta.core.draft.carry.assets import _dropped, anchored, canonical, confined
 from chitragupta.core.draft.carry.plan import Request, plan_carry
-from chitragupta.core.draft.dossier._versions import list_versions
+from chitragupta.core.draft.snapshots import list_versions
 from chitragupta.core.draft.carry.markers import unique
 from chitragupta.core.draft.carry.refs import checked, images, renamed_figure, without_image
 from chitragupta.core.refusals import UsageRefused

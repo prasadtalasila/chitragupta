@@ -8,8 +8,9 @@ from collections.abc import Iterable, Iterator, Mapping
 from datetime import date
 from pathlib import Path, PurePosixPath
 
+from chitragupta.core.draft.snapshots import list_versions
 from chitragupta.core import config, events, failures
-from chitragupta.core.draft.dossier import _rollback, _versions
+from chitragupta.core.draft.dossier import _rollback
 from chitragupta.core.draft.dossier.archive import _authorship, _write
 from chitragupta.core.draft.dossier_files import (
     FIGURE_CONVENTIONS_MD,
@@ -114,7 +115,7 @@ def _in_the_next_snapshot(draft: Path) -> set[Path]:
 
 
 def _in_the_last_snapshot(draft: Path) -> set[Path]:
-    mine = [each for each in _versions.list_versions(draft) if each.draft_name == draft.name]
+    mine = [each for each in list_versions(draft) if each.draft_name == draft.name]
     held = _rollback.held_files(mine[-1], draft) if mine else {}
     return {
         live for live, copy in held.items() if live.is_file() and filecmp.cmp(live, copy, False)

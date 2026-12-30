@@ -9,7 +9,8 @@ from chitragupta.core import config
 from chitragupta.core.draft.authorship import person_step
 from chitragupta.core.draft.dossier.archive import _times, build_dossier_restore, export
 from chitragupta.core.draft.dossier.archive.backups import build_dossier_backups, check_upload
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.review.results_view import build_results
 from chitragupta.webapp._routes import _authored, project_authored
 from tests.webapp.authored import HEADERS, SURVEY

@@ -4,6 +4,7 @@ import tarfile
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config, envelope, verdicts
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import (
@@ -71,7 +72,7 @@ class TestBuildDossierMarkRevision:
     ):
         dossier.init(draft, "survey")
         snap = _versions.take(draft, trigger="mark-revision")
-        (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+        (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
         log = dossier.dossier_dir(draft) / "retrieval.md"
         seen = []
 

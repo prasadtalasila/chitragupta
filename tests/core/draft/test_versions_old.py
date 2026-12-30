@@ -2,13 +2,13 @@ import json
 
 import pytest
 
-from chitragupta.core.draft.dossier._versions import (
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import (
     MANUAL,
     MARK_REVISION,
     Snapshot,
     VersionError,
     list_versions,
-    take,
 )
 from chitragupta.core.draft.dossier._versions_commands import taken_by
 from tests.core.draft.test_runs import _with_dossier

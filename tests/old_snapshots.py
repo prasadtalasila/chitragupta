@@ -1,6 +1,7 @@
 import json
 
-from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, list_versions, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, MARK_REVISION, list_versions
 
 
 def old_snapshot(draft, trigger, **run):

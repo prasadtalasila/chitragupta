@@ -4,7 +4,8 @@ import pytest
 
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.core.draft.dossier import dossier_dir
-from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, MARK_REVISION
 from tests.old_snapshots import old_agent_run
 from tests.kits.draft import versioned_draft
 

@@ -1,5 +1,6 @@
 import tarfile
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.core.journal import journal_debris, journal_dir
 from chitragupta.core.draft import dossier
@@ -30,7 +31,7 @@ def test_export_and_snapshots_skip_the_journal_folder_and_temps(isolated_config,
     out = tmp_path / "all.tar.gz"
 
     _archive.export([], out)
-    snap = _versions.take(draft, trigger=_versions.MANUAL, label="kept", with_dossier=True)
+    snap = _versions.take(draft, trigger=snapshots.MANUAL, label="kept", with_dossier=True)
 
     with tarfile.open(out, "r:gz") as archive:
         names = archive.getnames()
@@ -43,10 +44,10 @@ def test_export_and_snapshots_skip_the_journal_folder_and_temps(isolated_config,
 def test_a_temp_does_not_count_as_a_dossier_change(isolated_config):
     draft = _draft()
     dossier.init(draft, "survey")
-    first = _versions.take(draft, trigger=_versions.MARK_REVISION, with_dossier=True)
+    first = _versions.take(draft, trigger=snapshots.MARK_REVISION, with_dossier=True)
     _crashed(draft)
 
-    again = _versions.take(draft, trigger=_versions.MARK_REVISION, with_dossier=True)
+    again = _versions.take(draft, trigger=snapshots.MARK_REVISION, with_dossier=True)
 
     assert first is not None
     assert again is None

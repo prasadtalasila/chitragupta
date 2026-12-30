@@ -9,14 +9,16 @@ from chitragupta.core.draft.dossier.archive import export, restore
 from chitragupta.core.draft.dossier._draft_fingerprint import build_dossier_stamp
 from chitragupta.core.draft.dossier._points_command import build_dossier_points
 from chitragupta.core.draft.dossier._retrieval import mark_revision
-from chitragupta.core.draft.dossier._runs import mark_run, run_session
+from chitragupta.core.draft.dossier._runs import mark_run
+from chitragupta.core.draft.dossier.session import run_session
 from chitragupta.core.draft.dossier._rollback import build_dossier_rollback
 from chitragupta.core.draft.dossier._stage_command import (
     build_dossier_stage,
     dossier_stage_verdict,
 )
 from chitragupta.core.draft.dossier._steps import steps_entry
-from chitragupta.core.draft.dossier._versions import MANUAL, VersionError, list_versions, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, VersionError, list_versions
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
 from chitragupta.core.tokens import _log

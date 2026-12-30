@@ -12,8 +12,8 @@ from chitragupta.core.draft.authorship._files import entries_of, journal_files, 
 from chitragupta.core.draft.authorship._history import Entry
 from chitragupta.core.draft.authorship._labels import MERGE
 from chitragupta.core.draft.dossier_files import draft_relpath
-from chitragupta.core.draft.dossier._versions import Snapshot, list_versions
-from chitragupta.core.draft.spec import digest
+from chitragupta.core.draft.snapshots import Snapshot, list_versions
+from chitragupta.core.text_digest import digest
 from chitragupta.core.refusals import Conflict
 
 

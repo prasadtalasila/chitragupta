@@ -2,7 +2,7 @@ import pytest
 
 from chitragupta.core.draft.authorship import _files, _store
 from chitragupta.core.draft.authorship._read import labelled
-from chitragupta.core.draft.dossier import _retrieval, _runs
+from chitragupta.core.draft.dossier import _retrieval, session
 from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.core.draft.dossier._retrieval import mark_revision
 from chitragupta.core.draft.dossier._rollback import (
@@ -11,7 +11,8 @@ from chitragupta.core.draft.dossier._rollback import (
     take_cli_snapshot,
     take_webapp_snapshot,
 )
-from chitragupta.core.draft.dossier._versions import MANUAL, list_versions, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, list_versions
 from chitragupta.core.draft.dossier._versions_commands import build_dossier_snapshot
 from tests.core.draft.authorship.helpers import (
     by_author,
@@ -27,7 +28,7 @@ HERE = ("codex", "s1")
 @pytest.fixture
 def shell(monkeypatch):
     def be(where):
-        for module in (_runs, _retrieval):
+        for module in (session, _retrieval):
             monkeypatch.setattr(module, "run_session", lambda environ=None: where)
 
     be(HERE)

@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.cli.draft import dossier as dossier_cli
 from chitragupta.cli.draft._dossier_run import COMMANDS, RENDERS
 from chitragupta.cli.draft import retrieve as retrieve_cli
@@ -161,7 +162,7 @@ class TestMergedStreams:
     def test_mark_revision_warns_before_it_reports_the_marker(self, draft, monkeypatch):
         dossier.init(draft, "survey")
         snap = _versions.take(draft, trigger="mark-revision")
-        (snap.path / _versions.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
+        (snap.path / snapshots.SNAPSHOT_JSON).write_text("{not json", encoding="utf-8")
         stream = merged(monkeypatch)
         assert dossier_cli.main(["mark-revision", str(draft)]) == 0
         lines = stream.getvalue().splitlines()

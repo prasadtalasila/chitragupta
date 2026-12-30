@@ -10,16 +10,9 @@
 "chitragupta.core.corpus.enrich.embed_index -> chitragupta.core.overlap.chroma" = "Not taken apart yet."
 "chitragupta.core.corpus.pdf_text._worker -> chitragupta.core.corpus.pdf_text._converter" = "Not taken apart yet."
 "chitragupta.core.draft.dossier._create -> chitragupta.core.draft.dossier._init_styled" = "Not taken apart yet."
-"chitragupta.core.draft.dossier._rollback -> chitragupta.core.draft.authorship" = "Not taken apart yet."
-"chitragupta.core.draft.dossier._rollback -> chitragupta.core.draft.authorship._files" = "Not taken apart yet."
-"chitragupta.core.draft.dossier._runs -> chitragupta.core.draft.authorship" = "Not taken apart yet."
 "chitragupta.core.draft.dossier._sections -> chitragupta.core.draft.dossier._brief" = "Not taken apart yet."
 "chitragupta.core.draft.dossier._status -> chitragupta.core.draft.dossier._steps" = "Not taken apart yet."
-"chitragupta.core.draft.dossier._versions -> chitragupta.core.draft.authorship" = "Not taken apart yet."
-"chitragupta.core.draft.dossier._versions -> chitragupta.core.draft.dossier._runs" = "Not taken apart yet."
-"chitragupta.core.draft.dossier.archive._authorship -> chitragupta.core.draft.authorship" = "Not taken apart yet."
 "chitragupta.core.draft.dossier.archive._match -> chitragupta.core.draft.evidence_appendix" = "Not taken apart yet."
-"chitragupta.core.draft.dossier.archive._version -> chitragupta.core.draft.authorship" = "Not taken apart yet."
 "chitragupta.core.draft.spec._commands -> chitragupta.core.draft.spec._pipeline" = "Not taken apart yet."
 "chitragupta.core.draft.style._bare_citekeys -> chitragupta.core.draft.dossier._points" = "Not taken apart yet."
 "chitragupta.core.draft.style._bare_citekeys -> chitragupta.core.draft.dossier._stage" = "Not taken apart yet."
@@ -37,7 +30,6 @@ mutual = [
     ["chitragupta.core.draft", "chitragupta.core.review"],
     ["chitragupta.core.draft", "chitragupta.core.review.verbatim_check"],
     ["chitragupta.core.draft", "chitragupta.core.tokens"],
-    ["chitragupta.core.draft.authorship", "chitragupta.core.draft.dossier"],
     ["chitragupta.core.draft.book", "chitragupta.core.draft.spec"],
     ["chitragupta.core.draft.book", "chitragupta.core.review"],
     ["chitragupta.core.draft.dossier", "chitragupta.core.draft.draft_diff"],

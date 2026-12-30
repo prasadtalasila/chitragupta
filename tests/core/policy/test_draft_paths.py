@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from chitragupta.core.draft import snapshots
 from chitragupta.core import config
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.draft_diff._command import _review_dir
@@ -139,11 +140,10 @@ def _dossier_names():
     from chitragupta.core.draft import dossier
     from chitragupta.core.draft.authorship._files import AUTHORSHIP_DIR
     from chitragupta.core.draft.carry import CARRIES_DIR
-    from chitragupta.core.draft.dossier import _versions
     from chitragupta.core.draft.render_output import _math
 
     named = {value for name, value in vars(dossier).items() if name.endswith("_MD")}
-    folders = {_versions.VERSIONS_DIR, CARRIES_DIR, AUTHORSHIP_DIR}
+    folders = {snapshots.VERSIONS_DIR, CARRIES_DIR, AUTHORSHIP_DIR}
     return named | set(dossier.FILES) | folders | {_math.MAPPING_FILENAME, dossier.FEEDBACK_JSON}
 
 

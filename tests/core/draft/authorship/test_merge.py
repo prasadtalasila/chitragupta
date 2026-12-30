@@ -15,7 +15,8 @@ from chitragupta.core.draft.authorship._labels import inferred, replayed
 from chitragupta.core.draft.authorship._origin import origin_of
 from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.dossier._rollback import rollback
-from chitragupta.core.draft.dossier._versions import MANUAL, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL
 from chitragupta.core.draft.spec import digest
 from tests.core.draft.authorship.helpers import (
     add_lines,
