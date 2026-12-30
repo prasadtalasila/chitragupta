@@ -24,12 +24,14 @@ const iterating = guide("draft-iteration");
 const backup = guide("backup");
 const review = guide("review");
 const book = guide("writing-a-book");
+const profiles = guide("profiles");
 
 export const SCREEN_HELP: Readonly<Record<Exclude<Screen, "corpus" | "draft">, HelpPlace>> = {
   landing: ui("-home"),
   reader: outline("-picking-from-the-reader"),
   book: book("-the-steps-at-a-glance"),
   dossier: iterating("-step-2-leave-the-dossier-alone"),
+  profiles: profiles("-step-1-make-a-card"),
   activity: review("-activity-every-draft-at-once"),
 };
 

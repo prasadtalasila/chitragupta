@@ -39,6 +39,7 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
     stage: null,
     skeleton: false,
     language: null,
+    reader: null,
     references_heading: null,
     next: null,
     gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023" },
@@ -48,8 +49,8 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
       filed_at: "2026-12-01T10:00:00",
       older_than_draft: true,
       items: [
-        { id: "a", class: "missing-citekey", section: "1. One", citekey: KEY, unattended: true, summary: "A missing citekey" },
-        { id: "b", class: "prose", section: null, citekey: null, unattended: false, summary: "A prose finding" },
+        { id: "a", class: "missing-citekey", section: "1. One", citekey: KEY, unattended: true, summary: "A missing citekey", reading: null },
+        { id: "b", class: "prose", section: null, citekey: null, unattended: false, summary: "A prose finding", reading: null },
       ],
     },
     ...fields,

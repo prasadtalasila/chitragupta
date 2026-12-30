@@ -2,7 +2,7 @@
 judged against, and the decision.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -31,6 +31,8 @@ class Search:
 @dataclass(frozen=True)
 class WriteFile:
     path: str
+    # The whole text to be written, where the call gives it.
+    text: str | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,9 @@ class Layout:
     opencode_home: Path | None = None
     # The person's OpenCode data and config directories, denied whole.
     opencode_dirs: tuple[Path, ...] = ()
+    # The author's reader cards and the samples; only the terminal sets them.
+    reader_cards: Path | None = None
+    sample_cards: Path | None = None
     # A terminal session's working directory; the webapp never sets it.
     cwd: Path | None = None
 

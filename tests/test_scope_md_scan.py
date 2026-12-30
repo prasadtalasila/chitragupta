@@ -34,6 +34,7 @@ EXCEPTIONS = {
     "core/draft/dossier/_language.py": f"{EXISTS}; {PLACE}",
     "core/draft/dossier/_stage.py": PLACE,
     "core/draft/dossier/_stage_command.py": f"{EXISTS}; the bytes a later save is compared with",
+    "core/draft/dossier/known_words.py": "whether the file is there, or a link; and its messages",
     "core/draft/dossier_files.py": NAMES,
     "core/draft/new_draft/_styled.py": PLACE,
     "core/draft/style/_rules.py": SAID,

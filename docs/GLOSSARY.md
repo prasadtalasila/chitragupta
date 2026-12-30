@@ -90,9 +90,18 @@ you first meet them.
 
 ## 🔍 Checking
 
-- **Review aid**: one of the twelve read-only reports you can run over a
+- **Review aid**: one of the thirteen read-only reports you can run over a
   finished draft. Every aid is **advisory**: it reports and never blocks
   ([REVIEW.md](REVIEW.md)).
+- **Reader card**: a one-page file that describes one kind of reader: the
+  terms they use freely, need a reminder of, or need explained
+  ([PROFILES.md](PROFILES.md)). It is no *card* in the sense below.
+- **Known word**: a term that a draft's reader knows, marked by a person on a
+  finding and kept in the draft's `scope.md`. In a book it is known from that
+  chapter onwards
+- **Read-through**: a separate agent reading a draft as the reader on a
+  reader card, or as the reader its own `scope.md` describes. Its
+  findings are the `reader` aid's report.
 - **Card**: one finding shown beside the text it is about, in the webapp
   or the terminal, with the action it allows
   ([REVIEW.md](REVIEW.md#-the-evidence-beside-each-sentence-review-sources)).
@@ -101,7 +110,7 @@ you first meet them.
   ([CITATION-PROVENANCE.md](CITATION-PROVENANCE.md)).
 - **Verbatim scan**: the aid answering "how much of this wording came
   from my sources?" ([PLAGIARISM.md](PLAGIARISM.md)).
-- **Agenda**: `chitragupta review agenda`, which merges eight other aids'
+- **Agenda**: `chitragupta review agenda`, which merges nine other aids'
   reports into one ranked, deduplicated worklist ([AGENDA.md](AGENDA.md)).
 - **Unattended** and **surfaced**: the two kinds of agenda item. An
   unattended item is one `agenda-reviser` may repair without asking; a
@@ -114,7 +123,8 @@ You need these only when reading the deeper pages.
 - **Layer**: one of the four parts of the pipeline, each with its own
   command: corpus (deterministic), drafting (generative, reviewed by
   you), enrichment (optional depth), review (advisory). `init`,
-  `install`, `doctor`, `figure` and `webapp` sit outside the layers
+  `install`, `doctor`, `figure`, `profile` and `webapp` sit outside the
+  layers
   ([FEATURES.md](FEATURES.md#-the-four-layers)).
 - **Stage**: one step of the enrichment layer (`docling`, `embed`,
   `bertopic`, `extract-keywords`, `seed-topics`, `converge`,

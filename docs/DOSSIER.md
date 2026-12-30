@@ -46,14 +46,15 @@ is not a defect.
 | `provenance.json` | for each section and citekey, why that source supports the claim. Written by `thesis-chapter-writer` and `deep-research` ([why it is separate](#-why-not-merge-the-provenance-json-into-the-rest-of-the-dossier)) |
 | `authorship/` | who wrote each word, equation, code block and figure, for `review authorship`: a journal with one line a step and one file a person (`journal/<id>.jsonl`), and the labels and text it gives now (`labels.json`, `head.*`), which are written again when missing. Commands write it, never a person or an agent. The formats are in [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md) |
 | `feedback.json` | an agent's comments on the way to `review feedback`, which deletes the file as it reads it ([CLI.md](CLI.md#-chitragupta-review-feedback)). In no snapshot or export |
+| `reader.json` | what an agent found reading as a card's reader, on the way to `review reader`, which deletes the file as it reads it ([CLI.md](CLI.md#-chitragupta-review-reader)). In no snapshot or export |
 | `versions/` | numbered snapshots: the draft, both forms of its figures, and in a `dossier/` folder the dossier's top-level files, which `dossier rollback` writes back and `draft diff` ignores ([when each is taken](DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared)) |
 | `carries/` | one record per `draft carry` into this draft, which Undo reads ([CARRY-TEXT.md](CARRY-TEXT.md)) |
 
-A snapshot copies only top-level files (never `feedback.json`), so it holds
-none of the three folders and a rollback does not rewind them. `dossier
-export` bundles them all, less the files in `authorship/` that belong to
-one machine (the open run, the lock and the label caches), and `dossier
-restore` never unpacks those from any bundle.
+A snapshot copies only top-level files (never `feedback.json` or
+`reader.json`), so it holds none of the three folders and a rollback does
+not rewind them. `dossier export` bundles them all, less the files in
+`authorship/` that belong to one machine (the open run, the lock and the
+label caches), and `dossier restore` never unpacks those from any bundle.
 
 Four dossiers written by real drafting runs are committed under
 `docs/examples/sample-project/content/dossiers/dt-overview/`. The
@@ -125,6 +126,46 @@ Only a line above the first `##` is a setting. The exception is
 `draft digest:`: a stamp adds it at the end of a file that has none.
 
 A tutorial adds a `## Verified environment` section, what it was run on.
+
+#### What the reader knows
+
+Under `## Reader`, beside the description, a `###` part for each [reader
+card](PROFILES.md) holds the words that this draft's reader knows. **Reader
+knows this** writes them, or `review reader --knows`, and you may:
+
+```markdown
+## Reader
+
+An engineering graduate, mechanical or electronics.
+
+### ece-me
+
+- broker
+  > The report reads from a message broker.
+- broker (in another sense)
+  > The broker sold the shares.
+```
+
+- The heading is the card's file name, or `draft-reader` when the draft was
+  read as its own reader.
+- A word is one bullet. The sentences it was met in stand below it, each on a
+  line with `>`. A word may stand without one.
+- `(in another sense)` after a word says that the reader also knows it as those
+  sentences use it. It counts for those sentences alone, and in no later
+  chapter. The bullet without it is the usual sense.
+- In a book the words count in the later chapters too ([what counts
+  where](PROFILES.md#-what-the-reader-knows-and-where)).
+- Any other line in a part is passed over, and the report says which.
+- Taking off the last word takes the part off.
+
+**The description of the reader** is the whole of `## Reader` without these
+words and their sentences, so marking a word never makes a reading stale.
+Text of yours in a card's part stays in the description; a part that holds
+only words, or nothing, does not. A `###` heading of your own, such as
+`### Background`, belongs to it with all the text under it. Under a name no
+card has, such as `### goals`, that holds for bullets too, unless a sentence
+with `>` stands below them. A skill that rewrites `## Reader` leaves the parts
+as they are.
 
 **The argument fields** are five bullets, shipped empty:
 `problem.condition`, `problem.consequence`, `question`, `key_terms` and

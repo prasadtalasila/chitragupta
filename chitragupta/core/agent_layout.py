@@ -1,6 +1,7 @@
 """The `Layout` the policy reads, for the webapp and the terminal hook."""
 
 import os
+from dataclasses import replace
 from pathlib import Path
 
 from chitragupta.core import config, webapp_runtime
@@ -55,4 +56,8 @@ def layout(
 
 
 def terminal_layout(root: Path) -> Layout:
-    return layout(root, webapp_runtime.folder(root))
+    return replace(
+        layout(root, webapp_runtime.folder(root)),
+        reader_cards=config.READER_CARDS_DIR,
+        sample_cards=config.SAMPLE_CARDS_DIR,
+    )

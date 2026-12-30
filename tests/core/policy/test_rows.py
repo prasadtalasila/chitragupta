@@ -57,9 +57,12 @@ EVERY_TIME = numbers(
     "draft preferences remove",
     "draft dossier rename-heading --apply",
     "draft dossier drop-pick --apply",
+    "profile card copy",
+    "profile card delete",
+    "review reader --knows --forgets",
 )
 SIGN_OFF = numbers("draft spec sign", "draft unit accept")
-UNFILED = numbers("review provenance", "review agenda", "review digest")
+UNFILED = numbers("review provenance", "review agenda", "review digest", "review reader")
 REFUSED = numbers(
     "draft dossier skeleton",
     "draft unit accept-many",

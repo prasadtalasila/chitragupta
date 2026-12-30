@@ -35,12 +35,15 @@ export function projectState(project: string): string {
   return hash.digest("hex");
 }
 
-export function smallTargets(page: Page): Promise<string[]> {
-  return page.$$eval("button, a, [role=tab], [role=separator], input, textarea", (controls) =>
+const CONTROLS = "button, a, [role=tab], [role=separator], input, textarea, select";
+
+export function smallTargets(page: Page, within = "body"): Promise<string[]> {
+  return page.$$eval(CONTROLS, (controls, part) =>
     controls
-      .filter((control) => control.checkVisibility())
+      .filter((control) => control.closest(part) && control.checkVisibility())
       .map((control) => ({ name: control.textContent || control.getAttribute("aria-label"), box: control.getBoundingClientRect() }))
       .filter(({ box }) => box.width < 44 || box.height < 44)
       .map(({ name }) => name ?? ""),
+    within,
   );
 }

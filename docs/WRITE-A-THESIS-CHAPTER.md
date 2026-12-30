@@ -156,7 +156,7 @@ optional ([DOSSIER.md](DOSSIER.md#scopemd-the-boundary)):
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
 | `- language:` | a BCP-47 tag: `en-GB`, `en-US`, `en-IN` | ships **unset**; your institution decides it, and an unset one silently gets the model's own |
-| `## Reader` | the examiner, in one sentence, including what they have just read | background gets recapped where it is needed and nowhere else |
+| `## Reader` | the examiner, in one sentence, including what they have just read; the words that reader knows are kept there too | background gets recapped where it is needed and nowhere else |
 | `## Covers` | the RQ this chapter serves, and nothing beyond it | keeps the chapter from absorbing the next one |
 | `## Does not cover` | what belongs to other chapters, and any theme the corpus could not support | an examiner reads an unexplained absence as an oversight |
 | `## Glossary` | each recurring term with its one pinned definition | **the field that matters most in this genre**: an examiner notices terminology drift, and this is what a later revision is held to |
@@ -439,6 +439,9 @@ chitragupta review results content/drafts/thesis/methods.tex
 
 In the webapp these aids are on **Review › Checks**, and `draft style` is on
 **Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
+An agent can also read the chapter as its reader, and report what that reader
+cannot follow ([PROFILES.md](PROFILES.md)).
 
 ### The agenda: all of them as one worklist
 

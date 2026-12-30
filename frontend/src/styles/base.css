@@ -60,6 +60,8 @@
   --color-skeleton-foreground: var(--skeleton-foreground);
   --color-verbatim: var(--verbatim);
   --color-verbatim-foreground: var(--verbatim-foreground);
+  --color-reader: var(--reader);
+  --color-reader-foreground: var(--reader-foreground);
   --color-status-ok: var(--status-ok);
   --color-status-warn: var(--status-warn);
 }

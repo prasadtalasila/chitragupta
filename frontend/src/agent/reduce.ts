@@ -6,6 +6,7 @@ import type {
   FeedbackEvent,
   GateEvent,
   ModelsEvent,
+  ReadingEvent,
   RefusalEvent,
   RewriteEvent,
   RollbackEvent,
@@ -62,13 +63,15 @@ export interface Conversation {
   rewrites: RewriteEvent[];
   // Each summary asked for, by its id, as last told.
   summaries: Record<string, SummaryEvent>;
+  // Each read-through heard of, by its id, as last told.
+  readings: Record<string, ReadingEvent>;
 }
 
 type Of<K extends AgentEvent["kind"]> = Extract<AgentEvent, { kind: K }>;
 type Handlers = { [K in AgentEvent["kind"]]: (state: Conversation, event: Of<K>) => void };
 
 export function emptyConversation(): Conversation {
-  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, background: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {} };
+  return { session: null, models: null, items: [], pending: [], answering: {}, lastSeq: 0, running: false, background: false, problem: null, closed: null, feedback: [], rewrites: [], summaries: {}, readings: {} };
 }
 
 function base(event: AgentEvent): Base {
@@ -114,11 +117,20 @@ function scopeLine(state: Conversation, previous: SessionEvent, event: SessionEv
   if (draft !== null || state.items.length) state.items.push({ ...base(event), kind: "scope", draft });
 }
 
+export const READING_LOST = "The conversation ended during the reading. The report under Review › Checks says whether anything was saved.";
 export const LOST = "The conversation ended before the summary was finished.";
 
+// Said once: how a reading ended is no news to a page that did not hear it begin, as one loaded since.
+function toldReading(state: Conversation, event: ReadingEvent): void {
+  if (event.says !== null && !(event.id in state.readings)) return;
+  for (const one of Object.values(state.readings)) if (one.draft === event.draft && one.says !== null) delete state.readings[one.id];
+  state.readings[event.id] = event;
+}
+
 // Nobody will finish these: the process writing them, or the stream that would say so, is gone.
-function loseSummaries(state: Conversation): void {
+function loseWork(state: Conversation): void {
   for (const summary of Object.values(state.summaries)) if (summary.state === "writing") Object.assign(summary, { state: "failed", why: LOST });
+  for (const reading of Object.values(state.readings)) if (reading.says === null) state.readings[reading.id] = { ...reading, state: "failed", says: READING_LOST };
 }
 
 const HANDLERS: Handlers = {
@@ -134,7 +146,7 @@ const HANDLERS: Handlers = {
     if (event.seq <= state.lastSeq) {
       state.lastSeq = event.seq;
       dropCards(state);
-      loseSummaries(state);
+      loseWork(state);
     } else if (same) scopeLine(state, previous, event);
     state.session = event;
     state.running = event.state === "running";
@@ -211,9 +223,10 @@ const HANDLERS: Handlers = {
   rewrite(state, event) {
     state.rewrites.push(event);
   },
+  reading: toldReading,
   closed(state, event) {
     state.closed = event.why;
-    loseSummaries(state);
+    loseWork(state);
   },
 };
 

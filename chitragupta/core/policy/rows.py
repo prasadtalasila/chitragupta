@@ -26,6 +26,8 @@ class Row:
     draft: bool = False
     draft_arg: str | None = None
     unfiled_under_read: bool = False
+    # A conversation that may only read files this one, for a reading the webapp follows.
+    filed_under_read: bool = False
     every_time: bool = False
     sign_off: bool = False
     # Denied to the agent whatever its tier: a person's click runs it.
@@ -61,6 +63,7 @@ _HUMAN = {"every_time": True}
 _W = {"when": _when(write=True), "flags": ("--write",)}
 _PARTS = ("glossary", "notation", "index", "solutions")
 _PART_FLAGS = tuple(f"--{part}" for part in _PARTS)
+_MARKS, _MARK_FLAGS = ("knows", "forgets"), ("--knows", "--forgets")
 
 ROWS = (
     Row(1, "corpus sync", 3),
@@ -259,6 +262,15 @@ ROWS = (
     # An agent never changes the configuration its own guard is read from.
     Row(168, "config set", "X", refused=True),
     Row(169, "config wizard", "X", refused=True),
+    Row(170, "profile card list", 1, **_RD),
+    Row(171, "profile card show", 1, **_RD),
+    Row(172, "profile card check", 1, **_RD),
+    Row(173, "profile card copy", 4, **_HUMAN),
+    Row(174, "profile card delete", 4, **_HUMAN),
+    # Its report leaves the draft alone, so a reading need not take the draft from the person.
+    Row(175, "review reader", 2, filed_under_read=True, **_UNFILED),
+    # What the draft's reader knows is the person's to say.
+    Row(176, "review reader", 4, when_any=_MARKS, flags=_MARK_FLAGS, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

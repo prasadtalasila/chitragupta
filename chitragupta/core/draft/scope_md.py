@@ -244,18 +244,6 @@ def uncommented(text: str) -> str:
     return COMMENT.sub("", text).strip()
 
 
-def section_of(text: str, heading: str) -> re.Match[str] | None:
-    """Group 1 is its body."""
-    pattern = rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)"
-    return re.search(pattern, text, re.DOTALL | re.MULTILINE)
-
-
-def section_text(text: str, heading: str) -> str:
-    """`""` when it is missing or unfilled."""
-    found = section_of(text, heading)
-    return uncommented(found.group(1)) if found else ""
-
-
 def glossary_section(text: str) -> tuple[int, str] | None:
     """HTML comments are blanked, not removed, so line numbers stay the file's own."""
     text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)

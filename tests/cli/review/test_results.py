@@ -12,6 +12,7 @@ def _check(aid, **over):
         "aid": aid,
         "said": None,
         "modified": None,
+        "read": None,
         "stale": False,
         "slow": False,
         "needs": None,
@@ -104,3 +105,20 @@ def test_an_unknown_check_exits_two(isolated_config, capsys):
     assert review_main.main(["results", str(draft), "--aid", "nope"]) == 2
     assert "no nope check" in capsys.readouterr().err
     assert review_main.main(["results", str(config.DRAFTS_DIR / "none.md")]) == 1
+
+
+def test_a_readers_check_gives_the_age_of_its_oldest_read():
+    said = "Mine: 1 wording."
+    check = _check(
+        "reader", said=said, modified="2026-12-09T10:00:00Z", read="2026-12-01T10:00:00Z"
+    )
+    current, old = ({**check, "stale": stale} for stale in (False, True))
+    text = render_text({**PAYLOAD, "checks": [current, old], "others": []})
+    assert "  reader: Mine: 1 wording. (read 2026-12-01)\n" in text
+    assert "  reader: Mine: 1 wording. (read 2026-12-01, stale for at least one card)\n" in text
+
+
+def test_a_reader_report_with_no_time_on_record_gives_the_files():
+    check = _check("reader", said="Mine: 1 wording.", modified="2026-12-09T10:00:00Z", stale=True)
+    text = render_text({**PAYLOAD, "checks": [check], "others": []})
+    assert "(filed 2026-12-09, stale for at least one card)\n" in text

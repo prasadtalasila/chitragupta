@@ -4,7 +4,7 @@ from chitragupta.core.figure._new import _NAME_RE
 from chitragupta.core.policy import terminal_rows
 from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.core.policy.decide import decide
-from chitragupta.core.policy.scope import TERMINAL
+from chitragupta.core.policy.scope import TERMINAL, Scope
 
 PY = "python -m chitragupta"
 
@@ -284,3 +284,11 @@ def test_an_answer_word_of_points_is_no_path_in_the_terminal_scope(layout):
 def test_a_stage_is_no_path_in_the_terminal_scope(layout, stage, verdict):
     line = f"{PY}.draft dossier stage content/drafts/a/a.md {stage}"
     assert decide(Command(line), TERMINAL, layout).verdict == verdict
+
+
+@pytest.mark.parametrize("scope", [Scope(None), Scope("content/drafts/rag/survey.md"), TERMINAL])
+def test_an_agent_is_asked_before_it_writes_a_reader_card(layout, scope):
+    path = "content/profiles/readers/cards/mine.md"
+    decision = decide(WriteFile(path), scope, layout)
+    assert (decision.verdict, decision.reason) == ("ask", "outside_scope")
+    assert decision.grant == ("write", str((layout.root / path).resolve()))

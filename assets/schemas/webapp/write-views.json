@@ -835,6 +835,37 @@
     "confirm": true
   },
   {
+    "path": "/api/profile/card/copy",
+    "leaf": "profile card copy",
+    "label": "Copy to edit",
+    "fields": {
+      "name": "name",
+      "new_name": "new_name"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/profile/card/delete",
+    "leaf": "profile card delete",
+    "label": "Delete",
+    "fields": {
+      "name": "name"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/review/agenda",
     "leaf": "review agenda",
     "label": "File the report",
@@ -1084,6 +1115,40 @@
     "unprinted": [],
     "beside": true,
     "confirm": false
+  },
+  {
+    "path": "/api/review/reader/forgets",
+    "leaf": "review reader",
+    "label": "Take a known word off",
+    "fields": {
+      "draft": "draft",
+      "card": "card",
+      "forgets": "forgets"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/review/reader/knows",
+    "leaf": "review reader",
+    "label": "Reader knows this",
+    "fields": {
+      "draft": "draft",
+      "card": "card",
+      "knows": "knows"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
   },
   {
     "path": "/api/review/support/write",

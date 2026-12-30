@@ -273,8 +273,13 @@ class Session:
         agent = step.get("agent")
         if answer["behavior"] == "allow" and step.get("run"):
             ran = run(answer["updatedInput"]["command"], step["run"])
-            ran = json.loads(ran)[0]["stdout"] if step.get("raw") else ran
-            self.result(call, ran, False, agent)
+            done = json.loads(ran)[0]
+            failed = bool(step.get("raw") and done["code"])
+            if step.get("raw"):
+                ran = done["stdout"]
+            if failed:
+                ran = f"Exit code {done['code']}\n{ran}{done['stderr']}"
+            self.result(call, ran, failed, agent)
         elif answer["behavior"] == "allow":
             if step.get("apply"):
                 apply(step["tool"], answer["updatedInput"])

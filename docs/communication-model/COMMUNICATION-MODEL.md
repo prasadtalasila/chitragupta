@@ -1,8 +1,10 @@
 # 🧭 What goes into a draft: a semantic knowledge graph, two profiles and a genre
 
-Status: **discussion.** Nothing here is built. This page settles
-concepts and names only; it proposes no files, commands or schemas. It
-is written to be read alone: what it needs from other pages and issues
+Status: **discussion.** One part has a first form: the read-through as
+the reader, from reader cards that a person or an agent writes
+([PROFILES.md](../PROFILES.md)). Nothing else here is built. This page
+settles concepts and names only; it proposes no files, commands or schemas.
+It is written to be read alone: what it needs from other pages and issues
 is restated here, and their addresses are in the References.
 
 ## 📎 Chitragupta in brief
@@ -669,7 +671,7 @@ and should be checked before this page is merged.
   table (roadmap item TB-3; closed, not planned).
   <https://github.com/prasadtalasila/chitragupta/issues/1131>
 - A read-through of a finished draft by a model of its reader (roadmap
-  item CW-8; open).
+  item CW-8; closed, built with reader cards instead).
   <https://github.com/prasadtalasila/chitragupta/issues/1490>
 - Narrative profiles, with nine trial extractions (open).
   <https://github.com/prasadtalasila/chitragupta/issues/1583>

@@ -317,6 +317,7 @@ class TestRender:
             "feedback",
             "summary",
             "rewrite",
+            "reading",
             "closed",
         ]
         for kind in kinds:

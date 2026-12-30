@@ -335,6 +335,33 @@ CASES = (
         *("review", "coverage", SURVEY, "--unreject", "{candidate}"),
         setup="card_rejected",
     ),
+    _post(
+        173,
+        "profile/card/copy",
+        {"name": "ece", "new_name": "my-ece"},
+        *("profile", "card", "copy", "ece", "my-ece"),
+    ),
+    _post(
+        174,
+        "profile/card/delete",
+        {"name": "mine"},
+        *("profile", "card", "delete", "mine"),
+        setup="own_card",
+    ),
+    _post(
+        176,
+        "review/reader/knows",
+        {"draft": SURVEY, "card": "mine", "knows": "{finding}"},
+        *("review", "reader", SURVEY, "--card", "mine", "--knows", "{finding}"),
+        setup="read",
+    ),
+    _post(
+        176,
+        "review/reader/forgets",
+        {"draft": SURVEY, "card": "mine", "forgets": "Digital  Shadow"},
+        *("review", "reader", SURVEY, "--card", "mine", "--forgets", "Digital  Shadow"),
+        setup="known",
+    ),
     _post(91, "figure/sync/write", {"paths": [STALE]}, "figure", "sync", STALE),
     _post(
         93,

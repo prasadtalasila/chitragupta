@@ -113,6 +113,16 @@
         },
         "summary": {
           "type": "string"
+        },
+        "reading": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgendaReading"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -121,7 +131,59 @@
         "section",
         "citekey",
         "unattended",
-        "summary"
+        "summary",
+        "reading"
+      ],
+      "additionalProperties": false
+    },
+    "AgendaReading": {
+      "title": "AgendaReading",
+      "type": "object",
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "term": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sense": {
+          "anyOf": [
+            {
+              "const": "other",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quote": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cards",
+        "term",
+        "sense",
+        "quote",
+        "why",
+        "fix"
       ],
       "additionalProperties": false
     },
@@ -1347,6 +1409,16 @@
             }
           ]
         },
+        "reader": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "references_heading": {
           "anyOf": [
             {
@@ -1385,6 +1457,7 @@
         "stage",
         "skeleton",
         "language",
+        "reader",
         "references_heading",
         "next"
       ],

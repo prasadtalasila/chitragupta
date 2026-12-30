@@ -35,6 +35,8 @@ Reason = Literal[
     "moved",
     "secret_file",
     "rewriting",
+    "cancelled",
+    "reading",
 ]
 
 Answer = Literal["once", "draft", "conversation", "deny"]
@@ -59,12 +61,15 @@ WHY: dict[str, str] = {
     "read_outside": "It reads a file outside the project, or searches a directory other than "
     "`content/` and the skill directories, which can reach past them.",
     "unknown_tool": "It uses a tool the approval policy does not know.",
+    "reading": "It saves a reader report, and the webapp follows no such reading: nothing beside "
+    "the draft would say that it runs.",
     "environment": "It can print the environment, which holds secrets such as the OpenCode "
     "server's password. It asks every time.",
 }
 
 MESSAGES: dict[str, str] = {
     "rewriting": "Answer with the replacement words alone. Tools are off for this request.",
+    "cancelled": "Refused: the person cancelled this reading. Stop now, and hand nothing over.",
     "scope_file": "Refused: the webapp's own files, its scope variable, `CODEX_HOME`, "
     "the person's Codex home, the person's OpenCode data and config, and the OpenCode "
     "server's password are not the agent's to read, name or change.",
@@ -160,7 +165,8 @@ _SHAPES = {
 }
 
 
-def _parse(rest: tuple[str, ...], options: dict[str, str]) -> tuple[list, dict] | None:
+def parsed(rest: tuple[str, ...], options: dict[str, str]) -> tuple[list, dict] | None:
+    """The positionals and each option's value, a flag's empty; None for a word it cannot place."""
     positionals: list[str] = []
     values: dict[str, str] = {}
     words = iter(rest)
@@ -176,6 +182,7 @@ def _parse(rest: tuple[str, ...], options: dict[str, str]) -> tuple[list, dict] 
         if kind == "flag":
             if equals:
                 return None
+            values[matches[0]] = ""
             continue
         given = value if equals else next(words, None)
         if given is None or (kind == "once" and matches[0] in values):
@@ -192,10 +199,10 @@ def sign_off_subject(line: str) -> SignOff | None:
     if verb not in _SHAPES:
         return None
     names, options = _SHAPES[verb]
-    parsed = _parse(words[len(entry) :], options)
-    if parsed is None or len(parsed[0]) != len(names):
+    found = parsed(words[len(entry) :], options)
+    if found is None or len(found[0]) != len(names):
         return None
-    positionals, values = parsed
+    positionals, values = found
     if verb == "draft spec sign":
         return SignOff(verb, positionals[0], None, values.get("--by", ""))
     return SignOff(verb, positionals[0], positionals[1], None)

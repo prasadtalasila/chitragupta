@@ -113,8 +113,9 @@ describe.skipIf(!SHOTS)("the tutorial's steps and the User interface page's scre
     await textOf(page, "[data-edit-side]", "Saved on disk");
     await textOf(page, "[data-result-line]", "All 4 citations are in your corpus.");
     expect(chapter()).toContain(`no value at all.${SENTENCE}`);
+    await page.waitForSelector('[data-edit-side] [data-status-dot="Reader"]', { timeout: SLOW });
     await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-edit-side]");
-    await shot(page, WEB, "tutorial-edit-desktop");
+    await shot(page, WEB, "tutorial-edit-desktop", "[data-pane]:has([data-edit-side])");
   });
 
   it("rolls back to the snapshot, leaving the chapter as it was", { timeout: SLOW }, async () => {

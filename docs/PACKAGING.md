@@ -101,13 +101,19 @@ version of the code that runs: in a checkout, the checkout's own.
 
 ### 🔍 `review` -- read-only aids, no gate
 
-`chitragupta review` takes the twelve aids (`provenance`, `coverage`,
+`chitragupta review` takes the thirteen aids (`provenance`, `coverage`,
 `synthesis`, `figure`, `uncited`, `quotation`, `agenda`, `support`,
-`union`, `digest`, `authorship`, and `verbatim` with its `overlap`,
+`union`, `digest`, `authorship`, `reader`, and `verbatim` with its `overlap`,
 `scan`, `recheck` and `locate`), the commands that read what the aids
 filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
 and `verbatim-cards`), and `feedback`, which checks an agent's comments on
 one section.
+
+### 🪪 `profile` -- the cards that say who a draft is for
+
+`chitragupta profile card list`, `chitragupta profile card show`,
+`chitragupta profile card check`, `chitragupta profile card copy` and
+`chitragupta profile card delete`.
 
 ### 🧠 `enrich` -- optional, whole-corpus
 

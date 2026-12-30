@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from chitragupta.core.journal import journal_debris
-from chitragupta.core.draft.dossier_files import FEEDBACK_JSON, RETRIEVAL_MD, dossier_dir
+from chitragupta.core.draft.dossier_files import HANDED_OVER, RETRIEVAL_MD, dossier_dir
 from chitragupta.core.draft.dossier._versions_figures import figure_files
 from chitragupta.core.draft.snapshots import Snapshot
 from chitragupta.core.failures import as_read_text
@@ -19,7 +19,7 @@ def dossier_files(folder: Path) -> list[Path]:
         child
         for child in folder.iterdir()
         if child.is_file() and not child.is_symlink() and not journal_debris(child)
-        if child.name != FEEDBACK_JSON
+        if child.name not in HANDED_OVER
     )
 
 

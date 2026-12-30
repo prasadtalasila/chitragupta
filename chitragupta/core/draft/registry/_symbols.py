@@ -8,7 +8,7 @@ unit.
 
 from pathlib import Path
 
-from chitragupta.core.draft.registry._terms import grouped, term_key, units_counted
+from chitragupta.core.draft.registry.terms import grouped, term_key, units_counted
 from chitragupta.core.draft.render_output import _math, _math_symbols
 from chitragupta.core.draft.render_output._math_shapes import rule_for
 

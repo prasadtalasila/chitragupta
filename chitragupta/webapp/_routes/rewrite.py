@@ -12,8 +12,8 @@ from chitragupta.core.draft.actions import MAX_INSTRUCTION, RESERVED, action_of
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.review._claim_span import ClaimSpan
+from chitragupta.core.review.handoff import read_draft
 from chitragupta.core.review.feedback.rewrite_place import selected_at
-from chitragupta.core.review.feedback import _read
 from chitragupta.webapp import _executor
 from chitragupta.webapp._routes._authored import Expect
 from chitragupta.webapp._routes._reads import Text
@@ -80,7 +80,7 @@ class ThreadsBody(_TabBody):
 
 def _new(body: RewriteBody) -> NewRewrite:
     path = draft_at(body.draft)
-    data, text = _read(path)
+    data, text = read_draft(path)
     if fingerprint([path], {path: data}) != body.expect:
         raise Conflict(MOVED)
     selected = selected_at(path, text, ClaimSpan(**body.span.model_dump()))

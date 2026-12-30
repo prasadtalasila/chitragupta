@@ -3,6 +3,7 @@ locator, so they cannot disagree. Nothing here imports an aid module, so an agen
 reports on disk alone.
 """
 
+from chitragupta.core.review.reader_of import called
 from chitragupta.core.review.passage_diff import annotate
 from chitragupta.core.wording import one_line
 
@@ -11,6 +12,10 @@ def _passage_lines(agenda, item) -> list[str]:
     """Joined from the aid's filed JSON, not `item.detail`, which stays thin by decision. Indented
     four spaces: flush left under a bullet, a blockquote is lazy continuation and does not render.
     """
+    if item.cls in ("reader-correction", "reader-wording"):
+        cards = ", ".join(map(called, item.detail["cards"]))
+        sense = "; the reader knows the word in another sense" if item.detail["sense"] else ""
+        return ["", f"    *read as {cards}{sense}*", ""]
     if item.cls != "verbatim-run":
         return []
     finding = _verbatim_finding(agenda, item.detail.get("verbatim_id"))

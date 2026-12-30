@@ -128,7 +128,7 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
   it("connects through the stream and shows the empty state and the stream's scope", async () => {
     await textOf(page, "header", "Connected");
     expect(await textOf(page, "[data-agent-grant]", "Reads only")).toContain("Reads only");
-    expect(await textOf(page, PANE, "asks you before")).toContain("It asks you before it writes anything.");
+    expect(await textOf(page, PANE, "asks you before")).toContain("It asks you before it writes anything but a reader report.");
   });
 
   it("lands Ctrl+Shift+3 in the prompt box", async () => {
@@ -226,7 +226,7 @@ describe("the Agent pane, talking to a stand-in Claude Code through the server",
     const dialog = await page.waitForSelector('[role="dialog"]');
     expect(await dialog?.evaluate((found) => found.textContent)).toContain("any card waiting is denied");
     await page.locator('[role="dialog"] button::-p-text(Start a new conversation)').click();
-    await textOf(page, PANE, "It asks you before it writes anything.");
+    await textOf(page, PANE, "It asks you before it writes anything but a reader report.");
     expect(await page.$('[aria-label^="Copy resume command"], [aria-label^="Copy session id"]')).toBeNull();
   });
 

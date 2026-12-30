@@ -228,10 +228,14 @@ enrichment layer is optional and nothing above it needs it.
   want an opinion on one section, or new words for one passage to look at
   before any change, `section-feedback` writes them through
   `python -m chitragupta.review feedback` and edits nothing; a rewrite
-  you like goes to `draft-reviser`. When you want to settle the points of
-  a survey or a chapter before any prose exists, `skeleton-writer` writes
-  them and stops, and `skeleton-expander` writes the draft from what you
-  left, in your order and without the points you cut. Never
+  you like goes to `draft-reviser`. When you ask whether one kind of reader
+  could follow a draft, `reader-read-through` has a separate agent, never
+  the conversation that was asked, read it as the reader on a card and
+  file what it found; `reader-card-writer` writes the card. When you want
+  to settle the points of a survey or a chapter before any prose exists,
+  `skeleton-writer` writes them and stops, and `skeleton-expander` writes
+  the draft from what you left, in your order and without the points you
+  cut. Never
   re-run a genre skill to change an existing draft; see docs/DRAFT-ITERATION.md.
   A **verbatim digest** (`review-digest`) is private study text, a
   survey whose body is the sources' own words, a citation closing every
@@ -333,7 +337,7 @@ enrichment layer is optional and nothing above it needs it.
   keeps this picture free of a cycle; a per-draft stage wrapping
   either one would reintroduce it.
 - **Layer 4, the review layer, advisory** (`python -m chitragupta.review`,
-  owned by `chitragupta/core/review/`): twelve aids that read over a finished
+  owned by `chitragupta/core/review/`): thirteen aids that read over a finished
   draft, run by you or by a skill on your behalf. Never a
   gate. By subcommand: `provenance` (does the cited paper say this),
   `verbatim` (how much wording came along from the sources), `coverage`
@@ -345,7 +349,8 @@ enrichment layer is optional and nothing above it needs it.
   an assembled book still carry every citekey its accepted units stand
   on), `digest` (how much of a verbatim digest is not the sources' own
   words), `authorship` (who wrote the text, from the draft's authorship
-  journal), and `agenda`, which runs nothing itself but merges eight
+  journal), `reader` (what an agent found reading the draft as the reader
+  on a card), and `agenda`, which runs nothing itself but merges nine
   draft-reading aids' reports, the drafting layer's prose check
   and the dossier's drift report into one ranked, deduplicated worklist.
   Each produces **evidence for a human judgement, never a verdict**:
@@ -363,7 +368,7 @@ enrichment layer is optional and nothing above it needs it.
 
   *Review*, not *verification*: `chitragupta.draft gate` is verification, it lives
   in the drafting layer, and it is that layer's only exit. The gate
-  answers a question with one correct answer and may block; these twelve
+  answers a question with one correct answer and may block; these thirteen
   answer questions of judgement and may not.
 
   **Having one correct answer is necessary for a gate, but not

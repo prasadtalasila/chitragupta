@@ -165,7 +165,7 @@ optional ([DOSSIER.md](DOSSIER.md#scopemd-the-boundary)):
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
 | `- language:` | a BCP-47 tag: `en-GB`, `en-US`, `en-IN` | ships **unset**; a draft whose dialect nobody chose silently gets the model's own |
-| `## Reader` | one concrete sentence: who this is for and what they already know | every later revision is judged against it |
+| `## Reader` | one concrete sentence: who this is for and what they already know; the words that reader knows are kept there too | every later revision is judged against it |
 | `## Covers` | the themes the survey will address | the positive half of scope |
 | `## Does not cover` | what it deliberately will not, **including any sub-theme the corpus turned out too thin to support** | so a reader can tell an omission from an oversight |
 | `## Glossary` | each recurring term with the one definition the whole survey uses | it stops terminology drifting between revisions |
@@ -481,6 +481,7 @@ What each is for, and what a finding from it means:
 | `review provenance` | whether the cited source's text matches the claim, worst matches first | a citation whose source says little or nothing of what the sentence claims |
 | `review quotation` | whether a quoted span matches the source it cites | a quotation that has drifted from what the paper says |
 | `review support` | whether the cited source entails the claim | a citation that is real but does not carry the sentence's weight |
+| `review reader` | what the survey's reader cannot follow, and which numbers look wrong; an agent does the reading ([PROFILES.md](PROFILES.md)) | a model's judgement: check it before you change the text |
 
 `draft style` has no `--write`; the agenda runs it itself.
 
@@ -499,7 +500,7 @@ In the webapp these aids are on **Review › Checks**, and `draft style` is on
 [AGENDA.md](AGENDA.md) explains every section of an agenda file in
 full; what follows is the short version for this genre.
 
-Instead of reading eight reports, merge them:
+Instead of reading each report in turn, merge them:
 
 ```bash
 chitragupta review agenda content/drafts/dt/survey.md
@@ -516,7 +517,7 @@ the finding has a place in the draft, and whether it is `unattended` or
 | | Meaning | Classes |
 | --- | --- | --- |
 | `[unattended]` | safe for an automated pass to repair without asking | most `prose`, the short runs a verbatim scan finds, `missing-citekey` |
-| `[surfaced]` | a judgement only you can make | `unsupported-claim`, `claim-support`, `uncited-claim`, `recorded-but-uncited`, `misquoted`; also a long verbatim run, a restatement or a run of proper names, and a `prose` finding whose right repair may be to leave the text |
+| `[surfaced]` | a judgement only you can make | `unsupported-claim`, `claim-support`, `uncited-claim`, `recorded-but-uncited`, `misquoted`, `reader-correction`, `reader-wording`; also a long verbatim run, a restatement or a run of proper names, and a `prose` finding whose right repair may be to leave the text |
 
 This is what the report looks like for the survey we have been building,
 in the shape a real run produces. The fixed "How to read this" paragraph,
@@ -622,8 +623,9 @@ that instead of re-reading it every round:
 chitragupta review agenda content/drafts/dt/survey.md --accept 401e348db58b
 ```
 
-Only `claim-support`, `uncited-claim`, `unsupported-claim` and
-`verbatim-run` may be accepted; anything else is refused with exit code 2.
+Only `claim-support`, `reader-correction`, `reader-wording`,
+`uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted;
+anything else is refused with exit code 2.
 
 ## 📝 Step 8: change something
 

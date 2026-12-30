@@ -122,8 +122,8 @@ chitragupta/              the package
                             the `chitragupta`/`cg` console scripts, and `sync.py`, which refuses with
                             exit 64
   cli/                      every parser and everything that prints: main.py's command tree, one
-                            module per verb under corpus/, draft/, review/ (twelve aids, and the
-                            verbs that file no report), figure/ and config/.
+                            module per verb under corpus/, draft/, review/ (thirteen aids, and the
+                            verbs that file no report), figure/, profile/ and config/.
                             command_help.py holds each one-line help, read without importing a layer.
                             cli/corpus/ imports only the verb it was given, so `ledger` never pays for
                             sync's bibtexparser; cli/draft/gate.py and its core import only the
@@ -187,7 +187,7 @@ assets/                   data files the pipeline reads at runtime, tracked and 
                             sdist and the release zip
   book/, latex/, pandoc/    a book's front-matter and index templates; TeX support files; Lua filters
   style/, tikz/, vale/      acronym and style settings; figure scaffolds; the vendored Vale style
-.claude/skills/           the drafting layer: sixteen skills a user gets (docs/ARCHITECTURE.md),
+.claude/skills/           the drafting layer: eighteen skills a user gets (docs/ARCHITECTURE.md),
                           plus demo-recorder, docs-updater and skill-bench, developer-only, which no
                           distribution ships. Each has a SKILL.md and, where it needs one, a references/ folder
 .claude/skills-common/    references/ shared by several skills, kept once for all harnesses

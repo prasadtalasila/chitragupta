@@ -1281,7 +1281,16 @@ person depends on where the agent runs, as below.
 
 - **In the webapp** the server answers every call: what is not
   allowed shows a card, and a sign-off is recorded only through a card
-  a person answers. Claude Code's `can_use_tool` request names no
+  a person answers. A conversation that *Reads only* changes one thing
+  without asking: the reader report of a draft and card whose reading the
+  webapp follows, with `reader.json`, the hand-over it is made from. A line
+  beside that draft says that the reading runs, with Cancel; any other
+  report asks. So a hostile passage that begins a reading in the open can
+  put false findings beside a draft, or replace a card's earlier ones; the
+  line counts the open ones that were not found again. It cannot
+  change the draft, dismiss a finding, mark a word as known or write a
+  card, and every finding is checked against the draft and the ledger
+  first. Claude Code's `can_use_tool` request names no
   working directory, so the webapp starts it with
   `CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1` to keep every `Bash`
   call at the project root, where the server judges it. That the
@@ -1303,22 +1312,24 @@ person depends on where the agent runs, as below.
   person to run, and leaves everything else to Codex's own approval
   mode, which asks for every command and patch only under `untrusted`:
   under `on-request` a command or write inside the sandbox runs without
-  asking. OpenCode's plugin denies and refuses sign-offs, and every
-  shell call and file edit asks through OpenCode's own patterns until
-  the person answers "Allow always". A chitragupta command line under
-  Codex or OpenCode passes only as a plain command on the policy's list,
-  and a line the policy would ask about is refused there when one of
-  its words, read from the session's directory or one a plain `cd`
-  moves to, names or could glob a `.bib` file, `papers/`, the ledger,
-  `.claude`, `.codex`, `.agents`, `.opencode`, the root's `AGENTS.md`
-  or `CLAUDE.md`, its `opencode.json[c]`, the root itself or a
-  directory holding one of them, holds an expansion the policy cannot
-  read, or when the line changes directory in a way the policy cannot
-  follow (`cd -`, `git -C`, `env -C`, ...). A plain read on the read
-  list is not checked. Claude Code asks about such a line instead
-  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)).
-  Static deny rules generated from the same data stand behind the hook,
-  for Claude Code and OpenCode.
+  asking. Claude Code saves a new reader card without asking, and never
+  over a card or under a sample's name; a model later reads that card's
+  text, so look at one you did not ask for. OpenCode's plugin denies and
+  refuses sign-offs, and every shell call and file edit asks through
+  OpenCode's own patterns until the person answers "Allow always". A
+  chitragupta command line under Codex or OpenCode passes only as a plain
+  command on the policy's list, and a line the policy would ask about is
+  refused there when one of its words, read from the session's directory or
+  one a plain `cd` moves to, names or could glob a `.bib` file, `papers/`, the
+  ledger, `.claude`, `.codex`, `.agents`, `.opencode`, the root's `AGENTS.md`
+  or `CLAUDE.md`, its `opencode.json[c]`, the root itself or a directory
+  holding one of them, holds an expansion the policy cannot read, or when the
+  line changes directory in a way the policy cannot follow (`cd -`, `git -C`,
+  `env -C`, ...). A plain read on the read list is not checked. Claude Code
+  asks about such a line instead
+  ([APPROVAL-MODEL.md](APPROVAL-MODEL.md#in-the-terminal)). Static deny rules
+  generated from the same data stand behind the hook, for Claude Code and
+  OpenCode.
 
 What remains, and what to do about it:
 

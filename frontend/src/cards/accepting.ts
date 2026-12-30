@@ -11,18 +11,27 @@ export interface Accepted {
   ids: readonly string[];
 }
 
+interface AnswerRecord {
+  verb: string;
+  accept(draft: string, ids: readonly string[]): Promise<object>;
+  unaccept(draft: string, ids: readonly string[]): Promise<object>;
+}
+const AGENDA: AnswerRecord = { verb: "review agenda", accept: (draft, ids) => acceptSources(draft, ids), unaccept: (draft, ids) => unacceptSources(draft, ids) };
+
 interface Accepting<A> {
   draft: string;
   state: { busy: boolean; trouble: string | null; accepted: A | null };
   // The cards read again after each write. Uncited's may re-file a report that is not current, since its Accept waits for
   // one that is; Sources' starts no re-check, since its Accept needs none.
   reread(): Promise<void>;
+  // Where the type keeps an answer, when that is not the agenda's record.
+  record?: AnswerRecord;
   // The type's own words for a refusal, or null for the core's.
   refused?(error: unknown): string | null;
 }
 
 // Accepting a card into the agenda's record, and taking that back.
-export function useAccepting<A extends Accepted>({ draft, state, reread, refused }: Accepting<A>) {
+export function useAccepting<A extends Accepted>({ draft, state, reread, refused, record = AGENDA }: Accepting<A>) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // The message that a card was accepted waits for the read that takes the card away.
   let awaiting = false;
@@ -34,7 +43,7 @@ export function useAccepting<A extends Accepted>({ draft, state, reread, refused
       useConsoleStore().payload(await send(), false);
       return true;
     } catch (error) {
-      useConsoleStore().refused("review agenda", error, false);
+      useConsoleStore().refused(record.verb, error, false);
       state.trouble = refused?.(error) ?? writeProblem(error);
       return false;
     } finally {
@@ -54,7 +63,7 @@ export function useAccepting<A extends Accepted>({ draft, state, reread, refused
   }
 
   async function accept(ids: readonly string[], accepted: A): Promise<void> {
-    if (!(await write(() => acceptSources(draft, ids)))) return;
+    if (!(await write(() => record.accept(draft, ids)))) return;
     clearTimeout(timer);
     state.accepted = accepted;
     awaiting = true;
@@ -62,7 +71,7 @@ export function useAccepting<A extends Accepted>({ draft, state, reread, refused
   }
 
   async function unaccept(ids: readonly string[]): Promise<void> {
-    if (!(await write(() => unacceptSources(draft, ids)))) return;
+    if (!(await write(() => record.unaccept(draft, ids)))) return;
     if (state.accepted?.ids.every((id) => ids.includes(id))) state.accepted = null;
     await reread();
   }

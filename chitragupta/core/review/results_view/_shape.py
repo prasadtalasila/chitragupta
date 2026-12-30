@@ -2,6 +2,8 @@
 of an older release lacks a field, and half-reading one would state a count it does not hold.
 """
 
+from chitragupta.core.review._holds import holds
+
 _TEXT = (str, type(None))
 _LINE = (int, type(None))
 
@@ -67,6 +69,12 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
         "findings",
         {"id": str, "citekey": str, "status": str, "units": list},
     ),
+    "reader": (
+        {"parts": list},
+        "findings",
+        dict.fromkeys(("id", "kind", "card", "place", "quote", "why", "fix"), str)
+        | {"line": int, "span": dict, "nth": _LINE, "section": _TEXT, "term": _TEXT, "rule": _TEXT},
+    ),
 }
 
 
@@ -74,21 +82,15 @@ _SHAPES: dict[str, tuple[dict, str, dict]] = {
 _QUOTE = {"id": str, "citekey": str, "verdict": str, "reason": _TEXT, "index": int, "of": int}
 
 
-def _holds(data: object, fields: dict) -> bool:
-    return isinstance(data, dict) and all(
-        name in data and isinstance(data[name], kind) for name, kind in fields.items()
-    )
-
-
 def rows(aid: str, report: dict) -> list[dict] | None:
     """The report's rows in its own order; None when it lacks what its sentence needs."""
     fields, name, row = _SHAPES[aid]
-    if not _holds(report, {**fields, name: list}):
+    if not holds(report, {**fields, name: list}):
         return None
-    if aid == "quotation" and not all(_holds(each, _QUOTE) for each in report["quotes"]):
+    if aid == "quotation" and not all(holds(each, _QUOTE) for each in report["quotes"]):
         return None
     found = report[name]
-    return found if all(_holds(each, row) for each in found) else None
+    return found if all(holds(each, row) for each in found) else None
 
 
 def needed(aid: str) -> list[str]:

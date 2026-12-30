@@ -1,0 +1,334 @@
+[
+  {
+    "name": "after the last bullet, above the blank line",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n- b\n\n## Remind in one clause\n- c\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n- b\n- new term\n\n## Remind in one clause\n- c\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        9
+      ],
+      [
+        "Remind in one clause",
+        10,
+        12
+      ]
+    ]
+  },
+  {
+    "name": "in the last group",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n### maths\n- a\n### tools\n- b\n\n\n## Explain at first use\n- c\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n### maths\n- a\n### tools\n- b\n- new term\n\n\n## Explain at first use\n- c\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        12
+      ],
+      [
+        "Explain at first use",
+        13,
+        15
+      ]
+    ]
+  },
+  {
+    "name": "with the file's own line ends",
+    "text": "# T\r\n\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- a\r\n\r\n## Remind in one clause\r\n- c\r\n",
+    "term": "new term",
+    "after": "# T\r\n\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- a\r\n- new term\r\n\r\n## Remind in one clause\r\n- c\r\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        8
+      ],
+      [
+        "Remind in one clause",
+        9,
+        11
+      ]
+    ]
+  },
+  {
+    "name": "below a byte-order mark",
+    "text": "\ufeff# T\r\n\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- a\r\n",
+    "term": "new term",
+    "after": "\ufeff# T\r\n\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- a\r\n- new term\r\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "where the file has no last newline",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n- new term",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        7
+      ]
+    ]
+  },
+  {
+    "name": "where a file of long line ends has no last newline",
+    "text": "# T\r\n\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- a",
+    "term": "new term",
+    "after": "# T\r\n\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- a\r\n- new term",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        7
+      ]
+    ]
+  },
+  {
+    "name": "past a comment and a stray line",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n<!-- mine -->\nstray\n\n## Start from\n- x\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n<!-- mine -->\nstray\n- new term\n\n## Start from\n- x\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        10
+      ],
+      [
+        "Start from",
+        11,
+        13
+      ]
+    ]
+  },
+  {
+    "name": "under a heading that holds nothing",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n\n## Remind in one clause\n- c\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- new term\n\n## Remind in one clause\n- c\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        7
+      ],
+      [
+        "Remind in one clause",
+        8,
+        10
+      ]
+    ]
+  },
+  {
+    "name": "in a new section before the next one",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Explain at first use\n- c\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- new term\n\n## Explain at first use\n- c\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Explain at first use",
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "in a new section, a blank line above it",
+    "text": "# T\n## Reader\nWho reads.\n## Wrong beliefs\n- c\n",
+    "term": "new term",
+    "after": "# T\n## Reader\nWho reads.\n\n## Use freely\n- new term\n\n## Wrong beliefs\n- c\n",
+    "sections": [
+      [
+        "Reader",
+        2,
+        3
+      ],
+      [
+        "Wrong beliefs",
+        4,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "in a new section at the end",
+    "text": "# T\n\n## Reader\nWho reads.\n\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- new term\n\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        6
+      ]
+    ]
+  },
+  {
+    "name": "in a new section at the end, after no newline",
+    "text": "# T\r\n## Reader\r\nWho reads.",
+    "term": "new term",
+    "after": "# T\r\n## Reader\r\nWho reads.\r\n\r\n## Use freely\r\n- new term",
+    "sections": [
+      [
+        "Reader",
+        2,
+        3
+      ]
+    ]
+  },
+  {
+    "name": "in a file that holds nothing",
+    "text": "",
+    "term": "new term",
+    "after": "\n## Use freely\n- new term\n",
+    "sections": []
+  },
+  {
+    "name": "with its white space closed up",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n",
+    "term": "  new \t term ",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n- new term\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "nowhere, when the list has it in other letters",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- Stra\u00dfe  plan\n",
+    "term": "STRASSE plan",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- Stra\u00dfe  plan\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        8
+      ]
+    ]
+  },
+  {
+    "name": "under the first of two such headings",
+    "text": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n## Odd\n## Use freely\n- b\n",
+    "term": "new term",
+    "after": "# T\n\n## Reader\nWho reads.\n\n## Use freely\n- a\n- new term\n## Odd\n## Use freely\n- b\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        5
+      ],
+      [
+        "Use freely",
+        6,
+        7
+      ],
+      [
+        "Odd",
+        8,
+        8
+      ],
+      [
+        "Use freely",
+        9,
+        11
+      ]
+    ]
+  },
+  {
+    "name": "below a stray line, where a heading comes twice",
+    "text": "# T\r\nstray\r\n## Reader\r\nx\r\n## Odd\r\n## Reader\r\n",
+    "term": "new term",
+    "after": "# T\r\nstray\r\n## Reader\r\nx\r\n## Odd\r\n## Reader\r\n\r\n## Use freely\r\n- new term\r\n",
+    "sections": [
+      [
+        "Reader",
+        3,
+        4
+      ],
+      [
+        "Odd",
+        5,
+        5
+      ],
+      [
+        "Reader",
+        6,
+        7
+      ]
+    ]
+  },
+  {
+    "name": "in a card with no section",
+    "text": "# T\nno sections",
+    "term": "new term",
+    "after": "# T\nno sections\n\n## Use freely\n- new term",
+    "sections": []
+  }
+]

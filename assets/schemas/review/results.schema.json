@@ -183,6 +183,16 @@
             }
           ]
         },
+        "read": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "stale": {
           "type": "boolean"
         },
@@ -232,6 +242,7 @@
         "aid",
         "said",
         "modified",
+        "read",
         "stale",
         "slow",
         "needs",

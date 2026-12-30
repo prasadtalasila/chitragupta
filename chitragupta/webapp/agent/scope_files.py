@@ -7,7 +7,7 @@ import os
 import secrets
 import shutil
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from chitragupta.core._atomic_write import temp_sibling
@@ -36,12 +36,15 @@ class ScopeFile:
         self.path = path
         self.first = READ
         self._once: dict[str, tuple[str, ...]] = {}
+        self._readings: tuple[tuple[str, str], ...] = ()
         self.write()
 
     @property
     def text(self) -> str:
         entries = (f"once {nonce} {json.dumps(list(words))}" for nonce, words in self._once.items())
-        return "\n".join([self.first, *entries]) + "\n"
+        # Only a conversation that may only read is let save a reading by these.
+        follows = (f"reading {json.dumps(list(each))}" for each in self._readings)
+        return "\n".join([self.first, *follows, *entries]) + "\n"
 
     @property
     def scope(self) -> scope.Scope:
@@ -57,6 +60,17 @@ class ScopeFile:
             self.write()
         except OSError:
             self.first = old
+            raise
+
+    def follow(self, readings: Iterable[tuple[str, str]]) -> None:
+        """Each draft and card whose reading may be saved unasked."""
+        old, self._readings = self._readings, tuple(sorted(readings))
+        if self._readings == old:
+            return
+        try:
+            self.write()
+        except OSError:
+            self._readings = old
             raise
 
     def add_once(self, words: Sequence[str]) -> str:
@@ -78,6 +92,7 @@ class ScopeFile:
         for nonce in list(self._once):
             self._marker(nonce).unlink(missing_ok=True)
         self._once.clear()
+        self._readings = ()
         self.first = READ
         self.write()
 

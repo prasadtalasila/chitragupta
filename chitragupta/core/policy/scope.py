@@ -33,9 +33,15 @@ class Scope:
     draft: str | None = None
     unrestricted: bool = False
     terminal: bool = False
+    # Each draft and card whose reading the webapp follows and shows.
+    readings: tuple[tuple[str, str], ...] = ()
     once: tuple[Once, ...] = field(default=(), compare=False)
     # A used one-shot entry leaves its marker beside it.
     file: str | None = field(default=None, compare=False)
+
+    @property
+    def only_reads(self) -> bool:
+        return self.draft is None and not (self.unrestricted or self.terminal)
 
 
 T = TypeVar("T")
@@ -87,6 +93,15 @@ def _once(line: str) -> Once | None:
     return Once(matched.group(1), tuple(words))
 
 
+def _reading(line: str) -> tuple[str, str] | None:
+    try:
+        draft, card = json.loads(line.removeprefix("reading "))
+    except (ValueError, TypeError):
+        return None
+    named = isinstance(draft, str) and isinstance(card, str) and not draft_problem(draft)
+    return (draft, card) if named else None
+
+
 # Anything but the format is unparseable, which is `read` with no entry:
 # a bad file can only refuse more.
 def parse(text: str, file: str | None = None) -> Scope:
@@ -94,10 +109,17 @@ def parse(text: str, file: str | None = None) -> Scope:
     draft = _draft(lines[0])
     if lines[0] != "read" and draft is None:
         return READ
-    entries = [_once(line) for line in lines[1:]]
-    if None in entries:
+    reads = [line for line in lines[1:] if line.startswith("reading ")]
+    readings = [_reading(line) for line in reads]
+    entries = [_once(line) for line in lines[1:] if line not in reads]
+    if None in entries or None in readings:
         return READ
-    return Scope(draft=draft, once=tuple(entries), file=file)  # type: ignore[arg-type]
+    return Scope(
+        draft=draft,
+        readings=tuple(readings),  # type: ignore[arg-type]
+        once=tuple(entries),  # type: ignore[arg-type]
+        file=file,
+    )
 
 
 def load() -> Scope:

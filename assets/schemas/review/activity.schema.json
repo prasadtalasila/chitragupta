@@ -324,6 +324,26 @@
             }
           ]
         },
+        "read": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "answers": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "stale": {
           "type": "boolean"
         }
@@ -333,6 +353,8 @@
         "md",
         "json",
         "modified",
+        "read",
+        "answers",
         "stale"
       ],
       "additionalProperties": false

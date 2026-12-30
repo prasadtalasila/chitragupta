@@ -20,6 +20,7 @@ AIDS = {
     "union": "Citekey union",
     "digest": "Verbatim digest",
     "authorship": "Authorship",
+    "reader": "Reader read-through",
 }
 
 

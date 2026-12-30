@@ -291,10 +291,6 @@
     "_stale",
 ]
 
-"chitragupta.core.review.feedback" = [
-    "_read",
-]
-
 "chitragupta.core.review.figure_layout" = [
     "_report",
 ]

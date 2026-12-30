@@ -439,7 +439,7 @@ And against the layer that makes them:
 | 1. Corpus (`chitragupta.corpus sync`) | accelerator | parser backend, interpreter 2 | **holds it** |
 | 2. Drafting (genre skills) | evidence passages | interpreter 1, render format | none |
 | 3. Enrichment (`python -m chitragupta.enrich`) | enrichment text source, accelerator | interpreter 3 | **same lock as sync** |
-| 4. Review (the twelve aids) | evidence passages, detection tiers | interpreter 1, render format | none |
+| 4. Review (the thirteen aids) | evidence passages, detection tiers | interpreter 1, render format | none |
 
 ## 🔗 See also
 

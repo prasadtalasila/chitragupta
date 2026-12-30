@@ -121,8 +121,20 @@ class StepStage(TypedDict):
     filled: bool
 
 
+class AgendaReading(TypedDict):
+    # Every card whose reader found it.
+    cards: list[str]
+    term: str | None
+    # "other": the reader knows the term, and it means something else here.
+    sense: Literal["other"] | None
+    quote: str
+    why: str
+    fix: str
+
+
 # Copied unchanged from a filed `review agenda` item; tests/core/draft/test_dossier_steps.py pins
-# the keys to the review layer's `AgendaItem`, which this layer may not import.
+# the keys to the review layer's `AgendaItem`, which this layer may not import. `reading`: what its
+# `detail` holds where a reader found it; null for any other class.
 AgendaItemEntry = TypedDict(
     "AgendaItemEntry",
     {
@@ -132,6 +144,7 @@ AgendaItemEntry = TypedDict(
         "citekey": str | None,
         "unattended": bool,
         "summary": str,
+        "reading": AgendaReading | None,
     },
 )
 
@@ -185,6 +198,8 @@ class StepsEntry(TypedDict):
     # Whether the skeleton the author approved is kept, to read or to roll back to.
     skeleton: bool
     language: str | None
+    # The first line of what scope.md says of the draft's reader; null when it says nothing.
+    reader: str | None
     # What the draft calls its reference section, number and all: the heading a rewrite keeps.
     references_heading: str | None
     # None while the steps are not known.

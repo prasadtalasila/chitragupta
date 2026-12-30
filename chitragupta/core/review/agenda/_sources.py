@@ -11,6 +11,8 @@ from chitragupta.core.draft.style import check as style_check
 from chitragupta.core import review
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.core.draft.dossier._drift import Drift
+from chitragupta.core.review import _reader_filed
+from chitragupta.core.review._reader_report import ReaderFinding
 from chitragupta.core.review.agenda import _accept
 
 # Derived from `review.AIDS`, so a new aid is included unless named here. `union` is excluded: its
@@ -30,6 +32,8 @@ CLASS_AIDS = {
     "claim-support": "support",
     "uncited-claim": "uncited",
     "misquoted": "quotation",
+    "reader-correction": "reader",
+    "reader-wording": "reader",
 }
 
 
@@ -40,10 +44,10 @@ def unverified_classes(aids) -> set[str]:
 
 @dataclass
 class AidSource:
-    """`stale` (older than the draft) is a header caveat, never a merge signal. `refreshed` is
-    `None` if not attempted, `False` if failed, which keeps that aid's items out of
-    `Agenda.objective_class_count` (#837). `refresh_error` is why a refresh raised, distinct from
-    `reason` ("could not be read"); both can hold at once.
+    """`stale` (older than the draft, or for `reader` any part of it) is a header caveat, never a
+    merge signal. `refreshed` is `None` if not attempted, `False` if failed, which keeps that aid's
+    items out of `Agenda.objective_class_count` (#837). `refresh_error` is why a refresh raised,
+    distinct from `reason` ("could not be read"); both can hold at once.
     """
 
     available: bool = False
@@ -105,6 +109,10 @@ class Sources:
     recorded: RecordedSource
     # Defaulted so a hand-built `Sources` keeps working.
     accepted: _accept.AcceptedSource = field(default_factory=_accept.AcceptedSource)
+    # The filed read-through's findings that still stand, the dismissed ones included.
+    reader: list[ReaderFinding] = field(default_factory=list)
+    # What is said of those not shown: a paper they name is not in the ledger.
+    reader_unshown: str = ""
 
     def not_refreshed(self) -> list[str]:
         return [aid for aid, source in self.aids.items() if source.refreshed is False]
@@ -123,7 +131,8 @@ def _read_aid_json(draft: Path, aid: str) -> AidSource:
     problem = _shape_problem(draft, data)
     if problem is not None:
         return AidSource(reason=f"{path}: {problem}")
-    stale = path.stat().st_mtime < draft.stat().st_mtime
+    age = _reader_filed.age(draft, data) if aid == "reader" else None
+    stale = age.stale if age else path.stat().st_mtime < draft.stat().st_mtime
     return AidSource(available=True, stale=stale, data=data)
 
 
@@ -228,10 +237,14 @@ def collect(
         aids[aid].refreshed = state
     for aid, error in (errors or {}).items():
         aids[aid].refresh_error = error
+    read = aids["reader"].data
+    findings, unshown = ([], "") if read is None else _reader_filed.open_now(draft, read)
     return Sources(
         aids=aids,
         style=_read_style(draft),
         drift=_read_drift(draft),
         recorded=_read_recorded(draft),
         accepted=_accept.load(draft),
+        reader=findings,
+        reader_unshown=unshown,
     )

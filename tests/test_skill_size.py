@@ -53,6 +53,8 @@ BUDGET = {
     "demo-recorder": (6_200, None),
     "docs-updater": (6_000, None),
     "dossier-explorer": (4_000, None),
+    "reader-card-writer": (4_000, None),
+    "reader-read-through": (4_000, None),
     "section-feedback": (4_000, None),
     "draft-reviser": (
         25_200,

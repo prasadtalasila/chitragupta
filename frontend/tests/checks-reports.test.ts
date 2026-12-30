@@ -213,7 +213,7 @@ describe("the agenda in the Report step", () => {
     await shown();
     return mounted;
   }
-  const listed = (md: string | null) => () => answer({ draft: DRAFT, folder: FOLDER, reports: [{ kind: "agenda", md, json: `${FOLDER}/survey.agenda.json`, modified: FILED, stale: false }] });
+  const listed = (md: string | null) => () => answer({ draft: DRAFT, folder: FOLDER, reports: [{ kind: "agenda", md, json: `${FOLDER}/survey.agenda.json`, modified: FILED, read: null, answers: null, stale: false }] });
 
   it("reads the filed agenda whole, narrowed to the paper a link names", async () => {
     await reported(listed(AGENDA), `&key=${SYNC}`);
@@ -236,9 +236,10 @@ describe("the agenda in the Report step", () => {
   });
 
   async function drafts() {
-    const answers: Record<string, (value: unknown) => void> = {};
+    const asked: Record<string, ((value: unknown) => void)[]> = {};
+    const answers = new Proxy({} as Record<string, (value: unknown) => void>, { get: (_, name: string) => (value: unknown) => asked[name]!.forEach((done) => done(value)) });
     const { stepsEntry } = await import("./steps-data");
-    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/review/files?") ? new Promise((done) => (answers[new URLSearchParams(path.split("?")[1]).get("draft")!] = done)) : new Promise(() => undefined))));
+    vi.stubGlobal("fetch", vi.fn((path: string) => (path.startsWith("/api/review/files?") ? new Promise((done) => (asked[new URLSearchParams(path.split("?")[1]).get("draft")!] ??= []).push(done)) : new Promise(() => undefined))));
     const props = reactive({ step: stepOf("report")!, draft: "a.md", entry: stepsEntry() });
     await mountWithApp({ render: () => h(AgendaView, props) });
     const move = async (draft: string) => {
@@ -246,7 +247,7 @@ describe("the agenda in the Report step", () => {
       await settle();
     };
     const files = async (name: string) => {
-      answers[`${name}.md`]!(await answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, stale: false }] }));
+      answers[`${name}.md`]!(answer({ draft: `${name}.md`, folder: FOLDER, reports: [{ kind: "agenda", md: `${FOLDER}/${name}.agenda.md`, json: null, modified: FILED, read: null, answers: null, stale: false }] }));
       await settle();
     };
     return { answers, move, files };

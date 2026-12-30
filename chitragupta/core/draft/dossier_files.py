@@ -64,8 +64,12 @@ STYLE_MD = "style.md"
 # Outside `FILES`, as `style.md` is.
 STYLE_DISMISSED_MD = "style-dismissed.md"
 STYLE_FIXED_MD = "style-fixed.md"
-# `review feedback` deletes it: never in a snapshot or an export, since a comment is kept nowhere.
+# `review feedback` deletes it: a comment is kept nowhere.
 FEEDBACK_JSON = "feedback.json"
+# `review reader` deletes it.
+READER_JSON = "reader.json"
+# In no snapshot and no backup, and no backup brings one back.
+HANDED_OVER = frozenset({FEEDBACK_JSON, READER_JSON})
 
 # The infix of a draft's evidence sidecar. Also in .gitignore, so a quoted span never reaches a
 # commit.

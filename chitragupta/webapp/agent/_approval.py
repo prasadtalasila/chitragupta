@@ -49,6 +49,8 @@ def once_words(request: ApprovalRequest) -> tuple[str, ...] | None:
 def approval(
     request: ApprovalRequest, decision: Decision, card: str, draft, text: str, root: Path
 ) -> dict:
+    # The page shows `why`, and this one names the draft and the card.
+    why = card if decision.reason == "reading" else cards.why(decision.reason, decision.bind, draft)
     return {
         "kind": "approval",
         "agent": request.agent,
@@ -57,7 +59,7 @@ def approval(
         "tool": request.tool,
         "subject": subject(request, root),
         "reason": decision.reason,
-        "why": cards.why(decision.reason, decision.bind, draft),
+        "why": why,
         "card": card,
         "answers": list(decision.answers),
         "draft": draft,

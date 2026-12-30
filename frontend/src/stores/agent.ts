@@ -5,7 +5,7 @@ import { type Choice, NO_CHOICE } from "@/agent/modelChoice";
 import { noticeOf, problemOf, retryDelay } from "@/agent/problems";
 import { type Answer, applyEvent, type Conversation, emptyConversation } from "@/agent/reduce";
 import { forgetSession, newTab, saveChoice, savedChoice, saveSession, savedSession, sayHold, tabOf } from "@/agent/tab";
-import { answerApproval, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
+import { answerApproval, cancelReading, chooseScope, type EventReader, interrupt, openSession, rollBack, sendPrompt, startNew } from "@/api/agent";
 import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
 import { writeProblem } from "@/api/problems";
@@ -178,6 +178,10 @@ export const useAgentStore = defineStore("agent", {
     },
     async stop(): Promise<void> {
       await interrupt(this.tab).catch((error) => void (this.notice = noticeOf(error)));
+    },
+    // How it ends comes with the stream.
+    async cancelReading(id: string): Promise<void> {
+      await cancelReading(this.tab, id).catch((error) => void (this.notice = noticeOf(error)));
     },
     async startNew(): Promise<void> {
       try {

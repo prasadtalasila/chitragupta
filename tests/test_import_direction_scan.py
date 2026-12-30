@@ -23,6 +23,7 @@ SHIMS = frozenset(
         "chitragupta/figure.py",
         "chitragupta/init.py",
         "chitragupta/install.py",
+        "chitragupta/profile.py",
         "chitragupta/review.py",
         "chitragupta/sync.py",
         "chitragupta/terminal_hook.py",

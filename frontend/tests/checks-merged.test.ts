@@ -57,7 +57,8 @@ describe("the Checks step", () => {
   it("asks a question of every check whose runs it holds, and runs each by one of them", () => {
     const asked = [...QUESTIONS.flatMap((group) => group.checks), FIGURE];
     expect(asked.map((each) => each.aid).sort()).toEqual(Object.keys(CHECK_RUNS).sort());
-    for (const each of asked) expect(CHECK_RUNS[each.aid]).toContain(each.run);
+    for (const each of asked) if (each.run) expect(CHECK_RUNS[each.aid]).toContain(each.run);
+    expect(asked.filter((each) => !each.run).map((each) => each.aid)).toEqual(["reader"]);
   });
 
   it("keeps a saved tick of an old check", async () => {

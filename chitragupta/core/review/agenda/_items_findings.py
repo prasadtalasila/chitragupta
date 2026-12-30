@@ -2,25 +2,12 @@
 `figure` are read but produce no items.
 """
 
-import re
-
 from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review._quotation_render import which
+from chitragupta.core.review._report_parts import inert
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
 from chitragupta.core.review.agenda._item import Item
 from chitragupta.core.review.agenda._sources import AidSource, StyleSource
-
-
-def _shown(text: str, limit: "int | None" = None) -> str:
-    r"""One inert line: the report's pdf goes through pandoc's `raw_tex` reader, which passes a bare
-    `\word` to LaTeX (#1405).
-    """
-    text = " ".join(text.split())[:limit]
-    if not text:
-        return ""
-    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
-    pad = " " if text.startswith("`") or text.endswith("`") else ""
-    return f"{fence}{pad}{text}{pad}{fence}"
 
 
 def verbatim_run_items(source: AidSource, sections: list[Section]) -> list[Item]:
@@ -122,7 +109,7 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
                 citekey=None,
                 line=line,
                 unattended=finding.get("repair", "edit") == "edit",
-                summary=f"{finding.get('rule')}: {_shown(finding.get('match') or '')} ({count}x)",
+                summary=f"{finding.get('rule')}: {inert(finding.get('match') or '')} ({count}x)",
                 detail=detail,
                 # Vale's `Match` alone: the id hashes the rule and the match, not draft text.
                 span=finding.get("match") or None,
@@ -151,7 +138,7 @@ def unsupported_claim_items(source: AidSource, sections: list[Section]) -> list[
                 citekey=citekey,
                 line=line,
                 unattended=False,
-                summary=f"`[@{citekey}]` scores {finding.get('band')}: {_shown(claim, 80)}",
+                summary=f"`[@{citekey}]` scores {finding.get('band')}: {inert(claim, 80)}",
                 detail={
                     "band": finding.get("band"),
                     "score": finding.get("score"),
@@ -188,7 +175,7 @@ def claim_support_items(source: AidSource, sections: list[Section]) -> list[Item
                 line=line,
                 unattended=False,
                 summary=f"`[@{citekey}]` entailment score {score:.0%} "
-                f"(not a verdict): {_shown(claim, 80)}",
+                f"(not a verdict): {inert(claim, 80)}",
                 detail={"score": score, "claim": claim, "support_id": finding.get("id")},
             )
         )
@@ -211,7 +198,7 @@ def uncited_claim_items(source: AidSource, sections: list[Section]) -> list[Item
                 citekey=None,
                 line=line,
                 unattended=False,
-                summary=_shown(sentence, 80),
+                summary=inert(sentence, 80),
                 detail={"block_cites": finding.get("block_cites"), "uncited_id": finding.get("id")},
             )
         )
@@ -242,7 +229,7 @@ def misquoted_items(source: AidSource) -> list[Item]:
                 line=None,
                 unattended=False,
                 summary=f"`[@{citekey}]`'s quoted span{position} was not found in its source: "
-                f"{_shown(quote, 80)}",
+                f"{inert(quote, 80)}",
                 detail={
                     "near_miss_page": finding.get("near_miss_page"),
                     "near_miss_score": finding.get("near_miss_score"),

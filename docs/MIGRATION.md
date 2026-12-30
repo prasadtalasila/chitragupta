@@ -143,11 +143,11 @@ it leaves out a declared author because the declaration was made later.
 - `papers/bibliography.bib` and the PDFs, which belong with your
   reference manager's backup.
 - `content/specs/`, `content/acronyms.toml`, `content/seed_topics.toml`,
-  `content/verbatim_allowlist.toml`,
-  `content/style/style_exceptions.toml`, `content/unicode-extra.tex`,
-  `content/tldr/`, `content/style/citekeys/`, `content/queries/`,
-  `content/style/actions.json`, `content/style/preferences.json`, the
-  lines of `content/tokens.jsonl` that name no bundled draft, and
+  `content/verbatim_allowlist.toml`, `content/style/style_exceptions.toml`,
+  `content/unicode-extra.tex`, `content/tldr/`, `content/style/citekeys/`,
+  `content/queries/`, `content/style/actions.json`,
+  `content/style/preferences.json`, `content/profiles/` (your reader cards),
+  the lines of `content/tokens.jsonl` that name no bundled draft, and
   `config.toml`. Keep these with a [full backup](#-a-full-backup).
 
 ### How restore protects you

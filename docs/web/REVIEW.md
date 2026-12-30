@@ -32,6 +32,7 @@ window you see the list, then one check, with **‹ All checks** to go back.
 | Is the wording mine? | Verbatim: whether any wording is copied from a paper (slow) | `review verbatim` |
 | Is the argument supported? | Uncited: which sentences cite nothing | `review uncited` |
 | | Synthesis: which paragraphs rest on one paper | `review synthesis` |
+| Can this reader follow it? | Reader: what an agent found reading the draft as the reader on a card, or as its own (slow) | `review reader` |
 | Who wrote it? | Authorship: which words are yours, a co-author's or an agent's | `review authorship` |
 | This kind of document | Digest, in a verbatim digest only | `review digest` |
 | | Union, only for a draft named `book.md` or `book.tex` in a book's folder | `review union` |
@@ -43,10 +44,10 @@ The check of a draft's figures, `review figure`, is on
 [**Draft › Figures**](FIGURES-AND-TLDR.md#-figures-the-figures-step). The
 prose has [a page of its own](#-style-the-prose-and-the-papers-to-write-like).
 
-Opening the page runs nothing. It reads the reports on file, as `review
-results` does in a terminal. In the list, *old* marks a report older than
-the draft, *not run* a check with none, and *failed* a run that ended with
-an error.
+Opening the page runs nothing. It reads the reports on file, as
+`review results` does in a terminal. In the list, *old* marks a report the
+draft has changed since, *not run* a check with none, and *failed* a run that
+ended with an error.
 
 ![Review › Checks on Verbatim: the checks on the left, grouped by
 question, and on the right what the filed report counted and did not look
@@ -61,6 +62,8 @@ never a verdict.
   Back returns to the check.
 - **Run**, or **Run again**, runs the check with its usual options and
   replaces its report. It goes on if you leave the page.
+- **Run…**, on Reader, asks an agent for a reading instead ([Reader
+  cards](PROFILES.md#-step-3-ask-for-a-reading)).
 - **Run all but slow** runs the others one after another. Press **Stop** to
   end it after the check that is running. It files no PDF, which is most of
   the wait.
@@ -84,7 +87,7 @@ like](../REVIEW.md#-what-every-report-looks-like) applies unchanged. A link
 can narrow a check and its report to one paper: **Paper: …** above the
 findings says so, and pressing it shows all of them again.
 
-Style, Provenance, Support, Coverage, Uncited and Verbatim also put
+Style, Provenance, Support, Coverage, Uncited, Verbatim and Reader also put
 their findings beside the text, as
 [cards](DRAFT-ITERATION.md#-the-cards-beside-the-text).
 
@@ -159,21 +162,22 @@ follow: the writing standards always win.
 
 ## 🗓 Activity: every draft at once
 
-**Activity** in the top bar, or the address `#/activity`, lists every draft
-on one screen: when it last changed, its step, its citations, its open
-agenda items, and a chip per filed review report. A chip is blue when the
-report is newer than the draft, and amber, with its date, when it is
-older. A draft's name opens its steps. A report's chip opens it on **Checks**, on
-**Figures** or, for the agenda, on **Report**. **Changed since**,
-**Draft**, **Only drafts with stale reviews** and **Limit** narrow the
-list once you press **Show**, and each filter set shows as a chip whose ✕
-removes it. Below 900px the filters are behind a **Filters** button.
+**Activity** in the top bar, or the address `#/activity`, lists every draft on
+one screen: when it last changed, its step, its citations, its open agenda
+items, and a chip per filed review report. A chip is blue when the report is
+current, and amber, with its date, when the draft has changed since. A
+`reader` report turns amber when its card or an earlier chapter changed, too.
+A draft's name opens its steps. A report's chip opens it on **Checks**, on
+**Figures** or, for the agenda, on **Report**. **Changed since**, **Draft**,
+**Only drafts with stale reviews** and **Limit** narrow the list once you
+press **Show**, and each filter set shows as a chip whose ✕ removes it. Below
+900px the filters are behind a **Filters** button.
 
 Nothing on it re-runs a review. In a terminal it is `review activity`.
 
 ## 🗺 The agenda, as one worklist
 
-The agenda merges eight aids' filed reports into one ranked list. **It
+The agenda merges nine aids' filed reports into one ranked list. **It
 reads their filed JSON and does not run them**, so file the aids you
 want first. **Review › Report** shows it finding by finding:
 
@@ -187,7 +191,9 @@ want first. **Review › Report** shows it finding by finding:
 - **Accept finding**, on each finding, records it as accepted after a
   confirmation. Later runs report it as accepted, not new. A card's
   **Accept** writes the same record ([the agenda
-  file](../AGENDA.md#-accepting-a-citation-from-its-card)).
+  file](../AGENDA.md#-accepting-a-citation-from-its-card)). A reader's
+  finding has **Dismiss** instead, which asks nothing first. **Undo** shows
+  after either.
 
 ![Review › Report: the filed agenda as a list of findings, each with its
 class, section and citekey, and an Accept finding button under
@@ -268,7 +274,9 @@ Save in Edit, asks the agent for that: questions, notes and suggested
 rewrites, as cards beside the sentences
 ([Iterating on a draft](DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
 Nothing keeps them. For new words in place of a passage you choose, [select
-it in Edit](DRAFT-ITERATION.md#-rewriting-words-you-select).
+it in Edit](DRAFT-ITERATION.md#-rewriting-words-you-select). To ask
+whether one kind of reader could follow the draft, and keep the answer, use
+a [reader card](PROFILES.md).
 
 ## ⏱ What the review costs
 

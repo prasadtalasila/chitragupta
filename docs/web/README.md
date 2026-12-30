@@ -41,6 +41,7 @@ library](IMPORT-LIBRARY.md)).
 | Read, edit and roll back a draft | [Iterating on a draft](DRAFT-ITERATION.md) |
 | TL;DR summaries and figures | [TL;DR and figures](FIGURES-AND-TLDR.md) |
 | Run the checks | [Review a draft](REVIEW.md) |
+| Have a draft read as one kind of reader | [Reader cards](PROFILES.md) |
 | Snapshot, compare, back up and restore | [Back up a draft](BACKUP.md) |
 | Change the project's settings | [Set up a project](SETUP.md) |
 | Explore the topic graph and the citations | [Explore the graph](EXPLORE.md) |

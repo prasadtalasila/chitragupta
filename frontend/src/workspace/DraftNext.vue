@@ -12,7 +12,7 @@ import { useHand } from "./useHand";
 const props = defineProps<{ draft: string; next: DraftNextEntry; current: string }>();
 const emit = defineEmits<{ select: [step: string]; missing: [] }>();
 const agent = useAgentStore();
-const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft, () => false);
+const { hand, handOrAsk, moving, unsaved, bound, problem } = useHand(() => props.draft);
 
 const hands = computed(() => props.next.rule === "unwritten");
 const waits = computed(() => (hands.value ? agent.cannotHand : null));

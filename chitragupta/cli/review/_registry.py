@@ -14,6 +14,7 @@ from chitragupta.cli.review import (
     figure,
     provenance,
     quotation,
+    reader,
     results,
     authorship,
     sources,
@@ -42,6 +43,7 @@ AIDS = {
         "union": union,
         "digest": digest,
         "authorship": authorship,
+        "reader": reader,
     }.items()
 }
 

@@ -8,15 +8,17 @@ unchanged and an acceptance would hide it. A new class must decide: tests derive
 from `_item.CLASSES`.
 """
 
+import contextlib
 import json
 import shlex
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from chitragupta.core import review
+from chitragupta.core import _file_lock, review
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core.refusals import Refusal, UsageRefused
+from chitragupta.core.refusals import Refusal, UsageRefused, WriterBusy
+
 
 # Not derived from `Item.unattended`, which says whether a tool may act,
 # not whether a person has a judgement to record.
@@ -25,6 +27,8 @@ ACCEPTABLE = (
     "claim-support",
     "uncited-claim",
     "unsupported-claim",
+    "reader-correction",
+    "reader-wording",
 )
 
 # `<stem>.accepted.json`: `review.report_path` refuses names outside `review.AIDS`, and this is no
@@ -60,6 +64,27 @@ class AcceptedSource:
 
 def accepted_path(draft: Path) -> Path:
     return review.report_dir(draft) / f"{Path(draft).stem}.{SUFFIX}.json"
+
+
+def lock_path(draft: Path) -> Path:
+    return review.report_dir(draft) / f"{Path(draft).stem}.{SUFFIX}.lock"
+
+
+WAIT_SECONDS = 60.0
+
+
+@contextlib.contextmanager
+def locked(draft: Path) -> Iterator[None]:
+    """For each writer of the record, from reading what it decides by to writing. Never held during
+    a render, and always taken after a reader report's own lock.
+    """
+    try:
+        with _file_lock.waited(lock_path(draft), WAIT_SECONDS):
+            yield
+    except _file_lock.Busy as busy:
+        raise WriterBusy(
+            "Another command is writing what was accepted in this draft; run this again."
+        ) from busy
 
 
 def load(draft: Path) -> AcceptedSource:
@@ -127,7 +152,7 @@ def _resolve(item_id: str, by_id: dict) -> object:
     return item
 
 
-def _readable(draft: Path) -> AcceptedSource:
+def readable(draft: Path) -> AcceptedSource:
     source = load(draft)
     if source.reason:
         raise RecordUnreadable(
@@ -140,7 +165,7 @@ def _readable(draft: Path) -> AcceptedSource:
 
 def accept(draft: Path, items: list, ids: list[str], command: str) -> list[str]:
     """Raises `NotAcceptable` before writing, so a mistyped id leaves the record untouched."""
-    source = _readable(draft)
+    source = readable(draft)
     by_id = {item.id: item for item in items}
     known = accepted_ids(source)
     records, messages = list(source.records), []
@@ -185,7 +210,7 @@ def check_unaccept(draft: Path, ids: Sequence[str], accepting: Sequence[str] = (
     """Asked before anything is written, so a refused run writes no acceptance either."""
     if not ids:
         return
-    known = accepted_ids(_readable(draft)) | set(accepting)
+    known = accepted_ids(readable(draft)) | set(accepting)
     missing = [item_id for item_id in ids if item_id not in known]
     if missing:
         raise NotAcceptable(
@@ -198,7 +223,7 @@ def check_unaccept(draft: Path, ids: Sequence[str], accepting: Sequence[str] = (
 def unaccept(draft: Path, ids: Sequence[str]) -> list[str]:
     """Raises `NotAcceptable` before writing for an id the record lacks."""
     check_unaccept(draft, ids)
-    source = _readable(draft)
+    source = readable(draft)
     kept = [record for record in source.records if record["id"] not in ids]
     write(draft, kept, accept_command(draft, list(ids), "--unaccept"))
     return [

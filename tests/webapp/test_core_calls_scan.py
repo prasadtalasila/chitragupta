@@ -32,6 +32,7 @@ FEEDBACK = "inside _place or rechecked, which the route and the relay run only o
 QUERIES = "inside _save, _copy or _send, which the query routes run only on the executor"
 SUMMARY = "pure: words, checks or names a summary from its arguments, and reads no project file"
 REWRITE = "inside _new, prepared or checked_reply, run only on the executor"
+CARDS = "inside _problems or _saved, which the card routes run only on the executor"
 STARTED = "at start-up, before the server takes a request, so nothing else is running"
 DOSSIER_SAVED = (
     "inside _list, _read or _save, which the dossier-file routes run only on the executor"
@@ -67,6 +68,7 @@ REGISTER = {
     ("_routes/_writes.py", "chitragupta.core.results.slow"): VERBS,
     ("_routes/_writes.py", "chitragupta.core.results.unprinted"): VERBS,
     ("_app.py", "chitragupta.core.version.version"): PURE,
+    ("_app.py", "chitragupta.core.printable.printable"): PURE,
     ("_app.py", "chitragupta.core.results.refusal_document"): PURE,
     ("_app.py", "chitragupta.core.failures.explained"): PURE,
     ("_launch.py", "chitragupta.core.webapp_runtime.folder"): RUNTIME,
@@ -210,6 +212,16 @@ REGISTER = {
     ): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.dossier_dir"): DOSSIER_SAVED,
     ("_routes/dossier_file.py", "chitragupta.core.draft.dossier.draft_relpath"): DOSSIER_SAVED,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.parse"): CARDS,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.cards.held"): AUTHORED,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.cards.exact"): AUTHORED,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.cards.free"): AUTHORED,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.cards.own"): AUTHORED,
+    ("_routes/profile_cards.py", "chitragupta.core.profile.cards.save"): CARDS,
+    ("_routes/reader_known.py", "chitragupta.core.profile.cards.labels"): AUTHORED,
+    ("_routes/reader_known.py", "chitragupta.core.review.report_path"): AUTHORED,
+    ("_routes/reader_known.py", "chitragupta.core.review.reader_of.called"): AUTHORED,
+    ("_routes/reader_known.py", "chitragupta.core.review.reader.marking.chapter_title"): AUTHORED,
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.draft_relpath"): REVIEW_FILES,
     ("_routes/review_files.py", "chitragupta.core.draft.dossier.build_dossier_list"): REVIEW_FILES,
     ("_routes/review_files.py", "chitragupta.core.review._paths.report_dir"): REVIEW_FILES,
@@ -268,9 +280,16 @@ REGISTER = {
     ("_routes/rewrite.py", "chitragupta.core.draft.actions.action_of"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.fingerprint.fingerprint"): REWRITE,
     ("_routes/rewrite.py", "chitragupta.core.review.feedback.rewrite_place.selected_at"): REWRITE,
-    ("_routes/rewrite.py", "chitragupta.core.review.feedback._read"): REWRITE,
+    ("_routes/rewrite.py", "chitragupta.core.review.handoff.read_draft"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.feedback.rewrite.asked_now"): REWRITE,
     ("agent/_rewrite_rounds.py", "chitragupta.core.review.feedback.rewrite.reply_of"): REWRITE,
+    ("agent/_reading_state.py", "chitragupta.core.policy.lines.command"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.lines.entry"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.spelling.untrailed"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.sequence.split"): POLICY,
+    ("agent/_reading_state.py", "chitragupta.core.policy.reading.asked"): POLICY,
+    ("agent/_reading.py", "chitragupta.core.policy.sequence.split"): POLICY,
+    ("agent/_reading.py", "chitragupta.core.clock.utc_instant"): PURE,
     ("agent/_feedback.py", "chitragupta.core.policy.scope.draft_problem"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.check"): FEEDBACK,
     ("agent/_feedback.py", "chitragupta.core.review.feedback.asked_of"): FEEDBACK,

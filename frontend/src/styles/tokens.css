@@ -56,6 +56,9 @@
   /* A Skeleton card, and a draft's stage: what the author settles before the prose. */
   --skeleton: light-dark(oklch(0.95 0.03 250), oklch(0.32 0.07 252));
   --skeleton-foreground: light-dark(oklch(0.45 0.14 254), oklch(0.88 0.07 250));
+  /* A Reader card: what the reader on a card could not follow, or found wrong. */
+  --reader: light-dark(oklch(0.95 0.03 208), oklch(0.33 0.055 210));
+  --reader-foreground: light-dark(oklch(0.42 0.08 212), oklch(0.88 0.07 206));
   /* The people of a draft, under text of --foreground; the agents keep --mark. */
   --author-1: light-dark(oklch(0.9 0.07 230), oklch(0.4 0.07 230));
   --author-2: light-dark(oklch(0.9 0.07 150), oklch(0.4 0.07 150));

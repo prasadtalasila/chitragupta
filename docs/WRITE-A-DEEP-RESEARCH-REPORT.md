@@ -141,7 +141,7 @@ is gone the moment it returns.
 | Field | What goes in it | Why it is asked for |
 | --- | --- | --- |
 | `- language:` | a BCP-47 tag: `en-GB`, `en-US`, `en-IN` | ships **unset**; an unset one silently gets the model's own |
-| `## Reader` | who this report is for, and the decision it feeds | decides how much framing survives into the report |
+| `## Reader` | who this report is for, and the decision it feeds; the words that reader knows are kept there too | decides how much framing survives into the report |
 | `## Covers` | the one question, and that the contradiction map is a first-class section | keeps seven phases pointed at one thing |
 | `## Does not cover` | **including whether a recommendation is in scope** | a deep-research report is the kind of document that drifts into advocacy if nobody writes this line down |
 | `## Glossary` | each contested term with the sense this report uses | when the point is that sources disagree, the report must not itself equivocate |
@@ -312,6 +312,9 @@ chitragupta review results content/drafts/deep-research-fidelity.md
 
 In the webapp these aids are on **Review › Checks**, and `draft style` is on
 **Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
+
+An agent can also read the report as its reader, and report what that reader
+cannot follow ([PROFILES.md](PROFILES.md)).
 
 ### The agenda: all of them as one worklist
 

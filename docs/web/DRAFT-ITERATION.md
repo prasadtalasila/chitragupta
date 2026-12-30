@@ -172,7 +172,7 @@ the toolbar](../images/web/draft-edit-desktop.png)
 
 Edit and Read put what the checks found in a margin, each card beside
 its line. The margin is shown in Edit and hidden in Read until you open
-it from its strip. There are seven kinds:
+it from its strip. There are eight kinds:
 
 | Kind | One card for | From |
 | --- | --- | --- |
@@ -183,8 +183,9 @@ it from its strip. There are seven kinds:
 | **Coverage** | each section heading | `review candidates` |
 | **Uncited** | each sentence with no citation | `review uncited-cards` |
 | **Verbatim** | each passage copied or restated from a source | `review verbatim-cards` |
+| **Reader** | each thing the reader on a [reader card](PROFILES.md), or the draft's own, could not follow or found wrong | `review reader` |
 
-**Draft › Skeleton** has an eighth, **Skeleton**, for [what is left to
+**Draft › Skeleton** has a ninth, **Skeleton**, for [what is left to
 settle](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first) before a
 skeleton is expanded.
 
@@ -219,8 +220,8 @@ A card leaves without **Accept**, **Dismiss** or **Reject** in two ways:
   Click the grey line to open the card before that. Moving a line break
   within the paragraph is no edit. A card that belongs to a section or
   the whole draft does not fold.
-- **Press ×**, "Hide for now", on a Style, Sources, Coverage, Uncited or
-  Verbatim card. Nothing is recorded and no report changes. The header
+- **Press ×**, "Hide for now", on a Style, Sources, Coverage, Uncited,
+  Verbatim or Reader card. Nothing is recorded and no report changes. The header
   says "2 hidden until you reload", and **Show** beside it brings all of
   them back. The words stay underlined. If you edit the sentence of a
   hidden card, it comes back after the save when the problem is still
@@ -391,6 +392,14 @@ Docling sidecars included.
 Accept and **Run verbatim…** can replace the filed verbatim report, so
 copy it first if it is your `recheck` baseline
 ([PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards)).
+
+#### Reader
+
+**Read as…**, beside Feedback…, asks an agent to read the draft as the
+reader on a card. You keep the draft and can go on editing; a line above the
+text says that a reading runs, with **Cancel**. [Reader
+cards](PROFILES.md#-step-4-answer-the-findings) has what each button on
+these cards does.
 
 #### Feedback
 

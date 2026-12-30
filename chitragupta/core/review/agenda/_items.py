@@ -5,6 +5,7 @@ from chitragupta.core.draft.dossier._sections import Section
 from chitragupta.core.review.agenda import _items_findings as f
 from chitragupta.core.review.agenda._identity import item_id
 from chitragupta.core.review.agenda._item import Item
+from chitragupta.core.review.agenda._items_reader import reader_items
 from chitragupta.core.review.agenda._sources import RecordedSource
 
 
@@ -65,4 +66,5 @@ def all_items(sources, sections: list[Section]) -> list[Item]:
         *f.claim_support_items(sources.aids["support"], sections),
         *f.uncited_claim_items(sources.aids["uncited"], sections),
         *f.misquoted_items(sources.aids["quotation"]),
+        *reader_items(sources.reader, sections),
     ]

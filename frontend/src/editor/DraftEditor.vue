@@ -7,14 +7,15 @@ import { getDraftText } from "@/api/draftText";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { GatePayload } from "@/api/generated/draft/gate";
 import { loadProblem, OFFLINE } from "@/api/problems";
+import AgentAsks from "@/cards/AgentAsks.vue";
 import CardPanel from "@/cards/CardPanel.vue";
 import { useSourcesType } from "@/cards/sourcesType";
 import SeeCoverage from "@/cards/coverage/SeeCoverage.vue";
 import { useCoverageType } from "@/cards/coverageType";
 import CitePreview from "@/cards/sources/CitePreview.vue";
 import SeeSource from "@/cards/sources/SeeSource.vue";
-import FeedbackAsk from "@/cards/feedback/FeedbackAsk.vue";
 import { useFeedbackType } from "@/cards/feedbackType";
+import { useReaderType } from "@/cards/readerType";
 import { useRewriteType } from "@/cards/rewriteType";
 import { saveCrediting } from "@/cards/save";
 import { useSkeletonType } from "@/cards/skeletonType";
@@ -68,14 +69,16 @@ const outcomes = useOutcomeStore();
 const outline = useOutlineMarks(props.name, view);
 let editor: Editor | null = null;
 let loaded = Promise.resolve();
-const { problem, theirs, mine, moved } = useDisk({ read, loaded: () => loaded, text: () => (host.value && editor ? editor.text() : null), expect, dirty, take, told: (found) => emit("reread", found.text, found.expect) });
+const { problem, theirs, moved } = useDisk({ read, loaded: () => loaded, text: () => (host.value && editor ? editor.text() : null), expect, dirty, take, told: (found) => emit("reread", found.text, found.expect) });
+// Read again with each edit: what Keep mine would save.
+const mine = computed(() => ({ at: revision.value, text: editor!.text() }).text);
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
 const source = reactive({ draft: computed(() => props.draft), findings: style.findings, silenced: style.silenced, running: style.running, restyle: () => restyle(editor!.text()), editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
 const { type: sourcesType, sources } = useSourcesType(source);
-const types = [...(props.skeleton ? [useSkeletonType(source)] : []), useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [...(props.skeleton ? [useSkeletonType(source)] : []), useRewriteType(source), useFeedbackType(source), sourcesType, useStyleType(source), useCoverageType(source), useUncitedType(source), useVerbatimType(source), useReaderType(source)] as CardType[];
 const cites = useCitekeys(sources, view, host);
 const named = computed(() => props.name ?? titles.titleOf(props.draft));
 
@@ -134,10 +137,7 @@ async function refusedSave(error: unknown): Promise<void> {
   const said = loadProblem(error, "Save") ?? OFFLINE;
   problem.value = said;
   if (!dossier.value) outcomes.refused(props.draft, error, expect.value, log.refused("webapp: Save", error, false, "Save"), "Save");
-  if (error instanceof Refusal && error.refusal?.reason === "changed") {
-    mine.value = editor!.text();
-    theirs.value = await read().catch(() => null);
-  }
+  if (error instanceof Refusal && error.refusal?.reason === "changed") theirs.value = await read().catch(() => null);
 }
 
 async function save(over?: string): Promise<void> {
@@ -200,6 +200,7 @@ function discard(): void {
 async function drop(): Promise<void> {
   buffers.delete(key);
   problem.value = null;
+  theirs.value = null;
   // Before the read: left while it runs, the discarded text would be kept.
   setDirty(false);
   try {
@@ -255,7 +256,7 @@ defineExpose({
       <Button size="sm" data-editor-save :disabled="busy" @click="save()">Save</Button>
       <DiscardButton v-if="dirty && !theirs" :what="named" @discard="drop" />
       <span class="text-muted-foreground text-xs">{{ dirty ? "Unsaved changes" : "Saved on disk" }}</span>
-      <FeedbackAsk v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
+      <AgentAsks v-if="view && !dossier" :draft="draft" :dirty="dirty" :cursor="view.cursorLine" />
     </div>
     <CardPanel :draft="draft" view="edit" :types="types" :anchor="anchor" :revision="revision" :scroller="view?.scroller ?? null" @dots="(dots, reopen) => view!.dots(dots, reopen)">
       <div ref="host" data-editor class="min-h-40 min-w-0 flex-1 overflow-hidden rounded-md border" />

@@ -40,3 +40,17 @@ describe("the authors' colours", () => {
     shades(`author-${number}`).forEach((shade, theme) => expect(contrast(shade, text[theme]!)).toBeGreaterThanOrEqual(4.5));
   });
 });
+
+describe("the card types' colours", () => {
+  const TYPES = ["uncited", "feedback", "rewrite", "verbatim", "skeleton", "reader"];
+
+  it.each(TYPES)("%s is readable on its own fill and on the page in both themes", (name) => {
+    const [text, fill, page] = [shades(`${name}-foreground`), shades(name), shades("background")];
+    [0, 1].forEach((theme) => [fill, page].forEach((under) => expect(contrast(text[theme]!, under[theme]!)).toBeGreaterThanOrEqual(4.5)));
+  });
+
+  it("are told apart by their hue", () => {
+    const hues = TYPES.map((name) => shades(`${name}-foreground`)[0][2]!).sort((one, other) => one - other);
+    hues.forEach((hue, index) => expect((hues[(index + 1) % hues.length]! - hue + 360) % 360).toBeGreaterThanOrEqual(30));
+  });
+});

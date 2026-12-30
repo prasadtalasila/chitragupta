@@ -89,11 +89,15 @@ PATHLESS = {
     "/api/doctor",
     "/api/draft/style-notes/show",
     "/api/draft/tokens/show",
+    "/api/profile/card/list",
+    "/api/profile/card/show",
+    "/api/profile/card/check",
     "/api/draft/retrieve/search",
     "/api/draft/tldr/show",
     "/api/draft/figures",
     "/api/draft/dossier/list",
 }
+CARD_NAMES = {"name": "a-card", "card": "a-card"}
 LONG = "x" * 513
 OUTSIDE = "../outside"
 
@@ -312,7 +316,9 @@ def _value(annotation):
 
 def _model(route, **values):
     fields = route.query.model_fields
-    found = {n: _value(f.annotation) for n, f in fields.items() if f.is_required()}
+    found = {
+        n: CARD_NAMES.get(n) or _value(f.annotation) for n, f in fields.items() if f.is_required()
+    }
     return route.query.model_validate({**found, **values})
 
 
@@ -466,7 +472,13 @@ REVIEW_DRAFT_ROUTES = [
     for r in review_reads.ROUTES
     if "draft" in r.query.model_fields and r.path != "/api/review/activity"
 ]
-SAMPLE = {"draft": "content/drafts/a.md", "baseline": "b.json", "citekey": "k", "queries": ("q",)}
+SAMPLE = {
+    "draft": "content/drafts/a.md",
+    "baseline": "b.json",
+    "citekey": "k",
+    "queries": ("q",),
+    "card": "a-card",
+}
 
 
 @pytest.mark.parametrize("route", REVIEW_DRAFT_ROUTES, ids=lambda route: route.path)

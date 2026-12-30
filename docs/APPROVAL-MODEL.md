@@ -43,7 +43,9 @@ For you, that means:
   project but its secret files (`config.toml`, `.env` files, `.git`);
   the tier table's 62 read commands and modes,
   such as `draft gate` and `review support`, and any command's
-  `--help`; and, once you hand it a draft, the writes that keep that
+  `--help`; a [reader report](PROFILES.md), while a line in the webapp says
+  that its reading runs;
+  and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
   the bound draft, an unlisted command, a line with a pipe or redirect
@@ -147,7 +149,8 @@ data in `core/policy/rows.py`.
 ### The scope file
 
 - **The agent sees** only a path, in `CHITRAGUPTA_WRITE_SCOPE_FILE`.
-  The file's first line is `read` or `draft:<path>`; one-shot entries
+  The file's first line is `read` or `draft:<path>`. The readings
+  followed, `reading ["<path>", "<card>"]`, and the one-shot entries
   follow.
 - **It lives** outside every path the agent may write: a file named
   `scope-<16 hex digits>` in a private directory named
@@ -200,9 +203,16 @@ One check in every command's builder re-reads the scope file. `init`,
 variable is set.
 
 - **Under `read`**, every write mode in the tier table refuses with a
-  typed refusal before it writes. The three always-filing aids (`review
-  provenance`, `review agenda`, `review digest`) print their payload
-  and file nothing.
+  typed refusal before it writes. Three of the four always-filing aids
+  (`review provenance`, `review agenda`, `review digest`) print their
+  payload and file nothing. The fourth, `review reader`, **files its
+  report** for a draft and card that the scope file names, so that a
+  reading need not take the draft from you (owner's decision). The webapp
+  names them only while it follows that reading and a page can show its
+  line. Any other run files nothing, unless you approved exactly that
+  command. It writes only `<stem>.reader.*` and its run record under
+  `content/review/`, and takes in `reader.json`. `review reader --knows`
+  and `--forgets`, which change the draft's `scope.md`, refuse.
 - **Under `draft:<path>`**, only the draft scope's rows may write, and
   only to the bound draft's paths. `core/policy/binding.py` names, per
   row, the arguments that say where it writes. Each must resolve, links
@@ -265,8 +275,9 @@ line gets:
   holds when the line carries the flag, `figure sync`'s write holds
   unless the line carries `--check` and no `--`, and every other
   write row, `draft render`'s among them, holds. The always-filing aids
-  (`review provenance`, `review agenda`, `review digest`) count as
-  writes under every scope but `read`, where they file nothing.
+  (`review provenance`, `review agenda`, `review digest`, `review
+  reader`) count as writes under every scope but `read`, where only
+  `review reader` files anything and counts as one.
   Anything else after it, a redirect to a file, a second pipe or
   another program, leaves the line not plain, as does a trailer on a
   line that asks without it; a line *deny* without its trailer is
@@ -459,7 +470,7 @@ Under `draft:<path>`, for the bound draft only, the agent may also run:
   retrieve search --log` and `evidence --log`; `draft references`;
   `figure new` and `figure sync`;
 - the regenerable outputs: `draft evidence`, `draft render`, both
-  `draft diff` modes, the nine aids' `--write`, the three
+  `draft diff` modes, the nine aids' `--write`, the four
   always-filing aids, `review agenda --baseline`, `review digest
   --baseline`, and `figure look` with or without `--draft`.
 
@@ -474,7 +485,8 @@ draft's own paths; in a terminal a path after `--against` must be
 among the named draft's paths, or the line asks.
 
 **These ask every time, under any scope:** `review agenda --accept` and
-`--unaccept`, `review coverage --reject` and `--unreject`,
+`--unaccept`, `review reader --knows` and `--forgets` (what the draft's
+reader knows is yours to say), `review coverage --reject` and `--unreject`,
 `draft dossier set-language`, `acronyms-suggest --apply`,
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
@@ -501,16 +513,21 @@ drafts, minus suffix>/`; its figures directory is `figures/` beside it,
 shared by every draft there; its mirrors are its directory under
 `content/rendered/` and `content/review/`.
 
-**A file tool may write less than a command:** the draft; in its
-dossier, `evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
+**A file tool may write less than a command:** the draft; in its dossier,
+`evidence.md`, `rejected.md`, `sections.md`, `steering.md`,
 `revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md`,
-`figure-conventions.md` and `feedback.json`, which `review feedback`
-deletes; and a `.tex` or `.txt` directly in `figures/`. In the webapp
-`scope.md` asks, as `set-language` and `stamp` write it; in the
-terminal a file tool may write it like the others (owner's decision).
-Only commands write `outline.md`
-(the person's picks) and `versions/` (what a rollback trusts). Any other
-write asks.
+`figure-conventions.md`, and `feedback.json` and `reader.json`, which
+`review feedback` and `review reader` delete; and a `.tex` or `.txt`
+directly in `figures/`. Under `read` it may write one file
+unasked, and only while the webapp follows a reading of that draft:
+`reader.json` in its dossier, whose findings `review reader` checks and
+files. Where the call gives the file's text, a card it names must be the one
+followed too; Codex's patch does not, and its command is held to the card.
+`feedback.json` still asks there, since `review feedback` runs only for a
+bound draft. In the webapp `scope.md` asks, as `set-language` and `stamp`
+write it; in the terminal a file tool may write it like the others (owner's
+decision). Only commands write `outline.md` (the person's picks) and
+`versions/` (what a rollback trusts). Any other write asks.
 
 You may edit `outline.md` yourself in Prepare › Outline, while the draft
 is not handed over. Its save goes
@@ -523,6 +540,21 @@ words the parse holds.
 **Another draft.** A file write to another draft, or a draft row naming
 one, asks with the reason `first_write` under `read` or `other_draft`
 under `draft:`, and offers *For this draft* for it.
+
+**A reading nobody follows.** `review reader <draft> --card <name>` without
+`--brief`, and a write of `reader.json`, ask with the reason `reading`, and
+the card names the draft and the card. Only *Once* and *Deny* are offered. The
+webapp follows a reading from the moment its agent runs `review reader
+--brief`, so an agent that skips it is asked about.
+
+**Cancel, on the line about a running reading,** interrupts the whole turn.
+Until the turn and its subagents have ended, every tool call of the agent
+that reads is refused, with the reason `cancelled`, and the server then
+deletes the `reader.json` that agent wrote, so that no later run files it. A
+file written for another card stays, and so does one that names no card
+unless the server heard that agent write it. A new conversation and a crash
+of the agent do the same.
+Cancel is refused once `review reader` runs, whose answer takes seconds.
 
 **Two kinds of button start a turn by themselves.** The server writes the
 prompt for each, with quoted material marked as such.
@@ -742,7 +774,16 @@ draft by its path: the draft itself; a file in
 another dossier's `versions/`; a file directly in a `figures/`
 directory, the drafts beside it. `figure new <figures> <name>` takes a
 bare name (letters, digits, `_`, `-`) as its second word. The file
-tool's list adds `scope.md` here. `core/policy/terminal.py`
+tool's list adds `scope.md` here, and one kind of file that belongs to no
+draft: a **new reader card**, `content/profiles/readers/cards/<name>.md`
+(owner's decision). It is *allow* only when the name is one a card can
+have, no file, link or sample has it, and no part of the folder below
+`content/` is a link; a card that is there asks, and so does a sample's
+name, since that card would hide the sample. The webapp asks about each.
+The check is made as the harness asks, just before it writes. A card made
+in that moment is left to the harness: Claude Code's `Write` says that it
+refuses a file it has not read, which was not measured.
+`core/policy/terminal.py`
 turns `decide_all`'s verdict into each harness's answer; the hook and
 plugin turn the harness's call into actions. OpenCode's `task` call,
 which starts a subagent, is judged like Claude Code's `Agent` tool.

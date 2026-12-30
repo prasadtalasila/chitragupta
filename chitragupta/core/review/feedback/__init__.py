@@ -14,16 +14,16 @@ from chitragupta.core import results, review
 from chitragupta.core.draft import authorship, citation_gate, quotes
 from chitragupta.core.draft.dossier import FEEDBACK_JSON, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier.session import run_session
-from chitragupta.core.failures import as_read_text
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.review.feedback import _checks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
+from chitragupta.core.review.handoff import read_draft, taken, waiting
 from chitragupta.core.review.feedback._checks import FeedbackComment, Said
-from chitragupta.core.review.feedback._sections import lines_of
 from chitragupta.core.review.feedback._rewrite_evidence import kept_keys
+from chitragupta.core.review.feedback._sections import lines_of
 
 MAX_COMMENTS = 20
 MAX_TEXT = 2000
@@ -107,17 +107,8 @@ def asked_of(raw: object) -> Asked:
     return Asked(section, line, [_said(one, n) for n, one in enumerate(comments, 1)])
 
 
-def _read(draft: Path) -> tuple[bytes, str]:
-    """The text has the line ends the editor shows."""
-    data = draft.read_bytes()
-    try:
-        return data, as_read_text(data)
-    except UnicodeDecodeError as exc:
-        raise UsageRefused(f"{draft_relpath(draft)} is not UTF-8 text.") from exc
-
-
 def check(draft: Path, asked: Asked, ground: bool = False) -> Checked:
-    data, text = _read(draft)
+    data, text = read_draft(draft)
     first, last = lines_of(text, draft.suffix, asked.section, asked.line)
     place = _checks.Place(draft, text, first, last, citation_gate.citable()[0])
     if ground:
@@ -136,7 +127,7 @@ def check(draft: Path, asked: Asked, ground: bool = False) -> Checked:
 
 def place(draft: Path, asked: Mapping[str, str]) -> FeedbackPlaced:
     """A quote not in the draft exactly once is left out."""
-    data, text = _read(draft)
+    data, text = read_draft(draft)
     places = []
     for ident, quote in asked.items():
         found = quotes.only(text, quote)
@@ -149,24 +140,6 @@ def place(draft: Path, asked: Mapping[str, str]) -> FeedbackPlaced:
     return FeedbackPlaced(fingerprint=fingerprint([draft], {draft: data}), places=places)
 
 
-def _taken(draft: Path) -> object:
-    """The file is gone before anything reads into its content."""
-    path = dossier_dir(draft) / FEEDBACK_JSON
-    if not path.is_file():
-        where = draft_relpath(path.parent)
-        raise NotFound(f"Write {FEEDBACK_JSON} in {where} first; --help shows its shape.")
-    try:
-        if path.stat().st_size > MAX_FILE:
-            raise UsageRefused(f"{FEEDBACK_JSON} is too long: at most {MAX_FILE} bytes.")
-        data = path.read_bytes()
-    finally:
-        path.unlink()
-    try:
-        return json.loads(data)
-    except ValueError as exc:
-        raise UsageRefused(f"{FEEDBACK_JSON} is not JSON: {exc}") from exc
-
-
 INVOCATION = Invocation(
     "review feedback", Positional("draft", kind="path"), Flag("ground", "--ground")
 )
@@ -176,8 +149,11 @@ INVOCATION = Invocation(
 def build_feedback(draft: str, *, ground: bool = False) -> FeedbackPayload:
     path = review.reviewable(Path(draft))
     # Before the handoff is taken: a refusal here must not cost the comments.
-    _read(path)
-    asked = asked_of(_taken(path))
+    read_draft(path)
+    if not waiting(path, FEEDBACK_JSON):
+        where = draft_relpath(dossier_dir(path))
+        raise NotFound(f"Write {FEEDBACK_JSON} in {where} first; --help shows its shape.")
+    asked = asked_of(taken(path, FEEDBACK_JSON, MAX_FILE))
     found = check(path, asked, ground)
     where = run_session()
     payload = FeedbackPayload(

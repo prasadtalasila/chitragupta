@@ -11,6 +11,7 @@ from chitragupta.core.draft.dossier_files import (
     GENRES,
     OUTLINE_MD,
     PAPER_MD,
+    READER_JSON,
     REJECTED_MD,
     RETRIEVAL_MD,
     REVISIONS_MD,

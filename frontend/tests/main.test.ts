@@ -30,5 +30,5 @@ it("sets the theme and takes the token before routing, then mounts the shell on 
   expect(document.querySelector("header a")?.getAttribute("title")).toBe("Home · demo · v7.0.0");
   expect(document.querySelector("main")).not.toBeNull();
   expect(fetcher.mock.calls.map(([path]) => path).sort()).toEqual(["/api/agent/session", "/api/corpus/ledger", "/api/draft/dossier/list", "/api/draft/dossier/status?all=true", "/api/draft/spec/status?all=true", "/api/jobs/current", "/api/review/index", "/api/status"]);
-  expect(document.querySelector('[data-pane="agent"]')?.textContent).toContain("It asks you before it writes anything.");
+  expect(document.querySelector('[data-pane="agent"]')?.textContent).toContain("It asks you before it writes anything but a reader report.");
 });

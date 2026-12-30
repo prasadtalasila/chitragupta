@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:profile/card/list",
+  "title": "CardListPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "profile card list",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "cards": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CardRow"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "cards",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CardRow": {
+      "title": "CardRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "reader": {
+          "type": "string"
+        },
+        "sample": {
+          "type": "boolean"
+        },
+        "hides_sample": {
+          "type": "boolean"
+        },
+        "problems": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "reader",
+        "sample",
+        "hides_sample",
+        "problems"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

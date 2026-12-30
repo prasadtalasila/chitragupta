@@ -20,4 +20,28 @@ describe("a file another write changed", () => {
     expect(take).not.toHaveBeenCalled();
     expect(theirs.value).toBeNull();
   });
+
+  it.each([
+    ["the file is taken", "their words", "b"],
+    ["the file is again what the editor opened", "first", "a"],
+  ])("offers no choice any more once %s", async (_, now, fingerprint) => {
+    const dirty = ref(true);
+    let found: OnDisk = { text: "their words", expect: "b" };
+    const take = vi.fn();
+    const { moved, theirs, problem } = useDisk({ read: () => Promise.resolve(found), loaded: () => Promise.resolve(), text: () => "mine", expect: ref("a"), dirty, take, told: () => undefined });
+    await moved();
+    expect([theirs.value, problem.value]).toEqual([found, "This file changed on disk while you were typing. Your text is kept here, unsaved."]);
+    found = { text: now, expect: fingerprint };
+    dirty.value = fingerprint === "a";
+    await moved();
+    expect([theirs.value, problem.value]).toEqual([null, null]);
+    expect(take).toHaveBeenCalledTimes(fingerprint === "b" ? 1 : 0);
+  });
+
+  it("leaves another problem where it stands while the file is the one opened", async () => {
+    const { moved, problem } = useDisk({ read: () => Promise.resolve({ text: "first", expect: "a" }), loaded: () => Promise.resolve(), text: () => "mine", expect: ref("a"), dirty: ref(true), take: vi.fn(), told: () => undefined });
+    problem.value = "The agent is writing this draft.";
+    await moved();
+    expect(problem.value).toBe("The agent is writing this draft.");
+  });
 });

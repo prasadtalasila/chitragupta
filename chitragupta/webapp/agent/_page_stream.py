@@ -2,7 +2,7 @@
 next.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._event_buffer import EventBuffer
@@ -29,6 +29,7 @@ class PageStream:
     stopped: bool
     background: tuple[str, ...]
     _seq: Iterator[int]
+    _follow: Callable[[], None]
 
     # In one step with no await: a later event goes to the new subscriber, after its replay.
     def attach(self, after: int = 0) -> Subscriber:
@@ -44,6 +45,7 @@ class PageStream:
             self.subscriber.put(event)
         # After the replay: the page drops what is numbered below what it has seen.
         self._tell_models()
+        self._follow()
         return self.subscriber
 
     def _tell_models(self) -> None:

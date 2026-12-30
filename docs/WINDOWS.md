@@ -16,7 +16,7 @@ works too, but three OS packages have to be installed by hand.
 | --- | --- | --- |
 | Drafting, the citation gate, the webapp | yes | yes |
 | Corpus sync | needs Poppler, or `[parser] backend = "docling"` with the `enrich` extra | yes, via `os-deps` |
-| The review layer's twelve aids | yes, bar one: `figure` runs but reports only four of its nine checks without `lualatex` | yes |
+| The review layer's thirteen aids | yes, bar one: `figure` runs but reports only four of its nine checks without `lualatex` | yes |
 | `draft render` to PDF | needs Pandoc + a TeX distribution installed by hand | yes, via `os-deps` |
 | `chitragupta enrich` | yes | yes |
 | GPU acceleration | CPU only | yes; see [below](#-gpu-features-under-wsl2) |

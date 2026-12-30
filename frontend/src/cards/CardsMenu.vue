@@ -23,7 +23,8 @@ function opened(event: Event): void {
   if (target === null) return;
   event.preventDefault();
   const section = (event.target as HTMLElement).querySelector<HTMLElement>(`[data-menu-section="${target}"]`)!;
-  section.scrollIntoView?.({ block: "nearest" });
+  // A frame later: the menu has no height of its own to scroll in until it is placed.
+  requestAnimationFrame(() => section.scrollIntoView?.({ block: "nearest" }));
   section.querySelector<HTMLElement>("[data-type-chip]")!.focus();
   target = null;
 }

@@ -19,19 +19,21 @@ SLOW = {
     "review verbatim-cards",
     "review agenda",
     "review support",
+    "review reader",
     "draft render",
     "draft dossier declare-author",
     "draft dossier backups",
 }
 
 
-def test_exactly_the_nine_slow_verbs_are_marked_slow_on_their_invocation():
-    nine = (
+def test_exactly_the_ten_slow_verbs_are_marked_slow_on_their_invocation():
+    ten = (
         *(sync.INVOCATION, enrich.INVOCATION, SCAN, results.INVOCATIONS["review verbatim-cards"]),
+        results.INVOCATIONS["review reader"],
         *(agenda.INVOCATION, claim_support.INVOCATION, RENDER, DECLARE_AUTHOR, BACKUPS),
     )
-    assert {invocation.verb for invocation in nine} == SLOW
-    assert all(invocation.slow for invocation in nine)
+    assert {invocation.verb for invocation in ten} == SLOW
+    assert all(invocation.slow for invocation in ten)
     marked = {verb for verb, invocation in results.INVOCATIONS.items() if invocation.slow}
     assert marked == SLOW
     assert not Invocation("draft gate").slow

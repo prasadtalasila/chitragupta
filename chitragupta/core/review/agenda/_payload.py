@@ -15,10 +15,12 @@ AgendaClass = Literal[
     "recorded-but-uncited",
     "verbatim-run",
     "prose",
+    "reader-correction",
     "unsupported-claim",
     "claim-support",
     "uncited-claim",
     "misquoted",
+    "reader-wording",
 ]
 
 AlsoFlagged = TypedDict("AlsoFlagged", {"id": str, "class": AgendaClass})
@@ -80,6 +82,18 @@ class MisquotedDetail(TypedDict):
     quotation_id: str | None
 
 
+class ReaderDetail(TypedDict):
+    # Every card whose reader found it.
+    cards: list[str]
+    term: str | None
+    # "other": the reader knows the term, and it means something else here.
+    sense: Literal["other"] | None
+    quote: str
+    why: str
+    fix: str
+    also_flagged: NotRequired[list[AlsoFlagged]]
+
+
 AgendaDetail = (
     MissingCitekeyDetail
     | RecordedDetail
@@ -89,6 +103,7 @@ AgendaDetail = (
     | ClaimSupportDetail
     | UncitedClaimDetail
     | MisquotedDetail
+    | ReaderDetail
 )
 
 AgendaItem = TypedDict(

@@ -43,7 +43,9 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
   it("the draft in Edit, and side by side", { timeout: SLOW }, async () => {
     await page.locator(`${TOOLBAR} [data-mode="edit"]`).click();
     await page.waitForSelector("[data-edit-side] .cm-content");
-    await shot(page, WEB, "draft-edit-desktop");
+    await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, "[data-edit-side]");
+    await page.waitForSelector('[data-edit-side] [data-status-dot="Reader"]', { timeout: SLOW });
+    await shot(page, WEB, "draft-edit-desktop", "[data-pane]:has([data-edit-side])", -250);
     await page.locator(`${TOOLBAR} [data-mode="split"]`).click();
     await page.waitForFunction(() => document.querySelector("[data-document]")?.getAttribute("data-mode") === "split");
     await page.waitForSelector(`${READ} h1`);
@@ -107,7 +109,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
     await chooseOverview(page);
     await textOf(page, "article[data-passage][aria-current]", "Save or discard the outline first");
-    await shot(page, WEB, "outline-discard-desktop");
+    await shot(page, WEB, "outline-discard-desktop", "[data-pane]:has([data-outline-body])", -310);
     await page.click("[data-outline-body] [data-outline-unsaved] [data-discard]");
     await page.waitForSelector("[data-confirm-discard] [data-discard-confirm]");
     await page.click("[data-confirm-discard] [data-discard-confirm]");
@@ -232,7 +234,7 @@ describe.skipIf(!SHOTS)("the docs' Verbatim cards screenshot, on a copy of the s
     const { page } = app;
     const edit = "[data-edit-side]";
     await go(page, "#/drafts/dt-overview/survey?mode=edit", `${edit} [data-verbatim-card]`);
-    for (const type of ["Sources", "Style", "Coverage", "Uncited"]) await page.click(`${edit} [data-cards-head] [data-type-chip="${type}"]`);
+    for (const type of ["Sources", "Style", "Coverage", "Uncited", "Reader"]) await page.click(`${edit} [data-cards-head] [data-type-chip="${type}"]`);
     await waitUntilTheTextIsDrawnAndNoCheckIsRunning(page, edit);
     await page.$eval(`${edit} .cm-scroller`, (scroller) => (scroller.scrollTop = 535));
     await waitUntilUnpushedCardsAreLevel(page, edit);

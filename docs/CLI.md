@@ -679,6 +679,13 @@ Book screen).
 | `config get` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
 | `config set` | -- | CLI only: configuration is changed only by setup mode or a terminal |
 | `config wizard` | -- | CLI only: configuration is changed only by setup mode or a terminal |
+| `profile card list` | nothing | `GET /api/profile/card/list` |
+| `profile card show` | nothing | `GET /api/profile/card/show` |
+| `profile card check` | nothing | `GET /api/profile/card/check` |
+| `profile card copy` | authored content, after a confirmation | `POST /api/profile/card/copy` |
+| `profile card delete` | authored content, after a confirmation | `POST /api/profile/card/delete` |
+| `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
+| `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
 
 ## ⌨ Every command and flag
 
@@ -2176,6 +2183,37 @@ proposal has the sentences shown for it (`says`, `asks`, `done`), its
 can be lower than the number of places. A preference has `applies`, which
 is false for one with no effect.
 
+### 🪪 `chitragupta profile card`
+
+Reader cards: who a draft is written for, and what that reader already knows
+([PROFILES.md](PROFILES.md)). Six samples ship with the package and are
+read-only. Your own live in `content/profiles/readers/cards/<name>.md`, one
+file each, and a card of yours hides a sample of the same name. A name is
+lower-case letters, digits and single hyphens, at most 40 characters. No card
+is called `draft-reader`, which stands for the reader a draft's own `scope.md`
+describes, or has a name Windows keeps for itself, such as `con` or `aux`.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `list` | every card, the samples and yours, with its reader and its problems; a note names each file whose name no card can have | 0 |
+| `show <name>` | the card's text | 1 when there is no such card |
+| `check <name>` | each problem in the card, with its line | 1 when there is one |
+| `copy <name> <new-name>` | copy a card, a sample too, under a name no card has | 1 when the name is taken |
+| `delete <name>` | delete one of your cards | 2 for a sample |
+
+```text
+$ chitragupta profile card copy ece-me my-ece-me
+Copied to my-ece-me: /home/you/thesis/content/profiles/readers/cards/my-ece-me.md
+$ chitragupta profile card check my-ece-me
+The card my-ece-me has no problems.
+```
+
+`copy` and `delete` are a person's to run: an agent is asked
+first, every time. A write goes to a real file inside `content/` and never
+through a symlink. A card with problems can still be listed, shown and
+mended, but nothing uses it until `check` passes. The `reader-card-writer`
+skill writes one from your description.
+
 ### 🔀 `chitragupta draft diff`
 
 What changed in a draft since a snapshot of it. The output is a review
@@ -2438,17 +2476,18 @@ dry run, the carries and Undos left unfinished on either draft.
 
 ### 🗓 `chitragupta review activity`
 
-One row per draft: last change, workflow step, gate, open agenda items,
-and each filed review report marked stale when it is older than the
-draft file. Not an aid: it files nothing and takes no lock.
-[REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity)
-says what each column means.
+One row per draft: last change, workflow step, gate, open agenda items, and
+each filed review report, marked stale when the draft changed since, or for a
+`reader` report its card or an earlier chapter. Not an aid: it files nothing
+and takes no lock.
+[REVIEW.md](REVIEW.md#-activity-across-every-draft-review-activity) says what
+each column means.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--since YYYY-MM-DD` | -- | Only drafts changed on or after that day |
 | `--draft NAME` | -- | Only drafts whose dossier path contains this |
-| `--stale` | off | Only drafts with a review report older than the draft |
+| `--stale` | off | Only drafts with a stale review report |
 | `--limit N` | 50 | At most this many rows, newest change first; `total` in `--json` counts every row that matched |
 
 ### 📋 `chitragupta review results`
@@ -2475,9 +2514,9 @@ Each report is evidence for you to weigh, never a verdict.
 | `--aid AID` | -- | Also list this check's findings, each with its line, section and citekey. A check this draft does not have exits 2, naming those it has |
 
 It lists `provenance`, `support`, `quotation`, `coverage`, `verbatim`,
-`uncited`, `synthesis` and `authorship`. It adds `figure` for a draft with
-figures, `digest` in a digest, and `union` for a book's assembled
-`book.tex` or `book.md`. A report that none of these made is listed under
+`uncited`, `synthesis`, `authorship` and `reader`. It adds `figure` for a
+draft with figures, `digest` in a digest, and `union` for a book's
+assembled `book.tex` or `book.md`. A report that none of these made is listed under
 "Also filed". The agenda is not in the list, since it merges the others.
 
 Each sentence counts what the report holds and says what it did not look
@@ -2487,6 +2526,13 @@ place of a count. Under `--json`, `slow` marks a check that takes long,
 search recorded, and `chosen` says that the report was filed with options a
 run with the defaults would not repeat. `files` leaves out a PDF or LaTeX
 render older than its report.
+
+`reader` counts each card's findings as they stand now: one whose words
+left the draft is not counted, and one that is dismissed, or whose term
+its reader knows, counts as settled and is not listed. One that names a
+paper the ledger does not hold is not shown, and the sentence says how
+many. The date is when its oldest part was read, `read` under `--json`,
+beside `modified`, the file's own time. It is stale when any part is.
 
 ### 🔖 `chitragupta review sources`
 
@@ -2543,7 +2589,7 @@ candidate.
 
 ### 🗺 `chitragupta review agenda`
 
-One ranked, deduplicated worklist merged across the other eight aids'
+One ranked, deduplicated worklist merged across the other nine aids'
 `.json`, `chitragupta.draft style --json`'s prose findings, and the
 dossier's drift report. In its bare form it **reads, never runs, an
 aid**: an aid's `.json` that does not exist yet is named as absent in the
@@ -2555,9 +2601,9 @@ has the item classes.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
-| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged: an edit to the span raises a new id. Repeatable. Only `claim-support`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class exits 2. Files only the `.md` and `.json`, and removes the agenda's earlier `.tex` and `.pdf`, with a note: the bare run renders them again |
+| `--accept ID` | unset | Record this item id as considered and accepted, keeping it off the worklist while the finding's identity is unchanged: an edit to the span raises a new id. Repeatable. Only `claim-support`, `reader-correction`, `reader-wording`, `uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted; every other class exits 2. Files only the `.md` and `.json`, and removes the agenda's earlier `.tex` and `.pdf`, with a note: the bare run renders them again |
 | `--unaccept ID` | unset | Remove this id from the acceptance record, so the agenda raises the item again. Repeatable. An id neither the record nor this run's `--accept` holds exits 2, and nothing is written, `--accept` included. Files as `--accept` does |
-| `--baseline PATH` | unset | Re-run the eight aids at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid**, so it costs seconds rather than milliseconds. With no ledger it exits 1 having changed nothing; a bad baseline exits 2 |
+| `--baseline PATH` | unset | Re-run eight of the nine aids, all but `reader`, at `--formats md`, rebuild, and report `resolved`/`persisting`/`new`/`accepted` against the agenda `.json` at `PATH`, with the objective count before and after. **The one mode that runs another aid**, so it costs seconds rather than milliseconds. With no ledger it exits 1 having changed nothing; a bad baseline exits 2 |
 
 ```bash
 chitragupta review agenda content/drafts/survey.md --formats md
@@ -2704,6 +2750,85 @@ A journal written by a newer version, or a damaged one, exits 1.
 It replaced `review retention`, whose filed `<stem>.retention.*` reports
 stay where they are.
 
+### 🪪 `chitragupta review reader`
+
+What an agent found reading a draft as the reader on a card. The command
+starts no model and never changes the draft: it checks what the agent
+hands over, files it, and shows how the filed report stands now. The
+`reader-read-through` skill has a separate agent do the reading
+([PROFILES.md](PROFILES.md)).
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `<draft>` | required | The draft |
+| `--card NAME` | unset | The reader card, as `profile card list` prints it, or `draft-reader` for the reader that the draft's own `scope.md` describes under `## Reader`. With a `reader.json` waiting in the draft's dossier, the file is checked, filed and deleted; with none, the filed report is printed |
+| `--alone` | off | Read a chapter as if it stood by itself, with nothing taught by earlier ones |
+| `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries, the words marked as known and the mark of the draft's text, and file nothing |
+| `--knows FINDING_ID` | unset | Keep the finding's term in the draft's `scope.md` as one that `--card`'s reader knows |
+| `--forgets WORD` | unset | Take a word off that list again, written as `scope.md` has it: `"broker (in another sense)"` for that bullet. Given a finding's id, take back what was marked on that finding |
+| `--formats FORMATS` | `md,tex,pdf` | Formats to render beside the Markdown report |
+| `--json` | off | Machine-readable output |
+
+```json
+{"card": "my-ece-me",
+ "section": null,
+ "as_read": "3fa85f64a1b2",
+ "findings": [
+   {"kind": "wording", "term": "broker", "quote": "The exact sentence.",
+    "rule": "Explain at first use.", "why": "New to this reader.",
+    "fix": "a message broker, a program that relays messages"}],
+ "glossary": [
+   {"term": "event log", "unit": "ch-one", "sentence": "The exact sentence.",
+    "definition": "a record of each change, in order"}]}
+```
+
+`card` is optional: a file written for another card than `--card` is
+refused (exit 2) and left where it is. `section` is a heading's title, or
+`null` for the whole draft; `line` gives the heading meant when two share
+a title. `as_read` is optional: the mark of the draft's text that `--brief`
+printed, so that the report is stale when the draft was edited while it was
+read. `kind` is `wording` or `correction`. `"sense": "other"` on a wording
+finding says that the reader knows the `term`, and that it means something
+else here. A finding is left out, with
+the reason, when its quote is not in the draft exactly once, when it names
+a citekey the ledger does not hold, when its `why`, `fix`, `rule` or `term`
+is longer than 2000 characters, or when it says the same as one before it.
+When every finding given is left out, the command exits 2 with the
+reasons, files nothing and changes no report; an empty list is a clean
+reading and is filed. A read keeps its first 20 wording findings and 200
+corrections. A `glossary` line
+suggests a term that an earlier chapter explains and its own glossary
+lacks; the line goes once the glossary has the term.
+
+A read replaces what the report held for that card, or for that card in
+that section and its subsections, and leaves the other cards' findings.
+Two cards that find one error give it one id. A finding whose sentence
+changed is not shown, one that names a paper no longer in the ledger is
+hidden until the paper is back, one whose term the card now lists under
+*Use freely* is settled, and one you dismissed stays settled while its
+sentence does.
+
+**Known words.** `--knows` and `--forgets` write the draft's `scope.md`
+([the format](DOSSIER.md#what-the-reader-knows)) and answer with the report
+as it stands. They are a person's to run: an agent is asked first, every time.
+They are refused when `scope.md` is missing, is a symlink, has no `## Reader`
+heading, or changes while the command runs, and with `--alone` or
+`--formats`, which belong to a reading. A wording finding is settled when
+its whole term is on the draft's list for that card, or on the list of a
+chapter before it in the book's outline, which is read each time. One with
+`"sense": "other"` is settled only when the draft's own list holds its
+sentence as another sense, never by the card's *Use freely*. A finding settled
+in any of these ways stays in the report when a later reading does not find it
+again; one read with `--alone` keeps none that an earlier chapter settles.
+
+In `--json`, `settled` gives for each settled finding `how` (`known` or
+`dismissed`) and, for a known one, `by`: `draft`, `chapter`, with that
+chapter's `title` and `draft`, or `card`. `--brief` has the words under
+`known`. After `--knows` or `--forgets` the `view` is `marked`, and `marked`
+names the word and whether anything `changed`. After a hand-over, `found`
+counts its findings, and `replaced` the open ones it took the place of and did
+not find again.
+
 ### 🧩 `chitragupta review synthesis`
 
 How many sources each unit of a draft rests on, at the unit its genre
@@ -2803,7 +2928,7 @@ must appear as whole words in that order too. The
 report's `- Universe:` line is `no-dossier`, `no-quotes` or `checked`,
 and `- Prose universe:` is `no-prose-quotes`, `digest` or `checked`; only
 `checked` means a quote was looked at.
-[REVIEW.md](REVIEW.md#-the-twelve-aids) says which prose quotations
+[REVIEW.md](REVIEW.md#-the-thirteen-aids) says which prose quotations
 count.
 
 In the JSON, `quotes_total` counts quotes, not sources, `index` is a

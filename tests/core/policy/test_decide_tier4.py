@@ -63,6 +63,9 @@ LINES = {
     155: f"{PY}.draft dossier stage {{d}} expanding",
     156: f"{PY}.draft dossier init {{d}} --genre survey --skeleton",
     158: f"{PY}.draft dossier rename-heading {{d}} --from Old --to New --apply",
+    173: f"{PY}.profile card copy ece my-ece",
+    174: f"{PY}.profile card delete my-ece",
+    176: f"{PY}.review reader {{d}} --card ece --knows 3fa9c21a",
     160: f"{PY}.draft dossier drop-pick {{d}} --heading Gaps --citekey sample_dt_sync_2023"
     " --digest 0a1b2c3d4e5f --apply",
     137: f"{PY}.draft dossier declare-author {{d}} --author agents",
@@ -123,6 +126,9 @@ HUMAN = numbers(
     "draft preferences remove",
     "draft dossier rename-heading --apply",
     "draft dossier drop-pick --apply",
+    "profile card copy",
+    "profile card delete",
+    "review reader --knows --forgets",
 )
 SIGN_OFF = numbers("draft spec sign", "draft unit accept")
 DENIED = numbers("draft dossier skeleton", "draft unit accept-many", "draft dossier declare-author")

@@ -18,6 +18,7 @@ from chitragupta.core.policy import (
     opencode,
     operands,
     reach,
+    reading,
     reads,
     rejudged,
     rows,
@@ -80,8 +81,12 @@ def decide(action: Action, scope: Scope, layout: Layout) -> Decision:
             return reads.read(reads.resolved(layout, path), layout, wide)
         case Search(path):
             return reads.read(reads.resolved(layout, path), layout, wide=False)
-        case WriteFile(path):
-            return _write(reads.resolved(layout, path), scope, layout)
+        case WriteFile(path, text):
+            resolved = reads.resolved(layout, path)
+            decided = _write(resolved, scope, layout)
+            if decided.verdict != "ask":
+                return decided
+            return reading.write_asked(path, resolved, text, scope, layout) or decided
         case Network():
             return deny("network")
     return _tool(action.name)
@@ -146,9 +151,8 @@ def _always_denied(line: str) -> bool:
 # Only after every rule: a line that could print the environment never
 # turns a deny into an ask, and asks once only in place of anything else.
 def _environment(line: str, decided: Decision) -> Decision:
-    if decided.verdict == "deny" or not environment.prints_environment(line):
-        return decided
-    return ask("environment")
+    kept = decided.verdict == "deny" or not environment.prints_environment(line)
+    return decided if kept else ask("environment")
 
 
 def _refused(line: str, layout: Layout) -> Decision | None:
@@ -271,6 +275,8 @@ def _entry(base: rows.Row, call: _Call) -> Decision:
         return ask("sign_off", row=base.number)
     if base.every_time:
         return ask("every_time", row=base.number)
+    if base.filed_under_read and call.scope.only_reads:
+        return replace(reading.command(call.rest, call.scope, call.layout), row=base.number)
     if _listed(base, call):
         return allow("listed", base.number)
     if base.draft and (bind := _named(base, call)):

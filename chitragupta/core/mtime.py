@@ -4,8 +4,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+def iso_utc(at: datetime) -> str:
+    return at.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def iso_at(path: Path) -> str:
-    return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return iso_utc(datetime.fromtimestamp(path.stat().st_mtime, timezone.utc))
 
 
 def iso_modified(paths: list[Path]) -> str | None:

@@ -73,6 +73,27 @@ describe("the Activity screen", () => {
     expect(document.querySelector("[data-report-chip][data-stale]")?.getAttribute("title")).toBe("Older than the draft: filed 28 Nov");
   });
 
+  it("says of a reader report when it was read, and why it may be out of date in words that hold for every cause", async () => {
+    const filed = { kind: "reader", md: null, json: null, modified: "2026-12-04T10:00:00Z" };
+    const rows = [{ read: "2026-11-28T10:00:00Z", stale: true }, { read: "2026-11-28T10:00:00Z", stale: false }, { read: null, stale: true }, { read: null, stale: false }].map((each, index) => row({ dossier: `dt/${index}`, reports: [{ ...filed, answers: null, ...each }] }));
+    serve(payload(rows));
+    await at("/activity");
+    const chips = [...document.querySelectorAll("[data-report-chip]")];
+    expect(chips.map((chip) => chip.textContent!.trim())).toEqual(["reader · 28 Nov", "reader", "reader · 4 Dec", "reader"]);
+    expect(chips.map((chip) => chip.getAttribute("title"))).toEqual([
+      "The draft, a card or an earlier chapter changed since: read 28 Nov",
+      "Read 28 Nov, and nothing it was read against changed since",
+      "The draft, a card or an earlier chapter changed since: filed 4 Dec",
+      "Filed 4 Dec, and nothing it was read against changed since",
+    ]);
+  });
+
+  it("says what stale means for every kind of report", async () => {
+    serve(payload([row()]));
+    await at("/activity");
+    expect(document.body.textContent).toContain("Stale means the draft changed since, or for a reader report its card or an earlier chapter.");
+  });
+
   it("shows a gate problem and an undated row", async () => {
     serve(payload([row({ gate: null, gate_problem: "No ledger yet.", last_change: { date: null, source: null } }), row({ dossier: "b/b", gate: null, gate_problem: null })]));
     await at("/activity");

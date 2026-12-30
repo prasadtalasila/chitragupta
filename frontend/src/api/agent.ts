@@ -41,6 +41,10 @@ export async function interrupt(tab: string): Promise<void> {
   await postJson("/api/agent/interrupt", { tab });
 }
 
+export async function cancelReading(tab: string, id: string): Promise<void> {
+  await postJson("/api/agent/reading/cancel", { tab, id });
+}
+
 export async function startNew(tab: string): Promise<void> {
   await postJson("/api/agent/new", { tab });
 }

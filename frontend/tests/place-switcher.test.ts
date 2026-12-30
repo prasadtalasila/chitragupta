@@ -35,13 +35,14 @@ afterEach(() => {
 
 describe("the places", () => {
   it("puts drafts and books under Home and papers under Corpus", () => {
-    expect((["landing", "draft", "book", "dossier", "corpus", "reader", "activity"] as const).map(placeOf)).toEqual([
+    expect((["landing", "draft", "book", "dossier", "corpus", "reader", "profiles", "activity"] as const).map(placeOf)).toEqual([
       "home",
       "home",
       "home",
       "home",
       "corpus",
       "corpus",
+      "profiles",
       "activity",
     ]);
     expect(placeOf(undefined)).toBe("home");
@@ -49,12 +50,12 @@ describe("the places", () => {
 });
 
 describe("the place switcher", () => {
-  it("is three segments at 1440px, the current one marked, Activity carrying the stale count", async () => {
+  it("is four segments at 1440px, the current one marked, Activity carrying the stale count", async () => {
     const read = serveIndex();
     await switcherAt("/corpus/search");
     const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-places] a")];
-    expect(links.map(hrefOf)).toEqual(["/", "/corpus/ledger", "/activity"]);
-    expect(texts("[data-places] a")).toEqual(["Home", "Corpus", "Activity 2, 2 drafts with stale reviews"]);
+    expect(links.map(hrefOf)).toEqual(["/", "/corpus/ledger", "/profiles/readers/cards", "/activity"]);
+    expect(texts("[data-places] a")).toEqual(["Home", "Corpus", "Profiles", "Activity 2, 2 drafts with stale reviews"]);
     expect(document.querySelector('[aria-current="page"]')?.getAttribute("data-place")).toBe("corpus");
     expect(document.querySelector("[data-place-badge]")?.getAttribute("aria-hidden")).toBe("true");
     expect(read).toHaveBeenCalledTimes(1);
@@ -99,7 +100,7 @@ describe("the place switcher", () => {
     expect(trigger.textContent?.replace(/\s+/g, " ").trim()).toBe("Corpus, choose a place2, 2 drafts with stale reviews");
     trigger.click();
     await settle();
-    expect(texts('[role="dialog"] nav a')).toEqual(["Home", "Corpus", "Activity 2"]);
+    expect(texts('[role="dialog"] nav a')).toEqual(["Home", "Corpus", "Profiles", "Activity 2"]);
     document.querySelector<HTMLAnchorElement>('[role="dialog"] [data-place="activity"]')!.click();
     await settle();
     await settle();

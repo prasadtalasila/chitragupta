@@ -8,13 +8,15 @@ survey section on X", "draft a thesis chapter on Y") selects it. In the
 webapp, a **Start a draft** card on the Home screen picks the genre
 ([web/QUICKSTART.md](web/QUICKSTART.md)).
 
-A project has sixteen skills: six write a new draft in one go, two write
+A project has eighteen skills: six write a new draft in one go, two write
 it as a skeleton first and then expand it, three change an existing one,
 one assembles a book from units the others wrote, and one draws the
-figures the others hand it. The last three draft nothing:
+figures the others hand it. The last five draft nothing:
 `ai-images` makes a picture from a prompt, `dossier-explorer` answers
-questions from the dossiers, and `section-feedback` comments on one
-section of a draft or suggests new words for one passage.
+questions from the dossiers, `section-feedback` comments on one
+section of a draft or suggests new words for one passage,
+`reader-card-writer` writes a card that says who the reader is, and
+`reader-read-through` has a separate agent read a draft as that reader.
 
 Each genre has a start-to-finish tutorial with every command from
 `dossier init` to a gated, rendered draft, and an example outline:
@@ -288,14 +290,15 @@ file**, because the gate does not follow `\input`.
 
 ## 🔑 What all thirteen have in common
 
-`ai-images`, `dossier-explorer` and `section-feedback` are outside this list:
-none writes a draft, so the rules have nothing to act on. A skill that breaks
-one has a bug. `book-assembler` writes nothing of its own and `figure-drawer`
-presents no draft, so for them the prose rules, the checks and the stamp
-belong to the skill that owns the text. `skeleton-writer` ends before there
-is prose: `dossier stage` runs the gate for it, and it runs the verbatim
-scan, but the reread, the references, the renders, the prose check and the
-stamp wait for `skeleton-expander`.
+`ai-images`, `dossier-explorer`, `section-feedback`, `reader-card-writer`
+and `reader-read-through` are outside this list: none writes a draft, so the
+rules have nothing to act on. A skill that breaks one has a bug.
+`book-assembler` writes nothing of its own and `figure-drawer` presents no
+draft, so for them the prose rules, the checks and the stamp belong to the
+skill that owns the text. `skeleton-writer` ends before there is prose:
+`dossier stage` runs the gate for it, and it runs the verbatim scan, but the
+reread, the references, the renders, the prose check and the stamp wait for
+`skeleton-expander`.
 
 **One invariant.** No skill fabricates a citekey, or "fixes" a gate
 failure by inventing one. It corrects the key or removes the claim.

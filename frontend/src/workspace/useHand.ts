@@ -16,7 +16,7 @@ const FILL_FAILED = "The agent writes this draft now, but its request could not 
 
 // A title-only draft, or one whose skeleton is planned, is handed over with its request already in the prompt box;
 // nothing is sent.
-export function useHand(draft: () => string, planned: () => boolean) {
+export function useHand(draft: () => string, planned: () => boolean = () => false) {
   const agent = useAgentStore();
   const app = getCurrentInstance()!.appContext.app;
   const problem = ref("");

@@ -17,6 +17,7 @@ from chitragupta.core.draft.style.edits import citation_spans
 from chitragupta.core.markup.structure import HASH_LINE
 from chitragupta.core.review import _blocks
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
+from chitragupta.core.review._named import LeftOut, keys_of, named
 
 Kind = Literal["question", "note", "rewrite"]
 KINDS = ("question", "note", "rewrite")
@@ -32,8 +33,6 @@ _SETEXT_UNDERLINE = re.compile(r"\s*(?:=+|-+)\s*$")
 _TEX_COMMENT = re.compile(r"(?<!\\)%")
 _TEX_INERT = re.compile(r"\\.|%[^\n]*", re.DOTALL)
 _TEX_TABLE = re.compile(r"\\begin\{(tabular|tabularx|longtable)(\*?)\}.*?\\end\{\1\2\}", re.DOTALL)
-# A key no citation marks: in backticks, or bare in the text.
-_KEY_SHAPED = re.compile(r"(?<![\w@])[A-Za-z][\w:-]*_(?:(?:19|20)\d\d[a-z]?|nodate)(?!\w)")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 
 
@@ -56,10 +55,6 @@ class Said(TypedDict):
     text: str
 
 
-class LeftOut(ValueError):
-    """Why a comment is not shown."""
-
-
 class CitesAnother(LeftOut):
     def __init__(self, citekey: str) -> None:
         super().__init__(f"its rewrite cites {citekey}, which the section does not cite.")
@@ -69,17 +64,6 @@ class CitesAnother(LeftOut):
 def _comment_id(kind: str, quote: str, text: str) -> str:
     folded = "\x00".join(" ".join(part.split()) for part in (kind, quote, text))
     return hashlib.sha256(folded.encode("utf-8")).hexdigest()[:8]
-
-
-def _keys(text: str, latex: bool) -> list[str]:
-    return citation_gate.extract_citekeys_from_line(text, latex=latex)
-
-
-def named(text: str) -> list[str]:
-    """In either format's citation or in none."""
-    plain = text.replace("\\_", "_")
-    found = [*_keys(text, False), *_keys(text, True), *_KEY_SHAPED.findall(plain)]
-    return list(dict.fromkeys(found))
 
 
 def without_citations(text: str) -> str:
@@ -195,7 +179,7 @@ def _check_rewrite(quote: str, text: str, place: Place) -> None:
 
 
 def _warnings(quote: str, text: str, place: Place) -> Iterator[str]:
-    lost = Counter(_keys(quote, place.latex)) - Counter(_keys(text, place.latex))
+    lost = Counter(keys_of(quote, place.latex)) - Counter(keys_of(text, place.latex))
     for key in lost:
         yield f"Drops the citation [@{key}]"
     for number in _numbers(text):

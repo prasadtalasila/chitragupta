@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chitragupta.core import events, review
 from chitragupta.core.review import _filed_reports
-from chitragupta.core.review.agenda._sources import AID_NAMES, unverified_classes
+from chitragupta.core.review.agenda._sources import AID_NAMES, CLASS_AIDS, unverified_classes
 
 _LEXICAL = ("exact", "skip-gram")
 
@@ -65,11 +65,20 @@ def _style(payload: dict) -> tuple[object, object] | None:
     return (style.get("available"), style.get("partial")) if isinstance(style, dict) else None
 
 
+_READER = "reader findings not compared: a read-through needs an agent"
+
+
+def _read(payload: dict) -> bool:
+    aids = (payload.get("sources") or {}).get("aids") or {}
+    return bool((aids.get("reader") or {}).get("available"))
+
+
 def uncompared(draft: Path, report: dict, baseline: dict) -> dict[str, str]:
     """`{class: why}` for classes no recheck can compare honestly; both sides drop them. Prose, when
     the style check ran a different rule set for the baseline (Vale on one side only); verbatim
     runs, when this scan's lexical tiers missed text, so a run can vanish unrepaired (#1602), or
-    the baseline is another release series's, whose finding ids may differ.
+    the baseline is another release series's, whose finding ids may differ; a reader's findings,
+    with a read-through on file on either side, since no recheck can read the draft again.
     """
     reasons = {}
     then, now = _style(baseline), _style(report)
@@ -90,6 +99,8 @@ def uncompared(draft: Path, report: dict, baseline: dict) -> dict[str, str]:
             f"{baseline['version']}, whose scan reads words otherwise, so a run's id can change "
             "with no edit"
         )
+    if _read(baseline) or _read(report):
+        reasons |= {cls: _READER for cls, aid in CLASS_AIDS.items() if aid == "reader"}
     return reasons
 
 
@@ -144,7 +155,7 @@ def recheck(
     failed, errors = not_refreshed(report), refresh_errors(report)
     unverified = {*failed, *not_refreshed(baseline)}
     skipped = uncompared(draft, report, baseline)
-    for why in skipped.values():
+    for why in dict.fromkeys(skipped.values()):
         events.emit(events.Notice(kind="notice", channel="note", text=why))
     resolved, persisting, appeared, accepted, before, after = compare(
         report["items"], baseline["items"], suppressed_ids, unverified, set(skipped)

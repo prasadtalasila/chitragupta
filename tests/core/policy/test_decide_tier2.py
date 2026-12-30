@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from chitragupta.core.policy import rows
@@ -11,7 +13,7 @@ BOUND = "content/drafts/rag/survey.md"
 OTHER = "content/drafts/agents/chapter.md"
 SCOPES = [READ, Scope(BOUND)]
 TIER_2 = {row.number for row in rows.ROWS if row.tier == 2}
-UNFILED = numbers("review provenance", "review agenda", "review digest")
+UNFILED = numbers("review provenance", "review agenda", "review digest", "review reader")
 EVERY_TIME = numbers(
     "draft dossier export",
     "draft registry build",
@@ -54,6 +56,7 @@ LINES = {
     95: f"{PY}.figure look {{f}}/flow.tex --draft {{d}}",
     122: f"{PY}.review authorship {{d}} --write",
     132: f"{PY}.draft book assemble content/drafts/book",
+    175: f"{PY}.review reader {{d}} --card ece-me",
 }
 
 
@@ -76,7 +79,8 @@ def test_every_tier_2_row_has_a_sample_line_and_its_line_selects_it():
 @pytest.mark.parametrize("number", sorted(UNFILED))
 def test_the_always_filing_aids_allow_under_every_scope_on_any_draft(layout, scope, number):
     for draft in (BOUND, OTHER):
-        assert _shape(_decided(layout, number, draft, scope)) == ("allow", "listed")
+        followed = replace(scope, readings=((draft, "ece-me"),))
+        assert _shape(_decided(layout, number, draft, followed)) == ("allow", "listed")
 
 
 @pytest.mark.parametrize("number", sorted(TIER_2 - UNFILED))

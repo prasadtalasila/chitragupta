@@ -10,9 +10,13 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
+from chitragupta.core.draft.dossier._scope_read import filled_fields
+from chitragupta.core.draft.dossier.known_words import first_said, reader_text
+from chitragupta.core.draft.scope_md import text_of
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
     AgendaItemEntry,
+    AgendaReading,
     TaskState,
 )
 from chitragupta.core.draft.dossier._stage import newest_edited
@@ -33,16 +37,31 @@ def local_time(seconds: float) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(seconds))
 
 
+def _reading(item: dict) -> AgendaReading | None:
+    detail = item.get("detail")
+    if not isinstance(detail, dict) or not isinstance(cards := detail.get("cards"), list):
+        return None
+    words = {key: detail.get(key) for key in ("quote", "why", "fix")}
+    term = detail.get("term")
+    if not all(isinstance(value, str) for value in (*cards, *words.values(), term or "")):
+        return None
+    sense = "other" if detail.get("sense") == "other" else None
+    return AgendaReading(cards=cards, term=term, sense=sense, **words)
+
+
 def _items(document: object) -> list[AgendaItemEntry] | None:
     if not isinstance(document, dict) or document.get("aid") != "agenda":
         return None
     items = document.get("items")
-    keys = AgendaItemEntry.__annotations__
+    keys = set(AgendaItemEntry.__annotations__) - {"reading"}
     if not isinstance(items, list) or not all(
-        isinstance(item, dict) and set(keys) <= set(item) for item in items
+        isinstance(item, dict) and keys <= set(item) for item in items
     ):
         return None
-    return [AgendaItemEntry(**{key: item[key] for key in keys}) for item in items]
+    return [
+        AgendaItemEntry(**{key: item[key] for key in keys}, reading=_reading(item))
+        for item in items
+    ]
 
 
 def read_agenda(draft: Path) -> AgendaEntry | None:
@@ -124,3 +143,11 @@ def references_heading(draft: Path | None) -> str | None:
     if draft is None or citation_gate.is_latex(draft):
         return None
     return own_heading(draft.read_text(encoding="utf-8"))
+
+
+def scope_filled(dossier: Path, draft: Path) -> set[str]:
+    return filled_fields(text_of(dossier), draft)
+
+
+def reader_line(dossier: Path) -> str | None:
+    return first_said(reader_text(text_of(dossier))) or None

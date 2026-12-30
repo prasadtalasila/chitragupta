@@ -252,6 +252,24 @@ class RewriteThread(TypedDict):
     why: str | None
 
 
+class ReadingEvent(TypedDict):
+    """A read-through under way, or how it ended. `started` is when its first command was heard."""
+
+    kind: Literal["reading"]
+    seq: int
+    agent: str | None
+    id: str
+    draft: str
+    card: str
+    started: str
+    # `stopping`: cancelled, and the agent has not stopped yet.
+    state: Literal["reading", "saving", "stopping", "done", "failed", "cancelled"]
+    # With the last three: the line to show.
+    says: str | None
+    # The card's open findings once it saved some.
+    open: int | None
+
+
 class _RewriteHead(TypedDict):
     kind: Literal["rewrite"]
     seq: int
@@ -286,6 +304,7 @@ AgentEvent = (
     | FeedbackEvent
     | SummaryEvent
     | RewriteEvent
+    | ReadingEvent
     | ClosedEvent
 )
 

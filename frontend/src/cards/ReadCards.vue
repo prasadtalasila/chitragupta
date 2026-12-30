@@ -8,6 +8,7 @@ import CardPanel from "./CardPanel.vue";
 import { CLOSED } from "./closed";
 import SeeCoverage from "./coverage/SeeCoverage.vue";
 import { useCoverageType } from "./coverageType";
+import { useReaderType } from "./readerType";
 import { readSpans } from "./readSpans";
 import { useCiteHost } from "./sources/citeHost";
 import CitePreview from "./sources/CitePreview.vue";
@@ -46,7 +47,7 @@ const source = reactive({
 });
 const { type: sourcesType, sources } = useSourcesType(source);
 // Style's findings point at the source's columns, which rendered text does not have: its chip says where they are.
-const types = [sourcesType, useStyleType({ draft: props.draft, findings: [], silenced: 0, running: false, editor: null, revision: 0, enabled: false, eager: false, dirty: false, saves: 0, reads: 0 }), useCoverageType(source), useUncitedType(source), useVerbatimType(source)] as CardType[];
+const types = [sourcesType, useStyleType({ draft: props.draft, findings: [], silenced: 0, running: false, editor: null, revision: 0, enabled: false, eager: false, dirty: false, saves: 0, reads: 0 }), useCoverageType(source), useUncitedType(source), useVerbatimType(source), useReaderType(source)] as CardType[];
 watch(() => props.expect, () => reads.value++);
 
 function anchor(row: CardRow, type: CardType) {

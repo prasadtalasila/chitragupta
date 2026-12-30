@@ -415,7 +415,11 @@ class TestCollect:
         sources = _sources.collect(draft, refreshed, {"support": "RuntimeError: boom"})
         assert sources.aids["support"].refresh_error == "RuntimeError: boom"
         assert sources.aids["support"].flags()["refresh_error"] == "RuntimeError: boom"
-        assert all(sources.aids[aid].refresh_error is None for aid in _sources.AID_NAMES[:-1])
+        assert all(
+            sources.aids[aid].refresh_error is None
+            for aid in _sources.AID_NAMES
+            if aid != "support"
+        )
 
 
 class TestMissingCitekeyItems:
@@ -1957,7 +1961,14 @@ class TestCoverageQueries:
         assert _refresh._coverage_queries(draft) == ["digital twin", "co-simulation"]
 
 
+RERUN = tuple(aid for aid in _sources.AID_NAMES if aid != "reader")
+
+
 class TestRefreshAids:
+    def test_a_read_through_is_never_run_and_has_not_failed(self, isolated_config, aid_stubs):
+        refreshed, errors = _refresh.refresh_aids(self._draft(isolated_config))
+        assert (refreshed["reader"], errors, aid_stubs["reader"].calls) == (None, {}, [])
+
     def _draft(self, isolated_config) -> Path:
         draft = content_draft(isolated_config, "drafts/t/survey.md")
         draft.write_text("# Survey\n\nSome prose.\n")
@@ -1968,14 +1979,14 @@ class TestRefreshAids:
         dossier.log_retrieval(draft, "draft", "digital twin", 5, 3, 100)
         _refresh.refresh_aids(draft)
         assert {name: len(stub.calls) for name, stub in aid_stubs.items()} == {
-            name: 1 for name in _sources.AID_NAMES
+            name: int(name != "reader") for name in _sources.AID_NAMES
         }
 
     def test_every_argv_parses_against_that_aids_real_parser(self, isolated_config, aid_stubs):
         draft = self._draft(isolated_config)
         dossier.log_retrieval(draft, "draft", "digital twin", 5, 3, 100)
         _refresh.refresh_aids(draft)
-        for stub in aid_stubs.values():
+        for stub in (aid_stubs[aid] for aid in RERUN):
             inspect.signature(stub.real).bind(draft, **stub.calls[0])
             assert stub.calls[0]["formats"] == ("md",)
             assert stub.calls[0].get("write", True) is True
@@ -2037,13 +2048,16 @@ class TestRefreshAids:
     def test_a_full_refresh_reports_every_aid_refreshed(self, isolated_config, aid_stubs):
         draft = self._draft(isolated_config)
         dossier.log_retrieval(draft, "draft", "digital twin", 5, 3, 100)
-        assert _refresh.refresh_aids(draft) == (dict.fromkeys(_sources.AID_NAMES, True), {})
+        assert _refresh.refresh_aids(draft) == (
+            {**dict.fromkeys(RERUN, True), "reader": None},
+            {},
+        )
 
     def test_a_skipped_coverage_is_none_not_a_failure(self, isolated_config, aid_stubs):
         draft = self._draft(isolated_config)
         refreshed, _ = _refresh.refresh_aids(draft)
         assert refreshed["coverage"] is None
-        assert all(refreshed[aid] for aid in _sources.AID_NAMES if aid != "coverage")
+        assert all(refreshed[aid] for aid in RERUN if aid != "coverage")
 
     def test_a_nonzero_exit_is_not_refreshed(self, isolated_config, aid_stubs):
         draft = self._draft(isolated_config)
@@ -2086,7 +2100,7 @@ class TestRefreshAids:
         refreshed, errors = _refresh.refresh_aids(draft)
         assert refreshed["provenance"] is False
         assert errors == {"provenance": "RuntimeError: boom"}
-        assert all(aid_stubs[aid].calls for aid in _sources.AID_NAMES if aid != "coverage")
+        assert all(aid_stubs[aid].calls for aid in RERUN if aid != "coverage")
         assert refreshed["verbatim"] is True
 
     def test_an_aid_that_wrote_and_then_raised_is_still_not_refreshed(
@@ -2742,6 +2756,8 @@ class TestAcceptableClasses:
             "claim-support",
             "uncited-claim",
             "unsupported-claim",
+            "reader-correction",
+            "reader-wording",
         }
 
     def test_every_other_class_in_the_table_is_refused(self, isolated_config):
@@ -3022,6 +3038,16 @@ class TestStaleBeforeAccepted:
             },
             style=_sources.StyleSource(available=True, data={"findings": [finding]}),
         )
+        said = {
+            "line": 3,
+            "term": None,
+            "sense": None,
+            "quote": "a sentence",
+            "why": "w",
+            "fix": "f",
+            "card": "c",
+        }
+        sources.reader = [{**said, "id": k, "kind": k} for k in ("wording", "correction")]
         sections = dossier.sections("# Intro\n\na sentence\n")
         items = _items.all_items(sources, sections)
         assert {item.cls for item in items} >= set(_accept.ACCEPTABLE)

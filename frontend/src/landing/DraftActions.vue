@@ -9,12 +9,12 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { draftUrl, reportAt } from "@/lib/draftUrls";
 import IconButton from "@/shell/IconButton.vue";
 
-// `reviews`: the draft's count of review reports, and `stale` of those older than the draft; null while the index is not known. `report`: the one report its links open, where it is one.
+// `reviews`: the draft's count of review reports, and `stale` of those out of date; null while the index is not known. `report`: the one report its links open, where it is one.
 const props = defineProps<{ entry: DossierEntry; drifted: boolean; reviews: number | null; stale: number | null; report?: string; mode: "menu" | "sheet" }>();
 const open = defineModel<boolean>("open", { default: false });
 const title = computed(() => props.entry.title ?? props.entry.name);
 const links = computed(() => ({ draft: draftUrl(props.entry.name), dossier: draftUrl(props.entry.name, "dossier"), reviews: reportAt(props.entry.name, props.report) }));
-const staleNote = computed(() => (props.stale ? `${props.stale} of ${props.reviews} reports are older than the draft` : null));
+const staleNote = computed(() => (props.stale ? `${props.stale} of ${props.reviews} reports are out of date` : null));
 
 const CHIP = "rounded-full border px-2 py-0.5 text-xs underline-offset-2 hover:underline";
 const DRIFT = "border-amber-600 text-amber-800 dark:border-amber-400 dark:text-amber-300";
@@ -26,7 +26,7 @@ const ROW = "hover:bg-accent flex min-h-11 items-center justify-between gap-2 ro
   <div v-if="mode === 'menu'" data-draft-actions class="ms-auto flex shrink-0 items-center gap-1" @click.stop @keydown.stop>
     <RouterLink v-if="drifted" data-drift-mark :to="links.dossier" title="The dossier no longer matches the corpus" :aria-label="`drift: the dossier of ${title}`" :class="[CHIP, DRIFT]">drift</RouterLink>
     <RouterLink v-if="staleNote" data-stale-mark :to="links.reviews" :title="staleNote" :aria-label="`${stale} stale: the checks of ${title}`" :class="[CHIP, DRIFT]">{{ stale }} stale</RouterLink>
-    <span v-else-if="reviews" data-stale-mark title="Every report is newer than the draft" :class="CURRENT">current</span>
+    <span v-else-if="reviews" data-stale-mark title="No report is out of date" :class="CURRENT">current</span>
     <Popover>
       <PopoverTrigger as-child>
         <IconButton :label="`More for ${title}`" class="size-7"><Ellipsis aria-hidden="true" /></IconButton>

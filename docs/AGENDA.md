@@ -9,7 +9,7 @@ flags are in [CLI.md](CLI.md#-chitragupta-review-agenda), what each aid
 measures in [REVIEW.md](REVIEW.md), and the unattended-repair loop's
 design in [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md).
 
-An agenda is one ranked, deduplicated worklist merged from eight review
+An agenda is one ranked, deduplicated worklist merged from nine review
 aids: every aid except itself, `union` (which reads a book),
 `authorship` (which only a person reads) and `digest` (whose classes
 describe a verbatim digest only). For the same reason `agenda-reviser`
@@ -132,7 +132,9 @@ An aid's line in `## Sources` says one of:
 - **read, nothing checked**: the quotation aid had no dossier, or no
   quote the draft cites, and no prose quotation. **Only prose quotations
   checked** says it had those.
-- **stale**: the report is older than the draft. Re-run that aid.
+- **stale**: the report is older than the draft. Re-run that aid. The
+  reader report is stale when any card's part is: the draft, the card or
+  an earlier chapter changed since that part was read.
 - **not refreshed**: under `--baseline`, its refresh failed, so its
   findings are an earlier run's and are not counted.
 
@@ -175,10 +177,12 @@ In rank order; within a class, items rank by severity, then by position.
 | `recorded-but-uncited` | dossier | `evidence.md` or `sections.md` records a source the draft cites nowhere |
 | `verbatim-run` | verbatim scan | a run of words the draft shares with a parsed source, unless it is quoted and cited |
 | `prose` | `draft style` | a finding of the prose check: a defect marker, an unexpanded acronym, dialect drift against `scope.md` and the rest |
+| `reader-correction` | reader read-through | a number, count, reference or statement an agent reading the draft as the reader on a card, or as its own, found wrong; one item, naming every card whose reader found it |
 | `unsupported-claim` | citation provenance | the cited source does not lexically support the claim citing it (`no support found` / `weak`) |
 | `claim-support` | claim support | the same question asked by an entailment model: one item per scored citation, ranked rather than banded |
 | `uncited-claim` | uncited prose | a sentence that reads as a factual claim with no citation |
 | `misquoted` | quotation integrity | a quoted span that does not match the source it cites |
+| `reader-wording` | reader read-through | wording that reader cannot follow |
 
 A key the corpus no longer holds also fails provenance; that finding is
 folded into its `missing-citekey` item. Items of different classes on one
@@ -199,7 +203,7 @@ settled by no re-run, so no loop may close it for you.
 | `missing-citekey` | always | |
 | `verbatim-run` | severity `short` (under 15 matched words), from the `exact` or `skip-gram` tier | severity `long`, an `embedding`-tier run, or one marked `names` (mostly proper names) |
 | `prose` | the rest | findings marked `repair: "review"`: a rule whose right repair may be to leave the text (`WideCodeLine` and `AcronymCase` among many), a `BareCitekey` set as code, inside a quotation or naming a key with no parsed PDF, a `TexMathDelimiter` inside a quotation, and a dialect finding whose dialect came from `config.toml` or whose match starts with a capital |
-| the other five | | always |
+| the other seven | | always |
 
 `draft style --json` gives each finding's `repair`. A finding your [style
 preferences](CLI.md#-chitragupta-draft-preferences) leave out is no item,
@@ -233,8 +237,10 @@ chitragupta review agenda content/drafts/dt/survey.md --accept 289df3c9be7c
 chitragupta review agenda content/drafts/dt/survey.md --unaccept 289df3c9be7c
 ```
 
-Only `claim-support`, `uncited-claim`, `unsupported-claim` and
-`verbatim-run` may be accepted. Any other class exits **2**, so you
+Only `claim-support`, `reader-correction`, `reader-wording`,
+`uncited-claim`, `unsupported-claim` and `verbatim-run` may be accepted.
+Accepting a reader's item settles it in the reader report too: wording
+for its card, a correction for every card. Any other class exits **2**, so you
 cannot accept away a misquotation or a missing citekey. `--unaccept`
 takes an acceptance back, and the agenda raises the item again. Both
 flags repeat, and one run may hold both. An id that neither the record
@@ -352,16 +358,17 @@ chitragupta review agenda content/drafts/dt/survey.md \
     --baseline content/review/dt/survey.agenda.json
 ```
 
-This re-runs the aids (at `--formats md`, so their `.tex`/`.pdf` go
-stale until a full-format run; `coverage` with the draft's recorded
-queries, or not at all when it has none) and reports each finding as
-`resolved`, `persisting`, `new` or `accepted`, with `objective_before`,
-`objective_after` and `objective_delta`. Without a synced ledger it says
-to run `chitragupta corpus sync` and exits 1, changing nothing; plain
+This re-runs the aids, all but `reader`, which needs an agent (at
+`--formats md`, so their `.tex`/`.pdf` go stale until a full-format run;
+`coverage` with the draft's recorded queries, or not at all when it has
+none) and reports each finding as `resolved`, `persisting`, `new` or
+`accepted`, with `objective_before`, `objective_after` and
+`objective_delta`. Without a synced ledger it says to run
+`chitragupta corpus sync` and exits 1, changing nothing; plain
 `review agenda` needs no ledger. A baseline filed for another draft (its
-`draft` names a different file name) is refused with exit 2 before any
-aid re-runs; a baseline with no `draft`, or one naming this draft from
-another checkout, is read as before.
+`draft` names a different file name) is refused with exit 2 before any aid
+re-runs; a baseline with no `draft`, or one naming this draft from another
+checkout, is read as before.
 
 **Read `not_refreshed` first**: the aids whose refresh failed (a refusal,
 an exit 0 that wrote nothing, as `support` does without the enrich stack,
@@ -373,7 +380,7 @@ never count its missing items as progress; `verbatim` matters most, being
 the only aid with unattended items. An aid that raised does not stop the
 run: `refresh_errors` gives the exception's one-line reason.
 
-**Read `notes` too**: two classes can be left out of the comparison
+**Read `notes` too**: four classes can be left out of the comparison
 although every aid refreshed, and `notes` says which and why. They are
 left out of all four groups and both counts on both sides, as an
 unrefreshed aid's are, but they are not named in `not_refreshed`, which
@@ -391,6 +398,8 @@ lists only aids whose refresh failed:
   that scan without an edit. Also when the baseline was written by
   another release series (another `major.minor`), whose scan may read
   words otherwise and so give an unchanged run another id.
+- **`reader-correction`** and **`reader-wording`**, whenever a reader
+  report is on file on either side: no recheck can read the draft again.
 
 **Read `objective_new` too**: a repair that resolves one finding and adds
 another leaves `objective_delta` at 0, but `objective_new` (the

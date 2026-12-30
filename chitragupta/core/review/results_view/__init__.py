@@ -8,25 +8,24 @@ from typing import NamedTuple, TypedDict
 
 from chitragupta.core import results, review
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.book._compose import BOOK_MD, BOOK_TEX
+from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.draft.dossier._retrieval import recorded_queries
 from chitragupta.core.draft.spec import SpecError, spec_path
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.refusals import UsageRefused
-from chitragupta.core.review import _book_paths
-from chitragupta.core.review.results_view import _options, _shape, _words
-from chitragupta.core.review import _units
+from chitragupta.core.review import _book_paths, _units
 from chitragupta.core.review._paths import report_dir, report_name
 from chitragupta.core.review._report_files import ReportFile, filed, report_files
-from chitragupta.core.review.results_view._authors import CheckAuthor, authors
-from chitragupta.core.review.results_view._figure import figures_changed
-from chitragupta.core.review.results_view._findings import CheckFinding, findings
 from chitragupta.core.review.agenda._identity import section_anchor
 from chitragupta.core.review.agenda._sources import _read_aid_json
 from chitragupta.core.review.figure_layout import figures_in
+from chitragupta.core.review.results_view import _options, _reader, _shape, _words
+from chitragupta.core.review.results_view._authors import CheckAuthor, authors
+from chitragupta.core.review.results_view._figure import figures_changed
+from chitragupta.core.review.results_view._findings import CheckFinding, findings
 
 __all__ = [
     "CheckAuthor",
@@ -46,9 +45,10 @@ CHECKS = (
     "uncited",
     "synthesis",
     "authorship",
+    "reader",
 )
 
-SLOW = frozenset({"support", "verbatim"})
+SLOW = frozenset({"support", "verbatim", "reader"})
 
 NO_SEARCH = "No search is recorded for this draft, so this check needs a query each time it runs."
 
@@ -59,9 +59,14 @@ class CheckResult(TypedDict):
     aid: str
     # What the filed report counted, or why it could not be read; null when never run.
     said: str | None
-    # The newer of the report's Markdown and JSON, ISO 8601 UTC.
+    # The newer of the report's Markdown and JSON, ISO 8601 UTC. A reader report's changes with each
+    # card's read, whichever of its parts is the oldest.
     modified: str | None
-    # The report is older than the draft: it may describe text that is gone.
+    # When a reader report's oldest part was read, ISO 8601 UTC; null for any other check, and when
+    # no time is on record.
+    read: str | None
+    # The report is older than the draft: it may describe text that is gone. A reader report: the
+    # draft, a card or an earlier chapter changed since one of its parts was read.
     stale: bool
     slow: bool
     # Why it cannot run as it is, with a report on file or without one.
@@ -159,10 +164,13 @@ def _read(draft: Path, aid: str, on_disk: bool, asked: bool, recorded: list[str]
     rows = _shape.rows(aid, source.data)
     if rows is None:
         return _Read(_words.OLDER, [])
+    data = source.data
+    if aid == "reader":
+        data, rows = _reader.as_it_stands(draft, data)
     return _Read(
-        _words.SENTENCES[aid](source.data, rows),
-        findings(aid, source.data, rows) if asked else [],
-        _options.chosen(aid, source.data, recorded),
+        _words.SENTENCES[aid](data, rows),
+        findings(aid, data, rows) if asked else [],
+        _options.chosen(aid, data, recorded),
         tuple(authors(rows)) if asked and aid == "authorship" else (),
     )
 
@@ -179,12 +187,14 @@ def _check(
         aid=aid,
         said=read.said,
         modified=report["modified"] if report else None,
+        read=report["read"] if report else None,
         stale=stale,
         slow=aid in SLOW,
         needs=NO_SEARCH if aid == "coverage" and not recorded else None,
         chosen=read.chosen,
         files=_files(draft, aid) if on_disk else {},
-        findings=_placed(draft, read.findings, stale),
+        # A reader's findings are placed in the draft as it is, however old the read.
+        findings=_placed(draft, read.findings, stale and aid != "reader"),
         authors=list(read.authors),
     )
 

@@ -24,7 +24,7 @@ that finds something is not an accusation** ([SOUL.md](../SOUL.md)). The
 aids take no lock, so any of them runs while `chitragupta corpus sync` is
 rebuilding the corpus.
 
-## 🧩 The twelve aids
+## 🧩 The thirteen aids
 
 **`review provenance`: does the cited paper say this?** The gate answers
 only "is this citekey real?", so a claim that drifted from its source
@@ -142,14 +142,14 @@ is checked once, under the dossier, so one error is one finding. The
 digest's copied text is `review digest`'s to check. Each quote and
 finding carries an `origin`, `dossier` or `prose`.
 
-**`review agenda`: one ranked, deduplicated worklist.** It reads eight of
-the other eleven aids (not `union`, which reads a book, nor `digest`,
+**`review agenda`: one ranked, deduplicated worklist.** It reads nine of
+the other twelve aids (not `union`, which reads a book, nor `digest`,
 whose classes mean nothing outside a digest, nor `authorship`, which only
 a person reads), plus the prose check, the dossier's drift report and its
-recorded-but-uncited citekeys. In its bare form it **reads, never runs,
-an aid**, and names a stale or missing input in its header; `--baseline`
-re-runs the eight aids and compares with a previous agenda. Every item is
-either `unattended` (safe for an automated pass) or surfaced for a
+recorded-but-uncited citekeys. In its bare form it **reads, never runs, an
+aid**, and names a stale or missing input in its header; `--baseline`
+re-runs them, all but `reader`, and compares with a previous agenda. Every
+item is either `unattended` (safe for an automated pass) or surfaced for a
 person. [AGENDA.md](AGENDA.md) walks one report and owns the class table.
 
 **`review support`: does the source entail this claim?** `provenance`
@@ -216,6 +216,21 @@ formats are in
 and the inspiration and caveats in
 [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
 
+**`review reader`: can the reader on a card follow this draft?** An
+agent reads the draft as that reader, or as the one the draft's own
+`scope.md` describes, who has read the book's earlier chapters and knows the
+words you marked, and hands over two kinds of finding: `wording` the reader
+cannot follow, and a `correction` to a wrong number, count or statement.
+The command checks that each quote is in the draft once and names no
+paper the ledger lacks, and files them beside what other cards' readers
+found. The `reader-read-through` skill starts a separate agent for the
+reading, which knows nothing of the conversation that asked, and
+`reader-card-writer` writes a card. Every finding is a model's judgement.
+On each run it says which parts were read before the draft, its reader or an
+earlier chapter changed. [PROFILES.md](PROFILES.md) goes from a card to
+answering a finding, with the limits; [CLI.md](CLI.md#-chitragupta-review-reader)
+has the flags and the JSON.
+
 **`review digest`: how much of a verbatim digest is not the sources'
 own words?** A digest ([VERBATIM-DIGEST.md](VERBATIM-DIGEST.md)) is
 private study text whose body is copied from the corpus, each copied run
@@ -244,12 +259,15 @@ someone coming back after weeks away, one row per draft:
 - **agenda**: how many items the filed agenda holds, marked stale when
   the agenda is older than the draft;
 - **reviews**: each filed report, and which of them are **stale**: older
-  than the draft file, so they may describe text that is gone.
+  than the draft file, so they may describe text that is gone. A
+  `reader` report is stale when the draft, a card or an earlier chapter
+  changed since any part of it was read.
 
-Stale compares file modification times. A `git checkout` or a copied
-project resets them, so read a stale mark as "run this again to be sure",
-never as a finding. [CLI.md](CLI.md#-chitragupta-review-activity) has the
-filters; `--json` prints what the webapp's Activity screen shows.
+For every other report, stale compares file modification times. A
+`git checkout` or a copied project resets them, so read a stale mark as "run
+this again to be sure", never as a finding.
+[CLI.md](CLI.md#-chitragupta-review-activity) has the filters; `--json`
+prints what the webapp's Activity screen shows.
 
 ## 🧾 What every check last found (`review results`)
 
@@ -469,7 +487,7 @@ In a terminal the conversation is the only copy: say "apply 2, drop the
 rest", and `draft-reviser` makes that one edit.
 
 A rewrite you accept is your decision and the agent's wording, so [`review
-authorship`](#-the-twelve-aids) credits its new words to the agent's
+authorship`](#-the-thirteen-aids) credits its new words to the agent's
 run and what you type over it to you.
 [CLI.md](CLI.md#-chitragupta-review-feedback) has the flags and the JSON.
 
@@ -503,6 +521,7 @@ content/drafts/<topic>/survey.md
      content/review/<topic>/survey.support.md      (+ .tex/.pdf, .json)
      content/review/<topic>/survey.digest.md       (+ .tex/.pdf, .json)
      content/review/<topic>/survey.authorship.md   (+ .tex/.pdf, .json)
+     content/review/<topic>/survey.reader.md       (+ .tex/.pdf, .json)
 ```
 
 `union` reads a book, so its report mirrors the book's path:
@@ -512,8 +531,9 @@ content/rendered/<book>/book.tex
   -> content/review/<book>/book.union.md           (+ .tex/.pdf, .json)
 ```
 
-`review provenance`, `review agenda` and `review digest` write by
-default; the rest print, and write only under `--write`.
+`review provenance`, `review agenda`, `review digest` and a read that
+`review reader` takes in write by default; the rest print, and write only
+under `--write`.
 
 The name is the draft's stem, so `a.md` and `a.tex` in one folder **share
 every report file**, and a dossier too. Each report records the draft it
@@ -532,13 +552,17 @@ reports.
 Other files sit beside them: `<stem>.accepted.json`, the acceptance
 record ([AGENDA.md](AGENDA.md#-accepting-a-citation-from-its-card));
 `<stem>.<aid>.run.json` for `verbatim` (its last full scan), `support`
-and `coverage`, which holds how long the last filed run took; and the
+and `coverage`, which holds how long the last filed run took, and for
+`reader`, when each part was read; `<stem>.reader.lock` and
+`<stem>.accepted.lock`, which hold nothing; and the
 `<stem>.diff.*` files of `draft diff`
 ([REVIEWER-COPY.md](REVIEWER-COPY.md#-compare-two-versions)).
 
 `docs/examples/sample-project/content/review/dt-overview/` holds the
 `.md` and `.json` reports of four real drafts, from every draft-reading
-aid but `figure`, `digest` and `authorship`. Compare
+aid but `figure`, `digest` and `authorship`; the `reader` one is of
+[`staleness-chapter.md`](examples/sample-project/content/review/dt-overview/staleness-chapter.reader.md)
+alone. Compare
 [`trust-chapter.agenda.md`](examples/sample-project/content/review/dt-overview/trust-chapter.agenda.md),
 a draft with nothing to repair unattended, with
 [`survey.agenda.md`](examples/sample-project/content/review/dt-overview/survey.agenda.md),
@@ -556,7 +580,7 @@ md` leaves older renders in place.
 
 ## ⏱ What the layer costs
 
-The layer costs zero tokens. Eleven of the twelve aids are
+The layer costs zero tokens. Twelve of the thirteen aids are
 deterministic Python with no model call; `support`'s NLI model, like the
 embedding model of `verbatim`'s tier 3, scores rather than generates.
 Those two are the only ones with a real wall-clock and memory floor, and

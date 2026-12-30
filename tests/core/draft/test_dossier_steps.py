@@ -7,6 +7,7 @@ import pytest
 
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
+from chitragupta.core.draft.dossier.known_words import mark_known
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.dossier import _steps, _steps_facts
 from chitragupta.core.draft.dossier._draft_fingerprint import stamp
@@ -405,11 +406,23 @@ ITEM = {
     "detail": {"note": "left out"},
 }
 SHOWN = {key: ITEM[key] for key in ("id", "class", "section", "citekey", "unattended", "summary")}
+SHOWN["reading"] = None
+READING = {
+    "cards": ["ece", "me"],
+    "term": None,
+    "sense": None,
+    "quote": "q",
+    "why": "w",
+    "fix": "f",
+}
 
 
 def test_the_carried_item_keys_are_the_review_layers():
-    assert set(AgendaItemEntry.__annotations__) <= set(AgendaItem.__annotations__)
-    for key, hint in AgendaItemEntry.__annotations__.items():
+    carried = {
+        key: hint for key, hint in AgendaItemEntry.__annotations__.items() if key != "reading"
+    }
+    assert set(carried) <= set(AgendaItem.__annotations__)
+    for key, hint in carried.items():
         assert hint == AgendaItem.__annotations__[key] or key == "class"
 
 
@@ -448,6 +461,25 @@ class TestAgenda:
         }
         assert states(entry, "check")["agenda"] == "done"
         assert entry["stages"][4]["findings"] == 2
+
+    @pytest.mark.parametrize(
+        "detail, reading",
+        [
+            ({**READING, "also_flagged": []}, READING),
+            ({**READING, "term": "broker"}, {**READING, "term": "broker"}),
+            ({**READING, "cards": "ece"}, None),
+            ({**READING, "cards": ["ece", 1]}, None),
+            ({**READING, "fix": 1}, None),
+            ({**READING, "term": 1}, None),
+            ({key: READING[key] for key in ("cards", "term", "why", "fix")}, None),
+            ("none", None),
+        ],
+        ids=str,
+    )
+    def test_a_readers_finding_is_carried_whole_or_not_at_all(self, draft, detail, reading):
+        dossier.init(draft, "survey")
+        self.agenda(draft, {"aid": "agenda", "items": [{**ITEM, "detail": detail}]})
+        assert entry_of(draft)["agenda"]["items"] == [{**SHOWN, "reading": reading}]
 
     def test_an_agenda_filed_for_the_other_draft_of_the_stem_is_not_used(self, draft):
         dossier.init(draft, "survey")
@@ -581,6 +613,34 @@ class TestWhatThePageStartsFrom:
         assert entry_of(draft)["language"] is None
         set_language(draft, "en-GB")
         assert entry_of(draft)["language"] == "en-GB"
+
+    def test_the_reader_is_the_first_line_scope_says_of_them_or_none(self, draft):
+        assert entry_of(draft)["reader"] is None
+        dossier.init(draft, "survey")
+        assert entry_of(draft)["reader"] is None
+        mark_known(draft, "ece-me", "broker", "It reads from a broker.", False)
+        assert entry_of(draft)["reader"] is None
+        scope = dossier.dossier_dir(draft) / "scope.md"
+        said = scope.read_text(encoding="utf-8")
+        said = said.replace("### ece-me", "A plant engineer.\nNew to twins.\n\n### ece-me")
+        scope.write_text(said, encoding="utf-8")
+        assert entry_of(draft)["reader"] == "A plant engineer."
+
+    @pytest.mark.parametrize(
+        ("described", "line"),
+        [
+            ("### Background\n\nShe welds.", "She welds."),
+            ("```\ncode\n```\n\nShe welds.", "She welds."),
+            ("- She welds.\n- And solders.", "She welds."),
+            ("### Background", "Background"),
+            ("### draft-reader\n\nShe welds.", "She welds."),
+        ],
+    )
+    def test_the_reader_is_shown_without_markdown(self, draft, described, line):
+        dossier.init(draft, "survey")
+        scope = dossier.dossier_dir(draft) / "scope.md"
+        scope.write_text(f"## Reader\n\n{described}\n\n## Covers\n", encoding="utf-8")
+        assert entry_of(draft)["reader"] == line
 
     def test_the_references_heading_is_the_drafts_own_or_none(self, draft):
         draft.write_text("# D\n\nText.\n", encoding="utf-8")

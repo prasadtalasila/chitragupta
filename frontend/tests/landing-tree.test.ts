@@ -36,6 +36,7 @@ describe("Continue as one tree at 1440px", () => {
     expect([...document.querySelectorAll('[role="treeitem"][data-kind="draft"]')]).toHaveLength(2);
     expect(marks(PASSING_TITLE)).toEqual([["2 stale", `#/drafts/${PASSING_KEY}?step=checks`]]);
     expect(marks(FAILING_TITLE)).toEqual([["drift", `#/drafts/${FAILING_KEY}/-/dossier`]]);
+    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("title")).toMatch(/^2 of \d+ reports are out of date$/);
     expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("aria-label")).toBe(`2 stale: the checks of ${PASSING_TITLE}`);
     expect(actions(FAILING_TITLE).querySelector("[data-drift-mark]")?.getAttribute("aria-label")).toBe(`drift: the dossier of ${FAILING_TITLE}`);
     for (const title of [PASSING_TITLE, FAILING_TITLE]) expect(actions(title).querySelector(`button[aria-label="More for ${title}"]`)).not.toBeNull();
@@ -60,9 +61,10 @@ describe("Continue as one tree at 1440px", () => {
     expect([...folders.querySelectorAll("li")].map((row) => [...row.children].map((part) => part.textContent?.trim()).join(" "))).toEqual(["gone (draft missing) 1 missing citekey"]);
   });
 
-  it("says current, with nowhere to go, when no report is older than the draft", async () => {
+  it("says current, with nowhere to go, when no report is out of date", async () => {
     await landingAt(observer, 1440, { index: { drafts: INDEX.drafts.map((found) => ({ ...found, stale: 0, stale_kinds: [] })) } });
     expect(marks(PASSING_TITLE)).toEqual([["current", null]]);
+    expect(actions(PASSING_TITLE).querySelector("[data-stale-mark]")?.getAttribute("title")).toBe("No report is out of date");
     expect(marks(FAILING_TITLE).map(([said]) => said)).toEqual(["drift"]);
   });
 

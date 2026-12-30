@@ -1,0 +1,17 @@
+{
+  "leaf": "profile card delete",
+  "help": "Delete one of your cards",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A card, as `list` prints it"
+    }
+  ]
+}

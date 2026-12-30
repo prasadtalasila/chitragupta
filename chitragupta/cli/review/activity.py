@@ -1,5 +1,5 @@
 """`review activity`: one line per draft -- last change, step, gate, agenda and which review
-reports are older than the draft.
+reports are stale.
 """
 
 import argparse
@@ -11,6 +11,10 @@ from chitragupta.core.review.activity import ActivityRow, ReviewActivityPayload,
 
 BUILD = build_activity  # pylint: disable=invalid-name
 
+_STALE = (
+    "Stale = the draft changed since, or for a reader report its card or an earlier chapter. "
+    "This view changes nothing."
+)
 _HEADER = ("changed", "draft", "step", "gate", "agenda", "reviews")
 
 
@@ -28,7 +32,7 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
     parser.add_argument(
         "--stale",
         action="store_true",
-        help="Only drafts with a review report older than the draft",
+        help="Only drafts with a stale review report",
     )
     parser.add_argument("--limit", type=int, default=50, help="At most this many rows (default 50)")
     parser.add_argument(
@@ -107,7 +111,7 @@ def render_text(payload: ReviewActivityPayload) -> str:
         "  ".join(cell.ljust(width) for cell, width in zip(line, widths)) + "  " + line[-1]
         for line in table
     ]
-    footer = ["", "Stale = report older than the draft file. This view changes nothing."]
+    footer = ["", _STALE]
     if any(r["last_change"]["source"] == "file" for r in rows):
         footer.insert(1, "* date from the draft file; no newer revisions.md entry.")
     return "\n".join([_summary(payload), "", *lines, *footer]) + "\n"

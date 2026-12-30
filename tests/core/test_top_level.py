@@ -10,6 +10,7 @@ SHIM_FILES = {
     "doctor.py",
     "init.py",
     "install.py",
+    "profile.py",
     "config.py",
     "corpus.py",
     "sync.py",

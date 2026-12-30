@@ -6,9 +6,11 @@ import { CORPUS_GROUPS, CORPUS_VIEWS, corpusView } from "@/corpus/views";
 import { parseQuery, toQuery } from "@/explorer/query";
 import { genreLabel } from "@/landing/genres";
 import { draftOf, draftUrl } from "@/lib/draftUrls";
+import { CARDS_PATH } from "@/profiles/views";
 import { useLandingStore } from "@/stores/landing";
 import { usePaperStore } from "@/stores/paper";
 import { useBookStore } from "@/stores/book";
+import { useProfileStore } from "@/stores/profile";
 import { useStepsStore } from "@/stores/steps";
 
 export interface Crumb {
@@ -24,6 +26,7 @@ const paper = usePaperStore();
 const steps = useStepsStore();
 const books = useBookStore();
 const landing = useLandingStore();
+const profile = useProfileStore();
 
 const SCREEN_CRUMBS: Readonly<Record<string, readonly Crumb[]>> = {
   landing: [{ label: "Home" }],
@@ -77,7 +80,15 @@ function bookCrumbs(): Crumb[] {
   return [{ label: "Home", to: "/" }, { label: `${books.books[book]?.pipeline?.title ?? book} · Book`, long: true }];
 }
 
-const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), book: bookCrumbs };
+const CARDS: Crumb = { label: "Cards", to: CARDS_PATH };
+
+// Profiles' own: "Readers ▸ Cards ▸ title", the title the core read from the saved card.
+function cardCrumbs(): Crumb[] {
+  const name = String(route.params.name);
+  return [{ label: "Readers" }, CARDS, { label: profile.titleOf(name), long: true }];
+}
+
+const BUILT: Readonly<Record<string, () => Crumb[]>> = { paper: readerCrumbs, drafts: draftCrumbs, dossier: () => viewCrumbs("Dossier"), book: bookCrumbs, cards: () => [{ label: "Readers" }, CARDS], card: cardCrumbs };
 
 const built = computed(() => BUILT[String(route.name)]?.() ?? (route.meta.screen === "corpus" ? corpusCrumbs() : null) ?? SCREEN_CRUMBS[String(route.name)] ?? []);
 

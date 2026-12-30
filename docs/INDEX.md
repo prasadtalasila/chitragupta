@@ -28,7 +28,7 @@ that switch.
 | [GLOSSARY.md](GLOSSARY.md) | The working vocabulary (citekey, ledger, dossier, gate, topic, review aid), each defined by what it is *to you*, grouped by when you first meet it. Read it once and every other document gets easier |
 | [MIGRATION.md](MIGRATION.md) | How do I back up my drafts, restore them, or move a project to another directory, another computer or a container without parsing my library again? |
 | [ZOTERO.md](ZOTERO.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
-| [GENRE.md](GENRE.md) | Which of the sixteen skills writes what? How to pick a genre, how to get a skeleton of points before the prose, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
+| [GENRE.md](GENRE.md) | Which of the eighteen skills writes what? How to pick a genre, how to get a skeleton of points before the prose, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
 | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) | How do I get a figure into a draft? What to ask for, what the `figure-drawer` skill writes, a worked example, and what to do when a figure breaks the PDF |
 | [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | How do I correct a figure with a pen, or add one from a hand sketch? What to photograph, the read-back of your marks, and how unclear marks are handled |
 | [ARTWORK.md](ARTWORK.md) | How do I make a cover or an illustration, repeat it exactly, or refine it from a reference image? The `ai-images` skill, the settings each PNG records, and `--from` and `--ref` |
@@ -67,10 +67,11 @@ that switch.
 | --- | --- |
 | [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md) | What does the provenance report say, and how do I read it? |
 | [PLAGIARISM.md](PLAGIARISM.md) | How much of a draft's wording came from its sources? What the verbatim `overlap`/`scan` checks catch, and (just as important) what they cannot see, since these drafts are LLM-written and the tier that catches a genuine restatement does not run everywhere |
+| [PROFILES.md](PROFILES.md) | Could one kind of reader follow my draft? How to describe a reader on a card, have an agent read the draft as that reader, and answer what it found |
 | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
-| [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, not built: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
+| [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, built only in part: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
 | [technical-repertoire/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/technical-repertoire/README.md) | How do good books explain technical subjects? A catalogue of writing techniques, each with a check, and the twelve books it was drawn from |
-| [reader/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md) | What does a reader already know, and how do I have a language model read a draft as that reader? Sample reader profiles and one-page reader cards for engineering and software graduates |
+| [reader/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md) | Where do the sample reader cards come from? How they were made, two sample profiles behind them, and which have been tried |
 
 ## ↔ Terminal and webapp, side by side
 
@@ -91,6 +92,7 @@ names its twin in its first line, and this table lists both.
 | Revise or hand-edit a draft | [DRAFT-ITERATION.md](DRAFT-ITERATION.md), [USER-EDITS.md](USER-EDITS.md), [CARRY-TEXT.md](CARRY-TEXT.md) | [web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md) |
 | Summaries and figures | [TLDR.md](TLDR.md), [FIGURE-DRAWER.md](FIGURE-DRAWER.md), [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | [web/FIGURES-AND-TLDR.md](web/FIGURES-AND-TLDR.md) |
 | Review a draft | [REVIEW.md](REVIEW.md), [AGENDA.md](AGENDA.md), [CITATION-PROVENANCE.md](CITATION-PROVENANCE.md), [PLAGIARISM.md](PLAGIARISM.md) | [web/REVIEW.md](web/REVIEW.md) |
+| Have a draft read as one kind of reader | [PROFILES.md](PROFILES.md) | [web/PROFILES.md](web/PROFILES.md) |
 | Snapshot, compare, back up and move | [REVIEWER-COPY.md](REVIEWER-COPY.md), [MIGRATION.md](MIGRATION.md) | [web/BACKUP.md](web/BACKUP.md) |
 | Change the project's settings | [CLI.md](CLI.md#-chitragupta-config) | [web/SETUP.md](web/SETUP.md) |
 | Explore the topic graph and the citations | [EXPLORE-CLI.md](EXPLORE-CLI.md) | [web/EXPLORE.md](web/EXPLORE.md) |

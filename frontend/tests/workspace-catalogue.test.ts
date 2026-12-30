@@ -7,6 +7,7 @@ import { READ_VIEWS, WRITE_VIEWS } from "@/runs/specs";
 import { CATALOGUE, GROUPS, GUIDED_IDS, markOf, MERGED, mergedOf, prepMarks, type Run, stepOf } from "@/workspace/catalogue";
 import { readTicks, ticksKey } from "@/workspace/ticks";
 
+import { PROFILE_RUNS } from "@/profiles/views";
 import { FILLED_MARK } from "@/steps/marks";
 import { stepsEntry } from "./steps-data";
 
@@ -43,6 +44,7 @@ function homes(): Map<string, string[]> {
   for (const run of CHAPTER_VIEWS) add(run, "book chapters");
   for (const run of TOOLBAR) add(run, "toolbar");
   for (const view of CORPUS_VIEWS) for (const run of view.runs) add(run, `corpus ${view.id}`);
+  for (const [page, runs] of Object.entries(PROFILE_RUNS)) for (const run of runs) add(run, `profiles ${page}`);
   for (const run of NEW_DRAFT) add(run, "new draft");
   for (const run of Object.keys(EXCLUDED)) add(run, "excluded");
   return found;
@@ -55,6 +57,7 @@ describe("the step catalogue", () => {
     expect(views.filter((view) => found.get(view)?.length !== (view in SHARED ? 2 : 1))).toEqual([]);
     expect(found.get("GET /api/review/authorship")).toEqual(["step checks"]);
     expect(found.get("POST /api/draft/dossier/declare-author")).toEqual(["step checks"]);
+    for (const run of ["GET /api/review/reader", "GET /api/review/reader/brief", "POST /api/review/reader/knows", "POST /api/review/reader/forgets"]) expect(found.get(run)).toEqual(["step checks"]);
     expect(found.get(TOKENS)).toEqual(["step tokens", "corpus tokens"]);
     expect([...found.keys()].filter((run) => !views.includes(run))).toEqual([]);
   });

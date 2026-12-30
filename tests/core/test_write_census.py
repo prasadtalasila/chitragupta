@@ -48,6 +48,7 @@ REPORTS = (
     "review agenda --baseline",
     "review digest",
     "review digest --baseline",
+    "review reader",
 )
 RENDERS = ("draft evidence", "draft render", "draft diff --format", *REPORTS)
 CATEGORIES = frozenset(
@@ -264,14 +265,18 @@ REGISTER = {
     "overlap/_tier_files.py::_atomic_write_bytes": "cache",
     "policy/guard.py::_use_once": "guard",
     "policy/scope.py::_regular_text": "read",
+    "profile/cards.py::build_card_delete": ("profile card delete",),
+    "profile/cards.py::_put": ("profile card copy",),
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
     "review/__init__.py::_drop_earlier": REPORTS,
-    "review/feedback/__init__.py::_taken": ("review feedback",),
-    "review/_run_record.py::record": (
+    "review/handoff.py::taken": ("review feedback", "review reader"),
+    "review/handoff.py::discard": "person",
+    "review/_run_record.py::write": (
         "review verbatim scan --write",
         "review coverage --write",
         "review support --write",
+        "review reader",
     ),
     "review/citation_coverage/_reject.py::reject": ("review coverage --reject",),
     "review/agenda/__init__.py::_drop_renders": (
@@ -396,6 +401,7 @@ ATOMIC = {
     "init.py::_settle": "project scaffold",
     "overlap/_tier_files.py::_atomic_write_bytes": "cache",
     "overlap/_tier_files.py::_atomic_write_json": "cache",
+    "profile/cards.py::_put": "reader card",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
 }

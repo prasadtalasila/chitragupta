@@ -1,5 +1,5 @@
 """A draft's review reports on disk, each marked stale when it is older than the draft: it may
-describe text that is gone.
+describe text that is gone. A read-through has an age for each part, and is stale when any is.
 """
 
 import glob
@@ -10,6 +10,7 @@ from typing import TypedDict
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.mtime import iso_modified
+from chitragupta.core.review import _filed_reports, _reader_filed
 from chitragupta.core.review._paths import report_dir, report_name
 
 KINDS = (
@@ -21,6 +22,7 @@ KINDS = (
     "uncited",
     "verbatim",
     "quotation",
+    "reader",
 )
 
 
@@ -30,6 +32,11 @@ class ReportFile(TypedDict):
     json: str | None
     # The newer of the two files' mtimes, ISO 8601 UTC.
     modified: str | None
+    # When a reader report's oldest part was read, ISO 8601 UTC; null for any other report.
+    read: str | None
+    # Of a reader report: changes when a word is marked as known or taken off, here or in an
+    # earlier chapter; null for any other report.
+    answers: str | None
     stale: bool
 
 
@@ -39,13 +46,17 @@ def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
     found = [path for path in (md, data) if path.is_file()]
     if review.filed_elsewhere(draft, data) is not None:
         found = []
+    raw = _filed_reports.filed(draft, kind) if kind == "reader" and data in found else None
+    age = None if raw is None else _reader_filed.age(draft, raw)
     newest = max((path.stat().st_mtime_ns for path in found), default=None)
     return ReportFile(
         kind=kind,
         md=draft_relpath(md) if md in found else None,
         json=draft_relpath(data) if data in found else None,
         modified=iso_modified(found),
-        stale=newest is not None and newest < draft_ns,
+        read=age.read if age else None,
+        answers=age.answers if age else None,
+        stale=age.stale if age else newest is not None and newest < draft_ns,
     )
 
 

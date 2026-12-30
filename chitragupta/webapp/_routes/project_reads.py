@@ -12,8 +12,18 @@ from chitragupta.core.figure._commands import build_figure_check, build_figure_s
 from chitragupta.core.figure._layout import layout_names
 from chitragupta.core.figure._list import build_figure_list
 from chitragupta.core.page import PAGES
+from chitragupta.core.profile.cards import build_card_check, build_card_list, build_card_show
 from chitragupta.webapp._paths import confined
-from chitragupta.webapp._routes._reads import Draft, Many, Query, ReadRoute, Text, draft, given
+from chitragupta.webapp._routes._reads import (
+    CardName,
+    Draft,
+    Many,
+    Query,
+    ReadRoute,
+    Text,
+    draft,
+    given,
+)
 
 MAX_WIDTH = 10_000.0
 
@@ -23,6 +33,10 @@ Layout = Literal[tuple(layout_names())]  # type: ignore[valid-type]
 
 class Topics(Query):
     topic: Text | None = None
+
+
+class Card(Query):
+    name: CardName
 
 
 class Figures(Query):
@@ -37,6 +51,9 @@ class Figure(Query):
 
 
 ROUTES = (
+    ReadRoute("/api/profile/card/list", Query, build_card_list, lambda _: {}),
+    ReadRoute("/api/profile/card/show", Card, build_card_show, lambda q: {"name": q.name}),
+    ReadRoute("/api/profile/card/check", Card, build_card_check, lambda q: {"name": q.name}),
     ReadRoute("/api/corpus/topics", Topics, build_topics, lambda q: {"topic": q.topic}),
     # The CLI passes its working directory, which is the root only when run there.
     ReadRoute("/api/doctor", Query, build_doctor, lambda _: {"root": config.PROJECT_ROOT}),

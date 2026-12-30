@@ -135,6 +135,24 @@ Every review is advice. Only `draft gate` can stop a draft.
 | Check terms and cross-references | `chitragupta draft registry check <book>` |
 | Assemble the book | `chitragupta draft book assemble <book>` |
 
+## 🪪 Reader cards
+
+An agent does the reading: ask it to "read `<draft>` as my-ece-me"
+([PROFILES.md](PROFILES.md)).
+
+| To | Type |
+| --- | --- |
+| List the cards | `chitragupta profile card list` |
+| Read one | `chitragupta profile card show ece-me` |
+| Check one for problems | `chitragupta profile card check my-ece-me` |
+| Make a sample your own | `chitragupta profile card copy ece-me my-ece-me` |
+| Delete a card of yours | `chitragupta profile card delete my-ece-me` |
+| See what the readers found | `chitragupta review reader <draft>` |
+| See what earlier chapters teach | `chitragupta review reader <draft> --card my-ece-me --brief` |
+| Say the reader knows a finding's term | `chitragupta review reader <draft> --card my-ece-me --knows <id>` |
+| Take a word off again | `chitragupta review reader <draft> --card my-ece-me --forgets broker` |
+| Dismiss a finding | `chitragupta review agenda <draft> --accept <id>` |
+
 ## 🧾 Look up
 
 ### Flags most commands share
@@ -167,4 +185,5 @@ Every review is advice. Only `draft gate` can stop a draft.
 | `content/dossiers/` | each draft's scope, evidence and versions |
 | `content/rendered/` | the PDFs and other renders |
 | `content/review/` | the filed review reports |
+| `content/profiles/readers/cards/` | your reader cards |
 | `config.toml` | the project's settings ([CONFIG.md](CONFIG.md)) |

@@ -1,6 +1,6 @@
 ---
 name: section-feedback
-description: Gives feedback on one section of an existing draft in content/drafts/, as questions, notes and suggested rewrites tied to its sentences, or suggests new words for one passage -- written for the dossier's reader and checked by `python -m chitragupta.review feedback`. Triggers when the user asks for feedback, critique or comments on a section ("give me feedback on section 2"), asks to see one passage rewritten ("tighten this sentence", "ground this claim"), or when the webapp's Feedback form asks. Never edits the draft, and keeps no comment. To make a change, or to apply a suggested rewrite, use draft-reviser instead; to work the review agenda, agenda-reviser. Never fabricates a citekey.
+description: Gives feedback on one section of an existing draft in content/drafts/, as questions, notes and suggested rewrites tied to its sentences, or suggests new words for one passage -- written for the dossier's reader and checked by `python -m chitragupta.review feedback`. Triggers when the user asks for feedback, critique or comments on a section ("give me feedback on section 2"), asks to see one passage rewritten ("tighten this sentence", "ground this claim"), or when the webapp's Feedback form asks. Never edits the draft, and keeps no comment. To make a change or apply a rewrite, use draft-reviser; to work the review agenda, agenda-reviser; for a named reader, reader-read-through. Never fabricates a citekey.
 tags: [review, feedback, critique]
 ---
 

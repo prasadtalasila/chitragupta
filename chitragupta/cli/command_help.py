@@ -66,7 +66,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         },
     ),
     "review": (
-        "twelve read-only aids over a finished draft; never a gate",
+        "thirteen read-only aids over a finished draft; never a gate",
         {
             "provenance": "what in the source supports this claim?",
             "verbatim": "verbatim overlap with one source, or with the whole corpus",
@@ -80,6 +80,7 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "union": "does the assembly still carry every unit's citekeys?",
             "digest": "how much of a verbatim digest is not the sources' own words?",
             "authorship": "who wrote the words, equations, code and figures?",
+            "reader": "can the reader on a card follow this draft?",
             "activity": "what changed in each draft, and which reviews are now stale?",
             "results": "what every check of this draft last found, from the filed reports",
             "sources": "the passage and score beside each citation, from the filed reports",
@@ -87,6 +88,12 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
             "uncited-cards": "each uncited sentence, with a source search and an accept command",
             "verbatim-cards": "each copied or restated passage, with its accept command",
             "feedback": "an agent's comments on one section, checked, printed and kept nowhere",
+        },
+    ),
+    "profile": (
+        "the reader cards that say who a draft is written for",
+        {
+            "card": "list, show, check, copy, mark terms known, delete",
         },
     ),
     "enrich": (

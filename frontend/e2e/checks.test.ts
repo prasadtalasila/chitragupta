@@ -47,7 +47,7 @@ describe("the Checks page, on a copy of the sample project", () => {
     const uncited = results(app, "uncited");
     expect(await words(page, "[data-check-said]")).toBe(uncited.said);
     expect(await page.$$eval("[data-finding]", (rows) => rows.length)).toBe(uncited.findings.length);
-    expect(await page.$$eval("[data-checks-group] h2", (found) => found.map((heading) => heading.textContent))).toEqual(["Do the sources hold?", "Is the wording mine?", "Is the argument supported?", "Who wrote it?"]);
+    expect(await page.$$eval("[data-checks-group] h2", (found) => found.map((heading) => heading.textContent))).toEqual(["Do the sources hold?", "Is the wording mine?", "Is the argument supported?", "Can this reader follow it?", "Who wrote it?"]);
   });
 
   it("files a report again and shows what it holds", async () => {

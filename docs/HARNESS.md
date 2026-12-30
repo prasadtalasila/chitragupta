@@ -566,6 +566,11 @@ with no prompt sent; a subagent's messages arrive on the same stdout with
 its `agent_id`; the model calls the subagent tool `Agent`, which `init`
 lists as `Task`.
 
+No harness reports that a skill began or that a subagent in the running turn
+ended. So the webapp follows a [reader's reading](web/PROFILES.md) from the
+commands its agent runs, and its line may stay until the turn ends when the
+reader stopped without filing.
+
 ### The draft scope's facts
 
 Measured in a scaffolded project with its ledger synced, so the project's

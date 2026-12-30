@@ -34,6 +34,8 @@ const menu = ref<InstanceType<typeof CardsMenu> | null>(null);
 const { width } = useElementSize(root, undefined, { box: "border-box" });
 const { height: headHeight } = useElementSize(head, undefined, { box: "border-box" });
 const wide = computed(() => width.value >= WIDE);
+// Closed under the text, as on a phone, a second row of them is taken from the text.
+const capsules = computed(() => (state.hidden && !wide.value ? props.types.filter((type) => !type.unused?.()) : props.types));
 const shownWidth = computed(() => fittedWidth(state.width, width.value));
 const rows = useCardRows(props, state);
 const { counted, any, missing, shown, count, statuses, groups, dots } = rows;
@@ -139,7 +141,7 @@ useEventListener(
           </Button>
         </div>
         <div class="flex flex-wrap gap-1">
-          <TypeCapsule v-for="type in types" :key="type.name" :type="type" :rows="rows" :said="off" />
+          <TypeCapsule v-for="type in capsules" :key="type.name" :type="type" :rows="rows" :said="off" />
         </div>
         <p v-if="missing" :id="off" data-types-off class="text-muted-foreground text-xs">{{ missing }}</p>
         <template v-if="!state.hidden">
@@ -152,10 +154,10 @@ useEventListener(
                 :data-state="status.state"
                 aria-haspopup="dialog"
                 :aria-label="`${status.text}: open the ${type.name} filters and report`"
-                class="inline-flex items-center gap-1"
+                class="inline-flex items-center gap-1 text-start"
                 @click="menu!.openAt(type.name)"
               >
-                <span aria-hidden="true" :class="['size-2 rounded-full', DOTS[status.state]]" />{{ status.text }}
+                <span aria-hidden="true" :class="['size-2 shrink-0 rounded-full', DOTS[status.state]]" />{{ status.text }}
               </button>
             </span>
           </div>
@@ -186,12 +188,12 @@ useEventListener(
                   <span class="rounded border px-1 text-[0.65rem] font-semibold uppercase" :style="one.row.settled ? undefined : { color: one.type.tone }">{{ one.type.name }}</span>
                   <button type="button" :data-row-toggle="one.key" :aria-expanded="isOpen(group, one.key)" class="flex min-w-40 flex-1 items-center gap-1.5 text-start" @click="flip(group, one.key)">
                     <template v-if="one.row.settled">
-                      <span :data-settled="one.row.settled">{{ one.row.settled }}</span>{{ " " }}
+                      <span :data-settled="one.row.settled" class="line-clamp-2 wrap-anywhere">{{ one.row.settled }}</span>{{ " " }}
                       <span class="ms-auto shrink-0">line {{ one.row.line }}</span>
                     </template>
                     <component :is="one.type.summary" v-else :row="one.row" />
                   </button>
-                  <component :is="one.type.quick" v-if="!one.row.settled && !isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
+                  <component :is="one.type.quick" v-if="(!one.row.settled || one.row.answered) && !isOpen(group, one.key)" :row="one.row" @open="flip(group, one.key)" />
                   <Button v-if="one.row.hide !== undefined && !one.row.settled" size="icon-xs" variant="ghost" aria-label="Hide for now" title="Hide for now: it comes back when you reload, or press Show" @click="hide(one.type, one.row, $event)"><X aria-hidden="true" /></Button>
                 </div>
                 <div v-if="isOpen(group, one.key)" class="mt-1">

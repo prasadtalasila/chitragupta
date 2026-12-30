@@ -22,7 +22,7 @@ def test_a_drafts_reports_are_its_files_on_disk_in_the_kinds_order(project, clie
     found = _reports(client)
     assert (found["draft"], found["folder"]) == (SURVEY, REVIEW)
     assert [report["kind"] for report in found["reports"]] == list(KINDS)
-    for report in found["reports"]:
+    for report in found["reports"][:-1]:
         assert report["md"] == f"{REVIEW}/survey.{report['kind']}.md"
         assert report["json"] == f"{REVIEW}/survey.{report['kind']}.json"
         assert (project / report["md"]).is_file()
@@ -32,12 +32,14 @@ def test_a_drafts_reports_are_its_files_on_disk_in_the_kinds_order(project, clie
 def test_a_kind_never_run_has_no_paths(project, client):
     for suffix in (".md", ".json"):
         (project / REVIEW / f"survey.quotation{suffix}").unlink()
-    quotation = _reports(client)["reports"][-1]
+    quotation = _reports(client)["reports"][KINDS.index("quotation")]
     assert quotation == {
         "kind": "quotation",
         "md": None,
         "json": None,
         "modified": None,
+        "read": None,
+        "answers": None,
         "stale": False,
     }
 
@@ -84,8 +86,8 @@ def test_the_index_counts_each_listed_drafts_reports(project, client):
     assert answer.status_code == 200, answer.text
     counts = {entry["draft"]: entry["reports"] for entry in answer.json()["drafts"]}
     filed = {entry["draft"]: entry["filed_kinds"] for entry in answer.json()["drafts"]}
-    assert filed[SURVEY] == list(KINDS)
-    assert filed[TUTORIAL] == [kind for kind in KINDS if kind != "quotation"]
+    assert filed[SURVEY] == [kind for kind in KINDS if kind != "reader"]
+    assert filed[TUTORIAL] == [kind for kind in KINDS if kind not in ("quotation", "reader")]
     assert counts[SURVEY] == 8
     assert counts[TUTORIAL] == 7
     assert UNIT_DRAFT not in counts

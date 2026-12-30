@@ -103,10 +103,10 @@ needs it. [ARCHITECTURE.md](ARCHITECTURE.md) explains the split.
 flowchart TB
   L1["<b>Layer 1 · Corpus</b> — deterministic, safe unattended<br/><small>sync · ledger · topics · discover · citations</small>"]:::flow
   L3["<b>Layer 3 · Enrichment</b> — optional, extends the corpus<br/><small>docling · embeddings · topic model · seed topics · topic graph</small>"]:::absent
-  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>16 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
+  L2["<b>Layer 2 · Drafting</b> — generative, you review it<br/><small>18 skills · dossier · retrieval · references · evidence · render · style · book pipeline</small>"]:::flow
   GATE{{"<b>chitragupta draft gate</b><br/><small>this layer's only exit</small>"}}:::key
   OUT["rendered document"]:::alt
-  L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>12 aids, each exits 0 whatever it finds</small>"]:::flow
+  L4["<b>Layer 4 · Review</b> — advisory, never a gate<br/><small>13 aids, each exits 0 whatever it finds</small>"]:::flow
 
   L1 -->|"a ledger to draft from"| L2
   L1 -.->|"optional, never run for you"| L3
@@ -181,7 +181,7 @@ are worked tours of the terminal and the app.
 
 ## ✍ Drafting layer: writing something grounded
 
-### 🤖 Sixteen skills
+### 🤖 Eighteen skills
 
 Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 
@@ -203,6 +203,8 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
 | `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
 | `section-feedback` | nothing: it comments on one section's sentences, or suggests new words for one passage | an author who wants critique, or a rewrite to look at, before revising |
+| `reader-card-writer` | a reader card: who a draft is written for, and which terms that reader knows | an author who wants a draft read as someone in particular ([PROFILES.md](PROFILES.md)) |
+| `reader-read-through` | a review report: what the reader on a card cannot follow, and what looks wrong. A separate agent reads | the same author, before giving the draft to that reader |
 
 Never re-run a genre skill to change a draft that exists; it is the most
 expensive mistake here
@@ -247,7 +249,7 @@ flowchart TB
 
   DO --- N["<b>seven dossier files</b><br/>scope · evidence · rejected<br/>sections · steering · revisions · retrieval"]
   RE --- M["<b>plus the evidence sidecar</b><br/>survey.evidence.{md,tex,pdf}<br/><small>never committed</small>"]
-  RV --- P["<b>ten review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · authorship<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
+  RV --- P["<b>eleven review reports</b><br/>provenance · verbatim · coverage<br/>synthesis · figure · uncited · quotation · agenda · support · authorship · reader<br/><small>each + .tex/.pdf, some + .json; union and digest report on a book and a digest</small>"]
 
   class DO flow
   class RE flow
@@ -416,7 +418,7 @@ and says when the evidence is thin. A query can be saved with its results and su
 run again, copied, and sent to a section of a draft's outline
 ([CLI.md](CLI.md#-chitragupta-draft-query)).
 
-## 🔍 Review layer: twelve advisory aids
+## 🔍 Review layer: thirteen advisory aids
 
 Run by hand on a finished draft. **None of them gates anything, and none
 may be promoted to a gate**; [SOUL.md](../SOUL.md) has why. Each
@@ -431,11 +433,12 @@ produces evidence for a human judgement and exits 0 whatever it finds.
 | `review figure` | what a TikZ figure's geometry and source say: overlapping nodes, protrusion, overlong labels, stranded arrowheads, a hand-loaded TikZ library |
 | `review uncited` | which sentences carry no citation at all |
 | `review quotation` | is each quoted span, in the dossier or in the draft's own prose, really in the source it is attributed to? |
-| `review agenda` | merges the eight draft-level aids' reports into one ranked, deduplicated worklist |
+| `review agenda` | merges the nine draft-level aids' reports into one ranked, deduplicated worklist |
 | `review support` | does the cited source actually entail this claim, scored by an NLI entailment model |
 | `review union` | does an assembled book still cite every citekey its accepted units stand on? The one aid that reads a book |
 | `review digest` | how much of a verbatim digest is not the sources' own words, and what each such sentence is. The one aid over a genre of its own, and one the agenda never reads |
 | `review authorship` | who wrote the words, equations, code blocks and figures: one row for each person, one for all agents. The webapp's Read view can tint each author's text, and a person can declare who wrote a text that nothing recorded |
+| `review reader` | can the reader on a card follow this draft? An agent reads it as that reader; this checks its findings, wording and corrections, and files them |
 
 [REVIEW.md](REVIEW.md) explains each aid and the three limits to know
 before you trust a report.
@@ -514,7 +517,7 @@ carries the evidence for the topic stages, and
 
 | Feature | What it gives you | Detail |
 | --- | --- | --- |
-| One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `config`, `init`, `doctor`, `install`, `figure` and `webapp` | [PACKAGING.md](PACKAGING.md) |
+| One CLI, one level deep | `chitragupta <layer> <verb>`, four layers plus `config`, `init`, `doctor`, `install`, `figure`, `profile` and `webapp` | [PACKAGING.md](PACKAGING.md) |
 | `--help` everywhere | every layer and command has `--help` in one layout | [CLI.md](CLI.md#-every-command-and-flag) |
 | `--json` and its schemas | one JSON document instead of text, with a JSON Schema for each under `assets/schemas/` | [CLI.md](CLI.md#-structured-output---json) |
 | `chitragupta init` | scaffolds a project directory to draft in | [PACKAGING.md](PACKAGING.md) |
@@ -525,6 +528,7 @@ carries the evidence for the topic stages, and
 | `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast | [CLI.md](CLI.md#-chitragupta-figure-check) |
 | `chitragupta figure new` | starts a figure from a layout's scaffold | [CLI.md](CLI.md#-chitragupta-figure-new) |
 | `chitragupta figure look` | shows one figure as it will print, as a PDF and a PNG, or with `--draft` on its page | [CLI.md](CLI.md#-chitragupta-figure-look) |
+| `chitragupta profile card` | lists, copies and checks the reader cards a draft can be read with; six samples come with the package | [PROFILES.md](PROFILES.md) |
 | Config in one file | `config.toml`, every key overridable by environment variable | [CONFIG.md](CONFIG.md) |
 | `chitragupta webapp --setup` | a browser form that edits `config.toml` and does nothing else | [web/SETUP.md](web/SETUP.md) |
 | `chitragupta config` | lists, reads and changes settings from a terminal | [CLI.md](CLI.md#-chitragupta-config) |
@@ -540,7 +544,7 @@ carries the evidence for the topic stages, and
   manager. There is no auto-download and no auto-sync.
 - **It does not rewrite a citekey**, ever, whether to sanitise it or
   to deduplicate it.
-- **It does not promote a review aid to a gate.** Twelve advisory aids
+- **It does not promote a review aid to a gate.** Thirteen advisory aids
   and one gate is the design ([SOUL.md](../SOUL.md)).
 - **It does not have a genre for everything.**
   [GENRE.md](GENRE.md#-genres-this-project-does-not-have) lists the ones

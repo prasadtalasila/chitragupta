@@ -31,6 +31,7 @@ VERDICTS: dict[str, str] = {
     "draft unit status": "chitragupta.core.draft.unit._commands:unit_status_verdict",
     "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",
     "install": "chitragupta.core.install:install_verdict",
+    "profile card check": "chitragupta.core.profile.cards:card_check_verdict",
     "figure sync": "chitragupta.core.figure._commands:figure_sync_verdict",
 }
 

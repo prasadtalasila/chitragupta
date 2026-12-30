@@ -111,9 +111,21 @@ Every review is advice. Only the gate can stop a draft.
 | Find copied wording | **Verbatim**, on that page |
 | See who wrote what, or declare an author | **Authorship**, on that page |
 | Check the prose | **Review › Style** |
+| Have it read as one kind of reader | **Read as…**, in Edit |
+| Stop that reading | **Cancel**, on the line above the text |
 | Follow the style of papers you like | **Papers to write like**, on that page |
 | See every finding in one list | **Review › Report** |
 | See which reviews are out of date | **Activity**, in the top bar |
+
+## 🪪 Reader cards
+
+| To | Do this |
+| --- | --- |
+| See the cards | **Profiles**, in the top bar |
+| Make a sample your own | **Copy to edit** |
+| Have the agent write one | **New card…** |
+| Say the reader knows a term | **Reader knows this**, on a Reader card beside the draft |
+| Take a word off again | **Undo**, or **Remove it there** when an earlier chapter marked it |
 
 ## 💾 Snapshot, compare, undo
 
@@ -152,5 +164,5 @@ Every review is advice. Only the gate can stop a draft.
 | Chip on a draft in Home | Meaning |
 | --- | --- |
 | *drift* | a paper it cites is missing or renamed, or new papers fit its searches |
-| *current* | the reviews are newer than the draft |
-| *N stale* | that many reviews are older than the draft |
+| *current* | no review is out of date |
+| *N stale* | that many reviews are out of date |

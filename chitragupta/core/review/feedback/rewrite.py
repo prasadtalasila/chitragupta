@@ -12,7 +12,8 @@ from chitragupta.core.draft import citation_gate, quotes
 from chitragupta.core.draft.style import preferences
 from chitragupta.core.draft._fenced import fenced
 from chitragupta.core.draft.dossier import STEERING_MD, dossier_dir, glossary_terms
-from chitragupta.core.draft.scope_md import section_text, text_of, uncommented
+from chitragupta.core.draft.dossier.known_words import reader_text
+from chitragupta.core.draft.scope_md import text_of, uncommented
 from chitragupta.core.review._claim_span import ClaimSpan, span_at
 from chitragupta.core.review.feedback._checks import (
     CitesAnother,
@@ -29,9 +30,10 @@ from chitragupta.core.review.feedback._rewrite_evidence import (
     kept_keys,
     support_of,
 )
-from chitragupta.core.review.feedback.rewrite_place import CannotRewrite, Selected, again, whole
+from chitragupta.core.review.handoff import read_draft
+from chitragupta.core.review.feedback import MAX_TEXT
 from chitragupta.core.review.feedback._rewrite_reply import bare, says_more, spoken, unclosed
-from chitragupta.core.review.feedback import MAX_TEXT, _read
+from chitragupta.core.review.feedback.rewrite_place import CannotRewrite, Selected, again, whole
 from chitragupta.core.wording import one_line
 
 NO_SUPPORT = "NO SUPPORT"
@@ -143,7 +145,7 @@ def _rules(ask: Ask, place: Place, kept: Kept) -> str:
 
 def asked_now(draft: Path, ask: Ask) -> Asking:
     """`ask` about the words where the draft now has them. Raises `CannotRewrite`."""
-    text = _read(draft)[1]
+    text = read_draft(draft)[1]
     ask = ask._replace(selected=again(draft, text, ask.selected))
     place, kept = _place(draft, text, ask)
     span = span_at(text, *quotes.find(text, ask.selected.quote)[0])
@@ -152,13 +154,13 @@ def asked_now(draft: Path, ask: Ask) -> Asking:
 
 
 def prompt_of(draft: Path, ask: Ask) -> str:
-    return _prompt(draft, ask, *_place(draft, _read(draft)[1], ask))
+    return _prompt(draft, ask, *_place(draft, read_draft(draft)[1], ask))
 
 
 def _prompt(draft: Path, ask: Ask, place: Place, kept: Kept) -> str:
     glossary = "\n".join(f"- **{term}** -- {said}" for term, said in glossary_terms(draft).items())
     quoted = {
-        "The reader:": section_text(text_of(dossier_dir(draft)), "Reader"),
+        "The reader:": reader_text(text_of(dossier_dir(draft))),
         "The draft's glossary:": glossary,
         "What the person has asked of this draft before:": _TITLE.sub(
             "", uncommented(_file(draft, STEERING_MD))
@@ -221,7 +223,7 @@ def reply_of(draft: Path, ask: Ask, said: str) -> Rewritten:
     if says_more(ask.selected, reply):
         raise RewriteRefused(_MORE)
     reply = one_line(reply)
-    text = _read(draft)[1]
+    text = read_draft(draft)[1]
     ask = ask._replace(selected=_found_again(draft, text, ask.selected))
     place, kept = _place(draft, text, ask)
     comment = _checked(ask, reply, place)

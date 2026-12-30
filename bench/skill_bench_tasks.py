@@ -491,4 +491,21 @@ TIER2_TASKS = {
         "content/drafts/dt-overview/survey.md",
         seed=seed_dossier_explorer,
     ),
+    "reader-card-writer": Task(
+        "Use the reader-card-writer skill to write a new reader card named civil-year-3. "
+        + NON_INTERACTIVE
+        + "The reader is a third-year civil engineering student: strong in statics and "
+        "structures, uses spreadsheets, has written no program. Start from the sample me.",
+        " Check the card until it has no problems.",
+        "content/drafts/dt-overview/staleness-chapter.md",
+        seed=seed_dossier_explorer,
+    ),
+    "reader-read-through": Task(
+        "Use the reader-read-through skill to read content/drafts/dt-overview/"
+        "staleness-chapter.md as the reader on the card ece-me. " + NON_INTERACTIVE + "Read "
+        "the whole draft.",
+        " Change no draft, and list the findings, numbered.",
+        "content/drafts/dt-overview/staleness-chapter.md",
+        seed=seed_dossier_explorer,
+    ),
 }

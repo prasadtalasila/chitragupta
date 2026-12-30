@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from chitragupta.core import review
+from chitragupta.core import _file_lock, review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.progname import shell_line
+from chitragupta.core.refusals import WriterBusy
 from chitragupta.core.review import agenda
 from chitragupta.core.review.agenda import _accept
 from tests.conftest import content_draft
@@ -198,3 +199,31 @@ def test_the_rerender_advice_is_a_safe_command_or_words(
         assert "`" not in note
     else:
         assert f'; run `chitragupta review agenda "{rel}"` to render' in note
+
+
+@pytest.mark.parametrize("flag", ["accept", "unaccept"])
+def test_the_record_is_held_from_reading_the_agenda_to_writing_the_answer(draft, monkeypatch, flag):
+    item_id = _only_id(draft)
+    if flag == "unaccept":
+        agenda.build_agenda(draft, accept=[item_id], formats=["md"])
+    held = []
+    for name in ("load", "write"):
+        real = getattr(_accept, name)
+
+        def seen(path, *args, real=real):
+            held.append(_file_lock.is_held(_accept.lock_path(path)))
+            return real(path, *args)
+
+        monkeypatch.setattr(_accept, name, seen)
+    getattr(agenda, f"_{flag}_ids")(draft, [item_id])
+    assert len(held) >= 2 and all(held)
+    assert not _file_lock.is_held(_accept.lock_path(draft))
+
+
+def test_an_answer_that_waits_too_long_is_refused(draft, monkeypatch):
+    monkeypatch.setattr(_accept, "WAIT_SECONDS", 0)
+    item_id = _only_id(draft)
+    with _file_lock.held(_accept.lock_path(draft)):
+        with pytest.raises(WriterBusy, match="run this again"):
+            agenda.build_agenda(draft, accept=[item_id], formats=["md"])
+    assert not _accept.accepted_path(draft).exists()

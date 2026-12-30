@@ -31,8 +31,9 @@ From left to right:
 
 - **chitragupta** goes Home. The version is beside it
   on a wide window, and in its tooltip on any.
-- **Home**, **Corpus** and **Activity** are the three places. The number
-  beside Activity counts the drafts with a review older than the draft.
+- **Home**, **Corpus**, **Profiles** and **Activity** are the four
+  places. The number beside Activity counts the drafts with a review
+  that is out of date.
 - **The breadcrumb** says where you are. Its earlier parts are links.
 - **The search box** (`Ctrl+K`) has a switch. **Find**, the default,
   offers citekeys, authors and titles as you type, and `Enter` shows
@@ -61,17 +62,16 @@ the Agent pane at its usual width, Continue takes the whole width and
 drafts back from a [backup
 file](BACKUP.md#restore-from-a-backup-file).
 
-The **Continue** tree lists each draft once, by genre and folder, and
-each book. A draft's row opens a dialog with [**Agent**, **Read** and
-**Edit**](WRITING-A-DRAFT.md#-step-5-while-it-works); a book's row opens
-the [Book screen](WRITING-A-BOOK.md). The row's ⋯
-menu opens the draft, its
-[**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and
-its [**Checks**](REVIEW.md#-the-checks-page). Beside it, *drift* marks
-a drifted dossier and opens it, *N stale* counts the reports older than
-the draft and opens them, and *current* says that none is. Below 900px a tap
-on the row opens a sheet with the same choices. A dossier folder whose
-draft is not on disk is under **Show folders without a draft**.
+The **Continue** tree lists each draft once, by genre and folder, and each
+book. A draft's row opens a dialog with [**Agent**, **Read** and
+**Edit**](WRITING-A-DRAFT.md#-step-5-while-it-works); a book's row opens the
+[Book screen](WRITING-A-BOOK.md). The row's ⋯ menu opens the draft, its
+[**Dossier**](DRAFT-ITERATION.md#-step-2-leave-the-dossier-alone) and its
+[**Checks**](REVIEW.md#-the-checks-page). Beside it, *drift* marks a drifted
+dossier and opens it, *N stale* counts the reports that are out of date and
+opens them, and *current* says that none is. Below 900px a tap on the row
+opens a sheet with the same choices. A dossier folder whose draft is not on
+disk is under **Show folders without a draft**.
 
 | Address | Opens |
 | --- | --- |
@@ -219,6 +219,14 @@ Session work that no skill or bound draft marked is **unattributed**,
 shown as "not tied to a draft": a session that never marked, what came
 before a start line, and what came after the turn of the last mark.
 
+## 👥 Profiles
+
+**Profiles**, `#/profiles/readers/cards`, lists the reader cards, the
+samples that come with chitragupta and yours. A card describes one kind of
+reader, and an agent can read a draft as that reader. Your own card opens in
+an editor with two views of one text, **Sections** and **Markdown**. [Reader
+cards](PROFILES.md) goes through all of it.
+
 ## 🗓 Activity
 
 **Activity** lists every draft on one screen, with its step, its
@@ -250,7 +258,8 @@ and Agent tabs at the bottom](../images/web/console-narrow.png)
 
 ## 🤖 Agent pane
 
-The header names the draft the agent may write, or says *Reads only*.
+The header names the draft the agent may write, or says *Reads only*:
+then the one thing it saves unasked is a [reader report](PROFILES.md).
 **Hand to agent**, on a draft, lets it write that draft. For anything
 else that changes the project, it asks you first with a card
 ([APPROVAL-MODEL.md](../APPROVAL-MODEL.md)). Type under **Message the
@@ -318,8 +327,8 @@ waits for your answer opens the pane.
 
 On narrower windows the layout folds:
 
-- **900 to 1199px:** the steps, the Corpus menu and a book's pipeline
-  become the icon strip. The arrow opens all of it in a drawer, and an
+- **900 to 1199px:** the steps, the Corpus and Profiles menus and a book's
+  pipeline become the icon strip. The arrow opens all of it in a drawer, and an
   icon of the steps or the menu only its group. The place switcher
   becomes one button that names the place.
 - **Below 900px:** each screen becomes a row of tabs, the Agent always

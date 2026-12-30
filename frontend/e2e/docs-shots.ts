@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Page } from "puppeteer-core";
@@ -58,6 +58,11 @@ function reviewedTheDayAfterTheyWereWritten(project: string): void {
     if (path.endsWith(".verbatim.json")) {
       writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), tiers_not_run: [] }));
       writeFileSync(path.replace(/json$/, "run.json"), JSON.stringify({ at: filed.toISOString(), seconds: 101 }));
+    }
+    if (path.endsWith(".reader.json")) {
+      const { draft, parts } = JSON.parse(readFileSync(path, "utf8")) as { draft: string; parts: Record<"card" | "section" | "nth", unknown>[] };
+      const read = parts.map(({ card, section, nth }) => ({ card, section, nth, at: filed.toISOString() }));
+      writeFileSync(path.replace(/json$/, "run.json"), JSON.stringify({ read, draft: basename(draft) }));
     }
     utimesSync(path, filed, filed);
   }

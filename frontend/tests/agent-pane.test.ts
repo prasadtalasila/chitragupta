@@ -47,7 +47,7 @@ describe("the Agent pane's states", () => {
 
   it("is empty, saying what the agent can do and that it asks before writing", async () => {
     await pane();
-    expect(paneText()).toContain("It asks you before it writes anything.");
+    expect(paneText()).toContain("It asks you before it writes anything but a reader report.");
   });
 
   it("shows the problem and tries again", async () => {

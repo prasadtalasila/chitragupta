@@ -144,7 +144,8 @@ def _dossier_names():
 
     named = {value for name, value in vars(dossier).items() if name.endswith("_MD")}
     folders = {snapshots.VERSIONS_DIR, CARRIES_DIR, AUTHORSHIP_DIR}
-    return named | set(dossier.FILES) | folders | {_math.MAPPING_FILENAME, dossier.FEEDBACK_JSON}
+    handed_over = {dossier.FEEDBACK_JSON, dossier.READER_JSON}
+    return named | set(dossier.FILES) | folders | {_math.MAPPING_FILENAME} | handed_over
 
 
 def test_every_dossier_file_the_core_names_is_decided_once():
