@@ -104,7 +104,7 @@ def with_line(text: str, key: str, line: str, place: Callable[[str, str], str]) 
         written = text[: changed.start()] + line + text[changed.end() :]
     else:
         written = place(text, line)
-    if written == text or value_in(written, key) == line.partition(":")[2].strip():
+    if value_in(written, key) == line.partition(":")[2].strip():
         return written
     read = _READ[key].search(text, 0, _end_for(text, key))
     if read:
