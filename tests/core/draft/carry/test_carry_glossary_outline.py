@@ -2,6 +2,7 @@ import pytest
 
 from chitragupta.core.draft.carry import CarryRefused, outline
 from chitragupta.core.draft.carry.plan import Request, plan_carry
+from chitragupta.core.draft.dossier.known_words import mark_known
 from tests.core.draft.carry.conftest import READ_TIME, extend
 
 TWO = "2. Keeping the twin true"
@@ -33,6 +34,17 @@ def test_a_used_term_is_appended_byte_for_byte_and_a_held_one_differing_warns(sa
     assert any("own glossary definition of Staleness" in w for w in plan.warnings)
     assert "Glossary terms: Read time (RT)." in "".join(plan.appends.values())
     assert not any("SectionNoCheck" in item for item in plan.checklist)
+
+
+def test_the_words_each_reader_knows_stay_with_their_own_draft(sample, elsewhere):
+    extend(sample)
+    mark_known(sample.survey, "ece-me", "broker", "It reads from a broker.", False)
+    mark_known(elsewhere, "ece-me", "load", "A load.", False)
+    plan = plan_carry(sample.survey, elsewhere, Request(section=FIVE))
+    scope = _scope(sample, elsewhere)
+    assert _written(plan, scope) == scope.read_text(encoding="utf-8") + READ_TIME
+    assert "- load\n  > A load.\n" in _written(plan, scope)
+    assert "broker" not in _written(plan, scope)
 
 
 def test_the_abbreviation_alone_matches_and_a_textbook_target_gets_a_checklist_line(sample):

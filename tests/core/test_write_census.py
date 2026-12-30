@@ -274,6 +274,7 @@ GUARDED = frozenset(
         "draft/dossier/_draft_fingerprint.py::stamp",
         "draft/dossier/_figure_conventions.py::switch_on",
         "draft/dossier/_language.py::write_scope",
+        "draft/dossier/known_words.py::_edited",
         "draft/dossier/_outline_drop.py::build_dossier_drop_pick",
         "draft/dossier/_picks.py::add_pick",
         "draft/dossier/_points_settled.py::record",

@@ -6,6 +6,7 @@ import time
 import pytest
 
 from chitragupta.core import config, events
+from chitragupta.core.draft.dossier.known_words import known_words, mark_known
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.authorship import person_step
 from chitragupta.core.draft.dossier import DossierError
@@ -84,6 +85,15 @@ def test_a_dossier_whose_draft_is_gone_is_saved_and_comes_back_byte_for_byte(arc
     build_dossier_restore(SAVED, force=True)
     after = _files(dossier.dossier_dir(draft))
     assert {name: after[name] for name in before} == before
+
+
+def test_the_words_its_reader_knows_go_out_and_come_back_with_the_dossier(archive, draft):
+    mark_known(draft, "ece-me", "broker", "It reads from a broker.", False)
+    draft.unlink()
+    build_dossier_restore(archive, force=True)
+    assert known_words(draft, "ece-me").words == []
+    build_dossier_restore(SAVED, force=True)
+    assert known_words(draft, "ece-me").words == [("broker", ("It reads from a broker.",))]
 
 
 def test_a_draft_that_is_here_is_saved_with_its_dossier(archive, draft):

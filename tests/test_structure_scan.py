@@ -50,6 +50,8 @@ EXCEPTIONS = {
     "draft/dossier/_citekeys.py": OURS,
     "draft/dossier/_figure_conventions.py": OURS,
     "draft/dossier/_language.py": OURS,
+    "draft/dossier/_scope_read.py": OURS,
+    "draft/dossier/known_words.py": OURS,
     "draft/dossier/_outline.py": OURS,
     "draft/dossier/_outline_add.py": OURS,
     "draft/dossier/_pick_command.py": OURS,

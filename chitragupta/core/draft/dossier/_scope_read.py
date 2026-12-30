@@ -20,8 +20,17 @@ def section_text(text: str, heading: str) -> str:
     return uncommented(found.group(1)) if found else ""
 
 
+def reader_text(text: str) -> str:
+    """Who the draft is for: what stands above the words that reader knows."""
+    return re.split(r"^###[ \t]", section_text(text, "Reader"), maxsplit=1, flags=re.MULTILINE)[
+        0
+    ].strip()
+
+
 def filled_fields(text: str, draft: Path) -> set[str]:
     found = {name for name, heading in _SECTIONS.items() if section_text(text, heading)}
+    if not reader_text(text):
+        found.discard("reader")
     header = _fields(_header(text))
 
     def held(key: str) -> list[str]:
