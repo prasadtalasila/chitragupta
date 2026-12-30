@@ -580,12 +580,12 @@ printed for them:
   so it records nothing, and a test compares the whole project tree
   before and after every input.
 - **Every other read view takes only what its command reads.**
-  Their rows under `chitragupta/webapp/_routes/` share one
-  handler. It refuses, with `422`, a query parameter the route does
-  not declare before anything else runs, so `write`, `apply`, `log`,
-  `origin`, `formats`, `accept` and `baseline` never reach a builder
-  that would write. It bounds every value (a string 1 to 512
-  characters, a list at most 64 items, a number within a ceiling) and
+  Their rows under `chitragupta/webapp/_routes/` share one handler, but
+  for the ten described below. It refuses, with `422`, a query parameter
+  the route does not declare before anything else runs, so `write`,
+  `apply`, `log`, `origin`, `formats`, `accept` and `baseline` never
+  reach a builder that would write. It bounds every value (a string 1 to
+  512 characters, a list at most 64 items, a number within a ceiling) and
   calls the command's builder on the one core thread, under the
   read-only scope. A read of a verb marked slow on its `Invocation`
   (`review verbatim scan`, `review agenda`, `review support`) runs
@@ -628,6 +628,10 @@ printed for them:
   changed but the search caches, `content/overlap/` and
   `content/chroma/`, which chromadb rewrites whenever a process opens
   the embedding index, the CLI's included.
+  The ten rows of `_routes/legacy_reads.py` have a second handler, and an
+  undeclared parameter reaches no builder there either: six refuse it with
+  `422` before the core runs, and `retrieve search`, `tldr show`, `figures`
+  and `dossier list` ignore it.
 - **Every path a read route takes is confined to the project.**
   `confined()` (`webapp/_paths.py`) joins the path to the project
   root, resolves its links, and refuses with `403` one that lands
