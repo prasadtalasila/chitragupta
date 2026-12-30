@@ -43,7 +43,8 @@ For you, that means:
   project but its secret files (`config.toml`, `.env` files, `.git`);
   the tier table's 62 read commands and modes,
   such as `draft gate` and `review support`, and any command's
-  `--help`; and, once you hand it a draft, the writes that keep that
+  `--help`; a [reader report](PROFILES.md), which leaves the draft alone;
+  and, once you hand it a draft, the writes that keep that
   draft. In a terminal, the writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
   the bound draft, an unlisted command, a line with a pipe or redirect
@@ -200,9 +201,13 @@ One check in every command's builder re-reads the scope file. `init`,
 variable is set.
 
 - **Under `read`**, every write mode in the tier table refuses with a
-  typed refusal before it writes. The four always-filing aids (`review
-  provenance`, `review agenda`, `review digest`, `review reader`) print
-  their payload and file nothing.
+  typed refusal before it writes. Three of the four always-filing aids
+  (`review provenance`, `review agenda`, `review digest`) print their
+  payload and file nothing. The fourth, `review reader`, **files its
+  report** for whichever draft under `content/drafts/` it names, so that a
+  reading need not take the draft from you (owner's decision). It writes
+  only `<stem>.reader.*` and its run record under `content/review/`, and
+  takes in `reader.json`. `review reader --move-to` refuses.
 - **Under `draft:<path>`**, only the draft scope's rows may write, and
   only to the bound draft's paths. `core/policy/binding.py` names, per
   row, the arguments that say where it writes. Each must resolve, links
@@ -266,7 +271,8 @@ line gets:
   unless the line carries `--check` and no `--`, and every other
   write row, `draft render`'s among them, holds. The always-filing aids
   (`review provenance`, `review agenda`, `review digest`, `review
-  reader`) count as writes under every scope but `read`, where they file nothing.
+  reader`) count as writes under every scope but `read`, where only
+  `review reader` files anything and counts as one.
   Anything else after it, a redirect to a file, a second pipe or
   another program, leaves the line not plain, as does a trailer on a
   line that asks without it; a line *deny* without its trailer is
@@ -506,7 +512,10 @@ shared by every draft there; its mirrors are its directory under
 `revisions.md`, `retrieval.md`, `paper.md`, `math.md`, `style.md`,
 `figure-conventions.md`, and `feedback.json` and `reader.json`, which
 `review feedback` and `review reader` delete; and a `.tex` or `.txt`
-directly in `figures/`. In the webapp `scope.md` asks, as `set-language`
+directly in `figures/`. Under `read` it may write one file:
+`reader.json` in the dossier of a draft that is there, whose findings
+`review reader` checks and files. `feedback.json` still asks there, since
+`review feedback` runs only for a bound draft. In the webapp `scope.md` asks, as `set-language`
 and `stamp` write it; in the terminal a file tool may write it like the
 others (owner's decision). Only commands write `outline.md` (the person's
 picks) and `versions/` (what a rollback trusts). Any other write asks.

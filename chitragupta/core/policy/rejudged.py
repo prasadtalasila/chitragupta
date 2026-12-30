@@ -40,7 +40,7 @@ def trailed(line: str, scope: Scope, judge: Judge) -> Decision | None:
 
 
 # The guard's facts, read from the words: a row that is not a read may
-# hold, and an always-filing aid files under every scope but `read`.
+# hold, and an always-filing aid files under every scope but `read`, where only a reading does.
 def writes(words: tuple[str, ...], scope: Scope) -> bool:
     entry = lines.entry(words)
     if entry is None or lines.help_line(words):
@@ -54,7 +54,9 @@ def _held(entry: tuple[str, ...], words: tuple[str, ...], scope: Scope) -> list[
     return [
         row
         for row in rows.rows_of(rows.ENTRIES[entry])
-        if row.tier != 1 and (filing or not row.unfiled_under_read) and _may_hold(row, rest)
+        if row.tier != 1
+        and (filing or row.filed_under_read or not row.unfiled_under_read)
+        and _may_hold(row, rest)
     ]
 
 

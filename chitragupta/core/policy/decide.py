@@ -119,6 +119,8 @@ def _write(path: Path, scope: Scope, layout: Layout) -> Decision:
         bound = draft_paths.of(layout.roots, scope.draft) if scope.draft else None
     if bound and draft_paths.file_writable(bound, path, scope.terminal):
         return allow("listed")
+    if scope.draft is None and draft_paths.reading_handed_over(layout.roots, path):
+        return allow("listed")
     grant = ("write", str(path))
     if bind is None or scope.terminal:
         return ask("outside_scope", grant)

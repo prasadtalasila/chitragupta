@@ -68,6 +68,19 @@ author's cards. With no card in a project, every command behaves as today.
 11. The findings are **a review report of the draft**, like the other checks,
     and are items in its **agenda**.
 
+## Decided by the owner, 2026-12-30
+
+12. **A reading does not take the draft from the person.** An agent in a *Reads
+    only* conversation may save the reader report, "if this does not effect the
+    user for more than five seconds and user gets a status message while this
+    process is being run". It may save nothing else.
+13. The status message has a **Cancel** button, and says what editing meanwhile
+    costs: a finding whose sentence changed does not show.
+14. **An agent in a terminal saves a new card without asking.** Changing a card
+    asks, as before, and so does a new one in the webapp.
+15. **Reader knows this** on a sample offers the person's own cards, beside a
+    new copy.
+
 ## Approaches considered
 
 | Home | Trade-off | |
@@ -214,14 +227,29 @@ The agent writes `reader.json` in the draft's dossier and runs `review reader
 --card`, as `section-feedback` does with `feedback.json`:
 
 ```json
-{"section": null, "findings": [
+{"card": "ece-me", "section": null, "as_read": "3fa85f64a1b2", "findings": [
   {"kind": "wording", "term": "broker", "quote": "The sentence.",
    "why": "New to this reader.", "fix": "a message broker, a program that ..."}]}
 ```
 
-The command deletes the file whatever happens, checks each finding, files the
-report, and prints counts, what was dropped and why, and the report's path. It
+`as_read` is the mark of the text that `--brief` printed when the reader
+started, so that a draft edited meanwhile makes the new report stale.
+
+The command checks the card, the draft and the report on file first, and what it
+refuses then leaves the file where it is, as does a file written for another
+card. Otherwise it takes the file and deletes it, whether or not it can be used.
+It checks each finding, files the report, and prints counts, what was dropped and why, and the report's path. It
 prints no long list, because the agent stream cuts output at 16 KB.
+
+**The person keeps the draft.** The conversation may only read, so it changes
+neither the draft nor its dossier but for two things: `reader.json` in the
+dossier of a draft that is there, and the report `review reader` files from it.
+`review feedback` differs: it files nothing, and its conversation still asks
+before it writes `feedback.json`. `--move-to` stays a person's, and a
+conversation that holds one draft still files no reading of another. The person
+edits while the agent reads. A finding whose sentence is gone when the hand-over
+is taken in is dropped, and the report is stale, because `as_read` is not the
+text on disk.
 
 **A finding is dropped, with the reason,** when its quote is not in the draft
 exactly once, or when it names a citekey that is not in the ledger. A quote may
@@ -355,13 +383,23 @@ two classes:
    - **Ask agent to fix** fills the agent box with the finding for
      `draft-reviser`. The person sends it.
    - **Reader knows this** shows only on findings with a term. On a sample it
-     asks for a copy and its new name first. This draft's findings for the
-     sample, with their dismissals, then move to the copy, so the finding
-     settles without another read. Those of other drafts stay with the sample,
-     and the dialog says so.
+     asks which card should remember this: one of the person's own, the newest
+     first, or a new copy with its name. A card this draft was already read with
+     is not offered, since `--move-to` refuses it, nor is one with problems.
+     This draft's findings for the sample, with their dismissals, then move to
+     that card, whose own words decide what is settled from then on. Those of
+     other drafts stay with the sample, and the dialog says so.
    - **Dismiss** takes one click, with Undo.
    - **Read as…**, beside Feedback…, asks for a card and a part of the draft. It
      is off while there are unsaved changes, because the agent reads the file.
+     It fills the agent box and hands nothing over. It starts with the card this
+     draft was last read with, else the person's newest card, else a sample.
+   - **The status line** shows while a reading of this draft runs, here and on
+     Checks: who reads, since when, and that a finding on a sentence changed
+     meanwhile will not show. It ends with the counts, or with why nothing was
+     saved. **Cancel** stops the reading and its subagent and saves nothing. It
+     is off once the findings are being saved. When the request holds more than
+     the reading, it first says that the whole request stops.
 
 4. **Review › Checks** gains **Reader**, under the question "Can this reader
    follow it?": what the report counted for each card, its findings, Read the
@@ -371,6 +409,24 @@ two classes:
    with Dismiss.
 
 At phone width the Profiles menu and its page are two tabs, as Corpus is.
+
+### How the page knows that a reading runs
+
+The server works it out from the agent's own commands, which all three harnesses
+report with the agent that ran them. No harness says that a skill started or
+that a subagent ended.
+
+| What the server hears | The reading |
+| --- | --- |
+| `review reader <draft> --card <name> --brief` | starts, at the time it was heard |
+| the same command without `--brief` | is being saved |
+| its answer | the filed report is read: the counts, or not saved and reading on, since the skill may mend a file once |
+| the turn and every background agent ended, by Stop, an error or itself | is over |
+
+The conversation that was asked may run `--brief` to look at a card. There the
+command counts only after the skill's `reading.md` was opened, as OpenCode does,
+which starts no separate agent in the webapp. A command that cannot be read with
+certainty starts nothing.
 
 ## Constraints
 

@@ -192,7 +192,7 @@ def _there(draft: Path) -> Held:
 def _as_filed(draft: Path, card: str | None) -> _Done:
     held = _there(draft)
     if card is not None:
-        why = "none was waiting" if guard.files() else "this conversation may only read"
+        why = "none was waiting" if guard.files() else "this conversation writes another draft"
         events.note(f"No {READER_JSON} was taken in: {why}. This is the report as filed.")
     at = _reader_report.now(draft)
     return _Done(

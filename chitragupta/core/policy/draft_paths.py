@@ -10,6 +10,7 @@ from pathlib import Path
 from chitragupta.core.policy import scope
 
 FIGURE_SUFFIXES = (".tex", ".txt")
+READING = "reader.json"
 
 # Every dossier file the core names is decided here, and a test fails on a new one.
 FILE_TOOL_DOSSIER = frozenset(
@@ -25,7 +26,7 @@ FILE_TOOL_DOSSIER = frozenset(
         "style.md",
         "figure-conventions.md",
         "feedback.json",
-        "reader.json",
+        READING,
     }
 )
 # `set-language`, which asks every time, writes `scope.md`, and so do the skills: a file tool asks
@@ -108,6 +109,16 @@ def _dossier_draft(roots: Roots, path: Path) -> str | None:
     if not below.parts or COMMAND_DOSSIER & set(below.parts[1:]):
         return None
     return draft_named(roots, real(roots.drafts) / below.parent / f"{below.name}.md")
+
+
+def reading_handed_over(roots: Roots, path: Path) -> bool:
+    """`path` must be resolved. The one file a conversation that may only read writes: a reading's
+    findings, in the dossier of a draft that is there.
+    """
+    named = _dossier_draft(roots, path) if path.name == READING else None
+    return named is not None and any(
+        (roots.root / named).with_suffix(suffix).is_file() for suffix in scope.DRAFT_SUFFIXES
+    )
 
 
 def terminal_draft(roots: Roots, path: Path) -> str | None:

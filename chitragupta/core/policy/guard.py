@@ -120,6 +120,12 @@ def _use_once(current: scope.Scope) -> bool:
     return False
 
 
+def _names_draft(value: object, roots: Roots | None) -> bool:
+    if not value or roots is None:
+        return False
+    return draft_paths.draft_named(roots(), draft_paths.real(str(value))) is not None
+
+
 def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> bool:
     current = scope.load()
     if current.unrestricted:
@@ -129,7 +135,12 @@ def _filing(verb: str, arguments: Mapping[str, object], roots: Roots | None) -> 
         raise _never(verb)
     bound = current.draft and roots and draft_paths.of(roots(), current.draft)
     strays = {row.number: _stray(row, arguments, bound) for row in writes}
-    left = [row for row in writes if strays[row.number] is not None]
+    reading = current.draft is None and _names_draft(arguments.get("draft"), roots)
+    left = [
+        row
+        for row in writes
+        if strays[row.number] is not None and not (reading and row.filed_under_read)
+    ]
     needed = sorted((row for row in left if not row.unfiled_under_read), key=lambda row: row.base)
     read = _read_stray(verb, arguments, roots)
     if not needed and read is None:

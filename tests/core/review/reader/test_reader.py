@@ -5,7 +5,7 @@ import threading
 import pytest
 
 from chitragupta.core import _file_lock, config, review
-from chitragupta.core.draft.dossier import _versions, dossier_dir
+from chitragupta.core.draft.dossier import _versions, dossier_dir, draft_relpath
 from chitragupta.core.draft.dossier.archive import bundle_members
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.policy import scope
@@ -408,13 +408,23 @@ def test_no_report_and_no_hand_over_is_not_found(draft):
         build_reader(draft, card="mine")
 
 
-def test_a_conversation_that_may_only_read_takes_nothing_in(draft):
+def test_a_conversation_that_may_only_read_files_a_reading(draft):
     read_as(draft, [wording()])
     hand_over(draft, [correction()])
-    found = build_reader(draft, card="mine", write_scope=scope.READ)
+    found = build_reader(draft, card="mine", formats=("md",), write_scope=scope.READ)
+    assert quotes_of(found) == ["926 bit/s"]
+    assert not handoff(draft).exists()
+    assert quotes_of(shown(draft)) == ["926 bit/s"]
+
+
+def test_a_conversation_that_writes_another_draft_takes_nothing_in(draft):
+    read_as(draft, [wording()])
+    hand_over(draft, [correction()])
+    held = scope.Scope(draft_relpath(made_draft(name="dt/other.md")))
+    found = build_reader(draft, card="mine", write_scope=held)
     assert quotes_of(found) == ["a message broker"]
     assert handoff(draft).is_file()
-    assert "may only read" in found["notes"][0]
+    assert "this conversation writes another draft" in found["notes"][0]
 
 
 def test_known_settles_the_whole_term_only(draft):

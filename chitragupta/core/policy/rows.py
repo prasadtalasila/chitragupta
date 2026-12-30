@@ -26,6 +26,8 @@ class Row:
     draft: bool = False
     draft_arg: str | None = None
     unfiled_under_read: bool = False
+    # A conversation that may only read files this one, for whichever draft it names.
+    filed_under_read: bool = False
     every_time: bool = False
     sign_off: bool = False
     # Denied to the agent whatever its tier: a person's click runs it.
@@ -265,7 +267,8 @@ ROWS = (
     Row(173, "profile card copy", 4, **_HUMAN),
     Row(174, "profile card knows", 4, **_HUMAN),
     Row(175, "profile card delete", 4, **_HUMAN),
-    Row(176, "review reader", 2, **_UNFILED),
+    # Its report leaves the draft alone, so a reading need not take the draft from the person.
+    Row(176, "review reader", 2, filed_under_read=True, **_UNFILED),
     # It renames what a person dismissed.
     Row(177, "review reader", 4, _when(move_to=True), flags=("--move-to",), **_HUMAN),
 )
