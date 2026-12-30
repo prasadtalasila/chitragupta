@@ -11,6 +11,7 @@ from pathlib import Path
 from chitragupta.core.corpus.passages import _abstract
 from chitragupta.core import config, results
 from chitragupta.core import ledger_paths
+from chitragupta.core._atomic_write import write_authored
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import UnsafeCitekey, citekey_path
 from chitragupta.core.envelope import Envelope
@@ -45,7 +46,7 @@ def write(con, citekey: str, summary: str) -> Path:
     payload = {"citekey": citekey, "summary": summary, "fingerprint": fingerprint}
     path = sidecar_path(citekey)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    write_authored(path, json.dumps(payload, indent=2, sort_keys=True) + "\n")
     return path
 
 

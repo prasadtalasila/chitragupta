@@ -9,6 +9,7 @@ from typing import Any, Literal, TypedDict
 
 from chitragupta.core.progname import prog_for
 from chitragupta.core import events, results
+from chitragupta.core._atomic_write import write_authored
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate, spec
 from chitragupta.core.draft.citation_gate import CHECKED, GateChecked, GateFile
@@ -198,7 +199,7 @@ def accept_unit(
     citekeys = sorted({key for _, key in citation_gate.extract_citekeys_for(draft, text)})
     path = record_path(book, unit)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(record_text(built, text, citekeys), encoding="utf-8")
+    write_authored(path, record_text(built, text, citekeys))
     return UnitAcceptPayload(
         unit=unit, input_digest=input_digest(built), path=str(path), gate=checked
     )

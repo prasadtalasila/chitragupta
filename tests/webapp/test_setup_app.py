@@ -125,7 +125,7 @@ def test_a_save_that_cannot_write_names_the_file_and_keeps_setup_open(made, monk
     client, _, root, done = made
     path = root / "config.toml"
     denied = PermissionError(errno.EACCES, "Permission denied", f"{path}.tmp-1-{'0' * 32}")
-    monkeypatch.setattr(save, "write_atomically", _refusing(denied))
+    monkeypatch.setattr(save, "write_over", _refusing(denied))
     body = {"edits": {"bib.path": "a.bib"}, "stamp": ""}
     response = client.post("/api/setup/save", json=body, headers=AUTH)
     assert response.status_code == EnvironmentRefused.http_status
@@ -148,7 +148,7 @@ def test_a_config_that_cannot_be_read_is_named_too(made):
 
 def test_an_error_no_one_explained_is_not_hidden(made, monkeypatch):
     client, *_ = made
-    monkeypatch.setattr(save, "write_atomically", _refusing(OSError("odd")))
+    monkeypatch.setattr(save, "write_over", _refusing(OSError("odd")))
     body = {"edits": {"bib.path": "a.bib"}, "stamp": ""}
     with pytest.raises(OSError, match="odd"):
         client.post("/api/setup/save", json=body, headers=AUTH)
