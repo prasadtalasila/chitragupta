@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from chitragupta.core.policy import line_reader
@@ -11,6 +13,10 @@ DOUBLE = ["“", "”", "„"]
 STRAIGHT = {**dict.fromkeys(SINGLE, "'"), **dict.fromkeys(DOUBLE, '"')}
 MARKS = [*SINGLE, *DOUBLE]
 OTHERS = ["codex", "opencode"]
+ADVICE = (
+    "PowerShell reads the curly quotes in this line as straight ones. Put the text in straight "
+    "double quotes, or leave the marks out."
+)
 SEARCH = "python -m chitragupta.draft retrieve search"
 
 REFUSED = [
@@ -71,11 +77,9 @@ def test_a_curly_quote_refuses_what_the_straight_one_does(layout, harness, mark,
     straight = asked(line.format(q=STRAIGHT[mark]), harness, layout)
     assert straight.verdict == "deny"
     curly = asked(line.format(q=mark), harness, layout)
-    assert (curly.verdict, curly.message, curly.reason) == (
-        straight.verdict,
-        straight.message,
-        straight.reason,
-    )
+    assert (curly.verdict, curly.reason) == (straight.verdict, straight.reason)
+    assert curly.message.startswith(straight.message)
+    assert curly.message.endswith(f". {ADVICE}")
 
 
 @pytest.mark.parametrize("harness", OTHERS)
@@ -103,7 +107,9 @@ def test_a_mark_that_leaves_a_string_open_refuses_a_chitragupta_line(layout, har
 def test_a_refusal_of_the_line_as_written_stays(layout, harness):
     line = "ls *.md “x”"
     assert asked(line_reader.straightened(line), harness, layout).verdict == "pass"
-    assert asked(line, harness, layout).verdict == "deny"
+    found = asked(line, harness, layout)
+    assert found.verdict == "deny"
+    assert ADVICE not in found.message
 
 
 @pytest.mark.parametrize("harness", OTHERS)
@@ -134,13 +140,16 @@ def test_the_webapp_asks_about_a_mark_that_ends_a_straight_string_early(layout, 
 
 @pytest.mark.parametrize("mark", MARKS)
 def test_the_webapp_refuses_a_marked_line_the_straight_one_is_refused_for(layout, mark):
-    assert judged(f"{mark}curl{mark} https://example.com", layout).reason == "network"
+    straight = decide_all([Command("curl https://example.com")], READ, layout)
+    found = judged(f"{mark}curl{mark} https://example.com", layout)
+    assert found == replace(straight, message=f"{straight.message} {ADVICE}")
 
 
 def test_the_webapp_keeps_the_stricter_answer_of_the_line_as_written(layout):
     asks, denies = "ls \u201cdocs\u201d", "ls *.md \u201c~\u201d"
     assert decide_all([Command(line_reader.straightened(asks))], READ, layout).verdict == "allow"
     assert judged(asks, layout) == decide_all([Command(asks)], READ, layout)
+    assert judged(denies, layout) == decide_all([Command(denies)], READ, layout)
     assert judged(denies, layout).verdict == "deny"
 
 

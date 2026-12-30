@@ -13,7 +13,7 @@ from typing import Literal
 
 from chitragupta.core.policy import line_reader, lines, reads, rows, scope, terminal_paths, walks
 from chitragupta.core.policy.actions import Action, Command, Decision, Layout, Tool, WriteFile
-from chitragupta.core.policy.several import decide_all, straightened
+from chitragupta.core.policy.several import advised, decide_all, straightened
 
 WEBAPP_DIR_PREFIX = "chitragupta-webapp-"
 # Claude Code shows the question to the person itself; the webapp has no
@@ -192,7 +192,7 @@ def answer(
         if straight is None or found.verdict == "deny":
             return found
         again = _answer(straight, harness, environ, layout)
-        return again if again.verdict == "deny" else found
+        return found if again.verdict != "deny" else replace(again, message=advised(again.message))
 
 
 def _answer(

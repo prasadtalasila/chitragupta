@@ -109,7 +109,15 @@ def straightened(actions: Sequence[Action]) -> tuple[Action, ...] | None:
     return None if read == tuple(actions) else read
 
 
-_RANK = ("allow", "ask", "deny")
+_ADVICE = (
+    "PowerShell reads the curly quotes in this line as straight ones. Put the text in straight "
+    "double quotes, or leave the marks out."
+)
+
+
+def advised(message: str) -> str:
+    """The refusal of a line that only its curly quotes refuse."""
+    return f"{message.removesuffix('.')}. {_ADVICE}"
 
 
 # Both ask: what one answer would cover or bind later must cover or bind both readings, since the
@@ -136,7 +144,9 @@ def decide_quoted(actions: Sequence[Action], scope: Scope, layout: Layout) -> De
         again = decide_all(straight, scope, layout)
     if found.verdict == again.verdict == "ask":
         return _both_ask(found, again)
-    return max(found, again, key=lambda d: _RANK.index(d.verdict))
+    if again.verdict == "deny":
+        return replace(again, message=advised(again.message or ""))
+    return again if again.verdict == "ask" else found
 
 
 def _words(part: str) -> tuple[str, ...] | None:
