@@ -5,7 +5,7 @@ skill started or that a subagent ended.
 import logging
 import os
 import secrets
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable
 from pathlib import Path
 
 from chitragupta.core import config
@@ -17,11 +17,10 @@ from chitragupta.core.review.handoff import discard
 from chitragupta.core.review.reader.saved import saved_since
 from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._reading_state import REFUSED, Reader, Reading, heard, reason_of
-from chitragupta.webapp.agent._rewrite import RewriteRelay
-from chitragupta.webapp.agent._rewrite_rounds import Round
 from chitragupta.webapp.agent._session_kit import NoReading, Saving
-from chitragupta.webapp.agent._summary import Asked
+from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent.adapter import ApprovalRequest
+from chitragupta.webapp.agent.draft_binding import Run
 from chitragupta.webapp.agent.scope_files import ScopeFile
 
 log = logging.getLogger(__name__)
@@ -42,30 +41,32 @@ UNKNOWN = "The report could not be read, so whether the findings were saved is n
 _WHY = {"interrupted": STOPPED, "error": ERRORED}
 
 
-class ReadingRelay(RewriteRelay):
-    """The part of `Turns` that follows a reading; `Turns` sets every attribute."""
+class Readings:
+    def __init__(
+        self,
+        run: Run,
+        tasks: Tasks,
+        page: Page,
+        scope_file: ScopeFile,
+        layout: Layout,
+        closing: Callable[[], bool],
+    ) -> None:
+        self._run, self._tasks, self._page = run, tasks, page
+        self._scope_file, self._layout, self._closing = scope_file, layout, closing
+        self._readings: dict[str, Reading] = {}
+        # The conversation itself is the reader, in the request that runs.
+        self._reads_itself = False
+        # What the running request read, for its tokens.
+        self.draft: str | None = None
 
-    layout: Layout
-    running: bool
-    scope_file: ScopeFile
-    page: Page
-    _closing: bool
-    interrupt: Callable[[], Coroutine]
-    _readings: dict[str, Reading]
-    # The conversation itself is the reader, in the request that runs.
-    _reads_itself: bool = False
-    # What the running request read, for its tokens.
-    _read_draft: str | None = None
-
-    async def cancel_reading(self, id: str) -> None:  # pylint: disable=redefined-builtin
+    def may_cancel(self, id: str) -> None:  # pylint: disable=redefined-builtin
         found = self._readings.get(id)
         if found is None:
             raise NoReading
         if found.state == "saving":
             raise Saving
-        await self.interrupt()
 
-    def _stop_readings(self) -> None:
+    def stop(self) -> None:
         """What is being saved is left to be saved: it takes seconds."""
         for each in self._live():
             if each.state == "reading":
@@ -75,88 +76,86 @@ class ReadingRelay(RewriteRelay):
     def _live(self) -> list[Reading]:
         return [each for each in self._readings.values() if each.over is None]
 
-    def _tools_refused(self, request: ApprovalRequest) -> Decision | None:
+    def refused(self, request: ApprovalRequest) -> Decision | None:
         if any(r.stopping and request.agent in r.readers for r in self._readings.values()):
             return Decision("deny", "cancelled", message=cards.MESSAGES["cancelled"])
-        return super()._tools_refused(request)
+        return None
 
-    def _follow(self) -> None:
+    def follow(self) -> None:
         """What the scope lets be saved unasked: a reading whose line the page can show."""
-        shown = self.page.subscriber is not None
+        shown = self._page.subscriber is not None
         followed = {
             (each.draft, each.card)
             for each in self._live()
             if not each.stopping and (shown or (each.shown and each.state == "saving"))
         }
         try:
-            self.scope_file.follow(followed)
+            self._scope_file.follow(followed)
         except OSError as exc:
             log.warning("a reading could not be let save (%s)", type(exc).__name__)
 
     # A new request empties what a page opened later is told.
-    def _begins(self, asked: Asked | Round | None) -> None:
-        super()._begins(asked)
-        self._reads_itself, self._read_draft = False, None
+    def begins(self) -> None:
+        self._reads_itself, self.draft = False, None
         for each in self._readings.values():
-            self.page.publish(each.event())
+            self._page.publish(each.event())
 
     def _tell_reading(self, found: Reading) -> None:
-        self._follow()
+        self.follow()
         if found.state != found.told:
             found.told = found.state
-            self.page.replace(found.event())
+            self._page.replace(found.event())
 
-    def _asked_event(self, event: dict) -> None:
-        super()._asked_event(event)
+    def heard(self, event: dict, background: tuple[str, ...], *, idle: bool) -> None:
         kind = event["kind"]
         if kind == "command":
-            self._reading_command(event)
+            self._reading_command(event, listed=event["agent"] in background)
         elif kind == "result":
             self._reading_result(event)
-        elif kind == "turn_end" and self._idle():
-            self.end_readings(_WHY.get(event["stop"], ""))
+        elif kind == "turn_end" and idle:
+            self.end(_WHY.get(event["stop"], ""))
         elif kind == "error" and event["fatal"]:
-            self.end_readings(event["message"], drops=True)
+            self.end(event["message"], drops=True)
 
-    def _reading_command(self, event: dict) -> None:
+    def _reading_command(self, event: dict, *, listed: bool) -> None:
         agent, line = event["agent"], event["subject"]
         self._reads_itself |= agent is None and INSTRUCTIONS in line
-        for found in heard(line, self.layout):
+        for found in heard(line, self._layout):
             known = [r for r in self._live() if (r.draft, r.card) == (found.draft, found.card)]
             if found.prints:
-                self._begun(found, known, agent, event["call"])
+                self._begun(found, known, agent, Reader(event["call"], listed=listed))
             for each in () if found.prints else known:
-                self._saves(each, agent, event["call"], sequence.split(line) is None)
+                reader = each.readers.setdefault(agent, Reader(event["call"], listed=listed))
+                self._saves(each, reader, event["call"], sequence.split(line) is None)
         # A write names its files, from the root where they are inside it.
-        written = {os.path.normpath(self.layout.root / name) for name in line.split(", ")}
+        written = {os.path.normpath(self._layout.root / name) for name in line.split(", ")}
         for each in self._live():
             if agent in each.readers and self._handoff(each) in written:
                 each.readers[agent].wrote = True
 
     def _handoff(self, found: Reading) -> str:
         below = Path(found.draft).relative_to(DRAFTS).with_suffix("")
-        return os.path.normpath(self.layout.dossiers / below / READER_JSON)
+        return os.path.normpath(self._layout.dossiers / below / READER_JSON)
 
     def _begun(
-        self, found: reading.Asked, known: list[Reading], agent: str | None, call: str
+        self, found: reading.Asked, known: list[Reading], agent: str | None, reader: Reader
     ) -> None:
         if agent is None and not self._reads_itself:
             return
         if not known:
             begun = Reading(found.draft, found.card, secrets.token_hex(8), utc_instant())
-            self._readings[begun.id], self._read_draft = begun, found.draft
+            self._readings[begun.id], self.draft = begun, found.draft
             known = [begun]
         for each in known:
-            each.readers.setdefault(agent, Reader(call, listed=agent in self.background))
+            each.readers.setdefault(agent, reader)
             self._tell_reading(each)
 
-    def _saves(self, found: Reading, agent: str | None, call: str, alone: bool) -> None:
-        reader = found.readers.setdefault(agent, Reader(call, listed=agent in self.background))
+    def _saves(self, found: Reading, reader: Reader, call: str, alone: bool) -> None:
         if found.stopping:
             return
         reader.call, reader.alone, reader.since = call, alone, utc_instant()
         reader.saving, reader.answered, reader.done = True, False, False
-        found.shown = self.page.subscriber is not None
+        found.shown = self._page.subscriber is not None
         self._tell_reading(found)
 
     def _reading_result(self, event: dict) -> None:
@@ -170,24 +169,20 @@ class ReadingRelay(RewriteRelay):
                 reader.answered = reader.saving
                 self._work(each)
 
-    def _idle(self) -> bool:
-        return not self.running and not self.background
-
-    def _subagents(self, tasks: tuple[str, ...]) -> None:
-        super()._subagents(tasks)
+    def subagents(self, tasks: tuple[str, ...], *, idle: bool) -> None:
         for each in self._live():
             for agent, reader in each.readers.items():
                 reader.gone |= reader.listed and agent not in tasks
                 reader.listed |= agent in tasks
             self._work(each)
-        if self._idle():
-            self.end_readings("")
+        if idle:
+            self.end("")
 
-    def end_readings(self, why: str, drops: bool = False) -> None:
+    def end(self, why: str, drops: bool = False) -> None:
         for each in self._live():
-            each.over, each.drops = why, drops or self._closing
+            each.over, each.drops = why, drops or self._closing()
             self._work(each)
-        self._follow()
+        self.follow()
 
     # One of the marks, which the session's end waits for.
     def _work(self, found: Reading) -> None:
@@ -195,7 +190,7 @@ class ReadingRelay(RewriteRelay):
         if found.working or not (answered or found.ended):
             return
         found.working = True
-        self.marks.start(self._worked(found))
+        self._tasks.start(self._worked(found))
 
     # What it hears while the report is looked up is dealt with before it ends.
     async def _worked(self, found: Reading) -> None:
@@ -229,7 +224,7 @@ class ReadingRelay(RewriteRelay):
         if found.stopping or found.drops:
             await self._take_away(found, any(each.wrote for each in readers))
         del self._readings[found.id]
-        self._follow()
+        self.follow()
         why = found.over or next((each.why for each in readers if each.why), "") or SILENT
         if saved is not None:
             found.told = "failed" if saved[0] == UNKNOWN else "done"
@@ -239,7 +234,7 @@ class ReadingRelay(RewriteRelay):
         else:
             found.told = "cancelled" if found.stopping else "failed"
             says = CANCELLED if found.stopping else f"Nothing was saved: {why}"
-        self.page.replace(found.event(says, saved[1] if saved else None))
+        self._page.replace(found.event(says, saved[1] if saved else None))
 
     async def _take_away(self, found: Reading, sure: bool) -> None:
         """What a reader wrote before it was stopped, which a later run would take in."""

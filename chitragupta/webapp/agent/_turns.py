@@ -5,14 +5,15 @@ Every way a turn ends leaves nothing of it for the next one.
 from collections.abc import Callable
 from typing import Any
 
-from chitragupta.core.policy.actions import Layout
-from chitragupta.webapp.agent import _reading
+from chitragupta.core.policy.actions import Decision, Layout
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import Approvals
 from chitragupta.webapp.agent._errors import error
 from chitragupta.webapp.agent._feedback import Feedback
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._page_stream import Page
+from chitragupta.webapp.agent._reading import Readings
+from chitragupta.webapp.agent._rewrite import RewriteRelay
 from chitragupta.webapp.agent._rewrite_rounds import Round
 from chitragupta.webapp.agent._session_kit import Subscriber
 from chitragupta.webapp.agent._summary import Asked, SummaryRelay
@@ -36,7 +37,7 @@ from chitragupta.webapp.agent.scope_files import ScopeFile
 TEXT_KEPT = 8192
 
 
-class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
+class Turns(SummaryRelay, RewriteRelay, Approvals):
     def __init__(
         self,
         adapter: Adapter,
@@ -63,7 +64,8 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
         self.page, self.marks = Page(), Tasks()
         self._token_log = TurnMarks(run, self.marks)
         self._feedback = Feedback(run, self.marks, self.page)
-        self._summaries, self._threads, self._readings = {}, {}, {}
+        self.readings = Readings(run, self.marks, self.page, scope_file, layout, closing)
+        self._summaries, self._threads = {}, {}
         self.runs = TurnRuns(run)
         self.models = ModelChoice(self.tell_models)
 
@@ -76,12 +78,12 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
         found = self.page.attach(after, self.session_event(), cards)
         # After the replay: the page drops what is numbered below what it has seen.
         self.tell_models()
-        self._follow()
+        self.readings.follow()
         return found
 
     def detach(self) -> None:
         self.page.subscriber = None
-        self._follow()
+        self.readings.follow()
 
     def tell_models(self) -> None:
         event = self.models.event(fixed=self.turn > 0 or self.resumed)
@@ -146,6 +148,7 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
         said = text if asked is None else asked.label
         self.page.publish({"kind": "prompt", "agent": None, "text": said, "turn": self.turn})
         self._begins(asked)
+        self.readings.begins()
         if self.turn == 1:
             self.tell_models()
 
@@ -158,10 +161,6 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
             end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "error"}
             self._event({**end, "session_id": self.adapter.session_id, "resume": None})
             raise
-
-    async def interrupt(self) -> None:
-        self._stop_readings()
-        await self.adapter.interrupt()
 
     def renew(self, adapter: Adapter) -> None:
         self.grants.clear()
@@ -190,6 +189,7 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
             self._withdrawn(item)
         elif isinstance(item, Background):
             self._subagents(item.tasks)
+            self.readings.subagents(item.tasks, idle=self._idle())
             self.tell_session()
         elif isinstance(item, Unprompted):
             self._astray = True
@@ -221,6 +221,13 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
         self._feedback.heard(event, self.adapter)
         self.page.publish(event)
         self._asked_event(event)
+        self.readings.heard(event, self.background, idle=self._idle())
+
+    def _tools_refused(self, request: ApprovalRequest) -> Decision | None:
+        return self.readings.refused(request) or super()._tools_refused(request)
+
+    def _idle(self) -> bool:
+        return not self.running and not self.background
 
     def _over(self, event: dict) -> None:
         if event["kind"] == "turn_end":
@@ -238,5 +245,5 @@ class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
         if binding is not None:
             self.runs.end(binding["draft"], *where(self.adapter))
         # A reading's tokens are its draft's, though the draft is not handed over.
-        draft = self._read_draft if binding is None else binding["draft"]
+        draft = self.readings.draft if binding is None else binding["draft"]
         self._token_log.end(self.adapter, draft)

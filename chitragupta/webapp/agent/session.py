@@ -150,10 +150,12 @@ class Session:  # pylint: disable=too-many-public-methods
         return self._turns.session_event()
 
     async def interrupt(self) -> None:
-        await self._turns.interrupt()
+        self._turns.readings.stop()
+        await self.adapter.interrupt()
 
     async def cancel_reading(self, id: str) -> None:  # pylint: disable=redefined-builtin
-        await self._turns.cancel_reading(id)
+        self._turns.readings.may_cancel(id)
+        await self.interrupt()
 
     async def answer(self, request: str, answer: str) -> str:
         return await self._turns.answer(request, answer)
@@ -251,7 +253,7 @@ class Session:  # pylint: disable=too-many-public-methods
         await self._turns.settle_all()
         await self.adapter.stop()
         await self._reading
-        self._turns.end_readings(_reading.RENEWED, drops=True)
+        self._turns.readings.end(_reading.RENEWED, drops=True)
         await asyncio.gather(*self._marks)
         await self._runs.settled()
         await self.binder.release()
@@ -276,4 +278,4 @@ class Session:  # pylint: disable=too-many-public-methods
             await adapter.stop()
             # Only once the process has ended: its subagents run inside it.
             self._turns.background = ()
-            self._turns.end_readings(_reading.CRASHED, drops=True)
+            self._turns.readings.end(_reading.CRASHED, drops=True)
