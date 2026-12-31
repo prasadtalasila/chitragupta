@@ -14,7 +14,7 @@ from chitragupta.webapp.agent.scope_files import ScopeFile
 
 
 class PageStream:
-    """The part of `Session` that publishes; `Session` sets every attribute."""
+    """The part of `Turns` that publishes; `Turns` sets every attribute."""
 
     adapter: Adapter
     binder: Binder
@@ -44,14 +44,22 @@ class PageStream:
         for event in replay:
             self.subscriber.put(event)
         # After the replay: the page drops what is numbered below what it has seen.
-        self._tell_models()
+        self.tell_models()
         self._follow()
         return self.subscriber
 
-    def _tell_models(self) -> None:
+    def tell_models(self) -> None:
         event = self.models.event(fixed=self.turn > 0 or self.resumed)
         if event is not None:
-            self._publish(event, keep=False)
+            self.publish(event, keep=False)
+
+    def tell_session(self) -> None:
+        self.publish(self.session_event(), keep=False)
+
+    def close_page(self, why: str) -> None:
+        if self.subscriber is not None:
+            self.subscriber.put(self._numbered({"kind": "closed", "agent": None, "why": why}))
+            self.subscriber.end()
 
     def session_event(self) -> dict:
         note = None if self.stopped else self.adapter.note
@@ -73,7 +81,7 @@ class PageStream:
     def _numbered(self, event: dict) -> dict:
         return {**event, "seq": next(self._seq)}
 
-    def _publish(self, event: dict, *, keep: bool = True) -> dict:
+    def publish(self, event: dict, *, keep: bool = True) -> dict:
         event = self._numbered(event)
         if keep:
             self.buffer.add(event)

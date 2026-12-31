@@ -77,15 +77,15 @@ class Asked:
 
 
 class SummaryRelay:
-    """The part of `Session` that asks for summaries; `Session` sets every attribute."""
+    """The part of `Turns` that asks for summaries; `Turns` sets every attribute."""
 
     adapter: Adapter
     binder: Binder
     models: ModelChoice
     buffer: EventBuffer
     _run: Run
-    _marks: Tasks
-    _publish: Callable[..., dict]
+    marks: Tasks
+    publish: Callable[..., dict]
     prompt: Callable[..., object]
     _summaries: dict[str, Asked]
     _writing: Asked | None = None
@@ -119,7 +119,7 @@ class SummaryRelay:
         reads = self._asking or self._writing or (self._read_passages and self.background)
         return bool(reads)
 
-    async def _chosen(self, draft: str | None) -> None:
+    async def chosen(self, draft: str | None) -> None:
         """The other half of `summarise`'s refusal: no draft is bound until its turn ends, and every
         subagent that read the passages with it.
         """
@@ -139,7 +139,7 @@ class SummaryRelay:
         self._read_passages = asked is not None or (self._read_passages and bool(self.background))
         if asked is not None:
             self._summaries[asked.id] = asked
-            self._publish(asked.event("writing"))
+            self.publish(asked.event("writing"))
 
     def _summary_event(self, event: dict) -> None:
         asked = self._writing
@@ -184,11 +184,11 @@ class SummaryRelay:
     # In place of the earlier events with its id, so a later page is told once.
     def _final(self, event: dict) -> None:
         self.buffer.drop(event["kind"], event["id"])
-        self._publish(event)
+        self.publish(event)
 
     # One of the marks, which the session's end waits for.
     def _begin_filing(self, asked: Asked) -> None:
-        self._marks.start(self._file(asked))
+        self.marks.start(self._file(asked))
 
     async def _file(self, asked: Asked) -> None:
         try:

@@ -37,7 +37,7 @@ class Approvals:
     _once: dict[str, list[str]]
     _text: str
     _closing: bool
-    _publish: Callable[..., dict]
+    publish: Callable[..., dict]
     choose: Callable[[str | None], Awaitable[None]]
     _reads_quotes: Callable[[], bool]
     _tools_refused: Callable[[ApprovalRequest], Decision | None]
@@ -144,12 +144,12 @@ class Approvals:
             card = _signoff.card(_approval.subject(request), self.layout.root)
         draft = self.scope_file.scope.draft
         event = _approval.approval(request, decision, card, draft, self._text, self.layout.root)
-        self.pending[request.request] = Pending(request, decision, self._publish(event))
+        self.pending[request.request] = Pending(request, decision, self.publish(event))
 
     def _recheck(self, found: Pending) -> None:
         card = _signoff.card(_approval.subject(found.request), self.layout.root)
         if card != found.event["card"]:
-            found.event = self._publish({**found.event, "card": card})
+            found.event = self.publish({**found.event, "card": card})
             raise CardMoved(found.request.request)
 
     # A *for this draft* answer changes the scope and adds no one-shot entry:
@@ -170,7 +170,7 @@ class Approvals:
         await self.adapter.answer(request, True)
 
     def _answered(self, found: Pending, verdict: str) -> None:
-        self._publish(_approval.answered(found, verdict))
+        self.publish(_approval.answered(found, verdict))
 
     async def _refuse(self, request, reason, message, by, found: Pending | None = None) -> None:
         if found is not None:
@@ -189,13 +189,13 @@ class Approvals:
         self._refusal(found.request, found.decision.reason, message, item.by)
 
     def _refusal(self, request: ApprovalRequest, reason: str, message: str, by: str) -> None:
-        self._publish(_approval.refusal(request, reason, message, by, self.layout.root))
+        self.publish(_approval.refusal(request, reason, message, by, self.layout.root))
 
-    async def _settle_all(self, by: str, message: str) -> None:
+    async def settle_all(self) -> None:
         settled, self.pending = list(self.pending.values()), {}
         for found in settled:
             self._log(_approval.logged_answer(found.request, "closed"))
-            await self._refuse(found.request, found.decision.reason, message, by, found)
+            await self._refuse(found.request, found.decision.reason, BY_CLOSED, "closed", found)
 
     def _drop_once(self, call: str | None) -> None:
         for nonce in self._once.pop(call, []):

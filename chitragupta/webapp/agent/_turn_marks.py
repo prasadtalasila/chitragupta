@@ -4,10 +4,8 @@ bound.
 
 import asyncio
 import logging
-from collections.abc import Callable
 
 from chitragupta.core import config, tokens
-from chitragupta.webapp.agent._errors import error
 from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter
@@ -19,19 +17,18 @@ TOKEN_HARNESS = {"claude": "claude-code", "codex": "codex", "opencode": "opencod
 
 
 class TurnMarks:
-    """The part of `Session` that marks; `Session` sets every attribute."""
+    """The part of `Turns` that marks; `Turns` sets every attribute."""
 
     adapter: Adapter
     binder: Binder
     _run: Run
-    _runs: TurnRuns
+    runs: TurnRuns
     _log_at: int
     _marked_to: int
-    _marks: Tasks
+    marks: Tasks
     _last_mark: asyncio.Task | None
     _marked_draft: str | None
     _read_draft: str | None
-    _event: Callable[[dict], None]
 
     def _where(self) -> tuple[str, str | None]:
         return TOKEN_HARNESS[self.adapter.harness], self.adapter.session_id
@@ -53,20 +50,10 @@ class TurnMarks:
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("starting the token log failed (%s)", type(exc).__name__)
 
-    async def _send(self, text: str) -> None:
-        """One that fails ends the turn as the agent would have, for all that waits on its end."""
-        try:
-            await self.adapter.send(text)
-        except Exception as exc:
-            self._event(error(f"The prompt could not be sent to the agent ({type(exc).__name__})."))
-            end = {"kind": "turn_end", "seq": 0, "agent": None, "stop": "error"}
-            self._event({**end, "session_id": self.adapter.session_id, "resume": None})
-            raise
-
     def _mark_turn(self) -> None:
         binding, session_id = self.binder.state(), self.adapter.session_id
         if binding is not None:
-            self._runs.end(binding["draft"], *self._where())
+            self.runs.end(binding["draft"], *self._where())
         # A reading's tokens are its draft's, though the draft is not handed over.
         draft = self._read_draft if binding is None else binding["draft"]
         if draft is None or session_id is None:
@@ -80,7 +67,7 @@ class TurnMarks:
             self.adapter.environment,
             config.PROJECT_ROOT,
         )
-        self._last_mark = self._marks.start(self._mark(args, self._log_at, self._last_mark))
+        self._last_mark = self.marks.start(self._mark(args, self._log_at, self._last_mark))
 
     async def _mark(self, args: tuple, log_at: int, previous: asyncio.Task | None) -> None:
         # The previous turn's mark may land after this turn began: look past it, not at it.

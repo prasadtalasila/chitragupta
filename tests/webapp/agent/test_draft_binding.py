@@ -161,7 +161,7 @@ def test_a_for_this_draft_answer_binds_and_writes_no_one_shot_entry(made):
 
     found, text = asyncio.run(body())
     assert text == f"draft:{DRAFT}\n"
-    assert found._once == {}
+    assert found._turns._once == {}
     assert ("r1", True) in [answer[:2] for answer in adapter.answers]
 
 

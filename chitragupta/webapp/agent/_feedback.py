@@ -68,13 +68,13 @@ def rechecked(output: str, where: tuple[str, str]) -> dict | None:
 
 
 class FeedbackRelay:
-    """The part of `Session` that relays feedback; `Session` sets every attribute."""
+    """The part of `Turns` that relays feedback; `Turns` sets every attribute."""
 
     _run: Run
-    _marks: Tasks
+    marks: Tasks
     _feedback_calls: set[str]
     _where: Callable[[], tuple[str, str | None]]
-    _publish: Callable[..., dict]
+    publish: Callable[..., dict]
 
     # The task is one of the marks, which the session's end waits for.
     def _relay(self, event: dict) -> None:
@@ -84,7 +84,7 @@ class FeedbackRelay:
             self._feedback_calls.discard(event["call"])
             if not event["ok"]:
                 return
-            self._marks.start(self._tell(event["output"]))
+            self.marks.start(self._tell(event["output"]))
 
     async def _tell(self, output: str) -> None:
         harness, session = self._where()
@@ -95,4 +95,4 @@ class FeedbackRelay:
             return
         if found is not None:
             event = {"kind": "feedback", "agent": None, **found}
-            self._publish(event, keep=False)
+            self.publish(event, keep=False)

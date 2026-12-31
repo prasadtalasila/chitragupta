@@ -52,22 +52,23 @@ _CODEX_ASKS = ("shell", "apply_patch")
 
 
 class RewriteRelay:
-    """The part of `Session` that asks for rewrites; `Session` sets every attribute."""
+    """The part of `Turns` that asks for rewrites; `Turns` sets every attribute."""
 
     adapter: Adapter
     turn: int
     background: tuple[str, ...]
     prompt: Callable[..., object]
     _run: Run
-    _runs: TurnRuns
-    _marks: Tasks
+    runs: TurnRuns
+    marks: Tasks
     _choosing: int
     _asking: Asked | None
     _writing: Asked | None
-    _publish: Callable[..., dict]
+    publish: Callable[..., dict]
     _where: Callable[[], tuple[str, str | None]]
     _summary_begins: Callable[[Asked | None], None]
     _summary_event: Callable[[dict], None]
+    _summary_failed: Callable[[str], None]
     _threads: dict[str, Thread]
     _rewriting: Round | None = None
     # Its prompt is not sent yet.
@@ -193,7 +194,7 @@ class RewriteRelay:
 
     def _name_run(self, event: dict) -> None:
         if self._rewriting is not None and event.get("stop") == "done":
-            self._rewriting.run = self._runs.now(self._rewriting.thread.draft, *self._where())
+            self._rewriting.run = self.runs.now(self._rewriting.thread.draft, *self._where())
 
     def _asked_event(self, event: dict) -> None:
         self._summary_event(event)
@@ -226,7 +227,7 @@ class RewriteRelay:
         else:
             self._rewriting = None
             # One of the marks, which the session's end waits for.
-            self._marks.start(self._check(asked))
+            self.marks.start(self._check(asked))
 
     async def _check(self, asked: Round) -> None:
         run = await asked.run  # type: ignore[misc]
@@ -256,6 +257,10 @@ class RewriteRelay:
         if asked is not None:
             self._finish(asked, why)
 
+    def ask_failed(self, summary: str, rewrite: str) -> None:
+        self._summary_failed(summary)
+        self._rewrite_failed(rewrite)
+
     def _finish(
         self, asked: Round, why: str | None, reply: Rewritten | None = None, run: object = None
     ) -> None:
@@ -275,7 +280,7 @@ class RewriteRelay:
     ) -> None:
         asked.thread.told = asked.event(state, why, reply, run)
         if asked.thread.id in self._threads:
-            self._publish(asked.thread.told, keep=False)
+            self.publish(asked.thread.told, keep=False)
 
     def _say(self, line: str) -> None:
-        self._publish({"kind": "text", "agent": None, "delta": line})
+        self.publish({"kind": "text", "agent": None, "delta": line})

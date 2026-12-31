@@ -243,7 +243,7 @@ def test_closing_mid_call_removes_its_one_shot_entry_once_however_often_called(m
     entries = asyncio.run(body())
     assert len(entries) == 1
     assert adapter.stops == 1
-    assert found._once == {}
+    assert found._turns._once == {}
     assert not found.scope_file.path.exists()
 
 
@@ -279,7 +279,7 @@ def test_two_once_answers_under_one_call_both_go_when_the_call_ends(made, ending
     assert asyncio.run(body()) == 2
     assert found.scope_file.scope.once == ()
     assert found.scope_file.path.read_text(encoding="utf-8") == "read\n"
-    assert found._once == {}
+    assert found._turns._once == {}
 
 
 def test_two_once_answers_under_one_call_both_go_when_the_conversation_ends(made):
@@ -296,7 +296,7 @@ def test_two_once_answers_under_one_call_both_go_when_the_conversation_ends(made
 
     asyncio.run(body())
     assert found.scope_file.scope.once == ()
-    assert found._once == {}
+    assert found._turns._once == {}
 
 
 def test_a_held_grant_answers_a_plain_chitragupta_line_with_a_one_shot_entry(made):

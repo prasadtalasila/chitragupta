@@ -42,7 +42,7 @@ _WHY = {"interrupted": STOPPED, "error": ERRORED}
 
 
 class ReadingRelay(RewriteRelay):
-    """The part of `Session` that follows a reading; `Session` sets every attribute."""
+    """The part of `Turns` that follows a reading; `Turns` sets every attribute."""
 
     layout: Layout
     running: bool
@@ -102,7 +102,7 @@ class ReadingRelay(RewriteRelay):
         super()._begins(asked)
         self._reads_itself, self._read_draft = False, None
         for each in self._readings.values():
-            self._publish(each.event())
+            self.publish(each.event())
 
     def _tell_reading(self, found: Reading) -> None:
         self._follow()
@@ -118,9 +118,9 @@ class ReadingRelay(RewriteRelay):
         elif kind == "result":
             self._reading_result(event)
         elif kind == "turn_end" and self._idle():
-            self._end_readings(_WHY.get(event["stop"], ""))
+            self.end_readings(_WHY.get(event["stop"], ""))
         elif kind == "error" and event["fatal"]:
-            self._end_readings(event["message"], drops=True)
+            self.end_readings(event["message"], drops=True)
 
     def _reading_command(self, event: dict) -> None:
         agent, line = event["agent"], event["subject"]
@@ -185,9 +185,9 @@ class ReadingRelay(RewriteRelay):
                 reader.listed |= agent in tasks
             self._work(each)
         if self._idle():
-            self._end_readings("")
+            self.end_readings("")
 
-    def _end_readings(self, why: str, drops: bool = False) -> None:
+    def end_readings(self, why: str, drops: bool = False) -> None:
         for each in self._live():
             each.over, each.drops = why, drops or self._closing
             self._work(each)
@@ -199,7 +199,7 @@ class ReadingRelay(RewriteRelay):
         if found.working or not (answered or found.ended):
             return
         found.working = True
-        self._marks.start(self._worked(found))
+        self.marks.start(self._worked(found))
 
     # What it hears while the report is looked up is dealt with before it ends.
     async def _worked(self, found: Reading) -> None:

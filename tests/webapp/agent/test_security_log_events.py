@@ -3,6 +3,7 @@ import json
 
 from chitragupta.core import security_log
 from chitragupta.core.policy.actions import Command, WriteFile
+from chitragupta.webapp.agent import _approval
 from chitragupta.webapp.agent.adapter import ApprovalRequest, Withdrawn
 from tests.webapp.agent.test_session import _drained, _patch, _request, made  # noqa: F401
 
@@ -89,7 +90,7 @@ def test_an_error_building_the_log_event_leaves_the_card(made, monkeypatch):  # 
     def broken(*args):
         raise ValueError("bad request")
 
-    monkeypatch.setattr(found, "_logged_decision", broken)
+    monkeypatch.setattr(_approval, "logged_decision", broken)
 
     async def body():
         await found.start()
