@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core.draft.dossier._runs import mark_run
 from chitragupta.core.policy.actions import Command
 from chitragupta.webapp.agent import _rewrite
-from chitragupta.webapp.agent._session_kit import Busy
+from chitragupta.webapp.agent._session_kit import Busy, SummaryRuns
 from chitragupta.webapp.agent.adapter import Background, Unprompted
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
@@ -314,3 +314,36 @@ def test_a_turn_the_harness_began_is_over_once_the_agent_is_gone(kit, ends):
 
     play(kit, body)
     assert len(kit.sent) == 1
+
+
+@pytest.mark.parametrize("first", ["prompt", "summary"])
+def test_an_old_prompt_that_fails_late_leaves_the_new_summary_waited_for(renewable, first):
+    async def body(kit):
+        await kit.open()
+        asked = kit.session.prompt("old") if first == "prompt" else _summarised(kit)
+        old = await kit.waiting(asked)
+        await kit.renew()
+        fresh = await kit.waiting(_summarised(kit))
+        await kit.fails(old, 0)
+        with pytest.raises(SummaryRuns):
+            await kit.session.choose(SURVEY)
+        kit.gates[1].set()
+        await fresh
+
+    play(renewable, body)
+
+
+def test_a_new_conversation_can_be_handed_a_draft_while_an_old_summary_still_waits(renewable):
+    async def body(kit):
+        await kit.open()
+        old = await kit.waiting(_summarised(kit))
+        await kit.renew()
+        await kit.session.choose(SURVEY)
+        await kit.fails(old, 0)
+        return kit.session.binder.state()["draft"], kit.sent
+
+    assert play(renewable, body) == (SURVEY, [])
+
+
+def _summarised(kit):
+    return kit.session.summarise(QUERY, "keyword", SHOWN, None)

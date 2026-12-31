@@ -126,8 +126,9 @@ class RewriteRelay:
         self._rewrite_asked = asked if isinstance(asked, Round) else None
 
     def _asks_no_more(self, asked: Asked | Round | None) -> None:
-        self._asking = None
         # A new conversation may have asked for one since.
+        if self._asking is asked:
+            self._asking = None
         if self._rewrite_asked is asked:
             self._rewrite_asked = None
 
@@ -147,7 +148,7 @@ class RewriteRelay:
         self._show(self._rewriting, "writing")
 
     def _tools_back(self) -> None:
-        self._rewrite_asked = None
+        self._asking = self._rewrite_asked = None
         self._tools_off = self._unshown = self._astray = False
         self._barred = frozenset()
 
