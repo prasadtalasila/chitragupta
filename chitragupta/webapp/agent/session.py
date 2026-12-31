@@ -54,7 +54,7 @@ class Session:  # pylint: disable=too-many-public-methods
             choose=self.choose,
             prompt=self.prompt,
         )
-        self.binder.publish = self._turns.publish
+        self.binder.publish = self._turns.page.publish
         self.models = self._turns.models
         self._marks = self._turns.marks
         self._runs = self._turns.runs
@@ -134,11 +134,11 @@ class Session:  # pylint: disable=too-many-public-methods
 
     @property
     def buffer(self) -> EventBuffer:
-        return self._turns.buffer
+        return self._turns.page.buffer
 
     @property
     def subscriber(self) -> Subscriber | None:
-        return self._turns.subscriber
+        return self._turns.page.subscriber
 
     def attach(self, after: int = 0) -> Subscriber:
         return self._turns.attach(after)
@@ -210,7 +210,7 @@ class Session:  # pylint: disable=too-many-public-methods
             rolled = await self.binder.rollback()
         finally:
             self._rolling = False
-        self._turns.publish({"kind": "rollback", "agent": None, **rolled})
+        self._turns.page.publish({"kind": "rollback", "agent": None, **rolled})
         return rolled
 
     async def renew(self) -> None:
@@ -230,7 +230,7 @@ class Session:  # pylint: disable=too-many-public-methods
         await self._turns.settle_all()
         # Before the process stops: uvicorn waits on an open stream however long that takes.
         if why is not None:
-            self._turns.close_page(why)
+            self._turns.page.close(why)
         # Once only, however many callers: a grace timer and the server's stop can overlap.
         if self._closed is None:
             self._closed = asyncio.create_task(self._shut())
@@ -265,7 +265,9 @@ class Session:  # pylint: disable=too-many-public-methods
         except Exception as exc:
             log.exception("reading the agent failed")
             message = f"The webapp stopped reading the agent ({type(exc).__name__})."
-            self._turns.publish({"kind": "error", "agent": None, "message": message, "fatal": True})
+            self._turns.page.publish(
+                {"kind": "error", "agent": None, "message": message, "fatal": True}
+            )
             # Nothing would answer its next call: refuse prompts until a new conversation.
             self._broken = True
             self._turns.ask_failed(_summary.CRASHED, _rewrite.CRASHED)

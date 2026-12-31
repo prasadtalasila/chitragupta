@@ -12,6 +12,7 @@ from chitragupta.core.policy.actions import Decision, Layout
 from chitragupta.core.policy.several import decide_all, decide_quoted
 from chitragupta.webapp.agent import _approval, _signoff
 from chitragupta.webapp.agent._approval import Pending
+from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._session_kit import CardMoved, NoRequest, NotOffered
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Withdrawn
 from chitragupta.webapp.agent.draft_binding import Binder
@@ -37,7 +38,7 @@ class Approvals:
     _once: dict[str, list[str]]
     _text: str
     _closing: bool
-    publish: Callable[..., dict]
+    page: Page
     choose: Callable[[str | None], Awaitable[None]]
     _reads_quotes: Callable[[], bool]
     _tools_refused: Callable[[ApprovalRequest], Decision | None]
@@ -144,12 +145,12 @@ class Approvals:
             card = _signoff.card(_approval.subject(request), self.layout.root)
         draft = self.scope_file.scope.draft
         event = _approval.approval(request, decision, card, draft, self._text, self.layout.root)
-        self.pending[request.request] = Pending(request, decision, self.publish(event))
+        self.pending[request.request] = Pending(request, decision, self.page.publish(event))
 
     def _recheck(self, found: Pending) -> None:
         card = _signoff.card(_approval.subject(found.request), self.layout.root)
         if card != found.event["card"]:
-            found.event = self.publish({**found.event, "card": card})
+            found.event = self.page.publish({**found.event, "card": card})
             raise CardMoved(found.request.request)
 
     # A *for this draft* answer changes the scope and adds no one-shot entry:
@@ -170,7 +171,7 @@ class Approvals:
         await self.adapter.answer(request, True)
 
     def _answered(self, found: Pending, verdict: str) -> None:
-        self.publish(_approval.answered(found, verdict))
+        self.page.publish(_approval.answered(found, verdict))
 
     async def _refuse(self, request, reason, message, by, found: Pending | None = None) -> None:
         if found is not None:
@@ -189,7 +190,7 @@ class Approvals:
         self._refusal(found.request, found.decision.reason, message, item.by)
 
     def _refusal(self, request: ApprovalRequest, reason: str, message: str, by: str) -> None:
-        self.publish(_approval.refusal(request, reason, message, by, self.layout.root))
+        self.page.publish(_approval.refusal(request, reason, message, by, self.layout.root))
 
     async def settle_all(self) -> None:
         settled, self.pending = list(self.pending.values()), {}

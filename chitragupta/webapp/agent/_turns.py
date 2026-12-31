@@ -2,26 +2,22 @@
 Every way a turn ends leaves nothing of it for the next one.
 """
 
-import asyncio
-import itertools
 from collections.abc import Callable
 from typing import Any
 
-from chitragupta.core import tokens
 from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _reading
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._approvals import Approvals
 from chitragupta.webapp.agent._errors import error
-from chitragupta.webapp.agent._event_buffer import EventBuffer
-from chitragupta.webapp.agent._feedback import FeedbackRelay
+from chitragupta.webapp.agent._feedback import Feedback
 from chitragupta.webapp.agent._model_choice import ModelChoice
-from chitragupta.webapp.agent._page_stream import PageStream
+from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._rewrite_rounds import Round
 from chitragupta.webapp.agent._session_kit import Subscriber
 from chitragupta.webapp.agent._summary import Asked, SummaryRelay
 from chitragupta.webapp.agent._tasks import Tasks
-from chitragupta.webapp.agent._turn_marks import TurnMarks
+from chitragupta.webapp.agent._turn_marks import TurnMarks, where
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import (
     Adapter,
@@ -40,7 +36,7 @@ from chitragupta.webapp.agent.scope_files import ScopeFile
 TEXT_KEPT = 8192
 
 
-class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.ReadingRelay, Approvals):
+class Turns(SummaryRelay, _reading.ReadingRelay, Approvals):
     def __init__(
         self,
         adapter: Adapter,
@@ -56,22 +52,17 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
         self.adapter, self.binder = adapter, binder
         self.scope_file, self.layout, self._run = scope_file, layout, run
         self._is_closing, self.choose, self.prompt = closing, choose, prompt
-        self._seq = itertools.count(1)
         self.turn = 0
         self.running = self.resumed = self.stopped = self._readying = False
         self._resume: str | None = None
         self.background: tuple[str, ...] = ()
-        self.buffer = EventBuffer()
         self.pending: dict[str, Pending] = {}
         self.grants: set[tuple[str, ...]] = set()
         self._once: dict[str, list[str]] = {}
         self._text = ""
-        self.subscriber: Subscriber | None = None
-        self._log_at = self._marked_to = 0
-        self.marks = Tasks()
-        self._feedback_calls: set[str] = set()
-        self._last_mark: asyncio.Task | None = None
-        self._marked_draft: str | None = None
+        self.page, self.marks = Page(), Tasks()
+        self._token_log = TurnMarks(run, self.marks)
+        self._feedback = Feedback(run, self.marks, self.page)
         self._summaries, self._threads, self._readings = {}, {}, {}
         self.runs = TurnRuns(run)
         self.models = ModelChoice(self.tell_models)
@@ -80,6 +71,43 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
     def _closing(self) -> bool:
         return self._is_closing()
 
+    def attach(self, after: int) -> Subscriber:
+        cards = [waiting.event for waiting in self.pending.values()]
+        found = self.page.attach(after, self.session_event(), cards)
+        # After the replay: the page drops what is numbered below what it has seen.
+        self.tell_models()
+        self._follow()
+        return found
+
+    def detach(self) -> None:
+        self.page.subscriber = None
+        self._follow()
+
+    def tell_models(self) -> None:
+        event = self.models.event(fixed=self.turn > 0 or self.resumed)
+        if event is not None:
+            self.page.publish(event, keep=False)
+
+    def tell_session(self) -> None:
+        self.page.publish(self.session_event(), keep=False)
+
+    def session_event(self) -> dict:
+        note = None if self.stopped else self.adapter.note
+        state = "stopped" if self.stopped else "running" if self.running else "idle"
+        return {
+            "kind": "session",
+            "agent": None,
+            "session_id": self.adapter.session_id,
+            "harness": self.adapter.harness,
+            "scope": self.scope_file.first,
+            "state": "starting" if note is not None else state,
+            "resumed": self.resumed,
+            "resume": self.adapter.resume,
+            "binding": self.binder.state(),
+            "background": bool(self.background),
+            **({"note": note} if note is not None else {}),
+        }
+
     def resumes(self, resume: str | None) -> None:
         self.resumed, self._resume = resume is not None, resume
 
@@ -87,19 +115,19 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
         return not (self.running or self._adrift(asked))
 
     def opens(self, asked: Asked | Round | None) -> None:
-        # Inline, not on the core executor: a queued read must not let this turn's marks in first.
-        self._log_at = tokens.log_size()
+        self._token_log.opens()
         self.running = self._readying = True
         self._asks(asked)
 
     async def ready(self, choice: Choice, still: Callable[[], None]) -> None:
         await self.models.settle(self.adapter, choice, started=self.turn > 0)
         still()
-        await self._start_turn()
+        binding = self.binder.state()
+        await self._token_log.start(self.adapter, None if binding is None else binding["draft"])
         still()
         binding = self.binder.state()
         if binding is not None:
-            await self.runs.start(binding["draft"], *self._where())
+            await self.runs.start(binding["draft"], *where(self.adapter))
             still()
 
     def gives_up(self, asked: Asked | Round | None, *, here: bool) -> None:
@@ -113,9 +141,10 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
     def begins(self, text: str, asked: Asked | Round | None) -> None:
         self._readying = False
         self.turn += 1
-        self.buffer, self._text = EventBuffer(), ""
+        self.page.clear()
+        self._text = ""
         said = text if asked is None else asked.label
-        self.publish({"kind": "prompt", "agent": None, "text": said, "turn": self.turn})
+        self.page.publish({"kind": "prompt", "agent": None, "text": said, "turn": self.turn})
         self._begins(asked)
         if self.turn == 1:
             self.tell_models()
@@ -136,8 +165,9 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
 
     def renew(self, adapter: Adapter) -> None:
         self.grants.clear()
-        self.buffer, self._text, self.turn = EventBuffer(), "", 0
-        self._marked_draft = None
+        self.page.clear()
+        self._text, self.turn = "", 0
+        self._token_log.forget()
         self._summaries.clear()
         self._tools_back()
         self.adapter = adapter
@@ -188,8 +218,8 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
             self.binder.boundary("call", event["call"])
         elif kind == "turn_end" or (kind == "error" and event["fatal"]):
             self._over(event)
-        self._relay(event)
-        self.publish(event)
+        self._feedback.heard(event, self.adapter)
+        self.page.publish(event)
         self._asked_event(event)
 
     def _over(self, event: dict) -> None:
@@ -202,3 +232,11 @@ class Turns(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Reading
         self._name_run(event)
         self._mark_turn()
         self.models.retry(self.adapter)
+
+    def _mark_turn(self) -> None:
+        binding = self.binder.state()
+        if binding is not None:
+            self.runs.end(binding["draft"], *where(self.adapter))
+        # A reading's tokens are its draft's, though the draft is not handed over.
+        draft = self._read_draft if binding is None else binding["draft"]
+        self._token_log.end(self.adapter, draft)

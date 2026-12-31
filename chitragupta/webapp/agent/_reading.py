@@ -15,10 +15,11 @@ from chitragupta.core.policy.actions import Decision, Layout
 from chitragupta.core.draft.dossier import READER_JSON
 from chitragupta.core.review.handoff import discard
 from chitragupta.core.review.reader.saved import saved_since
+from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._reading_state import REFUSED, Reader, Reading, heard, reason_of
 from chitragupta.webapp.agent._rewrite import RewriteRelay
 from chitragupta.webapp.agent._rewrite_rounds import Round
-from chitragupta.webapp.agent._session_kit import NoReading, Saving, Subscriber
+from chitragupta.webapp.agent._session_kit import NoReading, Saving
 from chitragupta.webapp.agent._summary import Asked
 from chitragupta.webapp.agent.adapter import ApprovalRequest
 from chitragupta.webapp.agent.scope_files import ScopeFile
@@ -47,9 +48,8 @@ class ReadingRelay(RewriteRelay):
     layout: Layout
     running: bool
     scope_file: ScopeFile
-    subscriber: Subscriber | None
+    page: Page
     _closing: bool
-    _final: Callable[[dict], None]
     interrupt: Callable[[], Coroutine]
     _readings: dict[str, Reading]
     # The conversation itself is the reader, in the request that runs.
@@ -82,7 +82,7 @@ class ReadingRelay(RewriteRelay):
 
     def _follow(self) -> None:
         """What the scope lets be saved unasked: a reading whose line the page can show."""
-        shown = self.subscriber is not None
+        shown = self.page.subscriber is not None
         followed = {
             (each.draft, each.card)
             for each in self._live()
@@ -93,22 +93,18 @@ class ReadingRelay(RewriteRelay):
         except OSError as exc:
             log.warning("a reading could not be let save (%s)", type(exc).__name__)
 
-    def detach(self) -> None:
-        self.subscriber = None
-        self._follow()
-
     # A new request empties what a page opened later is told.
     def _begins(self, asked: Asked | Round | None) -> None:
         super()._begins(asked)
         self._reads_itself, self._read_draft = False, None
         for each in self._readings.values():
-            self.publish(each.event())
+            self.page.publish(each.event())
 
     def _tell_reading(self, found: Reading) -> None:
         self._follow()
         if found.state != found.told:
             found.told = found.state
-            self._final(found.event())
+            self.page.replace(found.event())
 
     def _asked_event(self, event: dict) -> None:
         super()._asked_event(event)
@@ -160,7 +156,7 @@ class ReadingRelay(RewriteRelay):
             return
         reader.call, reader.alone, reader.since = call, alone, utc_instant()
         reader.saving, reader.answered, reader.done = True, False, False
-        found.shown = self.subscriber is not None
+        found.shown = self.page.subscriber is not None
         self._tell_reading(found)
 
     def _reading_result(self, event: dict) -> None:
@@ -243,7 +239,7 @@ class ReadingRelay(RewriteRelay):
         else:
             found.told = "cancelled" if found.stopping else "failed"
             says = CANCELLED if found.stopping else f"Nothing was saved: {why}"
-        self._final(found.event(says, saved[1] if saved else None))
+        self.page.replace(found.event(says, saved[1] if saved else None))
 
     async def _take_away(self, found: Reading, sure: bool) -> None:
         """What a reader wrote before it was stopped, which a later run would take in."""

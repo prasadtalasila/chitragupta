@@ -7,67 +7,56 @@ import logging
 
 from chitragupta.core import config, tokens
 from chitragupta.webapp.agent._tasks import Tasks
-from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter
-from chitragupta.webapp.agent.draft_binding import Binder, Run
+from chitragupta.webapp.agent.draft_binding import Run
 
 log = logging.getLogger(__name__)
 
 TOKEN_HARNESS = {"claude": "claude-code", "codex": "codex", "opencode": "opencode"}
 
 
+def where(adapter: Adapter) -> tuple[str, str | None]:
+    return TOKEN_HARNESS[adapter.harness], adapter.session_id
+
+
 class TurnMarks:
-    """The part of `Turns` that marks; `Turns` sets every attribute."""
+    def __init__(self, run: Run, tasks: Tasks) -> None:
+        self._run, self._tasks = run, tasks
+        self._log_at = self._marked_to = 0
+        self._last: asyncio.Task | None = None
+        self._marked_draft: str | None = None
 
-    adapter: Adapter
-    binder: Binder
-    _run: Run
-    runs: TurnRuns
-    _log_at: int
-    _marked_to: int
-    marks: Tasks
-    _last_mark: asyncio.Task | None
-    _marked_draft: str | None
-    _read_draft: str | None
+    def opens(self) -> None:
+        # Inline, not on the core executor: a queued read must not let this turn's marks in first.
+        self._log_at = tokens.log_size()
 
-    def _where(self) -> tuple[str, str | None]:
-        return TOKEN_HARNESS[self.adapter.harness], self.adapter.session_id
+    def forget(self) -> None:
+        self._marked_draft = None
 
-    async def _start_turn(self) -> None:
+    async def start(self, adapter: Adapter, draft: str | None) -> None:
         """No start when the last turn marked this draft: a subagent's spend since stays with it."""
-        binding, session_id = self.binder.state(), self.adapter.session_id
-        draft = None if binding is None else binding["draft"]
+        session_id = adapter.session_id
         if session_id is None or (draft is not None and draft == self._marked_draft):
             return
         try:
-            harness, environ = TOKEN_HARNESS[self.adapter.harness], self.adapter.environment
+            harness, environ = TOKEN_HARNESS[adapter.harness], adapter.environment
             # `wait`, not `await`: an abandoned prompt must not cancel the previous turn's mark.
-            if self._last_mark is not None:
-                await asyncio.wait([self._last_mark])
+            if self._last is not None:
+                await asyncio.wait([self._last])
             await self._run(
                 tokens.start_run, harness, session_id, draft, environ, config.PROJECT_ROOT
             )
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("starting the token log failed (%s)", type(exc).__name__)
 
-    def _mark_turn(self) -> None:
-        binding, session_id = self.binder.state(), self.adapter.session_id
-        if binding is not None:
-            self.runs.end(binding["draft"], *self._where())
-        # A reading's tokens are its draft's, though the draft is not handed over.
-        draft = self._read_draft if binding is None else binding["draft"]
+    def end(self, adapter: Adapter, draft: str | None) -> None:
+        harness, session_id = where(adapter)
         if draft is None or session_id is None:
             self._marked_draft = None
             return
         self._marked_draft = draft
-        args = (
-            TOKEN_HARNESS[self.adapter.harness],
-            session_id,
-            draft,
-            self.adapter.environment,
-            config.PROJECT_ROOT,
-        )
-        self._last_mark = self.marks.start(self._mark(args, self._log_at, self._last_mark))
+        args = harness, session_id, draft, adapter.environment, config.PROJECT_ROOT
+        self._last = self._tasks.start(self._mark(args, self._log_at, self._last))
 
     async def _mark(self, args: tuple, log_at: int, previous: asyncio.Task | None) -> None:
         # The previous turn's mark may land after this turn began: look past it, not at it.

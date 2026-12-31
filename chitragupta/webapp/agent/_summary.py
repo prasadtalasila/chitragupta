@@ -17,8 +17,8 @@ from chitragupta.core.draft.query._summary import (
     summary_prompt,
 )
 from chitragupta.core.refusals import NotFound
-from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._model_choice import ModelChoice
+from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._session_kit import DraftBound, RewriteRuns, SummaryRuns
 from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent.adapter import Adapter
@@ -82,10 +82,9 @@ class SummaryRelay:
     adapter: Adapter
     binder: Binder
     models: ModelChoice
-    buffer: EventBuffer
     _run: Run
     marks: Tasks
-    publish: Callable[..., dict]
+    page: Page
     prompt: Callable[..., object]
     _summaries: dict[str, Asked]
     _writing: Asked | None = None
@@ -139,7 +138,7 @@ class SummaryRelay:
         self._read_passages = asked is not None or (self._read_passages and bool(self.background))
         if asked is not None:
             self._summaries[asked.id] = asked
-            self.publish(asked.event("writing"))
+            self.page.publish(asked.event("writing"))
 
     def _summary_event(self, event: dict) -> None:
         asked = self._writing
@@ -171,7 +170,7 @@ class SummaryRelay:
             check=check_summary(text, asked.shown, asked.words),
         )
         if asked.saved is None:
-            self._final(asked.event("done"))
+            self.page.replace(asked.event("done"))
         else:
             self._begin_filing(asked)
 
@@ -179,12 +178,7 @@ class SummaryRelay:
         asked, self._writing = self._writing, None
         if asked is not None:
             del self._summaries[asked.id]
-            self._final(asked.event("failed", why))
-
-    # In place of the earlier events with its id, so a later page is told once.
-    def _final(self, event: dict) -> None:
-        self.buffer.drop(event["kind"], event["id"])
-        self.publish(event)
+            self.page.replace(asked.event("failed", why))
 
     # One of the marks, which the session's end waits for.
     def _begin_filing(self, asked: Asked) -> None:
@@ -198,7 +192,7 @@ class SummaryRelay:
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("a summary could not be filed (%s)", type(exc).__name__)
             asked.saved = None
-        self._final(asked.event("done"))
+        self.page.replace(asked.event("done"))
 
     def writing(self, id: str) -> bool:  # pylint: disable=redefined-builtin
         return self._writing is not None and self._writing.id == id

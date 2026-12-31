@@ -12,6 +12,7 @@ from chitragupta.core.policy.cards import MESSAGES
 from chitragupta.core.refusals import NotFound, Refusal
 from chitragupta.core.review.feedback import FeedbackPlace
 from chitragupta.core.review.feedback.rewrite import NOT_SHOWN, RewriteRefused, Rewritten
+from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._rewrite_rounds import (
     NewRewrite,
     Round,
@@ -23,6 +24,7 @@ from chitragupta.webapp.agent._rewrite_rounds import (
 from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver
 from chitragupta.webapp.agent._summary import Asked
 from chitragupta.webapp.agent._tasks import Tasks
+from chitragupta.webapp.agent._turn_marks import where
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest
 from chitragupta.webapp.agent.draft_binding import Run
@@ -64,8 +66,7 @@ class RewriteRelay:
     _choosing: int
     _asking: Asked | None
     _writing: Asked | None
-    publish: Callable[..., dict]
-    _where: Callable[[], tuple[str, str | None]]
+    page: Page
     _summary_begins: Callable[[Asked | None], None]
     _summary_event: Callable[[dict], None]
     _summary_failed: Callable[[str], None]
@@ -194,7 +195,7 @@ class RewriteRelay:
 
     def _name_run(self, event: dict) -> None:
         if self._rewriting is not None and event.get("stop") == "done":
-            self._rewriting.run = self.runs.now(self._rewriting.thread.draft, *self._where())
+            self._rewriting.run = self.runs.now(self._rewriting.thread.draft, *where(self.adapter))
 
     def _asked_event(self, event: dict) -> None:
         self._summary_event(event)
@@ -280,7 +281,7 @@ class RewriteRelay:
     ) -> None:
         asked.thread.told = asked.event(state, why, reply, run)
         if asked.thread.id in self._threads:
-            self.publish(asked.thread.told, keep=False)
+            self.page.publish(asked.thread.told, keep=False)
 
     def _say(self, line: str) -> None:
-        self.publish({"kind": "text", "agent": None, "delta": line})
+        self.page.publish({"kind": "text", "agent": None, "delta": line})
