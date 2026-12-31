@@ -5,7 +5,6 @@ wrote.
 
 import logging
 import secrets
-from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from chitragupta.core.draft.query._passages import Mode, QueryPassage, ref_of
@@ -17,16 +16,14 @@ from chitragupta.core.draft.query._summary import (
     summary_prompt,
 )
 from chitragupta.core.refusals import NotFound
-from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._page_stream import Page
-from chitragupta.webapp.agent._session_kit import DraftBound, RewriteRuns, SummaryRuns
 from chitragupta.webapp.agent._tasks import Tasks
-from chitragupta.webapp.agent.adapter import Adapter
-from chitragupta.webapp.agent.draft_binding import Binder, Run
-from chitragupta.webapp.agent.events import Choice
+from chitragupta.webapp.agent.draft_binding import Run
+from chitragupta.webapp.agent.events import Harness
 
 log = logging.getLogger(__name__)
 
+# Of the reply to a summary or a rewrite.
 TEXT_KEPT = 16_384
 GONE = "The webapp no longer holds that summary. Summarise again."
 STOPPED = "The turn was stopped before the summary was finished."
@@ -56,6 +53,10 @@ class Asked:
         return summary_label(self.query, self.shown)
 
     @property
+    def prompt(self) -> str:
+        return summary_prompt(self.query, self.shown, self.words)
+
+    @property
     def query_key(self) -> tuple[str, Mode, str | None]:
         return self.query, self.mode, self.collection
 
@@ -76,113 +77,39 @@ class Asked:
         }
 
 
-class SummaryRelay:
-    """The part of `Turns` that asks for summaries; `Turns` sets every attribute."""
+class Summaries:
+    def __init__(self, run: Run, tasks: Tasks, page: Page) -> None:
+        self._run, self._tasks, self._page = run, tasks, page
+        self._summaries: dict[str, Asked] = {}
 
-    adapter: Adapter
-    binder: Binder
-    models: ModelChoice
-    _run: Run
-    marks: Tasks
-    page: Page
-    prompt: Callable[..., object]
-    _summaries: dict[str, Asked]
-    _writing: Asked | None = None
-    # Its prompt is not sent yet.
-    _asking: Asked | None = None
-    _choosing: int = 0
-    _read_passages: bool = False
-    _writes_rewrite: Callable[[], bool]
-    background: tuple[str, ...]
+    def renew(self) -> None:
+        self._summaries.clear()
 
-    async def summarise(
-        self,
-        query: str,
-        mode: Mode,
-        shown: list[QueryPassage],
-        choice: Choice | None,
-        saved: str | None = None,
-        *,
-        collection: str | None = None,
-        words: int = DEFAULT_WORDS,
-    ) -> str:
-        """Refused with a draft bound: a hostile passage could have the agent write it unasked."""
-        if self.binder.state() is not None or self._choosing:
-            raise DraftBound
-        asked = Asked(query, mode, shown, saved, collection, words)
-        await self.prompt(summary_prompt(query, shown, words), choice, asked)  # type: ignore[misc]
-        return asked.id
+    def begins(self, asked: Asked) -> None:
+        self._summaries[asked.id] = asked
+        self._page.publish(asked.event("writing"))
 
-    def _reads_quotes(self) -> bool:
-        """Whether the agent, or a subagent that outlives its summary, may be acting on passages."""
-        reads = self._asking or self._writing or (self._read_passages and self.background)
-        return bool(reads)
-
-    async def chosen(self, draft: str | None) -> None:
-        """The other half of `summarise`'s refusal: no draft is bound until its turn ends, and every
-        subagent that read the passages with it.
-        """
-        if draft is not None and self._reads_quotes():
-            raise SummaryRuns
-        if draft is not None and self._writes_rewrite():
-            raise RewriteRuns
-        self._choosing += 1
-        try:
-            await self.binder.bind(draft)
-        finally:
-            self._choosing -= 1
-
-    def _summary_begins(self, asked: Asked | None) -> None:
-        self._writing, self._asking = asked, None
-        # A subagent of an earlier summary may still run.
-        self._read_passages = asked is not None or (self._read_passages and bool(self.background))
-        if asked is not None:
-            self._summaries[asked.id] = asked
-            self.page.publish(asked.event("writing"))
-
-    def _summary_event(self, event: dict) -> None:
-        asked = self._writing
-        if asked is None or event["agent"] is not None:
-            return
-        kind = event["kind"]
-        if kind == "text":
-            asked.text = (asked.text + event["delta"])[:TEXT_KEPT]
-        elif kind == "command":
-            # What it says before a tool call is about the call.
-            asked.text = ""
-        elif kind == "error" and event["fatal"]:
-            self._summary_failed(event["message"])
-        elif kind == "turn_end":
-            self._summary_ends(asked, event["stop"])
-
-    def _summary_ends(self, asked: Asked, stop: str) -> None:
+    def ends(self, asked: Asked, stop: str, *, harness: Harness, model: str | None) -> None:
         text = asked.text.strip()
         if stop != "done" or not text:
-            self._summary_failed(_WHY.get(stop, SILENT))
+            self.failed(asked, _WHY.get(stop, SILENT))
             return
-        self._writing = None
         asked.summary = QuerySummary(
             text=text,
             written=now(),
-            harness=self.adapter.harness,
-            model=self.models.running,
+            harness=harness,
+            model=model,
             given=[ref_of(passage) for passage in asked.shown],
             check=check_summary(text, asked.shown, asked.words),
         )
         if asked.saved is None:
-            self.page.replace(asked.event("done"))
+            self._page.replace(asked.event("done"))
         else:
-            self._begin_filing(asked)
+            self._tasks.start(self._file(asked))
 
-    def _summary_failed(self, why: str) -> None:
-        asked, self._writing = self._writing, None
-        if asked is not None:
-            del self._summaries[asked.id]
-            self.page.replace(asked.event("failed", why))
-
-    # One of the marks, which the session's end waits for.
-    def _begin_filing(self, asked: Asked) -> None:
-        self.marks.start(self._file(asked))
+    def failed(self, asked: Asked, why: str) -> None:
+        del self._summaries[asked.id]
+        self._page.replace(asked.event("failed", why))
 
     async def _file(self, asked: Asked) -> None:
         try:
@@ -192,10 +119,7 @@ class SummaryRelay:
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("a summary could not be filed (%s)", type(exc).__name__)
             asked.saved = None
-        self.page.replace(asked.event("done"))
-
-    def writing(self, id: str) -> bool:  # pylint: disable=redefined-builtin
-        return self._writing is not None and self._writing.id == id
+        self._page.replace(asked.event("done"))
 
     def file_under(self, id: str, saved: str) -> None:  # pylint: disable=redefined-builtin
         """For a query saved while its summary was being written; it may have ended since."""
@@ -204,7 +128,7 @@ class SummaryRelay:
             return
         asked.saved = saved
         if asked.summary is not None:
-            self._begin_filing(asked)
+            self._tasks.start(self._file(asked))
 
     def summary(self, id: str) -> QuerySummary:  # pylint: disable=redefined-builtin
         asked = self._summaries.get(id)

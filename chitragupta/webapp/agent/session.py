@@ -16,7 +16,7 @@ from chitragupta.webapp.agent import _reading, _rewrite, _summary
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._rewrite_rounds import NewRewrite, Round
-from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Working
+from chitragupta.webapp.agent._session_kit import Busy, DraftBound, Starting, Subscriber, Working
 from chitragupta.webapp.agent._summary import Asked
 from chitragupta.webapp.agent._turns import Turns
 from chitragupta.webapp.agent.adapter import Adapter
@@ -52,8 +52,8 @@ class Session:  # pylint: disable=too-many-public-methods
             run,
             closing=lambda: self._closing,
             choose=self.choose,
-            prompt=self.prompt,
         )
+        self._answers, self._approvals = self._turns.answers, self._turns.approvals
         self.binder.publish = self._turns.page.publish
         self.models = self._turns.models
         self._marks = self._turns.marks
@@ -122,15 +122,15 @@ class Session:  # pylint: disable=too-many-public-methods
 
     @property
     def background(self) -> tuple[str, ...]:
-        return self._turns.background
+        return self._turns.ask.background
 
     @property
     def pending(self) -> dict[str, Pending]:
-        return self._turns.approvals.pending
+        return self._approvals.pending
 
     @property
     def grants(self) -> set[tuple[str, ...]]:
-        return self._turns.approvals.grants
+        return self._approvals.grants
 
     @property
     def buffer(self) -> EventBuffer:
@@ -158,7 +158,7 @@ class Session:  # pylint: disable=too-many-public-methods
         await self.interrupt()
 
     async def answer(self, request: str, answer: str) -> str:
-        return await self._turns.approvals.answer(request, answer)
+        return await self._approvals.answer(request, answer)
 
     async def summarise(
         self,
@@ -171,35 +171,45 @@ class Session:  # pylint: disable=too-many-public-methods
         collection: str | None = None,
         words: int = DEFAULT_WORDS,
     ) -> str:
-        return await self._turns.summarise(
-            query, mode, shown, choice, saved, collection=collection, words=words
-        )
+        """Refused with a draft bound: a hostile passage could have the agent write it unasked."""
+        if self.binder.state() is not None or self._turns.ask.choosing:
+            raise DraftBound
+        asked = Asked(query, mode, shown, saved, collection, words)
+        await self.prompt(asked.prompt, choice, asked)
+        return asked.id
 
     def writing(self, id: str) -> bool:  # pylint: disable=redefined-builtin
-        return self._turns.writing(id)
+        asked = self._turns.ask.summary
+        return asked is not None and asked.id == id
 
     def file_under(self, id: str, saved: str) -> None:  # pylint: disable=redefined-builtin
-        self._turns.file_under(id, saved)
+        self._answers.summaries.file_under(id, saved)
 
     def summary(self, id: str) -> QuerySummary:  # pylint: disable=redefined-builtin
-        return self._turns.summary(id)
+        return self._answers.summaries.summary(id)
 
     async def rewrite(self, new: NewRewrite, choice: Choice | None) -> str:
-        return await self._turns.rewrite(new, choice)
+        return await self._ask_for(await self._answers.rewrites.first(new), choice)
 
     async def refine(self, thread: str, words: str | None, choice: Choice | None) -> str:
-        return await self._turns.refine(thread, words, choice)
+        asked = await self._answers.rewrites.again(thread, words)
+        return await self._ask_for(asked, choice)
+
+    async def _ask_for(self, asked: Round, choice: Choice | None) -> str:
+        await self.prompt(asked.prompt, choice, asked)
+        return asked.thread.id
 
     def threads(self, ids: Sequence[str]) -> list[dict]:
-        return self._turns.threads(ids)
+        return self._answers.rewrites.threads(ids)
 
     def forget(self, ids: Sequence[str]) -> None:
-        self._turns.forget(ids)
+        self._answers.rewrites.forget(ids)
 
     async def choose(self, draft: str | None) -> None:
         if self._closing:
             raise Busy
-        await self._turns.chosen(draft)
+        with self._turns.ask.handing_over(draft):
+            await self.binder.bind(draft)
         self._turns.tell_session()
 
     async def rollback(self) -> RolledBack:
@@ -229,7 +239,7 @@ class Session:  # pylint: disable=too-many-public-methods
 
     async def close(self, why: str | None = None) -> None:
         self._closing = True
-        await self._turns.approvals.settle_all()
+        await self._approvals.settle_all()
         # Before the process stops: uvicorn waits on an open stream however long that takes.
         if why is not None:
             self._turns.page.close(why)
@@ -248,9 +258,9 @@ class Session:  # pylint: disable=too-many-public-methods
 
     async def _end(self) -> None:
         self._closing = True
-        self._turns.ask_failed(_summary.RENEWED, _rewrite.RENEWED)
+        self._answers.failed(_summary.RENEWED, _rewrite.RENEWED)
         self.models.end()
-        await self._turns.approvals.settle_all()
+        await self._approvals.settle_all()
         await self.adapter.stop()
         await self._reading
         self._turns.readings.end(_reading.RENEWED, drops=True)
@@ -272,10 +282,10 @@ class Session:  # pylint: disable=too-many-public-methods
             )
             # Nothing would answer its next call: refuse prompts until a new conversation.
             self._broken = True
-            self._turns.ask_failed(_summary.CRASHED, _rewrite.CRASHED)
-            await self._turns.approvals.settle_all()
+            self._answers.failed(_summary.CRASHED, _rewrite.CRASHED)
+            await self._approvals.settle_all()
             self._turns.crashed()
             await adapter.stop()
             # Only once the process has ended: its subagents run inside it.
-            self._turns.background = ()
+            self._turns.ask.background = ()
             self._turns.readings.end(_reading.CRASHED, drops=True)

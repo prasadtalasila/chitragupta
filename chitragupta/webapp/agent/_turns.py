@@ -2,21 +2,21 @@
 Every way a turn ends leaves nothing of it for the next one.
 """
 
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
 
-from chitragupta.core.policy.actions import Decision, Layout
+from chitragupta.core.policy.actions import Layout
+from chitragupta.webapp.agent._answers import Answers
 from chitragupta.webapp.agent._approvals import Approvals
 from chitragupta.webapp.agent._errors import error
 from chitragupta.webapp.agent._feedback import Feedback
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._reading import Readings
-from chitragupta.webapp.agent._rewrite import RewriteRelay
 from chitragupta.webapp.agent._rewrite_rounds import Round
 from chitragupta.webapp.agent._session_kit import Subscriber
-from chitragupta.webapp.agent._summary import Asked, SummaryRelay
+from chitragupta.webapp.agent._summary import Asked
 from chitragupta.webapp.agent._tasks import Tasks
+from chitragupta.webapp.agent._turn_ask import TurnAsk
 from chitragupta.webapp.agent._turn_marks import TurnMarks, where
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import (
@@ -34,7 +34,7 @@ from chitragupta.webapp.agent.events import Choice
 from chitragupta.webapp.agent.scope_files import ScopeFile
 
 
-class Turns(SummaryRelay, RewriteRelay):
+class Turns:
     def __init__(
         self,
         adapter: Adapter,
@@ -44,20 +44,18 @@ class Turns(SummaryRelay, RewriteRelay):
         run: Run,
         *,
         closing: Callable[[], bool],
-        choose: Callable[[str | None], Any],
-        prompt: Callable[..., Any],
+        choose: Callable[[str | None], Awaitable[None]],
     ) -> None:
         self.adapter, self.binder = adapter, binder
-        self.scope_file, self.layout, self._run = scope_file, layout, run
-        self.prompt = prompt
+        self._scope_file = scope_file
         self.turn = 0
         self.running = self.resumed = self.stopped = self._readying = False
         self._resume: str | None = None
-        self.background: tuple[str, ...] = ()
-        self.page, self.marks = Page(), Tasks()
+        self.page, self.marks, self.ask = Page(), Tasks(), TurnAsk()
+        ask = self.ask
         self._token_log = TurnMarks(run, self.marks)
         self._feedback = Feedback(run, self.marks, self.page)
-        self.readings = Readings(run, self.marks, self.page, scope_file, layout, closing)
+        readings = self.readings = Readings(run, self.marks, self.page, scope_file, layout, closing)
         self.approvals = Approvals(
             adapter,
             scope_file,
@@ -65,10 +63,10 @@ class Turns(SummaryRelay, RewriteRelay):
             self.page,
             closing=closing,
             choose=choose,
-            refused=self._refused,
-            reads_quotes=self._reads_quotes,
+            refused=lambda request: readings.refused(request) or ask.refused(request),
+            reads_quotes=ask.reads_quotes,
         )
-        self._summaries, self._threads = {}, {}
+        self.answers = Answers(ask, run, self.marks, self.page)
         self.runs = TurnRuns(run)
         self.models = ModelChoice(self.tell_models)
 
@@ -100,12 +98,12 @@ class Turns(SummaryRelay, RewriteRelay):
             "agent": None,
             "session_id": self.adapter.session_id,
             "harness": self.adapter.harness,
-            "scope": self.scope_file.first,
+            "scope": self._scope_file.first,
             "state": "starting" if note is not None else state,
             "resumed": self.resumed,
             "resume": self.adapter.resume,
             "binding": self.binder.state(),
-            "background": bool(self.background),
+            "background": bool(self.ask.background),
             **({"note": note} if note is not None else {}),
         }
 
@@ -113,12 +111,12 @@ class Turns(SummaryRelay, RewriteRelay):
         self.resumed, self._resume = resume is not None, resume
 
     def free(self, asked: Asked | Round | None) -> bool:
-        return not (self.running or self._adrift(asked))
+        return not (self.running or self.ask.adrift(asked))
 
     def opens(self, asked: Asked | Round | None) -> None:
         self._token_log.opens()
         self.running = self._readying = True
-        self._asks(asked)
+        self.ask.waits(asked)
 
     async def ready(self, choice: Choice, still: Callable[[], None]) -> None:
         await self.models.settle(self.adapter, choice, started=self.turn > 0)
@@ -132,7 +130,7 @@ class Turns(SummaryRelay, RewriteRelay):
             still()
 
     def gives_up(self, asked: Asked | Round | None, *, here: bool) -> None:
-        self._asks_no_more(asked)
+        self.ask.waits_no_more(asked)
         if here:
             self.running = self._readying = False
             # A page that attached meanwhile was told a turn runs.
@@ -146,7 +144,7 @@ class Turns(SummaryRelay, RewriteRelay):
         self.approvals.begins()
         said = text if asked is None else asked.label
         self.page.publish({"kind": "prompt", "agent": None, "text": said, "turn": self.turn})
-        self._begins(asked)
+        self.answers.begins(asked, self.turn)
         self.readings.begins()
         if self.turn == 1:
             self.tell_models()
@@ -166,12 +164,11 @@ class Turns(SummaryRelay, RewriteRelay):
         self.approvals.renew(adapter)
         self.turn = 0
         self._token_log.forget()
-        self._summaries.clear()
-        self._tools_back()
+        self.answers.renew()
         self.adapter = adapter
 
     def ended(self) -> None:
-        self.background = ()
+        self.ask.background = ()
         self.approvals.drop_every_once()
         self.running = self._readying = False
 
@@ -188,13 +185,13 @@ class Turns(SummaryRelay, RewriteRelay):
         elif isinstance(item, Withdrawn):
             self.approvals.withdrawn(item)
         elif isinstance(item, Background):
-            self._subagents(item.tasks)
+            self.ask.subagents(item.tasks)
             self.readings.subagents(item.tasks, idle=self._idle())
             self.tell_session()
         elif isinstance(item, Unprompted):
-            self._astray = True
+            self.ask.astray = True
         elif isinstance(item, Echoed):
-            self._heard()
+            self.ask.starts_over()
         elif isinstance(item, Reported):
             if self.models.reported(item.model):
                 self.tell_models()
@@ -209,7 +206,7 @@ class Turns(SummaryRelay, RewriteRelay):
             self.resumed = self.resumed and self.adapter.session_id == self._resume
             self.tell_session()
             return
-        if self._withheld(event):
+        if self.ask.withheld(event):
             return
         if kind == "text" and event["agent"] is None:
             self.approvals.heard(event["delta"])
@@ -220,14 +217,11 @@ class Turns(SummaryRelay, RewriteRelay):
             self._over(event)
         self._feedback.heard(event, self.adapter)
         self.page.publish(event)
-        self._asked_event(event)
-        self.readings.heard(event, self.background, idle=self._idle())
-
-    def _refused(self, request: ApprovalRequest) -> Decision | None:
-        return self.readings.refused(request) or self._tools_refused(request)
+        self.answers.heard(event, self.adapter.harness, self.models.running)
+        self.readings.heard(event, self.ask.background, idle=self._idle())
 
     def _idle(self) -> bool:
-        return not self.running and not self.background
+        return not self.running and not self.ask.background
 
     def _over(self, event: dict) -> None:
         if event["kind"] == "turn_end":
@@ -236,7 +230,10 @@ class Turns(SummaryRelay, RewriteRelay):
         self.running = self._readying
         self.approvals.drop_every_once()
         self.binder.boundary("poll")
-        self._name_run(event)
+        rewrite = self.ask.rewrite
+        # Before the mark, which closes the run in the journal.
+        if rewrite is not None and event.get("stop") == "done":
+            rewrite.run = self.runs.now(rewrite.thread.draft, *where(self.adapter))
         self._mark_turn()
         self.models.retry(self.adapter)
 

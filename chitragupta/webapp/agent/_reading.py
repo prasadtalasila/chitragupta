@@ -184,7 +184,7 @@ class Readings:
             self._work(each)
         self.follow()
 
-    # One of the marks, which the session's end waits for.
+    # One of the tasks the session's end waits for.
     def _work(self, found: Reading) -> None:
         answered = any(each.answered for each in found.readers.values())
         if found.working or not (answered or found.ended):
