@@ -91,8 +91,8 @@ def parsed(raw: Mapping[str, object]) -> tuple[AuthorProfile | None, list[Profil
 - [ ] **Step 1: Write the failing tests.** The design's `build-and-repair`
   example gives every field. One fault each, naming the key, for: a missing
   `title`, `summary`, `genres` or `prefers`; an empty `prefers`; an unknown key
-  at the top, in `[[prefers]]`, in `[[avoids]]` and in `[shape.<genre>]`; `where =
-  "page"`; `core = "yes"`; a note of two lines; three section shapes; genre
+  at the top, in `[[prefers]]`, in `[[avoids]]` and in `[shape.<genre>]`;
+  `where = "page"`; `core = "yes"`; a note of two lines; three section shapes; genre
   `novel`; genre `digest`, whose text says that its body is the sources' own
   words; genre `research-paper`, whose text says that the catalogue has no
   column for it; a `[shape.survey]` when `genres` does not list `survey`; an empty
