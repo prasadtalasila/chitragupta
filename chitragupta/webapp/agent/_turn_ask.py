@@ -130,6 +130,6 @@ class TurnAsk:
             self._barred |= set(self.background)
 
     def spoke_unshown(self) -> bool:
-        """Once for each time: a stray turn said something the page was not told."""
+        """Whether a stray turn said something the page was not told; true once for each."""
         unshown, self._unshown = self._unshown, False
         return unshown
