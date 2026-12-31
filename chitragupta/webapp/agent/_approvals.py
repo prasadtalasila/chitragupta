@@ -12,9 +12,9 @@ from chitragupta.core.policy.actions import Decision, Layout
 from chitragupta.core.policy.several import decide_all, decide_quoted
 from chitragupta.webapp.agent import _approval, _signoff
 from chitragupta.webapp.agent._approval import Pending
+from chitragupta.webapp.agent._page_stream import Page
 from chitragupta.webapp.agent._session_kit import CardMoved, NoRequest, NotOffered
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest, Withdrawn
-from chitragupta.webapp.agent.draft_binding import Binder
 from chitragupta.webapp.agent.scope_files import ScopeFile
 
 log = logging.getLogger(__name__)
@@ -25,22 +25,42 @@ BY_INTERRUPT = "Refused: the turn was interrupted before the person answered."
 BY_CHANGED = "Refused: the call changed while it waited for an answer."
 UNJUDGED = "Refused: the webapp could not judge this call, so it refuses it."
 JUDGE_TRIES = 3
+TEXT_KEPT = 8192
 
 
 class Approvals:
-    adapter: Adapter
-    binder: Binder
-    scope_file: ScopeFile
-    layout: Layout
-    pending: dict[str, Pending]
-    grants: set[tuple[str, ...]]
-    _once: dict[str, list[str]]
-    _text: str
-    _closing: bool
-    _publish: Callable[..., dict]
-    choose: Callable[[str | None], Awaitable[None]]
-    _reads_quotes: Callable[[], bool]
-    _tools_refused: Callable[[ApprovalRequest], Decision | None]
+    def __init__(
+        self,
+        adapter: Adapter,
+        scope_file: ScopeFile,
+        layout: Layout,
+        page: Page,
+        *,
+        closing: Callable[[], bool],
+        choose: Callable[[str | None], Awaitable[None]],
+        refused: Callable[[ApprovalRequest], Decision | None],
+        reads_quotes: Callable[[], bool],
+    ) -> None:
+        self._adapter = adapter
+        self._scope_file, self._layout, self._page = scope_file, layout, page
+        self._closing, self._choose = closing, choose
+        self._tools_refused, self._reads_quotes = refused, reads_quotes
+        self.pending: dict[str, Pending] = {}
+        self.grants: set[tuple[str, ...]] = set()
+        self._once: dict[str, list[str]] = {}
+        # What the agent said in this turn, for a card.
+        self._text = ""
+
+    def heard(self, delta: str) -> None:
+        self._text = (self._text + delta)[-TEXT_KEPT:]
+
+    def begins(self) -> None:
+        self._text = ""
+
+    def renew(self, adapter: Adapter) -> None:
+        self._adapter = adapter
+        self.grants.clear()
+        self._text = ""
 
     async def answer(self, request: str, answer: str) -> str:
         found = self.pending.get(request)
@@ -52,10 +72,11 @@ class Approvals:
         if answer != "deny" and found.decision.reason == "sign_off":
             self._recheck(found)
         if answer == "draft":
-            await self.choose(found.decision.bind)
-        # Withdrawn while the snapshot ran: already refused.
-        if self.pending.pop(request, None) is None:
+            await self._choose(found.decision.bind)
+        # Withdrawn while the snapshot ran: already refused. A newer card can have the same id.
+        if self.pending.get(request) is not found:
             raise NoRequest(request)
+        del self.pending[request]
         if answer == "deny":
             await self._refuse(found.request, found.decision.reason, BY_PERSON, "person", found)
             return "deny"
@@ -67,15 +88,14 @@ class Approvals:
             return "deny"
         return "allow"
 
-    async def _judge(self, request: ApprovalRequest) -> None:
-        self.binder.boundary("poll")
-        if self._closing:
+    async def judge(self, request: ApprovalRequest) -> None:
+        if self._closing():
             await self._refuse(request, "closed", BY_CLOSED, "closed")
             return
         try:
             started = time.monotonic()
             decision = await self._decided(request)
-            if self._closing:
+            if self._closing():
                 await self._refuse(request, "closed", BY_CLOSED, "closed")
                 return
             self._log_decision(request, decision, started)
@@ -83,7 +103,7 @@ class Approvals:
                 await self._allow(request, None, False)
                 self._log(_approval.logged_answer(request, "conversation", "grant"))
             elif decision.verdict == "allow":
-                await self.adapter.answer(request, True)
+                await self._adapter.answer(request, True)
             elif decision.verdict == "deny":
                 await self._refuse(request, decision.reason, decision.message or "", "policy")
             else:
@@ -96,19 +116,19 @@ class Approvals:
     # as parsed and the frozen layout, and reads only the file system. A decision is applied only
     # if the scope it was made under still holds when it returns.
     async def _decided(self, request: ApprovalRequest) -> Decision:
-        judge = decide_all if self.adapter.harness == "claude" else decide_quoted
+        judge = decide_all if self._adapter.harness == "claude" else decide_quoted
         for _ in range(JUDGE_TRIES):
             refused = self._tools_refused(request)
             if refused is not None:
                 return refused
-            held = self.scope_file.scope
-            decision = await asyncio.to_thread(judge, request.actions, held, self.layout)
-            if self._closing or self.scope_file.scope == held:
+            held = self._scope_file.scope
+            decision = await asyncio.to_thread(judge, request.actions, held, self._layout)
+            if self._closing() or self._scope_file.scope == held:
                 return self._tools_refused(request) or decision
         raise RuntimeError("the scope changed on every judgement")
 
     def _log(self, event: dict) -> None:
-        security_log.write(self.layout.root, event)
+        security_log.write(self._layout.root, event)
 
     # Logging never changes a verdict, and never drops one: an event that cannot be built is
     # logged by its id and verdict, marked `unlogged`.
@@ -122,11 +142,10 @@ class Approvals:
     def _logged_decision(
         self, request: ApprovalRequest, decision: Decision, started: float
     ) -> None:
-        draft = self.scope_file.scope.draft
+        draft = self._scope_file.scope.draft
         scope = "read" if draft is None else f"draft:{draft}"
-        adapter = self.adapter
         event = _approval.logged_decision(
-            request, decision, adapter.harness, adapter.session_id, scope
+            request, decision, self._adapter.harness, self._adapter.session_id, scope
         )
         self._log({**event, "ms": round((time.monotonic() - started) * 1000)})
 
@@ -141,15 +160,15 @@ class Approvals:
     def _ask(self, request: ApprovalRequest, decision: Decision) -> None:
         card = decision.card or ""
         if decision.reason == "sign_off":
-            card = _signoff.card(_approval.subject(request), self.layout.root)
-        draft = self.scope_file.scope.draft
-        event = _approval.approval(request, decision, card, draft, self._text, self.layout.root)
-        self.pending[request.request] = Pending(request, decision, self._publish(event))
+            card = _signoff.card(_approval.subject(request), self._layout.root)
+        draft = self._scope_file.scope.draft
+        event = _approval.approval(request, decision, card, draft, self._text, self._layout.root)
+        self.pending[request.request] = Pending(request, decision, self._page.publish(event))
 
     def _recheck(self, found: Pending) -> None:
-        card = _signoff.card(_approval.subject(found.request), self.layout.root)
+        card = _signoff.card(_approval.subject(found.request), self._layout.root)
         if card != found.event["card"]:
-            found.event = self._publish({**found.event, "card": card})
+            found.event = self._page.publish({**found.event, "card": card})
             raise CardMoved(found.request.request)
 
     # A *for this draft* answer changes the scope and adds no one-shot entry:
@@ -161,25 +180,25 @@ class Approvals:
         if words is not None:
             # A list: a harness may ask twice under one call before it runs, and each entry is
             # used up by its own command.
-            nonce = self.scope_file.add_once(words)
+            nonce = self._scope_file.add_once(words)
             self._once.setdefault(request.call or request.request, []).append(nonce)
         if keep and found is not None:
             self.grants.update(found.decision.grants)
         if found is not None:
             self._answered(found, "allow")
-        await self.adapter.answer(request, True)
+        await self._adapter.answer(request, True)
 
     def _answered(self, found: Pending, verdict: str) -> None:
-        self._publish(_approval.answered(found, verdict))
+        self._page.publish(_approval.answered(found, verdict))
 
     async def _refuse(self, request, reason, message, by, found: Pending | None = None) -> None:
         if found is not None:
             self._answered(found, "deny")
-        self._drop_once(request.call or request.request)
+        self.drop_once(request.call or request.request)
         self._refusal(request, reason, message, by)
-        await self.adapter.answer(request, False, message)
+        await self._adapter.answer(request, False, message)
 
-    def _withdrawn(self, item: Withdrawn) -> None:
+    def withdrawn(self, item: Withdrawn) -> None:
         found = self.pending.pop(item.request, None)
         if found is None:
             return
@@ -189,14 +208,18 @@ class Approvals:
         self._refusal(found.request, found.decision.reason, message, item.by)
 
     def _refusal(self, request: ApprovalRequest, reason: str, message: str, by: str) -> None:
-        self._publish(_approval.refusal(request, reason, message, by, self.layout.root))
+        self._page.publish(_approval.refusal(request, reason, message, by, self._layout.root))
 
-    async def _settle_all(self, by: str, message: str) -> None:
+    async def settle_all(self) -> None:
         settled, self.pending = list(self.pending.values()), {}
         for found in settled:
             self._log(_approval.logged_answer(found.request, "closed"))
-            await self._refuse(found.request, found.decision.reason, message, by, found)
+            await self._refuse(found.request, found.decision.reason, BY_CLOSED, "closed", found)
 
-    def _drop_once(self, call: str | None) -> None:
+    def drop_once(self, call: str | None) -> None:
         for nonce in self._once.pop(call, []):
-            self.scope_file.remove_once(nonce)
+            self._scope_file.remove_once(nonce)
+
+    def drop_every_once(self) -> None:
+        for call in list(self._once):
+            self.drop_once(call)

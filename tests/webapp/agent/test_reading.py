@@ -67,6 +67,12 @@ def made(tmp_path, draft):  # noqa: F811
     return Session(lambda _file: adapter, scopes.new_file(), layout), adapter
 
 
+def _running(made, run):
+    session, adapter = made
+    found = Session(lambda _file: adapter, session.scope_file, session.layout, run=run)
+    return found, adapter
+
+
 def play(made, *turns):
     """Each step is an item the agent sends, or a call on the session."""
     session, adapter = made
@@ -421,22 +427,22 @@ def test_stop_before_the_report_was_written_says_that_nothing_was_saved(made):
 
 
 def test_a_request_that_ends_while_the_report_is_looked_up_is_told_once(made, draft):  # noqa: F811
-    session, adapter = made
+    slow = asyncio.Event()
+
+    async def run(fn, *args):
+        await slow.wait()
+        return fn(*args)
+
+    session, adapter = _running(made, run)
 
     async def body():
         await session.start()
         await session.prompt("read it")
-        slow = asyncio.Event()
-
-        async def run(fn, *args):
-            await slow.wait()
-            return fn(*args)
 
         for item in (*BEGUN, SAVES):
             adapter.queue.put_nowait(item)
         await _drained(adapter)
         filing(draft, wording())(session)
-        session._run = run
         for item in (result("c3"), ended()):
             adapter.queue.put_nowait(item)
         await _drained(adapter)
@@ -494,6 +500,20 @@ def test_a_readings_tokens_are_marked_for_its_draft(made, monkeypatch):
     marked = []
     monkeypatch.setattr(tokens, "mark_run", lambda *args: marked.append(args[2]))
     play(made, lambda _: setattr(made[1], "session_id", "s1"), *BEGUN, ended())
+    assert marked == ["content/drafts/dt/survey.md"]
+
+
+def test_a_later_requests_tokens_are_not_the_readings(made, monkeypatch):
+    marked = []
+    monkeypatch.setattr(tokens, "mark_run", lambda *args: marked.append(args[2]))
+    play(
+        made,
+        lambda _: setattr(made[1], "session_id", "s1"),
+        *BEGUN,
+        ended(),
+        lambda session: session.prompt("something else"),
+        ended(),
+    )
     assert marked == ["content/drafts/dt/survey.md"]
 
 
@@ -605,19 +625,19 @@ def test_a_filing_begun_again_while_the_last_one_is_looked_up_is_waited_for(
     made,
     draft,  # noqa: F811
 ):
-    session, adapter = made
+    gates = [asyncio.Event() for _ in range(3)]
+    calls = iter(gates)
+
+    async def run(fn, *args):
+        await next(calls).wait()
+        return fn(*args)
+
+    session, adapter = _running(made, run)
 
     async def body():
         await session.start()
         await session.prompt("read it")
-        gates = [asyncio.Event() for _ in range(3)]
-        calls = iter(gates)
 
-        async def run(fn, *args):
-            await next(calls).wait()
-            return fn(*args)
-
-        session._run = run
         for items in ((*BEGUN, SAVES, result("c3")), (command(READS, "c4"),)):
             for item in items:
                 adapter.queue.put_nowait(item)
@@ -672,6 +692,28 @@ def test_a_nameless_hand_over_goes_when_its_reader_was_heard_to_write_it(
 @pytest.mark.parametrize("last", [lambda session: session.renew(), lost()])
 def test_a_conversation_that_is_gone_leaves_no_hand_over_waiting(made, draft, last):  # noqa: F811
     play(made, *BEGUN, lambda _: hand_over(draft, [wording()], card="mine"), last)
+    assert not handoff(draft).exists()
+
+
+def test_a_request_that_ends_as_the_conversation_closes_leaves_no_hand_over_waiting(
+    made,
+    draft,  # noqa: F811
+):
+    session, adapter = made
+    stop = adapter.stop
+
+    async def ends_first():
+        adapter.queue.put_nowait(ended())
+        await _drained(adapter)
+        await stop()
+
+    adapter.stop = ends_first
+    play(
+        made,
+        *BEGUN,
+        lambda _: hand_over(draft, [wording()], card="mine"),
+        lambda _: session.close(),
+    )
     assert not handoff(draft).exists()
 
 

@@ -1,10 +1,13 @@
 import asyncio
 import threading
 
+from chitragupta.core.policy import cards
 from chitragupta.core.policy.scope import Scope
 from chitragupta.webapp.agent import _approvals as approvals_module
 from tests.webapp.agent.agent_app import eventually, loop_idle
+from tests.webapp.agent.rewrite_kit import new
 from tests.webapp.agent.test_session import _patch, _request, made  # noqa: F401
+from tests.webapp.conftest import project  # noqa: F401
 
 DRAFT = "content/drafts/a.md"
 
@@ -116,16 +119,20 @@ def test_a_scope_that_keeps_changing_is_refused_after_a_bounded_number_of_tries(
     assert not found.pending
 
 
-def test_a_rewrite_begun_during_judging_still_refuses_the_call(made, monkeypatch):  # noqa: F811
+def test_a_rewrite_begun_during_judging_still_refuses_the_call(
+    made,  # noqa: F811
+    project,  # noqa: F811
+    monkeypatch,
+):
     found, adapter = made
     held = _Held(monkeypatch)
-    refused = approvals_module.Decision("deny", "rewriting", message="no tools")
+    monkeypatch.setitem(cards.MESSAGES, "rewriting", "no tools")
 
     async def body():
         await found.start()
         adapter.queue.put_nowait(_request("r1"))
         await held.waiting()
-        monkeypatch.setattr(found, "_tools_refused", lambda request: refused)
+        await found.rewrite(new(), None)
         held.release.set()
         await eventually(lambda: adapter.answers)
 

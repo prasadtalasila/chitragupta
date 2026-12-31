@@ -3,11 +3,10 @@ that shape, so every comment is checked again here before the page is told. Noth
 replay: a comment the person discarded would come back with it.
 """
 
-import asyncio
 import json
 import logging
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 
 from chitragupta.core.draft import authorship
@@ -15,6 +14,10 @@ from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.review import feedback
 from chitragupta.webapp._paths import DRAFTS, confined, unlinked
+from chitragupta.webapp.agent._page_stream import Page
+from chitragupta.webapp.agent._tasks import Tasks
+from chitragupta.webapp.agent._turn_marks import where
+from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.draft_binding import Run
 
 log = logging.getLogger(__name__)
@@ -67,34 +70,25 @@ def rechecked(output: str, where: tuple[str, str]) -> dict | None:
         return None
 
 
-class FeedbackRelay:
-    """The part of `Session` that relays feedback; `Session` sets every attribute."""
+class Feedback:
+    def __init__(self, run: Run, tasks: Tasks, page: Page) -> None:
+        self._run, self._tasks, self._page = run, tasks, page
+        self._calls: set[str] = set()
 
-    _run: Run
-    _marks: set[asyncio.Task]
-    _feedback_calls: set[str]
-    _where: Callable[[], tuple[str, str | None]]
-    _publish: Callable[..., dict]
-
-    # The task is one of the marks, which the session's end waits for.
-    def _relay(self, event: dict) -> None:
+    def heard(self, event: dict, adapter: Adapter) -> None:
         if event["kind"] == "command" and VERB in event["subject"]:
-            self._feedback_calls.add(event["call"])
-        elif event["kind"] == "result" and event["call"] in self._feedback_calls:
-            self._feedback_calls.discard(event["call"])
-            if not event["ok"]:
-                return
-            task = asyncio.create_task(self._tell(event["output"]))
-            self._marks.add(task)
-            task.add_done_callback(self._marks.discard)
+            self._calls.add(event["call"])
+        elif event["kind"] == "result" and event["call"] in self._calls:
+            self._calls.discard(event["call"])
+            if event["ok"]:
+                self._tasks.start(self._tell(event["output"], adapter))
 
-    async def _tell(self, output: str) -> None:
-        harness, session = self._where()
+    async def _tell(self, output: str, adapter: Adapter) -> None:
+        harness, session = where(adapter)
         try:
             found = await self._run(rechecked, output, (harness, session or ""))
         except Exception as exc:  # noqa: BLE001  # pylint: disable=broad-exception-caught
             log.warning("feedback could not be shown (%s)", type(exc).__name__)
             return
         if found is not None:
-            event = {"kind": "feedback", "agent": None, **found}
-            self._publish(event, keep=False)
+            self._page.publish({"kind": "feedback", "agent": None, **found}, keep=False)

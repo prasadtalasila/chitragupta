@@ -71,9 +71,7 @@
 "tests/test_import_direction_scan.py" = 1
 "tests/test_merge_pr.py" = 9
 "tests/webapp/agent/test_codex_messages.py" = 1
-"tests/webapp/agent/test_judging_off_loop.py" = 1
 "tests/webapp/agent/test_rewrite_harnesses.py" = 1
-"tests/webapp/agent/test_security_log_events.py" = 1
 "tests/webapp/test_query_routes.py" = 1
 "tests/webapp/test_rewrite_routes.py" = 1
 "tests/webapp/test_webapp_authored_writing.py" = 1
