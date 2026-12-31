@@ -10,6 +10,7 @@ import { Refusal } from "@/api/client";
 import type { AgentEvent } from "@/api/generated/webapp/agent-event";
 import { writeProblem } from "@/api/problems";
 import { consoleText } from "@/console/text";
+import { attach, attachLater, detach, pump, wasHeld } from "@/lib/stream";
 import { useConnectionStore } from "@/stores/connection";
 import { useConsoleStore } from "@/stores/console";
 
@@ -74,31 +75,14 @@ export const useAgentStore = defineStore("agent", {
   },
   actions: {
     detach(): void {
-      this.control.controller?.abort();
-      this.control.controller = null;
-      if (this.control.timer !== null) clearTimeout(this.control.timer);
-      this.control.timer = null;
+      detach(this.control);
     },
     async attach(): Promise<void> {
-      this.detach();
       this.control.patience ??= setTimeout(() => (this.late = true), PATIENCE_MS);
-      const controller = new AbortController();
-      this.control.controller = controller;
-      let read: EventReader;
-      try {
-        read = await openSession(this.tab, savedSession(window), controller.signal, this.lastSeq);
-      } catch (error) {
-        return this.lost(controller, error);
-      }
-      void this.pump(read, controller);
+      await attach(this.control, (signal) => openSession(this.tab, savedSession(window), signal, this.lastSeq), this.pump, this.lost);
     },
     async pump(read: EventReader, controller: AbortController): Promise<void> {
-      try {
-        await read((event) => this.receive(event));
-      } catch (error) {
-        return this.lost(controller, error);
-      }
-      this.lost(controller, null);
+      await pump(read, this.receive, (error) => this.lost(controller, error));
     },
     receive(event: AgentEvent): void {
       useConnectionStore().link = "connected";
@@ -114,16 +98,12 @@ export const useAgentStore = defineStore("agent", {
       if (begun && this.session?.session_id) saveSession(window, this.session.session_id);
     },
     lost(controller: AbortController, error: unknown): void {
-      // A stream this store replaced or let go of ends quietly.
-      if (controller !== this.control.controller) return;
-      this.control.controller = null;
+      if (!wasHeld(this.control, controller)) return;
       useConnectionStore().link = "offline";
       this.superseded = this.closed === "superseded";
       this.problem = problemOf(error) ?? this.problem;
       if (this.superseded || this.problem) return;
-      const delay = retryDelay(this.control.attempt);
-      this.control.attempt += 1;
-      this.control.timer = setTimeout(() => void this.attach(), delay);
+      attachLater(this.control, retryDelay, () => void this.attach());
     },
     async takeOver(): Promise<void> {
       this.tab = newTab(window);

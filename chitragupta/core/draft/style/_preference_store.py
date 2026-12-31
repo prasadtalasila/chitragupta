@@ -4,13 +4,12 @@ declined.
 `check` reads this file, so nothing here may import it or the counts.
 """
 
-import json
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
-from chitragupta.core import _file_lock, config
-from chitragupta.core._atomic_write import write_atomically
+from chitragupta.core import config
+from chitragupta.core.draft import _versioned_json
 from chitragupta.core.draft._one_line import is_one_line
 from chitragupta.core.draft.style._preference_rules import SILENCEABLE
 from chitragupta.core.refusals import Conflict
@@ -25,7 +24,6 @@ DAMAGED = (
     "{path} is damaged and cannot be read. Delete it or restore it from a backup; "
     "nothing was changed."
 )
-LATER = "{path} was written by a later version of chitragupta. Update chitragupta to read it."
 BUSY = "Another change to the preferences is under way. Try again in a moment."
 
 
@@ -98,15 +96,15 @@ def read() -> Lists:
     """Any unsound entry refuses the whole file, or the next change would drop a person's choice."""
     path = config.PREFERENCES_PATH
     try:
-        found = json.loads(path.read_text(encoding="utf-8"))
+        found = _versioned_json.read(
+            path,
+            VERSION,
+            _sound,
+            damaged=Unreadable(DAMAGED.format(path=path)),
+            later=Unreadable(_versioned_json.LATER.format(path=path)),
+        )
     except FileNotFoundError:
         return [], []
-    except (OSError, ValueError) as exc:
-        raise Unreadable(DAMAGED.format(path=path)) from exc
-    if _typed(found, {"v": int}) and found["v"] > VERSION:
-        raise Unreadable(LATER.format(path=path))
-    if not _sound(found):
-        raise Unreadable(DAMAGED.format(path=path))
     return found["preferences"], found["declined"]
 
 
@@ -148,13 +146,9 @@ def _lock_path() -> Path:
 
 def _write(held: list[Held], declined: list[Declined]) -> None:
     found = {"v": VERSION, "preferences": held, "declined": declined}
-    text = json.dumps(found, indent=2, ensure_ascii=False) + "\n"
-    write_atomically(config.PREFERENCES_PATH, text)
+    _versioned_json.write(config.PREFERENCES_PATH, found)
 
 
 def change(fn: Callable[[list[Held], list[Declined]], Lists]) -> None:
-    try:
-        with _file_lock.held(_lock_path()):
-            _write(*fn(*read()))
-    except _file_lock.Busy:
-        raise Conflict(BUSY) from None
+    with _versioned_json.locked(_lock_path(), BUSY):
+        _write(*fn(*read()))

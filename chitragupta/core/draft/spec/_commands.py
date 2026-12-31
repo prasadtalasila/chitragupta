@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict
 
 from chitragupta.core import events, results
+from chitragupta.core._atomic_write import write_authored
 from chitragupta.core.draft.spec import (
     _KINDS,
     GENERATED,
@@ -209,7 +210,7 @@ SIGN = Invocation(
 def build_spec_sign(book: str, *, by: str = "") -> SpecSignPayload:
     text, parsed = read_parsed(book)
     path = signoff_path(book)
-    path.write_text(_signoff_text(text, parsed, by), encoding="utf-8")
+    write_authored(path, _signoff_text(text, parsed, by))
     keep_signed_text(Path(book), text)
     signed = {"breakdown": breakdown(parsed), "digest": digest(text), "path": str(path)}
     events.emit({"kind": SIGNED, **signed})

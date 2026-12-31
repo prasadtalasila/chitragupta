@@ -7,6 +7,7 @@ import datetime
 from pathlib import Path
 
 from chitragupta.core import config
+from chitragupta.core._atomic_write import write_authored
 
 PREFACE_MD = "preface.md"
 COPYRIGHT_TEX = "copyright.tex"
@@ -50,5 +51,5 @@ def stamp_year(specs: Path) -> str | None:
     if _YEAR not in text:
         return None
     year = _this_year()
-    copyright_page.write_text(text.replace(_YEAR, str(year)), encoding="utf-8")
+    write_authored(copyright_page, text.replace(_YEAR, str(year)))
     return f"Wrote the year {year} into {copyright_page}; change it there by hand from now on."

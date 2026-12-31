@@ -294,7 +294,7 @@ A module's own docstring says what it does. This table says where to look:
 | `core/webapp_runtime.py`, `core/security_log.py` | The webapp's private folder outside the project, and the log there of every approval decision |
 | `core/tokens/` | The token log, read from each harness's own session log ([TOKENS.md](TOKENS.md)) |
 | `core/hook_launchers.py`, `core/launcher_configs.py`, `core/import_probe.py` | Whether the hooks a project registers can start, and which `chitragupta` each would import; `doctor` and the session-start hook report it ([HOOKS.md](HOOKS.md)) |
-| `webapp/` | The loopback-only webapp: `serve.py` starts it, `_middleware.py` and `_guards.py` check every request before any route, `_routes/` holds its routes as data, which call the builders above, and `_executor.py`, `_spare.py`, `_jobs.py` and `_searcher.py` decide which process runs each call ([below](#-the-webapps-processes)) |
+| `webapp/` | The loopback-only webapp: `serve.py` starts it and `setup/serve.py` the setup server, both through `_launch.py`; `_middleware.py` and `_guards.py` check every request before any route, `_routes/` holds its routes as data, which call the builders above, and `_executor.py`, `_spare.py`, `_jobs.py` and `_searcher.py` decide which process runs each call ([below](#-the-webapps-processes)) |
 | `webapp/agent/` | The agent session: one adapter each for Claude Code, Codex and OpenCode, the bound draft, and the answer to every tool call |
 
 **Every command but `webapp` is a builder and a printer.** A

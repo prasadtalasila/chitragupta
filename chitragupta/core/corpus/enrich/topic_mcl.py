@@ -5,14 +5,14 @@ topic order.
 
 from typing import TYPE_CHECKING
 
+from chitragupta.core.corpus.topic_edges import WEIGHT_KEY
+
 if TYPE_CHECKING:  # the runtime import stays lazy, inside cluster()
     import numpy as np
 
 MAX_ITERATIONS = 40
 EPSILON = 1e-6
 INFLATIONS = [round(step / 10, 1) for step in range(12, 41)]
-
-_WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
 
 
 def cluster(labels: list, edges: list, weight_key: str, inflation: float) -> dict:
@@ -72,7 +72,7 @@ def communities(labels: list, edges_overlap: list, edges_semantic: list) -> dict
     for family, edges in (("overlap", edges_overlap), ("semantic", edges_semantic)):
         partitions = {}
         for inflation in INFLATIONS:
-            result = cluster(labels, edges, _WEIGHT_KEY[family], inflation)
+            result = cluster(labels, edges, WEIGHT_KEY[family], inflation)
             partitions[f"{inflation:.1f}"] = [
                 int(result["cluster_of"][label].removeprefix("mcl-")) for label in labels
             ]
@@ -80,7 +80,7 @@ def communities(labels: list, edges_overlap: list, edges_semantic: list) -> dict
             "method": "mcl",
             "iterations": MAX_ITERATIONS,
             "epsilon": EPSILON,
-            "weight": _WEIGHT_KEY[family],
+            "weight": WEIGHT_KEY[family],
             "partitions": partitions,
         }
     return out

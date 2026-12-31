@@ -1,12 +1,11 @@
 import { markRaw } from "vue";
 
+import type { StreamControl } from "@/lib/stream";
+
 // How long a page waits for the first session before it draws itself without one.
 export const PATIENCE_MS = 2500;
 
-export interface Control {
-  controller: AbortController | null;
-  timer: ReturnType<typeof setTimeout> | null;
-  attempt: number;
+export interface Control extends StreamControl {
   patience: ReturnType<typeof setTimeout> | null;
 }
 

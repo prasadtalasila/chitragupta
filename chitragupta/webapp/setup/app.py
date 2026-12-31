@@ -6,16 +6,14 @@ from pathlib import Path
 from typing import TypedDict
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
-from chitragupta.core.failures import explained
-from chitragupta.core.refusals import Refusal
 from chitragupta.core.doctor import DoctorCheck
-from chitragupta.core.results import RefusalBody, RouteRefusal
 from chitragupta.core.settings import SETTINGS, checks, doctor_report, file, save
 from chitragupta.core.settings.commands import ChangeRow, SettingRow, change_rows, row
+from chitragupta.webapp import _refusals
 from chitragupta.webapp._middleware import NONCE, PAGES, GuardMiddleware
 
 PAGE = "setup.html"
@@ -55,18 +53,6 @@ def _answer(review: checks.Review, saved: bool) -> SetupReview:
         warnings=list(review.warnings),
         saved=saved,
     )
-
-
-async def _refused(_request: Request, exc: Refusal) -> JSONResponse:
-    body = RefusalBody(reason=exc.REASON, message=str(exc), exit_code=exc.exit_code)
-    return JSONResponse(RouteRefusal(refusal=body), status_code=exc.http_status)
-
-
-async def _unusable(request: Request, exc: Exception) -> JSONResponse:
-    known = explained(exc)
-    if known is None:
-        raise exc
-    return await _refused(request, known)
 
 
 def _routes(app: FastAPI, root: Path, done: Callable[[], None]) -> None:
@@ -111,8 +97,6 @@ def build_setup_app(
 
     for path in PAGES:
         app.add_route(path, page, methods=["GET"])
-    app.add_exception_handler(Refusal, _refused)
-    app.add_exception_handler(OSError, _unusable)
-    app.add_exception_handler(UnicodeDecodeError, _unusable)
+    _refusals.install(app)
     app.mount("/", StaticFiles(directory=static_dir))
     return GuardMiddleware(app, port=port, token=token)

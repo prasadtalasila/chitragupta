@@ -14,7 +14,9 @@ stand-in Claude Code, builds the embedding index, and drives the
 browser through the states `frontend/e2e/docs-screenshots.test.ts`
 reaches. It is skipped unless `WEBAPP_TOUR` and `TOUR_OUT` are set, and
 `scripts/webapp_tour.config.mjs` is its only config, so the e2e suite
-never runs it. A caption and a pointer are drawn into the page through
+never runs it. `scripts/tour_recorder.ts` holds the recorder, the captions
+and the pointer, which the private tour uses too. A caption and a
+pointer are drawn into the page through
 the CSSOM, never a `style` attribute, which the CSP refuses. Frames come
 from the CDP screencast, each held until the next one arrives, so a
 still screen costs nothing; waits on the server (a verbatim scan, a

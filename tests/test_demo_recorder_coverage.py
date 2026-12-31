@@ -40,6 +40,12 @@ def test_both_webapp_tours_run_every_screen_the_registries_list():
         assert "featureSteps(" in (SCRIPTS / name).read_text(encoding="utf-8"), name
 
 
+def test_both_webapp_tours_record_with_the_shared_recorder():
+    for name in ("webapp_tour.test.ts", "webapp_private_tour.test.ts"):
+        tour = (SCRIPTS / name).read_text(encoding="utf-8")
+        assert 'from "./tour_recorder"' in tour and "class Recorder" not in tour, name
+
+
 def test_the_feature_reader_finds_every_corpus_view_and_draft_step():
     features = (SCRIPTS / "tour_features.ts").read_text(encoding="utf-8")
     registry = (FRONTEND / "corpus" / "views.ts").read_text(encoding="utf-8")

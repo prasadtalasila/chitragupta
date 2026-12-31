@@ -3,7 +3,7 @@ indexes that family's edge list, `-1` where no path exists. Never a fused-family
 distance means nothing. path_cases.json pins it.
 """
 
-_WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
+from chitragupta.core.corpus.topic_edges import WEIGHT_KEY
 
 
 def next_hop_matrices(labels: list, edges_overlap: list, edges_semantic: list) -> dict:
@@ -15,7 +15,7 @@ def next_hop_matrices(labels: list, edges_overlap: list, edges_semantic: list) -
         graph = nx.Graph()
         graph.add_nodes_from(labels)
         for i, edge in enumerate(edges):
-            graph.add_edge(edge["a"], edge["b"], weight=1 - edge[_WEIGHT_KEY[family]], index=i)
+            graph.add_edge(edge["a"], edge["b"], weight=1 - edge[WEIGHT_KEY[family]], index=i)
         n = len(labels)
         matrix = [[-1] * n for _ in range(n)]
         for target in labels:
@@ -26,5 +26,5 @@ def next_hop_matrices(labels: list, edges_overlap: list, edges_semantic: list) -
                 if source == target or not towards:
                     continue
                 matrix[index[source]][index[target]] = graph[source][towards[0]]["index"]
-        out[family] = {"weight": f"1 - {_WEIGHT_KEY[family]}", "next": matrix}
+        out[family] = {"weight": f"1 - {WEIGHT_KEY[family]}", "next": matrix}
     return out

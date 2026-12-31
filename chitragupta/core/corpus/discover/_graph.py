@@ -10,9 +10,8 @@ from chitragupta.core.corpus.discover import _data, _origin, _render, _size
 from chitragupta.core.corpus.discover._payload import (
     Brokerage,
     LinkedTopics,
-    OverlapEdge,
-    SemanticEdge,
 )
+from chitragupta.core.corpus.topic_edges import OverlapEdge, SemanticEdge
 from chitragupta.core.refusals import UsageRefused
 
 Origin = Literal["seed", "keyword", "corroborated", "emergent"]

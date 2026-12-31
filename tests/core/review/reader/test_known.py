@@ -55,7 +55,8 @@ def chapters(book, draft):
 
 
 def scope_text(path):
-    return (dossier.dossier_dir(path) / "scope.md").read_bytes().decode("utf-8")
+    held = (dossier.dossier_dir(path) / "scope.md").read_bytes().decode("utf-8")
+    return held.replace("\r\n", "\n")
 
 
 def swapped(book):

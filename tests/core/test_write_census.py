@@ -84,6 +84,12 @@ REGISTER = {
         "draft preferences decline",
         "draft preferences remove",
     ),
+    "_atomic_write.py::write_authored": (
+        "draft tldr write",
+        "draft unit accept",
+        "draft unit accept-many",
+        "draft spec sign",
+    ),
     "corpus/discover/__init__.py::_topic_view": ("corpus discover --out",),
     "corpus/enrich/_docling_cache.py::_save_cache": ("enrich",),
     "corpus/enrich/_docling_crops.py::_clear_artifacts_dir": ("enrich",),
@@ -219,13 +225,20 @@ REGISTER = {
     "draft/render_output/__init__.py::_split_solutions": RENDERS,
     "draft/render_output/__init__.py::_with_solution_marks": RENDERS,
     "draft/render_output/_assets.py::_copy_beside": RENDERS,
-    "draft/actions.py::_write": ("draft actions save", "draft actions delete"),
+    "draft/_versioned_json.py::write": (
+        "draft actions save",
+        "draft actions delete",
+        "draft preferences accept",
+        "draft preferences decline",
+        "draft preferences remove",
+        "draft query run --save",
+        "draft query summary",
+    ),
     "draft/_moved.py::delete_old": (
         "draft style-notes write",
         "draft actions save",
         "draft actions delete",
     ),
-    "draft/query/_store.py::_write": ("draft query run --save", "draft query summary"),
     "draft/query/_store.py::delete": ("draft query delete",),
     "draft/render_output/_assets.py::_copy_book_bibliography": RENDERS,
     "draft/render_output/_citeproc.py::_safe_render_inputs": "temp",
@@ -237,9 +250,7 @@ REGISTER = {
     "draft/render_output/_unicode.py::_overlay_header": "temp",
     "draft/render_output/_unicode.py::preamble_files": RENDERS,
     "draft/spec/_commands.py::build_spec_init": ("draft spec init",),
-    "draft/spec/_commands.py::build_spec_sign": ("draft spec sign",),
     "draft/spec/_scaffold.py::_copy_once": ("draft spec init",),
-    "draft/spec/_scaffold.py::stamp_year": ("draft spec init",),
     "draft/style/notes.py::write": ("draft style-notes write",),
     "draft/tldr.py::write": ("draft tldr write",),
     "draft/unit/_commands.py::accept_unit": ("draft unit accept", "draft unit accept-many"),
@@ -373,7 +384,14 @@ UNGUARDED = {
         "the error that undid it"
     ),
 }
+WHOLE = frozenset({"write_atomically", "write_over", "write_authored"})
 ATOMIC = {
+    "_atomic_write.py::write_over": "shared",
+    "_atomic_write.py::write_authored": "shared",
+    "draft/tldr.py::write": "authored",
+    "draft/unit/_commands.py::accept_unit": "authored",
+    "draft/spec/_commands.py::build_spec_sign": "authored",
+    "draft/spec/_scaffold.py::stamp_year": "authored",
     "settings/save.py::save": "config",
     "corpus/enrich/doc_vectors.py::_save_embed_cache": "cache",
     "corpus/enrich/topic_converge.py::run_topic_converge": "corpus",
@@ -382,8 +400,7 @@ ATOMIC = {
     "corpus/pdf_text/_backends.py::_write_parsed": "corpus",
     "corpus/passages/_sidecar.py::write_sidecar": "cache",
     "corpus/retrieval/_json_cache.py::MemoisedJson.save": "cache",
-    "draft/style/_preference_store.py::_write": "style store",
-    "draft/actions.py::_write": "style store",
+    "draft/_versioned_json.py::write": "style and query stores",
     "draft/style/notes.py::write": "style store",
     "draft/authorship/_record.py::saved.work": "authorship",
     "draft/authorship/_shared.py::write_git_files": "authorship",
@@ -392,7 +409,6 @@ ATOMIC = {
     "draft/authorship/_store.py::write_open": "authorship",
     "draft/book/_status.py::Status.flush": "book build",
     "draft/dossier/archive/_authorship.py::_keep": "authorship",
-    "draft/query/_store.py::_write": "query store",
     "draft/registry/_pages.py::write": "registry page",
     "draft/scope_md.py::put_back": "unguarded",
     "draft/spec/_edit.py::keep_signed_text": "sign-off copy",
@@ -404,6 +420,38 @@ ATOMIC = {
     "profile/cards.py::_put": "reader card",
     "review/__init__.py::write_json": "report",
     "review/agenda/_accept.py::write": "report",
+}
+
+
+GENERATES = frozenset(
+    {
+        "corpus discover --out",
+        "enrich",
+        "draft book assemble",
+        "draft registry build",
+        "draft registry build --glossary --notation --index --solutions",
+        "draft registry index",
+        "figure look",
+        "figure look --draft",
+        "draft diff",
+        *RENDERS,
+    }
+)
+MACHINE = frozenset({"temp", "lock", "gate-seen", "journal"})
+IN_PLACE = {
+    "_atomic_write.py::write_atomically": "the temp sibling",
+    "draft/dossier/_create.py::init": "a new file from a template",
+    "draft/dossier/_renames.py::_write_all": "temp siblings, each moved into place",
+    "draft/dossier/_versions.py::_copy_dossier": "a staged snapshot, moved into place whole",
+    "draft/dossier/_versions.py::_write": "a staged snapshot, moved into place whole",
+    "draft/dossier/archive/_write.py::packed": "a staged archive, moved into place whole",
+    "draft/new_draft/_create.py::_note_topic": "a new dossier, removed when any step fails",
+    "draft/new_draft/_create.py::create": "a new dossier, removed when any step fails",
+    "draft/spec/_commands.py::build_spec_init": "a new file from a template",
+    "draft/spec/_scaffold.py::_copy_once": "a new file from a shipped one",
+    "init.py::_copy": "a shipped file",
+    "init.py::_write_data": "a shipped file",
+    "settings/child.py::run": "a temporary folder",
 }
 
 
@@ -463,27 +511,28 @@ class _Scoped(ast.NodeVisitor):
 
 
 class _Sites(_Scoped):
-    def __init__(self):
+    def __init__(self, sees):
+        self.sees = sees
         self.scope = []
         self.found = set()
 
     def visit_Call(self, node):
-        if _writes(node):
+        if self.sees(node):
             self.found.add(".".join(self.scope) or "<module>")
         self.generic_visit(node)
 
 
-def _sites_in(name, source):
-    visitor = _Sites()
+def _sites_in(name, source, sees=_writes):
+    visitor = _Sites(sees)
     visitor.visit(ast.parse(source))
     return {f"{name}::{function}" for function in visitor.found}
 
 
-def _census():
+def _census(sees=_writes):
     found = set()
     for path in sorted(CORE.rglob("*.py")):
         name = path.relative_to(CORE).as_posix()
-        found |= _sites_in(name, path.read_text(encoding="utf-8"))
+        found |= _sites_in(name, path.read_text(encoding="utf-8"), sees)
     return found
 
 
@@ -595,10 +644,50 @@ def _uses():
 
 def test_every_caller_of_write_atomically_says_why_no_journal_names_its_file():
     calls, _ = _uses()
-    found = {site for site, names in calls.items() if "write_atomically" in names}
+    found = {site for site, names in calls.items() if names & WHOLE}
     assert sorted(found - set(ATOMIC) - {"journal/_steps.py::write_draft_file"}) == []
     assert sorted(set(ATOMIC) - found) == []
     assert all(ATOMIC[site] != "unguarded" or site in UNGUARDED for site in ATOMIC)
+
+
+def _in_place(call):
+    func = call.func
+    if isinstance(func, ast.Name):
+        return func.id == "open" and "w" in str(_mode(call))
+    if not isinstance(func, ast.Attribute) or _named(func, "os"):
+        return False
+    if _named(func, "shutil"):
+        return func.attr in ("copy", "copy2", "copyfile")
+    return func.attr in ("write_text", "write_bytes") or (
+        func.attr == "open" and "w" in str(_mode(call))
+    )
+
+
+def _rebuilt(reached):
+    return reached in MACHINE if isinstance(reached, str) else set(reached) <= GENERATES
+
+
+def test_a_file_written_in_place_can_be_built_again_or_says_why_a_torn_one_loses_nothing():
+    kept = {site for site in _census(_in_place) if not _rebuilt(REGISTER[site])}
+    assert sorted(kept - set(IN_PLACE)) == [], "write a person's file with write_authored"
+    assert sorted(set(IN_PLACE) - kept) == []
+
+
+@pytest.mark.parametrize(
+    "source, found",
+    [
+        ("def f(p):\n    p.write_text('x')\n", True),
+        ("def f(p):\n    p.write_bytes(b'')\n", True),
+        ("def f(p):\n    open(p, 'w')\n", True),
+        ("def f(p):\n    p.open('wb')\n", True),
+        ("def f(p, q):\n    shutil.copyfile(p, q)\n", True),
+        ("def f(p):\n    p.open('a')\n    p.open('xb')\n", False),
+        ("def f(p, q):\n    os.replace(p, q)\n    shutil.rmtree(p)\n", False),
+        ("def f(p):\n    write_authored(p, 'x')\n", False),
+    ],
+)
+def test_a_write_in_place_is_seen_and_an_append_or_a_whole_write_is_not(source, found):
+    assert bool(_sites_in("new.py", source, _in_place)) == found
 
 
 def test_every_guarded_writer_refuses_while_a_journal_names_its_file():
@@ -610,7 +699,7 @@ def test_every_guarded_writer_refuses_while_a_journal_names_its_file():
 
 def test_a_writer_naming_a_dossier_file_goes_through_the_guard():
     calls, named = _uses()
-    writers = _census() | {site for site, names in calls.items() if "write_atomically" in names}
+    writers = _census() | {site for site, names in calls.items() if names & WHOLE}
     unguarded = {site for site in writers & set(named) if site not in GUARDED}
     assert sorted(unguarded - set(UNGUARDED)) == []
     assert sorted(set(UNGUARDED) - unguarded) == []

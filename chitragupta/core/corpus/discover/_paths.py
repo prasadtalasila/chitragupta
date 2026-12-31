@@ -2,7 +2,8 @@
 family's edge list. `labels: None` means no path in *this* family, which is an answer.
 """
 
-_WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
+from chitragupta.core.corpus.topic_edges import WEIGHT_KEY
+
 _EVIDENCE_KEY = {"overlap": "shared", "semantic": "bridge"}
 
 
@@ -30,7 +31,7 @@ def walk_path(graph: dict, family: str, start: str, goal: str) -> "dict | None":
                 "a": cursor,
                 "b": nxt,
                 "family": family,
-                "strength": edge[_WEIGHT_KEY[family]],
+                "strength": edge[WEIGHT_KEY[family]],
                 "index": edge_index,
                 "evidence": edge[_EVIDENCE_KEY[family]],
             }

@@ -2,6 +2,8 @@
 *several* topics. Both edge families feed the walk, an edge weighing its stronger reading.
 """
 
+from chitragupta.core.corpus.topic_edges import WEIGHT_KEY
+
 # Not a config knob: at a few dozen nodes the ranking is insensitive to it.
 _DAMPING = 0.85
 _ITERATIONS = 50
@@ -9,14 +11,11 @@ _ITERATIONS = 50
 
 def _weights(graph: dict) -> dict:
     adjacency: dict = {topic["label"]: {} for topic in graph["topics"]}
-    for edge in graph["edges_overlap"]:
-        weight = edge["overlap_coeff"]
-        adjacency[edge["a"]][edge["b"]] = max(adjacency[edge["a"]].get(edge["b"], 0.0), weight)
-        adjacency[edge["b"]][edge["a"]] = max(adjacency[edge["b"]].get(edge["a"], 0.0), weight)
-    for edge in graph["edges_semantic"]:
-        weight = edge["similarity"]
-        adjacency[edge["a"]][edge["b"]] = max(adjacency[edge["a"]].get(edge["b"], 0.0), weight)
-        adjacency[edge["b"]][edge["a"]] = max(adjacency[edge["b"]].get(edge["a"], 0.0), weight)
+    for family, key in WEIGHT_KEY.items():
+        for edge in graph[f"edges_{family}"]:
+            a, b, weight = edge["a"], edge["b"], edge[key]
+            adjacency[a][b] = max(adjacency[a].get(b, 0.0), weight)
+            adjacency[b][a] = max(adjacency[b].get(a, 0.0), weight)
     return adjacency
 
 

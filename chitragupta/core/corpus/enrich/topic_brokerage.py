@@ -4,7 +4,7 @@ pooled: brokering over papers and over vocabulary differ.
 
 import itertools
 
-_WEIGHT_KEY = {"overlap": "overlap_coeff", "semantic": "similarity"}
+from chitragupta.core.corpus.topic_edges import WEIGHT_KEY
 
 
 def _family_stats(graph, label) -> dict:
@@ -35,7 +35,7 @@ def brokerage(labels: list, edges_overlap: list, edges_semantic: list) -> dict:
         graph = nx.Graph()
         graph.add_nodes_from(labels)
         for edge in edges:
-            graph.add_edge(edge["a"], edge["b"], weight=edge[_WEIGHT_KEY[family]])
+            graph.add_edge(edge["a"], edge["b"], weight=edge[WEIGHT_KEY[family]])
         for label in labels:
             out[label][family] = _family_stats(graph, label)
     return out
