@@ -142,19 +142,10 @@ card: the chapter with the card was kept. Go on to phase 2.
 **Done 2026-12-30.** Planned in full in
 [1723-phase-2-catalogue.md](1723-phase-2-catalogue.md).
 
-### Phase 3: profiles and the card (#1762 merged on 2026-12-30)
+### Phase 3: profiles and the card, and a check for eight mistakes
 
-- Create: `chitragupta/core/profile/_author_profile.py`, `_author_card.py`;
-  `chitragupta/cli/profile/author.py`, `technique.py`;
-  `assets/profiles/writing/*.toml`, five samples
-- Replace: the two hand-made cards in `assets/profiles/writing/cards/`, by the
-  generated ones
-- Tests: each check of the design refuses a file made to break it, and names the
-  id; no card asks for what its genre forbids, over every sample and genre; the
-  same inputs give the same card; a copy to a name in use is refused.
-
-- From the review of phase 2: `unsuited` names a step twice when a shape holds it
-  twice (EX1 in CS4); show each reason once.
+Planned in full in
+[1723-phase-3-profiles-and-mistakes.md](1723-phase-3-profiles-and-mistakes.md).
 
 ### Phase 4: the dossier line and the skills
 

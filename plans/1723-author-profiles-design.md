@@ -163,8 +163,8 @@ unsuited = { }             # genre = "reason", beyond what its steps forbid
   two.
 - **The 20 mistakes of a writer** (PF11 to PF30) are converted too, in
   `mistakes.toml`. Each is a check on a draft, and none can be selected. Eight
-  need judgement, and suit a check made by a model; that check is an issue of its
-  own. The 17 false beliefs about learning a style (PF31 to PF47) say nothing
+  need judgement, and a model checks a draft for them; see *The careful editor*.
+  The 17 false beliefs about learning a style (PF31 to PF47) say nothing
   about a draft, and stay hand-written in their page (owner, 2026-12-30).
 - **Book marks stay in `docs/`**, and #1722 decides their form.
 - **Rule numbers** resolve against
@@ -332,6 +332,22 @@ draft's genre.
   gains a pointer and no copy.
 - Where a choice needs an opinion, an event or standing, the skill asks, or
   leaves the marked gap it uses today.
+
+## The careful editor
+
+An agent reads a draft for the eight mistakes that need judgement: PF16, PF17,
+PF20, PF21, PF23, PF25, PF28 and PF30 (owner, 2026-12-31: in this PR).
+
+| Approach | Trades | |
+| --- | --- | --- |
+| **A. One more reader in the read-through**, with the reserved name `careful-editor` | filing, dismissing, the agenda, the approval policy and the cards beside a draft are there already; its findings stand among those of readers | **proposed** |
+| **B. A command of its own**, `review mistakes` | a name that says what it does; copies about 1,900 lines and the webapp's cards | not chosen |
+| **C. Part of the drafting skills** | no new step; the agent that wrote a text judges it | not chosen |
+
+Its card is the catalogue's own text of the eight. Each finding quotes the draft,
+names one of the eight and gives the words to use instead. It never changes the
+draft, never blocks it, and is a model's judgement that the author may dismiss.
+Whether a source supports a claim stays the work of `review support`.
 
 ## The webapp
 
