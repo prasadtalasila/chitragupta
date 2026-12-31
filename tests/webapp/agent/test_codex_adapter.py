@@ -782,3 +782,25 @@ def test_a_late_item_of_an_older_turn_never_hides_the_tripped_turn(tmp_path, roo
         ("item/completed", {"threadId": "c1", "turnId": "t1"}),
     ]
     assert _tripped_stops(tmp_path, root, seen) == [("c1", "t2")]
+
+
+def test_a_stop_while_the_process_starts_leaves_nothing_running(tmp_path, state, monkeypatch):
+    real, spawned = asyncio.create_subprocess_exec, []
+
+    async def body():
+        silent = (sys.executable, "-c", "import time; time.sleep(100)")
+        adapter = _adapter(tmp_path, tmp_path, program=silent)
+
+        async def spawn(*args, **kwargs):
+            process = await real(*args, **kwargs)
+            spawned.append(process)
+            await adapter.stop()
+            return process
+
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+        await adapter.start()
+        await adapter.start()
+        return [process.returncode for process in spawned]
+
+    codes = asyncio.run(asyncio.wait_for(body(), 20))
+    assert len(codes) == 1 and None not in codes

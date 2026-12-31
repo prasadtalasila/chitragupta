@@ -375,3 +375,86 @@ def test_an_answer_that_ends_after_its_card_was_replaced_leaves_the_new_card(
         return list(kit.session.pending), list(kit.adapter.answers)
 
     assert play(renewable, body) == (["1"], [])
+
+
+class Slow(Scripted):
+    def __init__(self):
+        super().__init__()
+        self.starting, self.ending = asyncio.Event(), asyncio.Event()
+        self.runs = self.asked = False
+
+    async def start(self, resume=None):
+        await self.starting.wait()
+        self.runs = True
+
+    async def models(self):
+        self.asked = True
+        return []
+
+    async def stop(self):
+        await self.ending.wait()
+        self.runs = False
+        await super().stop()
+
+
+@pytest.fixture
+def slow_ones(tmp_path):
+    scopes, agents = ScopeDirectory(tmp_path), []
+
+    def spawn(_file):
+        agents.append(Slow())
+        return agents[-1]
+
+    return Session(spawn, scopes.new_file(), _layout(tmp_path, scopes)), agents
+
+
+async def _started(session, agents):
+    agents[0].starting.set()
+    await session.start()
+
+
+def test_a_close_while_the_old_agent_ends_starts_no_new_one(slow_ones):
+    session, agents = slow_ones
+
+    async def body():
+        await _started(session, agents)
+        renewing = asyncio.create_task(session.renew())
+        await loop_idle()
+        closing = asyncio.create_task(session.close())
+        await loop_idle()
+        agents[0].ending.set()
+        with pytest.raises(Busy):
+            await renewing
+        await asyncio.wait_for(closing, 5)
+        with pytest.raises(Busy):
+            await session.prompt("go")
+
+    asyncio.run(body())
+    assert [agent.runs for agent in agents] == [False]
+    assert session.stopped and not session.scope_file.path.exists()
+
+
+@pytest.mark.parametrize("again", [False, True])
+def test_a_close_while_an_agent_starts_ends_it_too(slow_ones, again):
+    session, agents = slow_ones
+
+    async def body():
+        if again:
+            await _started(session, agents)
+            agents[0].ending.set()
+        starting = asyncio.create_task(session.renew() if again else session.start())
+        await loop_idle()
+        agents[-1].ending.set()
+        closing = asyncio.create_task(session.close())
+        await loop_idle()
+        early = closing.done()
+        agents[-1].starting.set()
+        await asyncio.wait({starting})
+        await asyncio.wait_for(closing, 5)
+        await loop_idle()
+        return early, starting.exception()
+
+    assert asyncio.run(body()) == (False, None)
+    assert agents[-1].asked is False
+    assert [agent.runs for agent in agents] == [False] * len(agents)
+    assert session.stopped

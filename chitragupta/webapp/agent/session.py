@@ -15,6 +15,7 @@ from chitragupta.core.policy.actions import Layout
 from chitragupta.webapp.agent import _reading, _rewrite, _summary
 from chitragupta.webapp.agent._approval import Pending
 from chitragupta.webapp.agent._event_buffer import EventBuffer
+from chitragupta.webapp.agent._launch import Launch
 from chitragupta.webapp.agent._rewrite_rounds import NewRewrite, Round
 from chitragupta.webapp.agent._session_kit import Busy, DraftBound, Starting, Subscriber, Working
 from chitragupta.webapp.agent._summary import Asked
@@ -41,7 +42,8 @@ class Session:  # pylint: disable=too-many-public-methods
     ) -> None:
         self._spawn, self.scope_file, self.layout = spawn, scope_file, layout
         self.binder = binder or Binder(scope_file, layout, Locks())
-        self._closing = self._broken = self._rolling = False
+        self._closing = self._broken = self._rolling = self._gone = False
+        self._launch = Launch()
         self._reading: asyncio.Task | None = None
         self._closed: asyncio.Task | None = None
         self._turns = Turns(
@@ -62,8 +64,9 @@ class Session:  # pylint: disable=too-many-public-methods
     async def start(self, resume: str | None = None) -> None:
         self._turns.resumes(resume)
         self._reading = asyncio.create_task(self._read(self.adapter))
-        await self.adapter.start(resume)
-        self.models.begin(self.adapter)
+        await self._launch.start(self.adapter, resume)
+        if not self._closing:
+            self.models.begin(self.adapter)
 
     async def prompt(
         self, text: str, choice: Choice | None = None, asked: Asked | Round | None = None
@@ -229,6 +232,9 @@ class Session:  # pylint: disable=too-many-public-methods
         if self._closing:
             raise Busy
         await self._end()
+        # Closed meanwhile: a new agent would run on with nobody to stop it.
+        if self._gone:
+            raise Busy
         self.binder.forget()
         self.scope_file.reset()
         self._turns.renew(self._spawn(self.scope_file))
@@ -238,7 +244,7 @@ class Session:  # pylint: disable=too-many-public-methods
         self._turns.tell_models()
 
     async def close(self, why: str | None = None) -> None:
-        self._closing = True
+        self._closing = self._gone = True
         await self._approvals.settle_all()
         # Before the process stops: uvicorn waits on an open stream however long that takes.
         if why is not None:
@@ -261,7 +267,7 @@ class Session:  # pylint: disable=too-many-public-methods
         self._answers.failed(_summary.RENEWED, _rewrite.RENEWED)
         self.models.end()
         await self._approvals.settle_all()
-        await self.adapter.stop()
+        await self._launch.stop(self.adapter)
         await self._reading
         self._turns.readings.end(_reading.RENEWED, drops=True)
         await asyncio.gather(*self._marks)

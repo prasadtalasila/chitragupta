@@ -60,7 +60,9 @@ class CodexAdapter:
         return [*self._program, "app-server"]
 
     async def start(self, resume: str | None = None) -> None:
-        self._stopping = False
+        # Set by a stop or a refusal, for good.
+        if self._stopping:
+            return
         self._reader.thread_id = resume or self._reader.thread_id
         self._reader.generation += 1
         try:
@@ -77,6 +79,10 @@ class CodexAdapter:
             self._queue.put_nowait(error(f"Codex could not start: {exc}", fatal=True))
             return
         self._process = process
+        # `stop` ran while the process started, and found none.
+        if self._stopping:
+            await self._end(process)
+            return
         self._pumping = asyncio.create_task(
             self._pump(process, asyncio.create_task(_pipes.tail(process.stderr)))
         )
