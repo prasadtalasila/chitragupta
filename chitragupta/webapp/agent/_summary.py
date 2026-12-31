@@ -3,7 +3,6 @@ checks it and files it. The page never sends a summary's text, so what is saved 
 wrote.
 """
 
-import asyncio
 import logging
 import secrets
 from collections.abc import Callable
@@ -21,6 +20,7 @@ from chitragupta.core.refusals import NotFound
 from chitragupta.webapp.agent._event_buffer import EventBuffer
 from chitragupta.webapp.agent._model_choice import ModelChoice
 from chitragupta.webapp.agent._session_kit import DraftBound, RewriteRuns, SummaryRuns
+from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.draft_binding import Binder, Run
 from chitragupta.webapp.agent.events import Choice
@@ -84,7 +84,7 @@ class SummaryRelay:
     models: ModelChoice
     buffer: EventBuffer
     _run: Run
-    _marks: set[asyncio.Task]
+    _marks: Tasks
     _publish: Callable[..., dict]
     prompt: Callable[..., object]
     _summaries: dict[str, Asked]
@@ -188,9 +188,7 @@ class SummaryRelay:
 
     # One of the marks, which the session's end waits for.
     def _begin_filing(self, asked: Asked) -> None:
-        task = asyncio.create_task(self._file(asked))
-        self._marks.add(task)
-        task.add_done_callback(self._marks.discard)
+        self._marks.start(self._file(asked))
 
     async def _file(self, asked: Asked) -> None:
         try:

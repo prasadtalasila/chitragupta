@@ -2,7 +2,6 @@
 skill started or that a subagent ended.
 """
 
-import asyncio
 import logging
 import os
 import secrets
@@ -200,9 +199,7 @@ class ReadingRelay(RewriteRelay):
         if found.working or not (answered or found.ended):
             return
         found.working = True
-        task = asyncio.create_task(self._worked(found))
-        self._marks.add(task)
-        task.add_done_callback(self._marks.discard)
+        self._marks.start(self._worked(found))
 
     # What it hears while the report is looked up is dealt with before it ends.
     async def _worked(self, found: Reading) -> None:

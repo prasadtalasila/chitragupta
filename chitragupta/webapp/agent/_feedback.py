@@ -3,7 +3,6 @@ that shape, so every comment is checked again here before the page is told. Noth
 replay: a comment the person discarded would come back with it.
 """
 
-import asyncio
 import json
 import logging
 import re
@@ -15,6 +14,7 @@ from chitragupta.core.policy.scope import draft_problem
 from chitragupta.core.refusals import Refusal
 from chitragupta.core.review import feedback
 from chitragupta.webapp._paths import DRAFTS, confined, unlinked
+from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent.draft_binding import Run
 
 log = logging.getLogger(__name__)
@@ -71,7 +71,7 @@ class FeedbackRelay:
     """The part of `Session` that relays feedback; `Session` sets every attribute."""
 
     _run: Run
-    _marks: set[asyncio.Task]
+    _marks: Tasks
     _feedback_calls: set[str]
     _where: Callable[[], tuple[str, str | None]]
     _publish: Callable[..., dict]
@@ -84,9 +84,7 @@ class FeedbackRelay:
             self._feedback_calls.discard(event["call"])
             if not event["ok"]:
                 return
-            task = asyncio.create_task(self._tell(event["output"]))
-            self._marks.add(task)
-            task.add_done_callback(self._marks.discard)
+            self._marks.start(self._tell(event["output"]))
 
     async def _tell(self, output: str) -> None:
         harness, session = self._where()

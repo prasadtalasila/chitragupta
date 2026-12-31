@@ -3,7 +3,6 @@ every tool call of the turn, and shows the reply beside the text once the core h
 reply's own text goes to no page, buffer or log before that.
 """
 
-import asyncio
 import logging
 import secrets
 from collections.abc import Callable, Sequence
@@ -23,6 +22,7 @@ from chitragupta.webapp.agent._rewrite_rounds import (
 )
 from chitragupta.webapp.agent._session_kit import Busy, Checking, HandingOver
 from chitragupta.webapp.agent._summary import Asked
+from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter, ApprovalRequest
 from chitragupta.webapp.agent.draft_binding import Run
@@ -60,7 +60,7 @@ class RewriteRelay:
     prompt: Callable[..., object]
     _run: Run
     _runs: TurnRuns
-    _marks: set[asyncio.Task]
+    _marks: Tasks
     _choosing: int
     _asking: Asked | None
     _writing: Asked | None
@@ -226,9 +226,7 @@ class RewriteRelay:
         else:
             self._rewriting = None
             # One of the marks, which the session's end waits for.
-            task = asyncio.create_task(self._check(asked))
-            self._marks.add(task)
-            task.add_done_callback(self._marks.discard)
+            self._marks.start(self._check(asked))
 
     async def _check(self, asked: Round) -> None:
         run = await asked.run  # type: ignore[misc]

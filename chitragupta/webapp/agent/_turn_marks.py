@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from chitragupta.core import config, tokens
 from chitragupta.webapp.agent._errors import error
+from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent._turn_runs import TurnRuns
 from chitragupta.webapp.agent.adapter import Adapter
 from chitragupta.webapp.agent.draft_binding import Binder, Run
@@ -26,7 +27,7 @@ class TurnMarks:
     _runs: TurnRuns
     _log_at: int
     _marked_to: int
-    _marks: set[asyncio.Task]
+    _marks: Tasks
     _last_mark: asyncio.Task | None
     _marked_draft: str | None
     _read_draft: str | None
@@ -79,10 +80,7 @@ class TurnMarks:
             self.adapter.environment,
             config.PROJECT_ROOT,
         )
-        task = asyncio.create_task(self._mark(args, self._log_at, self._last_mark))
-        self._last_mark = task
-        self._marks.add(task)
-        task.add_done_callback(self._marks.discard)
+        self._last_mark = self._marks.start(self._mark(args, self._log_at, self._last_mark))
 
     async def _mark(self, args: tuple, log_at: int, previous: asyncio.Task | None) -> None:
         # The previous turn's mark may land after this turn began: look past it, not at it.

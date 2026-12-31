@@ -21,6 +21,7 @@ from chitragupta.webapp.agent._session_kit import Busy, Starting, Subscriber, Wo
 from chitragupta.webapp.agent._page_stream import PageStream
 from chitragupta.webapp.agent._rewrite_rounds import Round
 from chitragupta.webapp.agent._summary import CRASHED, RENEWED, Asked, SummaryRelay
+from chitragupta.webapp.agent._tasks import Tasks
 from chitragupta.webapp.agent._turn_marks import TurnMarks
 from chitragupta.webapp.agent.adapter import (
     Adapter,
@@ -70,7 +71,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Readi
         self._reading: asyncio.Task | None = None
         self._closed: asyncio.Task | None = None
         self._log_at = self._marked_to = 0
-        self._marks: set[asyncio.Task] = set()
+        self._marks = Tasks()
         self._feedback_calls: set[str] = set()
         self._resume = self._last_mark = self._marked_draft = None
         self._summaries, self._threads, self._readings = {}, {}, {}
@@ -214,8 +215,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Readi
         await self._runs.settled()
         await self.binder.release()
         self.background = ()
-        for call in list(self._once):
-            self._drop_once(call)
+        self._drop_every_once()
         self.running = self._readying = False
 
     async def _read(self, adapter: Adapter) -> None:
@@ -279,8 +279,7 @@ class Session(PageStream, TurnMarks, FeedbackRelay, SummaryRelay, _reading.Readi
                 event["resume"] = self.adapter.resume
             # An unprompted turn can end while a prompt waits to be sent.
             self.running = self._readying
-            for call in list(self._once):
-                self._drop_once(call)
+            self._drop_every_once()
             self.binder.boundary("poll")
             self._name_run(event)
             self._mark_turn()

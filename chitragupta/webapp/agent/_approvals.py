@@ -200,3 +200,7 @@ class Approvals:
     def _drop_once(self, call: str | None) -> None:
         for nonce in self._once.pop(call, []):
             self.scope_file.remove_once(nonce)
+
+    def _drop_every_once(self) -> None:
+        for call in list(self._once):
+            self._drop_once(call)
