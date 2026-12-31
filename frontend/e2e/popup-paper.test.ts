@@ -183,6 +183,36 @@ describe("a paper read in the details popup, on a copy of the sample project", (
     await page.keyboard.press("Escape");
   });
 
+  const SHORT = { ...LAPTOP, height: 370 };
+  const FULL = { hash: `#/paper/${OVERVIEW}`, within: '[data-pane="paper"]', what: "the draft chooser", held: "select" };
+  const POPPED = { hash: LINKED, within: READING, what: "Open full page", held: "::-p-xpath(.//a[normalize-space(.)='Open full page'])" };
+
+  it.each([LAPTOP, TABLET, PHONE, SHORT].flatMap((at) => [{ ...at, ...POPPED }, { ...at, ...FULL }]))("keeps $what in place while the paper loads at $width by $height px", async ({ hash, within, held, ...at }) => {
+    await sized(page, at);
+    const script = await page.evaluateOnNewDocument(() => {
+      const real = window.fetch;
+      const go = new Promise<void>((done) => Object.assign(window, { letPaperLoad: done }));
+      window.fetch = async (...call) => {
+        if (String(call[0] instanceof Request ? call[0].url : call[0]).includes("/api/paper")) await go;
+        return real(...call);
+      };
+    });
+    const place = () => page.$eval(`${within} ${held}`, (found) => {
+      const { x, y } = found.getBoundingClientRect();
+      return { x, y };
+    });
+    await page.evaluate((to) => (location.hash = to), hash);
+    await page.reload();
+    await page.waitForSelector(`${within} ${held}`);
+    await page.removeScriptToEvaluateOnNewDocument(script.identifier);
+    await still(300);
+    expect(await page.$(`${within} [data-write-summary]`)).toBeNull();
+    const before = await place();
+    await page.evaluate(() => (window as unknown as { letPaperLoad: () => void }).letPaperLoad());
+    await page.waitForSelector(`${within} [data-write-summary]`);
+    expect(await place()).toEqual(before);
+  });
+
   it("reports nothing wrong: no CSP refusal, console error or failed request", () => {
     expect(app.problems).toEqual([]);
   });

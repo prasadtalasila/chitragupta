@@ -91,7 +91,7 @@ function typed(value: string): void {
       <PaneSection pane="paper" title="Paper" lead>
         <SplitPane :labels="['Paper', 'Outline']">
           <template #first>
-            <PaperReader :citekey="citekey">
+            <PaperReader :citekey="citekey" :under="layout.tier === 'medium'">
               <template #start>
                 <div class="flex shrink-0 flex-wrap items-center gap-1">
                   <Button variant="outline" size="sm" data-results-back @click="wayBack()">
