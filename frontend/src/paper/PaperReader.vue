@@ -22,10 +22,12 @@ import ViewSwitch from "./ViewSwitch.vue";
 // pdf.js and the PDF routes' validators, loaded with the first PDF opened.
 const PaperPdf = defineAsyncComponent(() => import("./PaperPdf.vue"));
 
+// `under`: the title is always on a line below the caller's buttons, which leave it no room beside them.
 // `only`: the passages a focused view shows, in place of the feed's own; `marked`: one passage highlighted under a header.
-const props = defineProps<{ citekey: string; only?: readonly number[] | null; marked?: Marked | null }>();
+const props = defineProps<{ citekey: string; only?: readonly number[] | null; marked?: Marked | null; under?: boolean }>();
 const shell = useShellStore();
 const emit = defineEmits<{ loaded: [payload: PaperPayload] }>();
+const SELECT_FIRST = "Select a passage first";
 const paper = usePaperStore();
 const connection = useConnectionStore();
 const detail = useDetailStore();
@@ -135,24 +137,32 @@ defineExpose({
 
 <template>
   <!-- It scrolls as a whole only in a window too short for its header and the least of the text or the PDF. -->
-  <div class="-mx-1 flex h-full min-h-0 flex-col overflow-y-auto p-1" :aria-busy="view === 'loading' || undefined">
+  <div class="@container -mx-1 flex h-full min-h-0 flex-col overflow-y-auto p-1" :aria-busy="view === 'loading' || undefined">
+    <!-- The caller's button can be pressed before the paper loads, so nothing that comes with the paper may move it: where there is no
+         room beside it the title goes under it, and the paper's own buttons are on a line below. -->
     <header class="mb-2 flex shrink-0 flex-wrap items-start gap-2">
       <slot name="start" />
-      <div class="min-w-0 flex-1 basis-48">
+      <div :class="['min-w-0 flex-1', $slots.end ? ['order-1 basis-full', !under && '@lg:order-none @lg:basis-48'] : 'basis-48']">
         <h3 data-reader-heading tabindex="-1" class="text-base font-semibold break-words">{{ payload?.title ?? payload?.citekey ?? citekey }}</h3>
         <p class="text-muted-foreground text-xs">
           {{ payload && view !== "loading" ? `${payload.citekey} · ${countOf(payload)}` : citekey }}<template v-if="switched && noPdf"> · <span data-no-pdf>{{ noPdf }}</span></template>
         </p>
       </div>
-      <ViewSwitch v-if="switched" v-model="shape" :why="noPdf" />
-      <template v-if="view === 'ready'">
-        <template v-if="!inPdf">
-          <Button v-if="selected !== null" variant="outline" size="sm" @click="ask(payload!, selected)">Ask agent</Button>
-          <UnavailableButton v-else why="Select a passage first">Ask agent</UnavailableButton>
+      <div v-if="$slots.end" class="ms-auto shrink-0"><slot name="end" /></div>
+      <div v-if="switched" :class="['flex flex-wrap items-start gap-2', $slots.end && 'order-1 basis-full']">
+        <ViewSwitch v-model="shape" :why="noPdf" />
+        <template v-if="view === 'ready'">
+          <template v-if="!inPdf">
+            <!-- The reason keeps its room once a passage is selected, or the row could lose a line and move the text under the pointer. -->
+            <span v-if="selected !== null" class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <Button variant="outline" size="sm" @click="ask(payload!, selected)">Ask agent</Button>
+              <span aria-hidden="true" class="invisible text-xs">{{ SELECT_FIRST }}</span>
+            </span>
+            <UnavailableButton v-else :why="SELECT_FIRST">Ask agent</UnavailableButton>
+          </template>
+          <Button variant="outline" size="sm" data-write-summary @click="writeSummary">Write summary</Button>
         </template>
-        <Button variant="outline" size="sm" data-write-summary @click="writeSummary">Write summary</Button>
-      </template>
-      <slot name="end" />
+      </div>
     </header>
     <div role="status" class="shrink-0">
       <p v-if="stale" class="mb-2 rounded-md border p-2">

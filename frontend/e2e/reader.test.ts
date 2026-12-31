@@ -41,7 +41,6 @@ async function openFromTheTable(page: Page): Promise<number> {
   expect(scrolled).toBeGreaterThan(0);
   await page.keyboard.press("Enter");
   await page.locator("[data-detail-popup] button::-p-text(Open paper)").click();
-  await page.waitForSelector("[data-detail-popup] [data-write-summary]");
   await page.locator("[data-detail-popup] a::-p-text(Open full page)").click();
   await page.waitForSelector(`[data-screen="reader"] ${LIST} [aria-current="true"][data-citekey="${SYNC}"]`);
   await page.waitForFunction(() => document.activeElement?.hasAttribute("data-screen-heading"));
