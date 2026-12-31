@@ -568,7 +568,7 @@ def test_a_fatal_error_ends_the_turn_without_a_resume_command(made):
 
     async def body():
         await found.start()
-        found.running = True
+        await found.prompt("go")
         adapter.resume = "claude --resume abc"
         fatal = {"kind": "error", "seq": 0, "agent": None, "message": "gone", "fatal": True}
         adapter.queue.put_nowait(fatal)
@@ -623,7 +623,7 @@ def test_a_turn_a_waiting_card_and_a_background_subagent_each_keep_the_session_w
     async def body():
         await found.start()
         seen = [found.working]
-        found.running = True
+        await found.prompt("go")
         seen.append(found.working)
         adapter.queue.put_nowait(Background(("t1",)))
         adapter.queue.put_nowait(dict(TURN_END))

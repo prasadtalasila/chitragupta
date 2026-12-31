@@ -739,7 +739,7 @@ def test_a_thread_forgotten_while_its_follow_up_is_prepared_is_not_sent(tmp_path
     async def run(fn, *args):
         found = fn(*args)
         if fn is _rewrite.prepared and len(kit.sent) == 1:
-            kit.session.forget(list(kit.session._threads))
+            kit.session.forget([event["id"] for event in kit.rewrites()])
         return found
 
     session, adapter, _ = _made(tmp_path, run=run, draft=None)

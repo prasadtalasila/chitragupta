@@ -180,9 +180,10 @@ def test_a_prompt_abandoned_while_it_waits_keeps_the_previous_mark(tmp_path):
         with pytest.raises(asyncio.CancelledError):
             await second
         assert found.running is False
-        assert not found._last_mark.done()
+        (mark,) = found._marks
+        assert not mark.done()
         run.gate.set()
-        await found._last_mark
+        await mark
 
     _with_a_mark_in_flight(tmp_path, abandoned)
 

@@ -461,7 +461,7 @@ def test_a_summary_of_a_saved_query_is_filed_with_no_page_attached(filing):
 
     async def body(kit):
         held = await kit.begin(saved=saved)
-        kit.session.subscriber = None
+        kit.session.detach()
         await kit.say(text("Twins drift."), end())
         await eventually(lambda: build_query_show(saved)["summary"] is not None)
         return kit.session.summary(held), kit.summaries(kit.session.attach())
