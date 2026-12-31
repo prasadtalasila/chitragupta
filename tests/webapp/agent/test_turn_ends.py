@@ -3,9 +3,9 @@ import asyncio
 import pytest
 
 from chitragupta.core.draft.dossier._runs import mark_run
-from chitragupta.core.policy.actions import Command
+from chitragupta.core.policy.actions import Command, WriteFile
 from chitragupta.webapp.agent import _rewrite
-from chitragupta.webapp.agent._session_kit import Busy, SummaryRuns
+from chitragupta.webapp.agent._session_kit import Busy, NoRequest, SummaryRuns
 from chitragupta.webapp.agent.adapter import Background, Unprompted
 from chitragupta.webapp.agent.scope_files import ScopeDirectory
 from chitragupta.webapp.agent.session import Session
@@ -347,3 +347,31 @@ def test_a_new_conversation_can_be_handed_a_draft_while_an_old_summary_still_wai
 
 def _summarised(kit):
     return kit.session.summarise(QUERY, "keyword", SHOWN, None)
+
+
+def _new_file(request):
+    return _request(request, WriteFile("content/drafts/new.md"), "Write")
+
+
+def test_an_answer_that_ends_after_its_card_was_replaced_leaves_the_new_card(
+    renewable, monkeypatch
+):
+    async def body(kit):
+        await kit.open()
+        await kit.say(_new_file("1"))
+        gate = asyncio.Event()
+
+        async def bind(_draft):
+            await gate.wait()
+
+        monkeypatch.setattr(kit.session.binder, "bind", bind)
+        answering = asyncio.create_task(kit.session.answer("1", "draft"))
+        await loop_idle()
+        await kit.renew()
+        await kit.say(_new_file("1"))
+        gate.set()
+        with pytest.raises(NoRequest):
+            await answering
+        return list(kit.session.pending), list(kit.adapter.answers)
+
+    assert play(renewable, body) == (["1"], [])

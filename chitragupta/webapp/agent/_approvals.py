@@ -73,9 +73,10 @@ class Approvals:
             self._recheck(found)
         if answer == "draft":
             await self._choose(found.decision.bind)
-        # Withdrawn while the snapshot ran: already refused.
-        if self.pending.pop(request, None) is None:
+        # Withdrawn while the snapshot ran: already refused. A newer card can have the same id.
+        if self.pending.get(request) is not found:
             raise NoRequest(request)
+        del self.pending[request]
         if answer == "deny":
             await self._refuse(found.request, found.decision.reason, BY_PERSON, "person", found)
             return "deny"
