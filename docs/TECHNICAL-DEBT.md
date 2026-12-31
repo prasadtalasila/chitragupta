@@ -78,7 +78,7 @@ subsections.
 ## 🔧 Tier 2: refactoring opportunities
 
 Measured on 2026-12-27 at 9.55.0, and for R16 and R17 again on 2026-12-31
-at 9.60.1, over `chitragupta/` and `scripts/` (not
+at 9.60.2, over `chitragupta/` and `scripts/` (not
 `tests/` or `bench/`, for the reasons in [What is not debt](#-what-is-not-debt)).
 Each item is sizes or imports counted by an AST walk, not a judgement of
 style. Each one also costs something already, such as an edit that must
@@ -102,7 +102,7 @@ is a gate. Paying one deletes its entry, in the PR that pays it.
   `core/draft/render_output/__init__.py::render`,
   `core/draft/spec/__init__.py::parse`,
   `scripts/check_version_bump.py::main` and
-  `scripts/release.py::build_release`. A further 128 sit at 20 to 24.
+  `scripts/release.py::build_release`. A further 129 sit at 20 to 24.
 - **R17.** **One module is at the 250-line limit,
   `core/policy/decide.py`, and 93 sit between 200 and 249,** the largest
   `core/draft/dossier/_steps.py`, `core/policy/rows.py` and
