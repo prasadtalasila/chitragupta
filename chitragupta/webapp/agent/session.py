@@ -126,11 +126,11 @@ class Session:  # pylint: disable=too-many-public-methods
 
     @property
     def pending(self) -> dict[str, Pending]:
-        return self._turns.pending
+        return self._turns.approvals.pending
 
     @property
     def grants(self) -> set[tuple[str, ...]]:
-        return self._turns.grants
+        return self._turns.approvals.grants
 
     @property
     def buffer(self) -> EventBuffer:
@@ -158,7 +158,7 @@ class Session:  # pylint: disable=too-many-public-methods
         await self.interrupt()
 
     async def answer(self, request: str, answer: str) -> str:
-        return await self._turns.answer(request, answer)
+        return await self._turns.approvals.answer(request, answer)
 
     async def summarise(
         self,
@@ -229,7 +229,7 @@ class Session:  # pylint: disable=too-many-public-methods
 
     async def close(self, why: str | None = None) -> None:
         self._closing = True
-        await self._turns.settle_all()
+        await self._turns.approvals.settle_all()
         # Before the process stops: uvicorn waits on an open stream however long that takes.
         if why is not None:
             self._turns.page.close(why)
@@ -250,7 +250,7 @@ class Session:  # pylint: disable=too-many-public-methods
         self._closing = True
         self._turns.ask_failed(_summary.RENEWED, _rewrite.RENEWED)
         self.models.end()
-        await self._turns.settle_all()
+        await self._turns.approvals.settle_all()
         await self.adapter.stop()
         await self._reading
         self._turns.readings.end(_reading.RENEWED, drops=True)
@@ -273,7 +273,7 @@ class Session:  # pylint: disable=too-many-public-methods
             # Nothing would answer its next call: refuse prompts until a new conversation.
             self._broken = True
             self._turns.ask_failed(_summary.CRASHED, _rewrite.CRASHED)
-            await self._turns.settle_all()
+            await self._turns.approvals.settle_all()
             self._turns.crashed()
             await adapter.stop()
             # Only once the process has ended: its subagents run inside it.
