@@ -62,8 +62,8 @@ export function verbatimContext(source: VerbatimSource) {
     else shared.state.trouble = GONE;
   }
   useClaims(source, { owner: VERBATIM_NAME, keyOf, payload: () => shared.state.payload, edited, take: rephrase, lost: () => void (shared.state.trouble = ELSEWHERE) });
-  const { running, problem, accept, unaccept, undo, dismiss } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), running, problem, rows, quotes, quote, says, accept, unaccept, undo, dismiss, run, rephrase });
+  const { halt, running, problem, accept, unaccept, undo, dismiss } = shared;
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), running, problem, rows, quotes, quote, says, accept, unaccept, undo, dismiss, run, rephrase, halt });
 }
 
 export type VerbatimContext = ReturnType<typeof verbatimContext>;

@@ -4,6 +4,7 @@ one the click carries.
 """
 
 import asyncio
+import functools
 import inspect
 import json
 from collections.abc import Callable, Mapping
@@ -119,6 +120,9 @@ async def written(
     except BaseException:
         release()
         raise
+    if queued is not None:
+        stop = functools.partial(request.app.state.spares.stop, queued)
+        request.app.state.writing.stoppable(body_key(route, arguments), stop)
     future.add_done_callback(_released(release))
     if queued is None:
         return await asyncio.shield(future)

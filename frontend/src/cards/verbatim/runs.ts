@@ -3,7 +3,8 @@ import { defineStore } from "pinia";
 import type { VerbatimCardsPayload } from "@/api/generated/review/verbatim-cards";
 import { writeProblem } from "@/api/problems";
 import { getVerbatimCards, runVerbatim } from "@/api/verbatim";
-import { busy, polled, TRIES } from "@/cards/runs";
+import { stopCheck } from "@/api/stop";
+import { busy, halted, polled, TRIES } from "@/cards/runs";
 
 export const WAITED = "Another verbatim check of this draft is still running; the cards update when you save again.";
 export const HELD = "A full verbatim run is in progress; accept again when it ends.";
@@ -45,6 +46,9 @@ export const useVerbatimRuns = defineStore("verbatim-runs", {
       this.running[draft] = false;
       this.finished[draft] = (this.finished[draft] ?? 0) + 1;
     },
+    stop(draft: string): void {
+      void stopCheck(draft, "verbatim").catch((error: unknown) => void (this.problems[draft] = writeProblem(error)));
+    },
     // A run an earlier page started: waited out, never sent again.
     async following(draft: string): Promise<void> {
       this.running[draft] = true;
@@ -59,6 +63,7 @@ export const useVerbatimRuns = defineStore("verbatim-runs", {
           await runVerbatim(draft, formats);
           break;
         } catch (error) {
+          if (halted(error)) break;
           this.problems[draft] = busy(error) ? (tries < TRIES ? null : WAITED) : writeProblem(error);
         }
         if (this.problems[draft] || (await this.elsewhere(draft, filed))) break;

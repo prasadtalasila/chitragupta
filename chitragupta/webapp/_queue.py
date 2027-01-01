@@ -72,6 +72,17 @@ class RunQueue:
             self._changed.notify()
         return future
 
+    def withdraw(self, future: Future, error: BaseException) -> bool:
+        """Fails a call still waiting with `error`; False once a worker has taken it."""
+        with self._changed:
+            held = [call for call in self._waiting if call.future is future]
+            if not held:
+                return False
+            self._waiting.remove(held[0])
+        if future.set_running_or_notify_cancel():
+            future.set_exception(error)
+        return True
+
     # Daemon: a worker only waits on a child, which ends once this process closes its input.
     def _start(self) -> None:
         if self._started:

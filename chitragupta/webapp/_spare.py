@@ -38,10 +38,11 @@ DROPPED = (
     "so this request was dropped and did not run. Ask again once the first has answered."
 )
 FULL = (
-    "The queue of slow commands is full ({count} running or waiting), so this request "
+    "The queue of commands is full ({count} running or waiting), so this request "
     "did not run. Ask again once one of them has answered."
 )
 LEFT = "The page that asked left before the answer was ready."
+HALTED = "Stopped before it finished; nothing was changed."
 
 T = TypeVar("T")
 Spawn = Callable[[tuple[str, ...], dict[str, str]], subprocess.Popen]
@@ -54,6 +55,25 @@ class Ended(Conflict):
 # The page tells this and `Dropped` from any other conflict by `REASON`, never by the message.
 class Full(Conflict):
     REASON = "queue_full"
+
+
+class Stopped(Conflict):
+    REASON = "stopped"
+
+
+class _Ticket:
+    """One submitted call: who asked, and what a stop needs to reach it."""
+
+    def __init__(self, asked: Asked) -> None:
+        self.asked = asked
+        self.stopped = False
+        self.child: subprocess.Popen | None = None
+
+
+# An input that ends is what a dead server looks like: the child ends what its call started.
+def _end_input(child: subprocess.Popen) -> None:
+    with contextlib.suppress(OSError, ValueError):
+        child.stdin.close()  # type: ignore[union-attr]
 
 
 class _Shared:
@@ -103,7 +123,9 @@ class Spares:
         self._lock = threading.Lock()
         self._ready: list[tuple[subprocess.Popen, dict[str, str]]] = []
         self._running: set[subprocess.Popen] = set()
-        self._keys: dict[Hashable, Asked] = {}
+        self._keys: dict[Hashable, _Ticket] = {}
+        self._tickets: dict[Future, _Ticket] = {}
+        self._serving = threading.local()
         self._closed = False
 
     def prime(self) -> None:
@@ -141,17 +163,45 @@ class Spares:
 
     def run(self, fn: Callable[..., T], kwargs: dict[str, Any]) -> T:
         child = self._take()
+        # Only a submitted call has one: a confirmation is a read, and is never stopped.
+        ticket = getattr(self._serving, "ticket", None)
+        self._hand(child, ticket)
         try:
             answer = asked_of(child, (fn.__module__, fn.__qualname__, kwargs))
         finally:
             with self._lock:
                 self._running.discard(child)
         if answer is None:
+            if ticket and ticket.stopped:
+                raise Stopped(HALTED)
             raise Ended(ENDED.format(code=child.returncode))
         kind, value = answer
         if kind == "raised":
             raise rebuilt(*value)
         return value
+
+    def _hand(self, child: subprocess.Popen, ticket: _Ticket | None) -> None:
+        if ticket is None:
+            return
+        with self._lock:
+            ticket.child = child
+            stopped = ticket.stopped
+        if stopped:
+            _end_input(child)
+
+    def stop(self, queued: Future) -> bool:
+        """A waiting call never runs; a running one loses its process. False once it has
+        answered. An answer that is already on its way still wins.
+        """
+        with self._lock:
+            ticket = self._tickets.get(queued)
+            if ticket is None or queued.done():
+                return False
+            ticket.stopped = True
+            child = ticket.child
+        if not self.lanes.withdraw(queued, Stopped(HALTED)) and child:
+            _end_input(child)
+        return True
 
     def submit(
         self,
@@ -170,29 +220,49 @@ class Spares:
             if called in self._keys:
                 raise Dropped(DROPPED)
             self._refuse_past_the_bound(asked)
-            self._keys[called] = asked
-        queued = self.lanes.submit(self._serve, called, fn, kwargs, cost=cost, asked=asked)
-        queued.add_done_callback(functools.partial(self._forget, called))
+            self._keys[called] = ticket = _Ticket(asked)
+        try:
+            queued = self.lanes.submit(
+                self._serve, called, ticket, fn, kwargs, cost=cost, asked=asked
+            )
+        except RuntimeError:
+            self._forget(called, ticket)
+            raise Conflict(STOPPED) from None
+        with self._lock:
+            self._tickets[queued] = ticket
+        queued.add_done_callback(functools.partial(self._forget, called, ticket))
         return queued
 
     # Only under the lock.
     def _refuse_past_the_bound(self, asked: Asked) -> None:
-        count = sum(each is asked for each in self._keys.values())
+        count = sum(each.asked is asked for each in self._keys.values())
         bound = AUTOMATIC_QUEUED if asked is Asked.AUTOMATIC else self._workers + QUEUED
         if count >= bound:
             raise Full(FULL.format(count=count))
 
     # The key is freed before the answer is set, so a caller that has its
     # answer may ask again at once; the done callback frees a cancelled one.
-    def _serve(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> T:
+    def _serve(
+        self,
+        called: Hashable,
+        ticket: _Ticket,
+        fn: Callable[..., T],
+        kwargs: dict[str, Any],
+    ) -> T:
         try:
+            self._serving.ticket = ticket
             return self.run(fn, kwargs)
         finally:
-            self._forget(called)
+            self._serving.ticket = None
+            self._forget(called, ticket)
 
-    def _forget(self, called: Hashable, _future: Future | None = None) -> None:
+    def _forget(self, called: Hashable, ticket: _Ticket, done: Future | None = None) -> None:
         with self._lock:
-            self._keys.pop(called, None)
+            # Only its own: the same call may have been asked again since.
+            if self._keys.get(called) is ticket:
+                del self._keys[called]
+            if done is not None:
+                self._tickets.pop(done, None)
 
     def share(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> Future:
         """Joins an identical call (`called`) that is running or waiting. Only for a call that
@@ -238,10 +308,8 @@ class Spares:
             self._ready = []
         # First, so no waiting call is started on the way down.
         self.lanes.shutdown()
-        # An input that ends is what a dead server looks like: the child ends what its call started.
         for child in children:
-            with contextlib.suppress(OSError, ValueError):
-                child.stdin.close()  # type: ignore[union-attr]
+            _end_input(child)
         deadline = time.monotonic() + GRACE
         for child in children:
             try:

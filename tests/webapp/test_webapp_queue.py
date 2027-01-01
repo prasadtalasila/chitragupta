@@ -111,3 +111,14 @@ def test_shutdown_cancels_the_waiting_calls_and_refuses_more(calls, queue_of):
     calls.release.set()
     assert running.result(WAIT) == "running"
     assert calls.ran == ["running"]
+
+
+def test_a_withdrawn_waiting_call_fails_with_the_error_given_and_never_runs(calls, queue_of):
+    queue = queue_of(1, 1)
+    queue.submit(calls.held, "a")
+    calls.running(1)
+    waiting = queue.submit(calls.held, "b")
+    assert queue.withdraw(waiting, KeyError("stopped")) is True
+    with pytest.raises(KeyError):
+        waiting.result(timeout=5)
+    assert queue.withdraw(waiting, KeyError("stopped")) is False

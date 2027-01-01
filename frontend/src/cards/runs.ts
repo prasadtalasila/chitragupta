@@ -8,9 +8,11 @@ export const TRIES = 200;
 export const busy = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "busy";
 // Every slot was taken by other commands: this one never ran, and may be sent again.
 export const full = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "queue_full";
+// A person stopped it: nothing failed, and nothing changed.
+export const halted = (error: unknown) => error instanceof Refusal && error.refusal?.reason === "stopped";
 export const later = () => new Promise((done) => setTimeout(done, POLL));
 
-// Asked again while the same request runs elsewhere or the queue of slow commands is full. Null once `wanted` no
+// Asked again while the same request runs elsewhere or the queue of commands is full. Null once `wanted` no
 // longer holds; `waited` is what is said when it never got its turn.
 export async function patiently<T>(ask: () => Promise<T>, wanted: () => boolean, waited: string): Promise<T | null> {
   for (let tries = 0; wanted(); tries++) {

@@ -26,7 +26,7 @@ import type { CheckRuns } from "./runs";
 type File = (aid: string, run: Run, body: Record<string, unknown>) => Promise<Payload | null>;
 
 const props = defineProps<{ draft: string; check: Check; result: CheckResult; findings: readonly CheckFinding[] | null; authors: readonly CheckAuthor[] | null; reading: boolean; runs: CheckRuns; paper?: string; alone: boolean; old?: string; file: File; refile?: (aid: string, run: Run, body: Record<string, unknown>) => Promise<void> }>();
-const emit = defineEmits<{ run: []; make: []; back: [] }>();
+const emit = defineEmits<{ run: []; make: []; back: []; stop: [] }>();
 const more = ref(false);
 const whole = ref(false);
 const undownloaded = ref("");
@@ -129,6 +129,7 @@ async function query(run: Run, body: Record<string, unknown>): Promise<null> {
     <div v-if="!result.needs || filed" class="flex flex-wrap items-center gap-2">
       <ReaderRun v-if="agents" :draft="draft" :states="states" />
       <Button v-else-if="!result.needs" data-check-run size="sm" variant="outline" class="aria-disabled:opacity-50" :disabled="runs.running !== null && !running" :aria-describedby="saysWait && !running ? 'check-waits' : undefined" :aria-disabled="running || undefined" @click="press">{{ running ? "Running…" : result.said === null ? "Run" : "Run again" }}</Button>
+      <Button v-if="mine" data-check-stop size="sm" variant="outline" @click="emit('stop')">Stop</Button>
       <span v-if="saysWait && !result.needs" id="check-waits" data-check-waits class="text-muted-foreground text-xs">{{ blocked }}</span>
       <Button v-if="result.files.md" data-read-report size="sm" variant="outline" :aria-expanded="whole" @click="whole = !whole">{{ whole ? "Close the report" : "Read the report" }}</Button>
       <DownloadMenu v-if="filed" :name="check.label" :files="result.files" :makes="!agents && !result.files.pdf && !result.needs" :making="making" :blocked="blocked" @make="make" @failed="undownloaded = writeProblem($event, 'file')" />

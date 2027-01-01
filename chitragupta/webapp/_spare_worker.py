@@ -85,9 +85,16 @@ def _orphaned(fd: int, fate: _Fate, leave: Callable[[int], object]) -> None:
     # a lock this thread held would abort the interpreter's own shutdown.
     with contextlib.suppress(OSError):
         os.read(fd, 1)
-    if fate.decide("orphaned"):
+    if not _filed_already() and fate.decide("orphaned"):
         _stop_started()
         leave(ORPHANED)
+
+
+def _filed_already() -> bool:
+    # Closes the filing gate, so nothing more is moved into place. Once a report is filed the call
+    # must answer: its caller would otherwise be told that nothing changed.
+    staging = sys.modules.get("chitragupta.core.report_staging")
+    return staging is not None and not staging.close()
 
 
 def _stop_started() -> None:

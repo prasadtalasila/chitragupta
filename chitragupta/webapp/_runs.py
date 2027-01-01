@@ -27,6 +27,7 @@ class InFlight:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._held: dict[str, tuple[str, str, object]] = {}
+        self._stops: dict[str, Callable[[], bool]] = {}
 
     def claim(
         self, key: str, draft: str, path: str, excludes: tuple[str, ...]
@@ -47,8 +48,25 @@ class InFlight:
             with self._lock:
                 if key in self._held and self._held[key][2] is claimed:
                     del self._held[key]
+                    self._stops.pop(key, None)
 
         return release
+
+    def stoppable(self, key: str, stop: Callable[[], bool]) -> None:
+        """How to stop the run that holds `key`, until it is released."""
+        with self._lock:
+            self._stops[key] = stop
+
+    def stop(self, draft: str, route: str) -> bool:
+        """Stops what runs on the draft at `route` or under it; False when that was nothing."""
+        with self._lock:
+            found = [
+                self._stops[key]
+                for key, (path, held, _) in self._held.items()
+                if held == draft and key in self._stops and f"{path}/".startswith(f"{route}/")
+            ]
+        # Outside the lock: a stopped waiting call releases its claim at once.
+        return any([stop() for stop in found])  # pylint: disable=use-a-generator
 
     def holds(self, path: str, draft: str) -> bool:
         with self._lock:
