@@ -17,6 +17,13 @@ const emit = defineEmits<{ typedFile: [] }>();
       What is it about?
       <textarea v-model="form.topic" rows="2" class="border-input bg-background rounded-md border px-2 py-1" />
     </label>
+    <div v-if="!form.advanced" class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1 text-sm">
+        Who is the reader?
+        <textarea v-model="form.reader" data-reader-words rows="3" aria-describedby="new-draft-reader-hint" class="border-input bg-background rounded-md border px-2 py-1" />
+      </label>
+      <p id="new-draft-reader-hint" class="text-muted-foreground text-xs">In your own words: what they know, and what they want. Advanced also offers reader cards.</p>
+    </div>
     <label class="flex flex-col gap-1 text-sm">
       File
       <input v-model="form.file" type="text" aria-describedby="new-draft-hint" class="border-input bg-background h-9 rounded-md border px-2 font-mono text-xs" @input="emit('typedFile')">

@@ -1,17 +1,18 @@
-"""A person's word on what a draft's reader knows, kept in that draft's `scope.md`."""
+"""A person's word on who a draft's reader is and what they know, kept in its `scope.md`."""
 
 from pathlib import Path
 from typing import Annotated, Any
 
 from pydantic import AfterValidator
 
-from chitragupta.core.profile.cards import DRAFT_READER, labels
+from chitragupta.core.draft.dossier import build_dossier_set_card
+from chitragupta.core.profile.cards import DRAFT_READER, labels, usable
 from chitragupta.core.review import report_path
 from chitragupta.core.review.reader_of import called
 from chitragupta.core.review.reader.marking import build_reader_known, chapter_title
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation, dossier_files
-from chitragupta.webapp._routes._reads import ReaderName, Text
-from chitragupta.webapp._routes.draft_authored import OnDraft, draft_of, the_draft
+from chitragupta.webapp._routes._reads import CardName, ReaderName, Text
+from chitragupta.webapp._routes.draft_authored import OnDraft, draft_of, the_draft, watched
 from chitragupta.webapp._routes.profile_cards import card_files, written_text
 
 MAX_WORD = 2000
@@ -28,6 +29,11 @@ class Forgets(OnDraft):
     card: ReaderName
     # A word, or a finding's id.
     forgets: Word
+
+
+class SetCard(OnDraft):
+    # Null takes the card off.
+    card: CardName | None
 
 
 def _said(arguments: dict[str, Any], says: str) -> str:
@@ -55,7 +61,40 @@ def _watch(arguments: dict[str, Any]) -> list[Path]:
     return [*dossier_files(draft), report, *card_files(arguments)]
 
 
+def _card_said(arguments: dict[str, Any]) -> Confirmation:
+    draft, card = arguments["draft"], arguments["card"]
+    if card is None:
+        text = (
+            f"This takes the card's line out of `{draft}`'s scope.md. The agent then writes the "
+            "draft without a card. The words marked as known stay."
+        )
+        return Confirmation("Take the reader card off?", text, action="Take it off")
+    # Refused before the dialog can write, as the core would refuse it after.
+    usable(card)
+    return Confirmation(
+        "Set the reader card?",
+        f"This records {labels().get(card, card)} as the reader of `{draft}` in its scope.md. The "
+        "agent then uses the terms this reader knows and explains the others. The text written "
+        "so far does not change.",
+    )
+
+
+def _card_watch(arguments: dict[str, Any]) -> list[Path]:
+    return watched(arguments) + (card_files(arguments) if arguments["card"] else [])
+
+
 ROUTES = (
+    AuthoredRoute(
+        "/api/draft/dossier/set-card",
+        177,
+        SetCard,
+        build_dossier_set_card,
+        lambda b: {"draft": draft_of(b), "card": b.card, "none": b.card is None},
+        _card_said,
+        _card_watch,
+        writes=the_draft,
+        label="Set the card",
+    ),
     AuthoredRoute(
         "/api/review/reader/knows",
         176,

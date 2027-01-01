@@ -642,6 +642,21 @@ class TestWhatThePageStartsFrom:
         scope.write_text(f"## Reader\n\n{described}\n\n## Covers\n", encoding="utf-8")
         assert entry_of(draft)["reader"] == line
 
+    def test_the_card_and_its_known_words_are_told_and_another_cards_words_are_not(self, draft):
+        dossier.init(draft, "survey")
+        mark_known(draft, "ece-me", "sampling rate", "The sampling rate is 1 Hz.")
+        mark_known(draft, "ece-me", "broker", "A broker stands between.")
+        mark_known(draft, "cs", "gearbox", "The gearbox wears.")
+        entry = entry_of(draft)
+        assert (entry["card"], entry["known_words"]) == (None, 0)
+        dossier.set_card(draft, "ece-me")
+        entry = entry_of(draft)
+        assert (entry["card"], entry["known_words"]) == ("ece-me", 2)
+
+    def test_a_draft_with_no_dossier_has_no_card(self, draft):
+        entry = entry_of(draft)
+        assert (entry["card"], entry["known_words"], entry["reader"]) == (None, 0, None)
+
     def test_the_references_heading_is_the_drafts_own_or_none(self, draft):
         draft.write_text("# D\n\nText.\n", encoding="utf-8")
         assert entry_of(draft)["references_heading"] is None

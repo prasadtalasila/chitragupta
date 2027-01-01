@@ -11,12 +11,13 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.draft.dossier_files import draft_relpath
 from chitragupta.core.draft.dossier._citekeys import citekeys_by_section
 from chitragupta.core.draft.dossier._scope_read import filled_fields
-from chitragupta.core.draft.dossier.known_words import first_said, reader_text
-from chitragupta.core.draft.scope_md import text_of
+from chitragupta.core.draft.dossier.known_words import first_said, reader_text, words_in
+from chitragupta.core.draft.scope_md import recorded_card, text_of
 from chitragupta.core.draft.dossier._status_entries import (
     AgendaEntry,
     AgendaItemEntry,
     AgendaReading,
+    ReaderFacts,
     TaskState,
 )
 from chitragupta.core.draft.dossier._stage import newest_edited
@@ -149,5 +150,10 @@ def scope_filled(dossier: Path, draft: Path) -> set[str]:
     return filled_fields(text_of(dossier), draft)
 
 
-def reader_line(dossier: Path) -> str | None:
-    return first_said(reader_text(text_of(dossier))) or None
+def reader_facts(dossier: Path) -> ReaderFacts:
+    text, card = text_of(dossier), recorded_card(dossier)
+    return ReaderFacts(
+        reader=first_said(reader_text(text)) or None,
+        card=card,
+        known_words=len(words_in(text, card).words) if card else 0,
+    )

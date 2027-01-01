@@ -29,7 +29,7 @@ from chitragupta.core.draft.dossier._steps_facts import (
     local_time,
     read_agenda,
     read_gate,
-    reader_line,
+    reader_facts,
     reason_unknown,
     references_heading,
     references_state,
@@ -299,7 +299,7 @@ def steps_entry(draft_or_dossier: Path) -> StepsEntry:
         stage=report.stage,
         skeleton=keeps_skeleton(report.draft),
         language=language_of(draft),
-        reader=reader_line(report.dossier),
+        **reader_facts(report.dossier),
         references_heading=references_heading(report.draft),
         next=None if reason else _next(facts),
     )

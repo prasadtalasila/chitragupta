@@ -57,15 +57,15 @@ class DossierSetCardPayload(Envelope, results.Noted):
 SET_CARD = Invocation(
     "draft dossier set-card",
     Positional("draft", kind="path"),
-    Positional("name"),
+    Positional("card"),
     Flag("none", "--none"),
 )
 
 
 @results.command(SET_CARD)
 def build_dossier_set_card(
-    draft: str, name: str | None = None, *, none: bool = False
+    draft: str, card: str | None = None, *, none: bool = False
 ) -> DossierSetCardPayload:
-    if (name is None) != none:
+    if (card is None) != none:
         raise UsageRefused("Give a card's name or --none, and only one of the two.")
-    return DossierSetCardPayload(card=name, scope=str(set_card(Path(draft), name)))
+    return DossierSetCardPayload(card=card, scope=str(set_card(Path(draft), card)))

@@ -88,6 +88,28 @@ describe("Read as…", () => {
     expect(field("card").value).toBe("mine");
   });
 
+  it("starts on the draft's own card, before the last reader used, and keeps another pick", async () => {
+    await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { reader: "A plant engineer.", card: "ece" } as never, problem: null };
+    await ask();
+    expect(names("card")).toEqual([["This draft's reader: A plant engineer.", false], ["ECE (this draft's card)", false], ["ECE + ME (yours)", false], ["Broken (has problems)", true]]);
+    expect(field("card").value).toBe("ece");
+    await change(field("card"), "mine");
+    await change(field("part"), "0");
+    expect(field("card").value).toBe("mine");
+    await add();
+    expect(prompt()).toContain("Card: mine");
+  });
+
+  it.each(["gone", "broken"])("names the draft's card that cannot be used, and starts on the last reader: %s", async (card) => {
+    await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { card } as never, problem: null };
+    await ask();
+    expect(names("card").filter(([name]) => String(name).includes("cannot be used"))).toEqual([[`${card} (cannot be used)`, true]]);
+    expect(names("card").map(([name]) => name)).not.toContain("Broken (this draft's card)");
+    expect(field("card").value).toBe("mine");
+  });
+
   it("names a part by its title, and by its line too where the title repeats", async () => {
     await opened();
     await ask();

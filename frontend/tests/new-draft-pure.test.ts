@@ -21,8 +21,20 @@ describe("genre flags", () => {
 
 describe("requestBody", () => {
   it("sends only the basics for Simple", () => {
-    const simple = form({ topic: " Sync ", reader: "ignored", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePicks: [{ kind: "paper", citekey: OVERVIEW }], figures: true });
+    const simple = form({ topic: " Sync ", reader: " ", card: "ece-me", covers: "ignored", language: "x y", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePicks: [{ kind: "paper", citekey: OVERVIEW }], figures: true });
     expect(requestBody(simple, SURVEY)).toEqual({ draft: "content/drafts/twins.md", genre: "survey", title: "Twins", topic: "Sync" });
+  });
+
+  it("sends the reader's own text for Simple, and nothing else of the scope", () => {
+    const simple = form({ reader: " Technicians at a wind farm. ", card: "ece-me", covers: "ignored", keyTerms: "twin" });
+    expect(requestBody(simple, SURVEY)).toEqual({ draft: "content/drafts/twins.md", genre: "survey", title: "Twins", scope: { reader: "Technicians at a wind farm." } });
+  });
+
+  it("sends the card with Advanced alone, and the text beside it", () => {
+    const both = form({ advanced: true, reader: "Technicians", card: "ece-me" });
+    expect(requestBody(both, SURVEY).scope).toEqual({ reader: "Technicians", card: "ece-me" });
+    expect(requestBody({ ...both, reader: "" }, SURVEY).scope).toEqual({ card: "ece-me" });
+    expect(requestBody({ ...both, reader: "", card: "" }, SURVEY)).not.toHaveProperty("scope");
   });
 
   it("maps every Advanced field", () => {
@@ -139,6 +151,13 @@ describe("blockers", () => {
 
   it("sends a line without a bar as an objection with no section", () => {
     expect(requestBody(form({ advanced: true, objections: "plain" }), SURVEY).scope).toEqual({ objections: [["plain", ""]] });
+  });
+
+  it.each(["ok\n## Extra", "a <!-- b"])("holds Simple too for a reader that would break scope.md, and for nothing else of Advanced: %s", (reader) => {
+    const simple = form({ reader, covers: "# h", language: "x y", objections: "| s" });
+    expect(allBlockers(simple, SURVEY)).toEqual(["Reader cannot hold a heading line or an HTML comment"]);
+    expect(allBlockers({ ...simple, reader: "fine" }, SURVEY)).toEqual([]);
+    expect(allBlockers({ ...simple, advanced: true }, SURVEY)).toHaveLength(4);
   });
 
   it("gathers Simple's and Advanced's reasons for Create", () => {

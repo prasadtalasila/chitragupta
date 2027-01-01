@@ -190,7 +190,7 @@ def test_the_payload_names_the_card_and_the_file(draft, scope_file):
     assert build_dossier_set_card(str(draft), none=True)["card"] is None
 
 
-@pytest.mark.parametrize("given", [{}, {"name": "ece-me", "none": True}])
+@pytest.mark.parametrize("given", [{}, {"card": "ece-me", "none": True}])
 def test_a_card_or_none_but_exactly_one_is_asked_for(draft, scope_file, given):
     before = scope_file.read_bytes()
     with pytest.raises(UsageRefused, match="a card's name or --none"):

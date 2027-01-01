@@ -40,6 +40,8 @@ export function stepsEntry(fields: Partial<StepsEntry> = {}): StepsEntry {
     skeleton: false,
     language: null,
     reader: null,
+    card: null,
+    known_words: 0,
     references_heading: null,
     next: null,
     gate: { path: DRAFT, ok: false, citations: 4, unknown: [{ line: 3, citekey: KEY, status: null }], outside: null, said: "1 of 4 citations is not a parsed paper in your corpus: sample_dt_sync_2023" },
@@ -123,6 +125,7 @@ export interface StepsPlan {
   authorship?: unknown;
   upload?: unknown;
   carries?: unknown;
+  cards?: unknown;
   outputs?: Record<string, string>;
 }
 
@@ -197,6 +200,7 @@ const WRITTEN: Record<string, unknown> = {
   "/api/review/agenda/accept": { payload: FILED, snapshot: null, gate: null },
   "/api/draft/references": { payload: { ...ENVELOPE, verb: "draft references", path: DRAFT, citekeys: ["sample_dt_overview_2024", KEY], said: "Wrote the section References. It lists the 2 papers the draft cites." }, snapshot: "webapp-37-x", gate: { ...GATE, verb: "draft gate" } },
   "/api/draft/dossier/set-language": { payload: { ...ENVELOPE, verb: "draft dossier set-language", language: "en-US", scope: "content/dossiers/dt-overview/survey/scope.md" }, snapshot: null, gate: null },
+  "/api/draft/dossier/set-card": { payload: { ...ENVELOPE, verb: "draft dossier set-card", card: "mine", scope: "content/dossiers/dt-overview/survey/scope.md" }, snapshot: null, gate: null },
   "/api/review/agenda": FILED,
   "/api/review/agenda/baseline": FILED,
   "/api/draft/render": RENDERED,
@@ -219,6 +223,7 @@ const PLANNED: readonly [string, keyof StepsPlan][] = [
   ["/api/draft/dossier/backups?", "backups"],
   ["/api/draft/dossier/backups/upload?", "upload"],
   ["/api/review/authorship", "authorship"],
+  ["/api/profile/card/list", "cards"],
 ];
 
 export function stepsServer(plan: StepsPlan = {}) {

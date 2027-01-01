@@ -66,4 +66,5 @@ export const readAs = (card: string, fields: Partial<ReaderPayload> = {}): Reade
 export const LINE = { term: "event log", definition: "a record of each change, in order", unit: "ch-data", title: "Data", sentence: "An event log keeps each change." };
 
 export const cardRow = (name: string, title: string, fields: Partial<CardRow> = {}): CardRow => ({ name, title, reader: "An engineer.", sample: false, hides_sample: false, problems: 0, ...fields });
+export const cardList = (cards: readonly CardRow[]) => ({ verb: "profile card list", command: "c", version: "1", cards, notes: [] });
 export const CARD_ROWS = [cardRow("ece", "ECE", { sample: true }), cardRow("mine", "ECE + ME"), cardRow("broken", "Broken", { problems: 2 })];

@@ -112,7 +112,7 @@ COMMANDS = {
     ),
     "set-card": Command(
         build_dossier_set_card,
-        lambda a: build_dossier_set_card(a.draft, a.name, none=a.none),
+        lambda a: build_dossier_set_card(a.draft, a.card, none=a.none),
         set_card_lines,
         {DossierError: ERROR, Refusal: ("  ", "stderr")},
     ),

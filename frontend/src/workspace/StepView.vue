@@ -12,9 +12,11 @@ import AgendaView from "./AgendaView.vue";
 import { type Step, unwritten } from "./catalogue";
 import DraftDocument from "./DraftDocument.vue";
 import DraftNext from "./DraftNext.vue";
+import DraftReader from "./DraftReader.vue";
 import DraftToolbar from "./DraftToolbar.vue";
 import type { Mode } from "./modes";
 import type { DraftNextEntry } from "./next";
+import ScopeCard from "./ScopeCard.vue";
 import ScopeLanguage from "./ScopeLanguage.vue";
 
 const NotWritten = defineAsyncComponent(() => import("@/skeleton/NotWritten.vue"));
@@ -59,6 +61,8 @@ defineExpose({ reload: () => shown.value?.reload() });
       <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, reading, editInView }">
         <DraftToolbar :draft="draft" :name="step.file" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :reading="reading" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
         <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />
+        <ScopeCard v-if="step.id === 'scope' && entry" :draft="draft" :entry="entry" :dirty="dirty" @moved="moved" />
+        <DraftReader v-if="step.id === 'content' && entry?.card" :card="entry.card" />
       </template>
       <template #next="{ showMissing }">
         <DraftNext v-if="next" :draft="draft" :next="next" :current="step.id" @select="emit('select', $event)" @missing="showMissing" />

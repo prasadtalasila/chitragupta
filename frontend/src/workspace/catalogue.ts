@@ -71,7 +71,7 @@ const READER_RUNS: readonly Run[] = ["POST /api/review/reader/knows", "POST /api
 const CHECKED = Object.keys(CHECK_RUNS).filter((aid) => aid !== "figure");
 
 export const CATALOGUE: readonly Step[] = [
-  step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"], also: ["POST /api/draft/dossier/set-language"] }),
+  step("scope", "prepare", "Scope", "document", [], { ...GUIDED, file: "scope.md", marks: ["scope"], also: ["POST /api/draft/dossier/set-language", "POST /api/draft/dossier/set-card"] }),
   step("outline", "prepare", "Outline", "outline", ["GET /api/draft/dossier/outline"], {
     ...GUIDED,
     marks: ["outline"],

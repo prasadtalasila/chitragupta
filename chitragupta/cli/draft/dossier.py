@@ -161,7 +161,7 @@ def _add_set_card_parser(sub) -> None:
     p_set_card.add_argument("draft", help=_DRAFT_PATH_HELP)
     chosen = p_set_card.add_mutually_exclusive_group(required=True)
     chosen.add_argument(
-        "name", nargs="?", help="a card's name, as `chitragupta.profile card list` shows it"
+        "card", nargs="?", help="a card's name, as `chitragupta.profile card list` shows it"
     )
     chosen.add_argument("--none", action="store_true", help="Take the card off")
     p_set_card.add_argument("--json", action="store_true", help=_JSON_HELP)

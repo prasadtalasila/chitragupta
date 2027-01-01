@@ -14,7 +14,7 @@
       "help": "Path to the draft under content/drafts/"
     },
     {
-      "dest": "name",
+      "dest": "card",
       "flag": null,
       "kind": "str",
       "many": false,

@@ -686,7 +686,7 @@ Book screen).
 | `profile card delete` | authored content, after a confirmation | `POST /api/profile/card/delete` |
 | `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
 | `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
-| `draft dossier set-card` | authored content, after a confirmation | not yet: its route comes with the Scope screen's card line (#1760) |
+| `draft dossier set-card` | authored content, after a confirmation | `POST /api/draft/dossier/set-card` |
 
 ## ⌨ Every command and flag
 

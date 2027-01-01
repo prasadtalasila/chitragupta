@@ -1,14 +1,36 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
+import { useProfileStore } from "@/stores/profile";
+
 import { useForm } from "./useForm";
 
 const form = useForm();
+const profile = useProfileStore();
+void profile.load();
+
+const hint = computed(() => {
+  if (form.card === "") return "With no card, the draft is written as it is today.";
+  return profile.lost(form.card) ? "Choose another card, or No card." : "The agent writes for this reader: it uses the terms they know and explains the others.";
+});
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
+    <div class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1 text-sm">
+        Reader card
+        <select v-model="form.card" data-new-draft-card aria-describedby="new-draft-card-hint" class="border-input bg-background h-9 w-full rounded-md border px-2">
+          <option value="">No card</option>
+          <option v-for="one in profile.choices(form.card)" :key="one.name" :value="one.name" :disabled="one.disabled">{{ one.label }}</option>
+        </select>
+      </label>
+      <p id="new-draft-card-hint" class="text-muted-foreground text-xs">{{ hint }}</p>
+      <p v-if="profile.problem" data-card-problem role="alert" class="text-destructive text-xs">{{ profile.problem }}</p>
+    </div>
     <label class="flex flex-col gap-1 text-sm">
-      Reader
-      <input v-model="form.reader" type="text" class="border-input bg-background h-9 rounded-md border px-2">
+      Who is the reader?
+      <textarea v-model="form.reader" data-reader-words rows="3" class="border-input bg-background rounded-md border px-2 py-1" />
     </label>
     <label class="flex flex-col gap-1 text-sm">
       Covers

@@ -26,10 +26,13 @@ const parts = ref<Part[] | null>(null);
 const part = ref(WHOLE);
 const problem = ref<string | null>(null);
 
-// Whom scope.md says the draft is for.
+// The card scope.md names, and whom it says the draft is for.
+const recorded = computed(() => steps.drafts[props.draft]?.entry?.card ?? null);
+const lost = computed(() => recorded.value !== null && profile.lost(recorded.value));
 const own = computed(() => steps.drafts[props.draft]?.entry?.reader ?? null);
+const rows = computed(() => (profile.cards ?? []).filter((one) => !(lost.value && one.name === recorded.value)));
 const usable = computed(() => [...(own.value === null ? [] : [DRAFT_READER]), ...(profile.cards ?? []).filter((one) => !one.problems).map((one) => one.name)]);
-const card = computed(() => [picked.value, ...props.last].find((name) => name !== null && usable.value.includes(name)) ?? usable.value[0] ?? null);
+const card = computed(() => [picked.value, recorded.value, ...props.last].find((name) => name !== null && usable.value.includes(name)) ?? usable.value[0] ?? null);
 // There no other agent can be started (docs/HARNESS.md), and one that wrote the draft must not read it.
 const lone = computed(() => agent.session?.harness === "opencode");
 const holds = computed(() => agent.holding === props.draft);
@@ -74,7 +77,8 @@ async function startNew(): Promise<void> {
       <span class="text-xs font-medium">Reader</span>
       <select data-read-as-card :value="card" :disabled="card === null" class="border-input bg-background w-full rounded-md border p-1.5" @change="picked = ($event.target as HTMLSelectElement).value">
         <option v-if="own" :value="DRAFT_READER">This draft's reader: {{ own }}</option>
-        <option v-for="one in profile.cards" :key="one.name" :value="one.name" :disabled="one.problems > 0">{{ profile.labelOf(one.name) }} ({{ one.problems ? "has problems" : one.sample ? "sample" : "yours" }})</option>
+        <option v-if="lost" :value="recorded" disabled>{{ profile.recorded(recorded!) }}</option>
+        <option v-for="one in rows" :key="one.name" :value="one.name" :disabled="one.problems > 0">{{ one.name === recorded ? `${profile.labelOf(one.name)} (this draft's card)` : profile.choiceOf(one) }}</option>
       </select>
     </label>
     <label class="flex flex-col gap-1">

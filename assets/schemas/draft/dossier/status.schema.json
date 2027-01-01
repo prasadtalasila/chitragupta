@@ -1281,6 +1281,29 @@
       "title": "StepsEntry",
       "type": "object",
       "properties": {
+        "reader": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "card": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "known_words": {
+          "type": "integer"
+        },
         "draft": {
           "anyOf": [
             {
@@ -1409,16 +1432,6 @@
             }
           ]
         },
-        "reader": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "references_heading": {
           "anyOf": [
             {
@@ -1441,6 +1454,9 @@
         }
       },
       "required": [
+        "reader",
+        "card",
+        "known_words",
         "draft",
         "title",
         "dossier",
@@ -1457,7 +1473,6 @@
         "stage",
         "skeleton",
         "language",
-        "reader",
         "references_heading",
         "next"
       ],
