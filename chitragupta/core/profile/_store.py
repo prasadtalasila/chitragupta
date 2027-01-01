@@ -49,6 +49,12 @@ class Store:
     samples: Callable[[], Path]
     # A name no file may have, and why.
     reserved: Mapping[str, str] = field(default_factory=dict)
+    # Files of another kind that stand in the folder, so their absence from a list says nothing.
+    others: frozenset[str] = frozenset()
+
+    @property
+    def one(self) -> str:
+        return f"{'an' if self.noun[0] in 'aeiou' else 'a'} {self.noun}"
 
     def can_name(self, stem: str) -> bool:
         return (
@@ -61,7 +67,7 @@ class Store:
         if not self.can_name(name):
             shown = printable(name[: MAX_NAME + 1])
             raise UsageRefused(
-                f"`{shown}` cannot name a {self.noun}: use lower-case letters, digits and single "
+                f"`{shown}` cannot name {self.one}: use lower-case letters, digits and single "
                 f"hyphens, at most {MAX_NAME} characters, and no name Windows keeps for itself, "
                 "such as `con`."
             )
@@ -74,7 +80,7 @@ class Store:
     def _real(self, path: Path) -> Path:
         if path.is_symlink() or not config.resolves_inside(path, config.CONTENT_DIR):
             raise OutsideProject(
-                f"{path} is a symlink or lies outside the content folder; a {self.noun} is read "
+                f"{path} is a symlink or lies outside the content folder; {self.one} is read "
                 "and written only as a real file there."
             )
         return path
@@ -105,7 +111,9 @@ class Store:
         return [
             path
             for path in sorted(folder.glob(f"*{self.suffix}"))
-            if (path.is_file() or path.is_symlink()) and not path.name.startswith(".")
+            if (path.is_file() or path.is_symlink())
+            and not path.name.startswith(".")
+            and path.name not in self.others
         ]
 
     def names(self) -> list[str]:
@@ -146,7 +154,7 @@ class Store:
             self.held(self.named(name))
         except NotFound:
             return name
-        raise Conflict(f"`{name}` is already the name of a {self.noun}. Choose another name.")
+        raise Conflict(f"`{name}` is already the name of {self.one}. Choose another name.")
 
     def copy(self, name: str, new_name: str) -> Written:
         source = self.exact(self.held(name))
@@ -181,7 +189,7 @@ class Store:
                 f"There is no {self.noun} `{name}` to save over; it was moved or deleted."
             )
         if found is not None and expect is None:
-            raise Conflict(f"`{name}` is already the name of a {self.noun}. Choose another name.")
+            raise Conflict(f"`{name}` is already the name of {self.one}. Choose another name.")
         if found is not None and file_digest(found.path) != expect:
             raise Conflict(
                 f"The {self.noun} `{name}` changed since it was opened, so nothing was saved "
