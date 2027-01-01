@@ -43,3 +43,19 @@ def test_a_typing_run_does_not_wait_for_the_core_thread(project, client):
         assert not held.done()
     finally:
         release.set()
+
+
+@pytest.mark.skipif(shutil.which("vale") is None, reason="vale is not installed")
+def test_a_suggestion_does_not_wait_for_the_core_thread(project, client):
+    release = threading.Event()
+    held = client.app.app.state.core.submit(release.wait, 60)
+    try:
+        answer = client.get(
+            "/api/draft/style/suggest",
+            params={"word": "recieve", "draft": SURVEY},
+            headers=HEADERS,
+        )
+        assert "receive" in answer.json()["suggestions"], answer.text
+        assert not held.done()
+    finally:
+        release.set()

@@ -208,6 +208,8 @@ ROUTES = (
         Suggest,
         build_style_suggest,
         lambda q: {"word": q.word, "draft": confined(q.draft, "draft") if q.draft else None},
+        # Never the core thread: a card is opened while a style run holds it.
+        cost=Cost.QUICK,
     ),
     ReadRoute("/api/draft/style/words", Query, build_style_words, lambda q: {}),
     ReadRoute(

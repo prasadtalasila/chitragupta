@@ -9,6 +9,8 @@ import { answer } from "./corpus-data";
 import { settle } from "./landing-dom";
 import { card, content, HEX, idle, live, LIVE, opened, SAVED, server, TEXT, type, typing, underlined } from "./spelling-dom";
 import { DRAFT, style } from "./style-cards-data";
+// What `draft style --json` answered for the sample survey with no Vale on PATH.
+import noVale from "./style-no-vale.json";
 
 describe("live spelling findings", () => {
   it("places a finding with columns, a whole line, or none", () => {
@@ -110,6 +112,13 @@ describe("typing runs", () => {
     await idle();
     expect(document.body.textContent!.split("vale is not on PATH")).toHaveLength(2);
     expect(underlined()).toContain("recieve");
+  });
+
+  it("says why where a check with no Vale ran no spelling, and leaves the browser's checker on", async () => {
+    server({ styled: () => answer(noVale) });
+    await opened();
+    expect(content().getAttribute("spellcheck")).toBe("true");
+    expect(document.body.textContent).toContain("vale is not on PATH, so no prose or spelling check ran.");
   });
 
   it("turns the browser's checker back on after a failed run", async () => {

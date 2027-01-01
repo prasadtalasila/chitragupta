@@ -90,3 +90,24 @@ class TestMarkdown:
     @pytest.mark.parametrize("words", ["a link", "today", "once", "in all"])
     def test_prose_stays_in_its_place(self, words):
         assert mask(MARKDOWN, latex=False).index(words) == MARKDOWN.index(words)
+
+
+CITING = r"""As \parencite{sample_dt_overview_2024} shows, \textcite[p.~3]{sample_dt_sync_2023} and
+\autocites{sample_dt_factory_2022}{sample_std_interop_2021} agree.
+\begin{thebibliography}{9}
+\bibitem{sample_ml_anomaly_2023} A. Authorq, Titleq, 2023.
+\end{thebibliography}
+kept words
+"""
+
+
+@pytest.mark.parametrize("word", ["sample_", "Authorq", "Titleq"])
+def test_every_citation_command_and_the_bibliography_are_blanked(word):
+    assert word not in mask(CITING, latex=True)
+
+
+def test_the_prose_around_citations_stays_in_its_place():
+    masked = mask(CITING, latex=True)
+    same_shape(CITING, masked)
+    for words in ("shows", "agree", "kept words"):
+        assert masked.index(words) == CITING.index(words)

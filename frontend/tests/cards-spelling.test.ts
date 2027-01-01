@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { unmountAll } from "./helpers";
 import { answer } from "./corpus-data";
 import { settle } from "./landing-dom";
-import { card, idle, LIVE, open, opened, server, TEXT, type, typing, underlined } from "./spelling-dom";
+import { card, idle, live, LIVE, open, opened, server, TEXT, type, typing, underlined } from "./spelling-dom";
 import { button, view } from "./style-dom";
 import { ENVELOPE } from "./style-cards-data";
 
@@ -26,6 +26,20 @@ describe("a spelling finding's card", () => {
     undo(view());
     await settle();
     expect(view().state.doc.toString()).toBe(TEXT);
+  });
+
+  it("asks once for a word two open cards share, as the server drops a second identical call", async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    const twice = [live("r.1", "recieve", 2, 4), live("r.2", "recieve", 3, 1)];
+    const { fetcher } = server({ live: () => answer({ ...LIVE, findings: twice }), suggest: () => new Promise((resolve) => answers.push(resolve)) });
+    await opened();
+    await type("\n");
+    await idle();
+    await open("r.1");
+    await open("r.2");
+    expect(fetcher.mock.calls.filter(([path]) => path.startsWith("/api/draft/style/suggest?"))).toHaveLength(1);
+    answers[0]!(await answer({ ...ENVELOPE, verb: "draft style suggest", word: "recieve", suggestions: ["receive"] }));
+    await vi.waitFor(() => expect([button(card("r.1"), "receive"), button(card("r.2"), "receive")]).not.toContain(undefined));
   });
 
   it("says when there is no suggestion, or they cannot be read", async () => {

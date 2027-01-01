@@ -1,0 +1,25 @@
+{
+  "verb": "draft style",
+  "command": "python -m chitragupta.draft style content/drafts/dt-overview/survey.md --json",
+  "version": "9.64.0",
+  "notice": "Review aid, not a gate.",
+  "view": "live",
+  "drafts": [
+    {
+      "draft": "content/drafts/dt-overview/survey.md",
+      "language": "en-GB",
+      "language_source": "scope.md",
+      "findings": [],
+      "proposed_language": null,
+      "vale_error": "vale is not on PATH, so no prose or spelling check ran. Install it with `chitragupta install os-deps`, or see assets/vale/README.md for the pinned version. The draft is unaffected -- this check is advisory.",
+      "spelling_error": null,
+      "profile_warnings": [],
+      "lapsed": [],
+      "silenced": 0
+    }
+  ],
+  "warnings": [
+    "vale is not on PATH, so no prose or spelling check ran. Install it with `chitragupta install os-deps`, or see assets/vale/README.md for the pinned version. The draft is unaffected -- this check is advisory."
+  ],
+  "notes": []
+}

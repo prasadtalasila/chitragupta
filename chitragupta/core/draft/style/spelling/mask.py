@@ -6,15 +6,17 @@ skips, so nothing skipped may reach it.
 """
 
 import re
+from collections.abc import Iterable
 
 from chitragupta.core.draft.style import latex as style_latex, quotes as style_quotes
-from chitragupta.core.markup.citekeys import blank_code
+from chitragupta.core.markup.citekeys import blank_code, citation_places
 
 _ARGUMENT = r"\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}"
 _BLOCK = r"(?:(?!\n[ \t]*\n).)"
 _MATHS = "equation|align|alignat|flalign|gather|multline|eqnarray|displaymath|math"
 _LATEX = (
     re.compile(rf"(?s)\\begin\{{({_MATHS})(\*?)\}}.*?\\end\{{\1\2\}}"),
+    re.compile(r"(?s)\\begin\{thebibliography\}.*?\\end\{thebibliography\}"),
     re.compile(rf"(?s)(?<!\\)\\\[{_BLOCK}*?\\\]"),
     re.compile(rf"(?s)(?<!\\)\\\({_BLOCK}*?\\\)"),
     re.compile(
@@ -39,9 +41,6 @@ _MARKDOWN = (
 # Vale reads words glued by a tie or a dash as one, and does not check braced words.
 _JOINED = re.compile(r"(?<=[^\W\d_])(?:-{2,}|\u2014)(?=[^\W\d_])")
 _LATEX_MARKS = re.compile(r"(?<!\\)[~{}]")
-# Vale reads words glued by a tie or a dash as one, and does not check braced words.
-_JOINED = re.compile(r"(?<=[^\W\d_])(?:-{2,}|\u2014)(?=[^\W\d_])")
-_LATEX_MARKS = re.compile(r"(?<!\\)[~{}]")
 _CODE_INDENT = re.compile(r"(?m)^(?: {4}| {0,3}\t)(?=[ \t]*\S)")
 
 
@@ -55,15 +54,22 @@ def _apply(patterns: tuple[re.Pattern, ...], text: str) -> str:
     return text
 
 
+def _without(text: str, spans: Iterable[tuple[int, int]]) -> str:
+    chars = list(text)
+    for start, end in spans:
+        chars[start:end] = [c if c == "\n" else " " for c in chars[start:end]]
+    return "".join(chars)
+
+
 def mask(text: str, latex: bool) -> str:
     """Same length and line breaks as `text`."""
     shown = blank_code(text, latex=latex, prose_only=True)
-    chars = list(shown)
-    for start, end in style_quotes.spans(shown, latex=latex):
-        chars[start:end] = [c if c == "\n" else " " for c in chars[start:end]]
-    shown = _apply((_DISPLAY,), "".join(chars))
+    shown = _apply((_DISPLAY,), _without(shown, style_quotes.spans(shown, latex=latex)))
     # Arguments go first: `for_vale` blanks command names, which these patterns look for.
     if latex:
+        # Every cite command's keys: `for_vale` knows only those named `\cite...`.
+        cited = citation_places(text, latex=True)
+        shown = _without(shown, ((place.start, place.end) for place in cited))
         shown = _apply((_LATEX_MARKS,), style_latex.for_vale(_apply(_LATEX, shown)))
     else:
         shown = _apply(_MARKDOWN, shown)

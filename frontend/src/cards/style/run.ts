@@ -46,7 +46,8 @@ export function useStyleRun(draft: () => string, editor: ShallowRef<Editor | nul
       typedSince.value = null;
       silenced.value = payload.drafts.reduce((sum, report) => sum + report.silenced, 0);
       language = payload.drafts[0]!.language ?? "";
-      spoke(payload.drafts[0]!.spelling_error);
+      // `vale_error` too: with no Vale, spelling was not run and has no error of its own.
+      spoke(payload.drafts[0]!.spelling_error ?? payload.drafts[0]!.vale_error);
     } catch (error) {
       if (mine === turn) problem.value = `draft style could not run: ${writeProblem(error)}`;
     } finally {

@@ -36,8 +36,14 @@ export async function getStyleLive(draft: string, text: string): Promise<LivePay
   return (await postJson("/api/draft/style/live", { draft, text }, validateLive))!;
 }
 
+const suggesting = new Map<string, Promise<StyleSuggestPayload>>();
+
+// Shared while in flight: the server drops a second identical call.
 export function getSuggestions(word: string, draft: string): Promise<StyleSuggestPayload> {
-  return getPayload(at("/api/draft/style/suggest", { word, draft }), validateSuggest);
+  const path = at("/api/draft/style/suggest", { word, draft });
+  const asked = suggesting.get(path) ?? getPayload(path, validateSuggest).finally(() => suggesting.delete(path));
+  suggesting.set(path, asked);
+  return asked;
 }
 
 // A card's click is the person's confirmation, so the server's confirmation is asked for and the write posted back
