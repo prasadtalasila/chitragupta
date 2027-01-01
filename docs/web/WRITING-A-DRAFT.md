@@ -64,7 +64,7 @@ optional:
 | Step | What it holds |
 | --- | --- |
 | 1 Basics | the title, the topic, the file, and what the agent writes first |
-| 2 Reader & scope | the **Reader card** the draft is written for, **No card** at first; the same box, **Who is the reader?**; what the draft covers and does not cover; and its **Language**: British, American or Indian English, **Other…** for a tag such as `de-DE`, or **Settle later**, as it is at first |
+| 2 Reader & scope | the **Reader card** the draft is written for, **No card** at first; the same box, **Who is the reader?**; what the draft covers and does not cover; and its **Language**: British, American or Indian English, or **Settle later**, as it is at first |
 | 3 Argument | the condition, consequence and question, the key terms, and the objections, one per line as `objection \| section` |
 | 4 Outline | the sections, each with a brief, claims and queries; and, where the genre has them, **Learn the style from example papers** and **Figure conventions** |
 
@@ -89,9 +89,9 @@ full width](../images/web/new-draft-outline-narrow.png)
 
 While **Next** or **Create draft** is disabled, a line under the form says
 why: an empty title or file, a line that starts with `#` in a box where it
-would read as a heading, a language that is not a tag, a card that can no
-longer be used, a section with a heading but nothing in it, or a style with no
-source picked. A section left wholly empty is ignored.
+would read as a heading, a card that can no longer be used, a section with a
+heading but nothing in it, or a style with no source picked. A section left
+wholly empty is ignored.
 
 ## 🗂 Step 2: create it, and the dossier comes with it
 
@@ -122,9 +122,10 @@ strip goes away when the draft gains prose or the agent is handed it.
 
 You can complete the scope later in **Prepare › Scope**. Above the text there
 are two lists, the draft's **Language** and its **Reader card**. A choice in
-either asks before it changes the file. **Other…** takes any other language, by
-its tag. The figure conventions are on **Draft › Figures**, and the example
-papers on **Review › Style**.
+either asks before it changes the file. Another language is set by its tag, in
+a terminal: `chitragupta draft dossier set-language <draft> de-DE`. The figure
+conventions are on **Draft › Figures**, and the example papers on **Review ›
+Style**.
 
 ![Prepare › Scope of a new draft: British English and the reader card
 ECE + ME in two lists on one line, with Open the card beside them, and

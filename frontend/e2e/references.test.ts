@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, launch, seriousViolations } from "./harness";
+import { type App, atWidth, launch, seriousViolations } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SURVEY = "content/drafts/dt-overview/survey.md";
@@ -41,21 +41,27 @@ describe("the language on Scope and the references on Content, on a copy of the 
     expect(app.problems).toEqual([]);
   });
 
-  it("takes another language through Other…, and puts the list back on Cancel", async () => {
-    const typed = async (tag: string) => {
-      await page.select(PICK, "Other…");
-      await page.waitForSelector(`${DIALOG} input[name="language"]`);
-      await page.click(`${DIALOG} input[name="language"]`, { count: 3 });
-      await page.type(`${DIALOG} input[name="language"]`, tag);
-      await page.waitForFunction((dialog, words) => document.querySelector(dialog)?.textContent?.includes(`This records ${words}`), {}, DIALOG, tag);
-    };
-    await typed("de-DE");
-    await page.click(`${DIALOG} [data-confirm-go]:not([disabled])`);
+  it("keeps a tag set on the command line in the list, and goes back to it on Cancel", async () => {
+    const file = join(app.project, "content/dossiers/dt-overview/survey/scope.md");
+    writeFileSync(file, readFileSync(file, "utf-8").replace("- language: en-IN", "- language: de-DE"));
+    await page.reload();
     await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "de-DE", {}, PICK);
-    await typed("fr-FR");
+    await page.select(PICK, "en-GB");
+    await page.waitForSelector(DIALOG);
     await page.click(`${DIALOG} [data-confirm-cancel]`);
     await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "de-DE", {}, PICK);
-    expect(readFileSync(join(app.project, "content/dossiers/dt-overview/survey/scope.md"), "utf-8")).toContain("- language: de-DE\n");
+    expect(readFileSync(file, "utf-8")).toContain("- language: de-DE\n");
+    expect(app.problems).toEqual([]);
+  });
+
+  it("shows a language confirmed after the window crossed to a phone's width", async () => {
+    await page.select(PICK, "en-US");
+    await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
+    await atWidth(page, 390, "narrow");
+    await page.click(`${DIALOG} [data-confirm-go]`);
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "en-US", {}, PICK);
+    await page.waitForFunction(() => document.querySelector("[data-read-side]")?.textContent?.includes("language: en-US"));
+    await atWidth(page, 1440, "wide");
     expect(app.problems).toEqual([]);
   });
 

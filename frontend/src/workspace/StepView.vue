@@ -38,7 +38,8 @@ function moved(): void {
   emit("changed");
 }
 
-defineExpose({ reload: () => shown.value?.reload() });
+// Another step may be open by now, one with no document of its own.
+defineExpose({ reload: () => shown.value?.reload(), refresh: () => shown.value?.refresh?.() });
 </script>
 
 <template>
@@ -62,8 +63,8 @@ defineExpose({ reload: () => shown.value?.reload() });
         <DraftToolbar :draft="draft" :name="step.file" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :reading="reading" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
         <!-- A line under either list takes no width of its own, so that it never moves the other list to the next line. -->
         <div v-if="step.id === 'scope' && entry" class="mt-1 flex flex-wrap items-start gap-x-4 gap-y-1">
-          <ScopeLanguage :draft="draft" :entry="entry" :dirty="dirty" @moved="moved" />
-          <ScopeCard :draft="draft" :entry="entry" :dirty="dirty" @moved="moved" />
+          <ScopeLanguage :draft="draft" :entry="entry" :dirty="dirty" />
+          <ScopeCard :draft="draft" :entry="entry" :dirty="dirty" />
         </div>
         <DraftReader v-if="step.id === 'content' && entry?.card" :card="entry.card" />
       </template>

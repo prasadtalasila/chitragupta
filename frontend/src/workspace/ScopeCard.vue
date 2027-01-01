@@ -11,16 +11,15 @@ import { useProfileStore } from "@/stores/profile";
 import { useScopeChoice } from "./useScopeChoice";
 
 const props = defineProps<{ draft: string; entry: StepsEntry; dirty: boolean }>();
-const emit = defineEmits<{ moved: [] }>();
 const profile = useProfileStore();
 void profile.load();
 
 // Empty is No card.
 const { shown, problem, change } = useScopeChoice({
+  draft: () => props.draft,
   entry: () => props.entry,
   recorded: (entry) => entry.card ?? "",
   write: async (name) => ((await confirmThen("/api/draft/dossier/set-card", { draft: props.draft, card: name || null }, { action: "Set the card", open: false })) ? name : null),
-  moved: () => emit("moved"),
 });
 const known = computed(() => props.entry.known_words);
 const opens = computed(() => profile.cards?.some((one) => one.name === props.entry.card));

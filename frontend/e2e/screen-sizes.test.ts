@@ -73,6 +73,44 @@ describe("a phone, a tablet and a wide screen", () => {
     expect(place.bottom).toBeLessThanOrEqual(place.end);
   });
 
+  it.each([
+    [390, 100],
+    [360, 100],
+    [390, 200],
+    [360, 200],
+  ])("shows each step of the new-draft window whole and apart at %i px, with text at %i %", async (width, size) => {
+    await sized(page, width, 844, "narrow");
+    await go(page, "#/", `${TREE} [data-kind="draft"]`);
+    await page.locator("[data-new-draft]").click();
+    await page.locator('[role="dialog"] [data-genre="survey"]').click();
+    await page.locator('[role="dialog"] [role="tab"]::-p-text(Advanced)').click();
+    await page.evaluate((to) => (document.documentElement.style.fontSize = `${to}%`), size);
+    await drawn(page);
+    const boxes = await page.$eval('[role="dialog"]', (dialog) =>
+      [...dialog.querySelectorAll('[aria-label="Steps"] [role="tab"]')].map((tab) => {
+        const words = document.createRange();
+        words.selectNodeContents(tab);
+        const [box, text, list] = [tab, words, tab.parentElement!].map((found) => found.getBoundingClientRect()) as [DOMRect, DOMRect, DOMRect];
+        return { left: box.left, top: box.top, right: box.right, bottom: box.bottom, height: box.height, whole: text.left >= box.left && text.right <= box.right && box.left >= list.left && box.right <= list.right && box.bottom <= list.bottom + 1 };
+      }),
+    );
+    const wide: string[] = [];
+    for (const label of ["1 Basics", "2 Reader & scope", "3 Argument", "4 Outline"]) {
+      await page.locator(`[role="dialog"] [role="tab"]::-p-text(${label})`).click();
+      await drawn(page);
+      if (await page.$eval('[role="dialog"]', (dialog) => dialog.scrollWidth > dialog.clientWidth)) wide.push(label);
+    }
+    await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+    expect(boxes).toHaveLength(4);
+    expect(wide).toEqual([]);
+    for (const [at, one] of boxes.entries()) {
+      expect([one.whole, one.height >= 44]).toEqual([true, true]);
+      for (const other of boxes.slice(at + 1)) expect(other.left >= one.right - 0.5 || other.top >= one.bottom - 0.5).toBe(true);
+    }
+  });
+
   it("opens a draft chosen on Home on its text at 390px, one tap from its steps, and keeps a link that names a pane", async () => {
     await sized(page, 390, 844, "narrow");
     await go(page, "#/", `${TREE} [data-kind="draft"]`);

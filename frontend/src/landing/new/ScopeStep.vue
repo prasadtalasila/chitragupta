@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { LANGUAGES, OTHER } from "@/lib/languages";
+import { LANGUAGES } from "@/lib/languages";
 import { useProfileStore } from "@/stores/profile";
 
 import { useForm } from "./useForm";
@@ -46,12 +46,7 @@ const hint = computed(() => {
       <select v-model="form.language" data-new-draft-language class="border-input bg-background h-9 w-full rounded-md border px-2">
         <option value="">Settle later</option>
         <option v-for="one in LANGUAGES" :key="one.tag" :value="one.tag">{{ one.label }}</option>
-        <option :value="OTHER">{{ OTHER }}</option>
       </select>
-    </label>
-    <label v-if="form.language === OTHER" class="flex flex-col gap-1 text-sm">
-      Language tag, such as de-DE
-      <input v-model="form.otherLanguage" data-new-draft-tag type="text" class="border-input bg-background h-9 rounded-md border px-2">
     </label>
   </div>
 </template>

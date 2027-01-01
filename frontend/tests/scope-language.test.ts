@@ -8,13 +8,12 @@ import { useStepsStore } from "@/stores/steps";
 import { answer } from "./corpus-data";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
-import { type } from "./new-draft-dom";
 import { change } from "./reader-dom";
 import { DRAFT, stepsAnswer, stepsEntry, type StepsPlan } from "./steps-data";
 import { calls, menu, stepsAt } from "./steps-dom";
 
 const ROUTE = "/api/draft/dossier/set-language";
-const LISTED = ["British English (en-GB)", "American English (en-US)", "Indian English (en-IN)", "Other…"];
+const LISTED = ["British English (en-GB)", "American English (en-US)", "Indian English (en-IN)"];
 
 const RECT = { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => ({}) };
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
@@ -35,25 +34,14 @@ const row = () => find("[data-scope-language]")!;
 const list = () => find<HTMLSelectElement>("[data-scope-language-pick]")!;
 const options = () => [...list().options].map((one) => one.text.trim());
 const chosen = () => list().selectedOptions[0]!.text.trim();
-const box = () => find<HTMLInputElement>('[data-confirm-write] input[name="language"]');
 
 function scope(language: string | null, plan: StepsPlan = {}, query = "") {
   return stepsAt(observer, 1440, { steps: stepsAnswer(stepsEntry({ language })), ...plan }, `?step=scope${query}`);
 }
 
-const asked = () => vi.waitFor(() => expect(useConfirmStore().confirmation).not.toBeNull(), { timeout: 5000 });
-
 async function picked(tag: string): Promise<void> {
   await change(list(), tag);
-  await asked();
-}
-
-async function other(tag: string): Promise<void> {
-  await change(list(), "Other…");
-  await vi.waitFor(() => expect(box()).not.toBeNull());
-  type(box()!, tag);
-  await settle();
-  await asked();
+  await vi.waitFor(() => expect(useConfirmStore().confirmation).not.toBeNull(), { timeout: 5000 });
 }
 
 type Fetcher = Awaited<ReturnType<typeof stepsAt>>["fetcher"];
@@ -102,27 +90,9 @@ describe("the language above Scope", () => {
     await scope("de-DE");
     await picked("en-US");
     expect(useConfirmStore().body).toEqual({ draft: DRAFT, language: "en-US" });
-    expect(box()).toBeNull();
+    expect(find("[data-confirm-write] input")).toBeNull();
     expect(chosen()).toBe(LISTED[1]);
     expect(options()).toContain("de-DE");
-  });
-
-  it("opens the window for another tag, starting at the present one", async () => {
-    await scope("en-GB");
-    await change(list(), "Other…");
-    await vi.waitFor(() => expect(box()).not.toBeNull());
-    expect([box()!.value, chosen()]).toEqual(["en-GB", "Other…"]);
-    type(box()!, "de-DE");
-    await settle();
-    expect(useConfirmStore().body).toEqual({ draft: DRAFT, language: "de-DE" });
-  });
-
-  it("asks for a tag first where none is set", async () => {
-    await scope(null);
-    await change(list(), "Other…");
-    await vi.waitFor(() => expect(box()).not.toBeNull());
-    expect(box()!.value).toBe("");
-    expect(find("[data-confirm-write]")!.textContent).toContain("Give the language first.");
   });
 
   it.each(["", "&mode=edit"])("reads Scope's file and the steps again once it is written, in the view: %s", async (query) => {
@@ -144,24 +114,23 @@ describe("the language above Scope", () => {
   it("keeps the tag last written where the steps could not be read after it, on Cancel too", async () => {
     const { fetcher } = await scope(null);
     afterWrite(fetcher, (path) => (path.includes("steps=true") ? answer({}, 500) : null));
-    await other("de-DE");
+    await picked("en-US");
     await useConfirmStore().go();
     await vi.waitFor(() => expect(useStepsStore().drafts[DRAFT]!.state).toBe("error"));
-    expect([chosen(), options()]).toEqual(["de-DE", ["de-DE", ...LISTED]]);
+    expect([chosen(), options()]).toEqual([LISTED[1], LISTED]);
     await picked("en-IN");
     useConfirmStore().cancel();
     await settle();
-    expect(chosen()).toBe("de-DE");
+    expect(chosen()).toBe(LISTED[1]);
   });
 
-  it.each(["en-US", "Other…"])("goes back on Cancel, and sends nothing: %s", async (choice) => {
-    const { fetcher } = await scope(null);
-    await change(list(), choice);
-    await vi.waitFor(() => expect(find("[data-confirm-write]")).not.toBeNull());
-    expect(chosen()).not.toBe("Not set");
+  it.each([[null, "Not set"], ["de-DE", "de-DE"]])("goes back on Cancel, and sends nothing: %s", async (language, shown) => {
+    const { fetcher } = await scope(language);
+    await picked("en-US");
+    expect(chosen()).toBe(LISTED[1]);
     useConfirmStore().cancel();
     await settle();
-    expect(chosen()).toBe("Not set");
+    expect(chosen()).toBe(shown);
     expect(calls(fetcher, ROUTE)).toBe(0);
   });
 

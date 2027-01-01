@@ -1,4 +1,3 @@
-import { OTHER } from "@/lib/languages";
 import { NO_PICKS, type Pick as StylePick, specsOf, tooMany } from "@/style/picks";
 
 import type { Genre } from "../genres";
@@ -24,9 +23,8 @@ export interface NewDraftForm {
   reader: string;
   covers: string;
   doesNotCover: string;
-  // A tag, OTHER for the one typed beside it, or empty to settle it later.
+  // A tag; empty is settled later.
   language: string;
-  otherLanguage: string;
   condition: string;
   consequence: string;
   question: string;
@@ -69,7 +67,6 @@ export function blankForm(): NewDraftForm {
     covers: "",
     doesNotCover: "",
     language: "",
-    otherLanguage: "",
     condition: "",
     consequence: "",
     question: "",
@@ -92,17 +89,13 @@ function empty(row: SectionRow): boolean {
   return [row.heading, row.brief, row.claims, row.queries].every((text) => text.trim() === "");
 }
 
-function languageOf(form: NewDraftForm): string {
-  return (form.language === OTHER ? form.otherLanguage : form.language).trim();
-}
-
 function scopeOf(form: NewDraftForm): Record<string, unknown> {
   const texts = {
     card: form.card,
     reader: form.reader,
     covers: form.covers,
     does_not_cover: form.doesNotCover,
-    language: languageOf(form),
+    language: form.language,
     condition: form.condition,
     consequence: form.consequence,
     question: form.question,
@@ -162,8 +155,6 @@ function outlineBlockers(form: NewDraftForm, genre: Genre): string[] {
   return found;
 }
 
-const LANGUAGE_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
-
 const WHO = '"Who is the reader?"';
 
 const BREAKS_SCOPE = /^[ \t]{0,3}#{1,6}\s|<!--|-->/m;
@@ -173,10 +164,8 @@ function breaking(...texts: [string, string][]): string[] {
 }
 
 function scopeBlockers(form: NewDraftForm, lost: boolean): string[] {
-  const tag = languageOf(form);
   return [
     ...(lost && form.card ? ["Reader card cannot be used: choose another, or No card"] : []),
-    ...(tag && !LANGUAGE_TAG.test(tag) ? ["Language is not a language tag: use a form like en-GB"] : []),
     ...breaking([WHO, form.reader], ["Covers", form.covers], ["Does not cover", form.doesNotCover]),
   ];
 }

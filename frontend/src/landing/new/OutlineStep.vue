@@ -21,26 +21,28 @@ function remove(index: number): void {
 <template>
   <div class="flex flex-col gap-3">
     <p class="text-muted-foreground text-sm">Sections, and what each holds. Leave it empty to write the outline later.</p>
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="text-start">
-          <th scope="col" class="text-start">Section</th>
-          <th scope="col" class="text-start">Brief</th>
-          <th scope="col" class="text-start">Claims</th>
-          <th scope="col" class="text-start">Queries</th>
-          <th scope="col"><span class="sr-only">Remove</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(row, index) in form.sections" :key="index" class="align-top">
-          <td><input v-model="row.heading" type="text" :aria-label="`Section ${index + 1}: heading`" class="border-input bg-background h-8 w-full rounded-md border px-1"></td>
-          <td><textarea v-model="row.brief" rows="2" :aria-label="`Section ${index + 1}: brief`" class="border-input bg-background w-full rounded-md border px-1" /></td>
-          <td><textarea v-model="row.claims" rows="2" :aria-label="`Section ${index + 1}: claims, one per line`" class="border-input bg-background w-full rounded-md border px-1" /></td>
-          <td><textarea v-model="row.queries" rows="2" :aria-label="`Section ${index + 1}: queries, one per line`" class="border-input bg-background w-full rounded-md border px-1 font-mono text-xs" /></td>
-          <td><Button type="button" variant="ghost" size="sm" :aria-label="`Remove section ${index + 1}`" @click="remove(index)">Remove</Button></td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="relative max-sm:overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-start">
+            <th scope="col" class="text-start">Section</th>
+            <th scope="col" class="text-start">Brief</th>
+            <th scope="col" class="text-start">Claims</th>
+            <th scope="col" class="text-start">Queries</th>
+            <th scope="col"><span class="sr-only">Remove</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, index) in form.sections" :key="index" class="align-top">
+            <td><input v-model="row.heading" type="text" :aria-label="`Section ${index + 1}: heading`" class="border-input bg-background h-8 w-full rounded-md border px-1"></td>
+            <td><textarea v-model="row.brief" rows="2" :aria-label="`Section ${index + 1}: brief`" class="border-input bg-background w-full rounded-md border px-1" /></td>
+            <td><textarea v-model="row.claims" rows="2" :aria-label="`Section ${index + 1}: claims, one per line`" class="border-input bg-background w-full rounded-md border px-1" /></td>
+            <td><textarea v-model="row.queries" rows="2" :aria-label="`Section ${index + 1}: queries, one per line`" class="border-input bg-background w-full rounded-md border px-1 font-mono text-xs" /></td>
+            <td><Button type="button" variant="ghost" size="sm" :aria-label="`Remove section ${index + 1}`" @click="remove(index)">Remove</Button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <Button type="button" variant="outline" size="sm" class="self-start" @click="add">Add section</Button>
     <fieldset v-if="genre.style || genre.figures" class="flex flex-col gap-2 border-t pt-3">
       <legend class="text-muted-foreground text-xs uppercase">Options</legend>

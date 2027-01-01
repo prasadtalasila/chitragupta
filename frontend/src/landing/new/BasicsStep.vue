@@ -28,7 +28,7 @@ const emit = defineEmits<{ typedFile: [] }>();
       File
       <input v-model="form.file" type="text" aria-describedby="new-draft-hint" class="border-input bg-background h-9 rounded-md border px-2 font-mono text-xs" @input="emit('typedFile')">
     </label>
-    <p id="new-draft-hint" class="text-muted-foreground text-xs">
+    <p id="new-draft-hint" class="text-muted-foreground text-xs wrap-anywhere">
       A draft that may gain figures is best in its own directory, such as content/drafts/topic/{{ genre.id }}{{ genre.suffix }}.
     </p>
     <fieldset v-if="genre.skeleton" data-write-first class="flex flex-col gap-2 text-sm">
