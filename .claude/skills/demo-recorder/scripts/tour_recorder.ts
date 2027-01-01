@@ -157,6 +157,17 @@ async function pointTo(page: Page, box: { x: number; y: number }): Promise<void>
   await hold(0.6);
 }
 
+// A tool of the draft's toolbar, wherever this width keeps it: in the row, or in the … menu.
+export async function tapTool(page: Page, id: string, wait: number): Promise<void> {
+  const bar = '[role="toolbar"][aria-label="Draft"]';
+  const inRow = `${bar} [data-tool-id="${id}"] [data-tool]`;
+  await page.waitForSelector(`${inRow}, ${bar} [data-more]`, { visible: true, timeout: wait });
+  if (await page.$(inRow)) return tapWithin(page, inRow, wait);
+  await pointAt(page, `${bar} [data-more]`);
+  await page.click(`${bar} [data-more]`);
+  await tapWithin(page, `[data-more-item="${id}"]`, wait);
+}
+
 export async function tapWithin(page: Page, selector: string, wait: number): Promise<void> {
   await page.waitForSelector(selector, { visible: true, timeout: wait });
   await pointAt(page, selector);

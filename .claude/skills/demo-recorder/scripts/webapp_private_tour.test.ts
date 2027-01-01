@@ -10,7 +10,7 @@ import { BUILT_INDEX, browserPath, demand, startServer, stop, watchedPage } from
 import { goToStart } from "../../../../frontend/e2e/page-checks";
 import { featureSteps } from "./tour_features";
 import {
-  caption, LAYOUT, quietConsole, Recorder, resetPage, type Step, tapText, tapWithin,
+  caption, LAYOUT, quietConsole, Recorder, resetPage, type Step, tapText, tapTool, tapWithin,
 } from "./tour_recorder";
 
 // The webapp tour on a real project's own drafts (private; never published): run by webapp_private_tour.sh.
@@ -39,7 +39,7 @@ async function onDraftTab(page: Page, selector: string): Promise<void> {
 }
 
 async function openDraft(page: Page, path: string): Promise<void> {
-  await go(page, `#/drafts/${keyOf(path)}${LAYOUT === "narrow" ? "?pane=draft" : ""}`, `${TOOLBAR} [data-carry]`);
+  await go(page, `#/drafts/${keyOf(path)}${LAYOUT === "narrow" ? "?pane=draft" : ""}`, `${TOOLBAR} :is([data-carry], [data-more])`);
   await onDraftTab(page, `${READ} h1`);
 }
 
@@ -111,7 +111,7 @@ async function tour(page: Page, r: Recorder): Promise<Step[]> {
     await caption(page, r, "A real draft, rendered: each citation a chip on a paper in the ledger", 3.5);
   });
   await step(page, r, steps, "gate", async () => {
-    await tap(page, `${TOOLBAR} [data-gate]`);
+    await tapTool(page, "gate", STEP_WAIT);
     await sawLog(page, "chitragupta draft gate");
     await caption(page, r, "Gate: every citekey is checked against the ledger", 3.5);
     await quietConsole(page);

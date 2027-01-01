@@ -14,19 +14,24 @@ import {
 import { type App, launch, sendSteps, textOf } from "../../../../frontend/e2e/harness";
 import { featureSteps } from "./tour_features";
 import {
-  caption, fast, hold, LAYOUT, PACE, pointAt, quietConsole, Recorder, resetPage, type Step, tapText, tapWithin, typeSlowly,
+  caption, fast, hold, LAYOUT, PACE, pointAt, quietConsole, Recorder, resetPage, type Step, tapText, tapTool, tapWithin, typeSlowly,
 } from "./tour_recorder";
 
 // The webapp half of the demo (SKILL.md, "The webapp tour"): run by webapp_tour.sh, never by the e2e suite.
 const OUT = process.env.TOUR_OUT ?? "";
 const LONG_WAIT = 240_000;
+const TAP_WAIT = 30_000;
 const REPO = fileURLToPath(new URL("../../../..", import.meta.url));
 const CHAPTER_TITLE = "Staleness, and Why";
 const OLD_LINE = "The promise breaks quietly: links drop,";
 const NEW_LINE = "The promise breaks quietly: network links drop,";
 
 function tap(page: Page, selector: string): Promise<void> {
-  return tapWithin(page, selector, LONG_WAIT);
+  return tapWithin(page, selector, TAP_WAIT);
+}
+
+function tool(page: Page, id: string): Promise<void> {
+  return tapTool(page, id, TAP_WAIT);
 }
 
 // A constructed sheet, since a screen change can mount a new console in the old one's place.
@@ -96,17 +101,17 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "A chip names a paper in the ledger, never an invented one", 3);
   await tap(page, `${TOOLBAR} [data-mode="edit"]`);
   await page.waitForSelector("[data-edit-side] .cm-content");
-  await caption(page, r, "Edit: the Markdown source, in an editor", 3);
+  await caption(page, r, "Edit: the Markdown source, with the checks' findings as cards beside their lines", 4);
   await tap(page, `${TOOLBAR} [data-mode="split"]`);
   await page.waitForFunction(() => document.querySelector("[data-document]")?.getAttribute("data-mode") === "split");
   await caption(page, r, "Side by side: the source and the rendered draft together", 3.5);
   await tap(page, `${TOOLBAR} [data-mode="read"]`);
 
-  await tap(page, `${TOOLBAR} [data-gate]`);
+  await tool(page, "gate");
   await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
   await caption(page, r, "Gate: the citation gate runs, and the console shows the command", 3.5);
   await caption(page, r, "Stamp: record the corpus this draft was checked against", 1.5);
-  await tap(page, `${TOOLBAR} [data-stamp]`);
+  await tool(page, "stamp");
   await confirmIfAsked(page);
   await logged(page, "chitragupta draft dossier stamp");
   await hold(2.5);
@@ -118,7 +123,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await tap(page, `${MENU} [data-add-step]`);
   await page.waitForSelector("[data-step-palette]");
   await caption(page, r, "+ Add a step: pick the steps you want in the menu", 2);
-  await tap(page, '[data-step-palette] [data-tick="status"]');
+  await tap(page, '[data-step-palette] [data-tick="upkeep"]');
   await page.waitForFunction((where) => [...document.querySelectorAll(`${where} [data-group] h3`)].some((found) => found.textContent === "Dossier"), {}, MENU);
   await caption(page, r, "Ticking a Dossier step adds a Dossier group", 3);
   await tap(page, "[data-step-palette] [data-reset-guided]");
@@ -219,9 +224,9 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
   await caption(page, r, "Every button shows the command it ran in the console", 3.5);
   await quietConsole(page);
 
-  await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} [data-hand]`);
+  await go(page, `#/drafts/dt-overview/staleness-chapter`, `${TOOLBAR} :is([data-hand], [data-more])`);
   await caption(page, r, "The agent only reads until you hand it a draft", 2.5);
-  await tap(page, "[data-hand]");
+  await tool(page, "hand");
   await textOf(page, "[data-agent-grant]", "Writes:");
   await caption(page, r, "Hand to agent: it may now write this one draft, and nothing else", 3.5);
   await caption(page, r, "A stand-in agent replays a scripted turn (no model is called)", 1.5);
@@ -246,7 +251,7 @@ async function desktopTour(page: Page, r: Recorder): Promise<void> {
 
   await masked(page, async () => {
     await go(page, "#/corpus/ledger", '[data-results-grid] [role="row"][data-citekey]');
-    await caption(page, r, "Corpus › Ledger: every paper the sync found in your .bib", 2.5);
+    await caption(page, r, "Corpus › All papers: every paper the sync found in your .bib", 2.5);
     await tap(page, '[data-results-grid] [role="row"][data-citekey="sample_dt_sync_2023"] [role="gridcell"]');
     await page.waitForSelector("[data-detail-popup] button");
     await caption(page, r, "One paper's record: its parse, its PDF, its drafts", 3);
@@ -326,7 +331,7 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
   await page.waitForSelector("[data-edit-side] .cm-content", { visible: true });
   await caption(page, r, "Edit; Side by side needs a wider window", 3);
   await tap(page, `${TOOLBAR} [data-mode="read"]`);
-  await tap(page, `${TOOLBAR} [data-gate]`);
+  await tool(page, "gate");
   await logged(page, `$ chitragupta draft gate ${CHAPTER}`);
   await caption(page, r, "Gate runs; the console folds to one line", 2.5);
   await tap(page, "[data-console-toggle]");
@@ -362,7 +367,7 @@ async function narrowTour(page: Page, r: Recorder): Promise<void> {
 
   await go(page, `#/drafts/dt-overview/staleness-chapter`, '[role="tab"]');
   await tapText(page, '[role="tab"]', "Draft");
-  await tap(page, `${TOOLBAR} [data-hand]`);
+  await tool(page, "hand");
   await textOf(page, "[data-agent-grant]", "Writes:");
   await tapText(page, '[role="tab"]', "Agent");
   await page.waitForSelector("#agent-prompt", { visible: true });
