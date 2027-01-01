@@ -71,6 +71,7 @@ benchmark.
 
 | Check | Default | Cost class | Measured |
 | --- | --- | --- | --- |
+| `style` (runs today, on the core thread) | on | quick | 3.7 s |
 | `uncited` | on | quick | 0.2 s |
 | `provenance` (the recheck) | on | quick | 1.3 s, full run |
 | `quotation` | on | quick | 2.3 s |
@@ -84,8 +85,16 @@ each call, so measure that way before fixing the defaults. The
 live-checks design counts a check as a save check at 5 s or less:
 `verbatim` stays on only if it measures within that.
 
-The style check already runs after a save and is unchanged. Never
-automatic: full `verbatim` and `support` (minutes), `agenda` (filing it
+`style` runs after every save today, and when the editor opens, with no
+way to turn it off. Taking it out of the list stops the run after a save
+only. It files no report.
+
+Spelling is not a check in the core yet: the editor has the browser's own
+checker, always on. The live-checks design adds spelling to `draft style`
+and runs it while typing, so it is not a save check and gets its switch
+there.
+
+Never automatic: full `verbatim` and `support` (minutes), `agenda` (filing it
 again would overwrite the baseline `agenda-reviser` compares against),
 `digest`, `union`, `figure` and `reader`.
 
@@ -160,7 +169,7 @@ screen, with environment overrides. `[webapp]` is for display only.
 ```toml
 [checks]
 on_save = true
-on_save_run = ["uncited", "provenance", "quotation", "verbatim"]
+on_save_run = ["style", "uncited", "provenance", "quotation", "verbatim"]
 on_save_filed_only = true # only refresh reports already filed
 workers = 3
 slow_workers = 2          # must be less than workers
@@ -178,12 +187,12 @@ The Source cards still file a missing `provenance` report when opened.
 2. (#1808) Stopping, atomic writes and the draft digest in reports.
 3. (#1809) The save table, the runs after a save and the settings.
 
-## Open
+## Decided, and still open
 
-The live-checks design says a run on save files no report, and lists
-`verbatim` and `coverage` as on demand. This plan refreshes reports
-already filed, because the cards and **Accept** read the filed one. The
-two need one table and one answer before step 3.
+**A save refreshes reports already filed** (owner, 2027-01-01), because
+the cards and **Accept** read the filed one. The live-checks design says
+otherwise and must be changed to match. It also lists `verbatim` and
+`coverage` as on demand; the two need one timing table before step 3.
 
 ## Left to the builder
 
