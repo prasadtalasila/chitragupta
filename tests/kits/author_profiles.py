@@ -17,7 +17,9 @@ core = true
 def profiles(isolated_config, tmp_path, monkeypatch):
     samples = tmp_path / "samples"
     samples.mkdir()
-    (samples / "plain.toml").write_text(PROFILE.replace("Mine", "Plain"), encoding="utf-8")
+    (samples / "plain.toml").write_text(
+        PROFILE.replace("Mine", "Plain"), encoding="utf-8", newline="\n"
+    )
     monkeypatch.setattr(config, "SAMPLE_PROFILES_DIR", samples)
     config.AUTHOR_PROFILES_DIR.mkdir(parents=True)
     return config.AUTHOR_PROFILES_DIR
@@ -25,5 +27,5 @@ def profiles(isolated_config, tmp_path, monkeypatch):
 
 def write(folder, name, text=PROFILE):
     path = folder / f"{name}.toml"
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
     return path

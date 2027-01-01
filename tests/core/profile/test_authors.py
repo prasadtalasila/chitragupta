@@ -50,7 +50,7 @@ def test_a_broken_profile_leaves_the_others_listed(profiles, raw):
 
 
 def test_a_symlink_is_said_and_left_out(profiles, tmp_path):
-    (tmp_path / "elsewhere.toml").write_text(PROFILE, encoding="utf-8")
+    (tmp_path / "elsewhere.toml").write_text(PROFILE, encoding="utf-8", newline="\n")
     (profiles / "linked.toml").symlink_to(tmp_path / "elsewhere.toml")
     said = []
     with events.sink(lambda event: said.append(event["text"])):

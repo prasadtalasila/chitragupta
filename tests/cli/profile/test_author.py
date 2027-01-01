@@ -81,5 +81,5 @@ def test_each_verb_prints_its_text_from_its_document(profiles, capsys):
         "profile author delete",
         ["mine"],
         capsys,
-        between=lambda: mine.write_text(PROFILE, encoding="utf-8"),
+        between=lambda: mine.write_text(PROFILE, encoding="utf-8", newline="\n"),
     )
