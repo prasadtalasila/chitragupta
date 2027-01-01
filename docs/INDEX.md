@@ -27,7 +27,7 @@ that switch.
 | [CLI-CHEATSHEET.md](CLI-CHEATSHEET.md) | What do I type to do this? The common commands by task, on one page |
 | [GLOSSARY.md](GLOSSARY.md) | The working vocabulary (citekey, ledger, dossier, gate, topic, review aid), each defined by what it is *to you*, grouped by when you first meet it. Read it once and every other document gets easier |
 | [MIGRATION.md](MIGRATION.md) | How do I back up my drafts, restore them, or move a project to another directory, another computer or a container without parsing my library again? |
-| [ZOTERO.md](ZOTERO.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
+| [IMPORT-CORPUS.md](IMPORT-CORPUS.md) | How do I get my library and its PDFs into the shape this expects? Includes the attachment-path trap that silently leaves every entry without a PDF |
 | [GENRE.md](GENRE.md) | Which of the eighteen skills writes what? How to pick a genre, how to get a skeleton of points before the prose, what each one refuses to do, and why changing an existing draft never goes back through the genre skill |
 | [FIGURE-DRAWER.md](FIGURE-DRAWER.md) | How do I get a figure into a draft? What to ask for, what the `figure-drawer` skill writes, a worked example, and what to do when a figure breaks the PDF |
 | [MANUAL-FIGURE.md](MANUAL-FIGURE.md) | How do I correct a figure with a pen, or add one from a hand sketch? What to photograph, the read-back of your marks, and how unclear marks are handled |
@@ -84,7 +84,7 @@ names its twin in its first line, and this table lists both.
 | --- | --- | --- |
 | Get started, from a project to a first draft | [README.md's Quickstart](../README.md#-quickstart) | [web/QUICKSTART.md](web/QUICKSTART.md) |
 | Look up how to do something | [CLI-CHEATSHEET.md](CLI-CHEATSHEET.md) | [web/CHEATSHEET.md](web/CHEATSHEET.md) |
-| Get a library in and sync it | [ZOTERO.md](ZOTERO.md) | [web/IMPORT-LIBRARY.md](web/IMPORT-LIBRARY.md) |
+| Get a library in and sync it | [IMPORT-CORPUS.md](IMPORT-CORPUS.md) | [web/IMPORT-LIBRARY.md](web/IMPORT-LIBRARY.md) |
 | Write a survey, chapter, tutorial, report or digest | [WRITE-A-SURVEY.md](WRITE-A-SURVEY.md), [WRITE-A-THESIS-CHAPTER.md](WRITE-A-THESIS-CHAPTER.md), [WRITE-A-TEXTBOOK-CHAPTER.md](WRITE-A-TEXTBOOK-CHAPTER.md), [WRITE-A-TUTORIAL.md](WRITE-A-TUTORIAL.md), [WRITE-A-DEEP-RESEARCH-REPORT.md](WRITE-A-DEEP-RESEARCH-REPORT.md), [VERBATIM-DIGEST.md](VERBATIM-DIGEST.md) | [web/WRITING-A-DRAFT.md](web/WRITING-A-DRAFT.md) |
 | Ask your papers about a subject, and keep the answer | [CLI.md](CLI.md#-chitragupta-draft-query) | [web/QUERY.md](web/QUERY.md) |
 | Plan the outline and gather evidence | [WRITING-PROCESS.md](WRITING-PROCESS.md) | [web/OUTLINE-AND-RETRIEVAL.md](web/OUTLINE-AND-RETRIEVAL.md) |

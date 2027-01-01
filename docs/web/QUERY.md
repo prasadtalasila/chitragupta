@@ -35,7 +35,7 @@ search waits while a sync or enrich runs.
 
 **All collections** holds the query to one collection of your `.bib`, and
 to the ones beneath it, with Semantic on or off. The menu is missing when
-your `.bib` has no collections ([ZOTERO.md](../ZOTERO.md)).
+your `.bib` has no collections ([IMPORT-CORPUS.md](../IMPORT-CORPUS.md)).
 
 A passage you can tick is one a draft can pick. Text with no page has no
 number in its paper, so it cannot be ticked.

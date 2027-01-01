@@ -5,7 +5,7 @@ Status: **superseded proposal, not built.**
 > **Another tool covers this need.** `chitragupta-importer network`
 > builds a citation network of your corpus from OpenAlex, and
 > `chitragupta corpus citations` and the webapp show it
-> ([ZOTERO.md](ZOTERO.md#-building-the-citation-network-optional)). It
+> ([IMPORT-CORPUS.md](IMPORT-CORPUS.md#network---build-a-citation-network)). It
 > also answers what this design cannot: which papers *cite* yours. A
 > PDF's reference list holds only what that paper cites, and was fixed
 > before anyone could cite it, so parsing your own PDFs can never show a

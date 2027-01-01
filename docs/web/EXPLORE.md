@@ -302,7 +302,7 @@ recut, and brokerage and the absence verdict stay corpus-wide.
 
 It reads one optional file, `papers/citation-network.gexf`, which
 `chitragupta-importer` builds from OpenAlex
-([ZOTERO.md](../ZOTERO.md#-building-the-citation-network-optional)). The
+([IMPORT-CORPUS.md](../IMPORT-CORPUS.md#network---build-a-citation-network)). The
 webapp itself never contacts OpenAlex.
 
 | View | Address | What it shows |

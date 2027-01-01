@@ -35,7 +35,7 @@ sorts the contents by what losing them costs.
 | --- | --- | --- |
 | `config.toml` | Your settings | Copy `config.toml.example` again and redo your edits |
 | `papers/bibliography.bib` and its PDF folder | Your reference manager's export, the source of truth for every citekey | Export it again. chitragupta never writes it |
-| `papers/citation-network.gexf`, `papers/openalex.lock` | The optional citation network, and the OpenAlex ID of each citekey | [Build it again](ZOTERO.md#-building-the-citation-network-optional); IDs you pinned by hand in the lock are lost |
+| `papers/citation-network.gexf`, `papers/openalex.lock` | The optional citation network, and the OpenAlex ID of each citekey | [Build it again](IMPORT-CORPUS.md#-building-the-citation-network-optional); IDs you pinned by hand in the lock are lost |
 | `content/drafts/` | Your drafts | Lost, without a bundle or backup |
 | `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates, revision log, snapshots and authorship record | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
@@ -287,7 +287,7 @@ unopened, `sync` reports the entry as having no PDF, and the run exits
 with code 3.
 
 The clean fix is to import or export again on the new computer
-([ZOTERO.md](ZOTERO.md)), with the PDFs beside the bib file. Or point
+([IMPORT-CORPUS.md](IMPORT-CORPUS.md)), with the PDFs beside the bib file. Or point
 `[bib].path` at the PDFs' real directory, or remove the `file` field
 ([CLI.md](CLI.md#-why-an-attachment-has-to-live-beside-the-bib-file)).
 
@@ -335,5 +335,5 @@ compose file mounts `papers/` read-only at `/workspace/papers`, so
 | `enrich` runs Docling on every PDF again | The copy lost the PDFs' modification times | Let it run, or copy again with `rsync -a` |
 | `No chitragupta project here` (in a checkout, `No config file`) | The command ran outside the project | `cd` into the project, or set `CHITRAGUPTA_PROJECT` |
 | The agent's tool calls are all refused, or `doctor` says the policy names another project's root | The policy still names the old directory or Python | Run `chitragupta init` again and answer `y` |
-| After an upgrade, `sync` skips a citekey with a LaTeX escape or a decomposed accent, or two that differ only in letter case, and exits 3 | The key is now read exactly as written, and the project has to work on Windows and macOS too; a row stored under the old spelling is kept | Rename the key in your reference manager, re-export, run `sync`, then `chitragupta draft dossier apply-renames <draft>` ([ZOTERO.md](ZOTERO.md#-citekeys-have-to-work-as-filenames)) |
+| After an upgrade, `sync` skips a citekey with a LaTeX escape or a decomposed accent, or two that differ only in letter case, and exits 3 | The key is now read exactly as written, and the project has to work on Windows and macOS too; a row stored under the old spelling is kept | Rename the key in your reference manager, re-export, run `sync`, then `chitragupta draft dossier apply-renames <draft>` ([CLI.md](CLI.md#-citekeys-have-to-work-as-filenames)) |
 | The citation gate cannot confirm citekeys after a restore | `sync` has not built the ledger on this machine yet | Run `chitragupta corpus sync` |

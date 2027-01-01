@@ -28,7 +28,7 @@ needs, and how to reach the webapp from another machine.
 
 The webapp cannot do this step. Fill `papers/` with
 `chitragupta-importer` or Zotero's own BibTeX export
-([ZOTERO.md](../ZOTERO.md)).
+([IMPORT-CORPUS.md](../IMPORT-CORPUS.md)).
 
 ## 🔄 2. Sync the corpus
 

@@ -5,22 +5,20 @@ from test_parity_census import CASES
 from chitragupta.core.policy import rows
 from tests.conftest import REPO_ROOT
 
-CLI_MD = REPO_ROOT / "docs" / "CLI.md"
+ROUTE_MAP = REPO_ROOT / "docs" / "ROUTE-MAP.md"
 
 
 def _section(text: str) -> str:
-    start = text.index(HEADING + "\n")
-    end = text.index("\n## ", start + len(HEADING))
-    return text[start:end].rstrip("\n") + "\n"
+    return text[text.index(HEADING + "\n") :].split("\n## ", 1)[0].rstrip("\n") + "\n"
 
 
 def _rendered() -> str:
     return render(rows.ROWS, CASES, JOB_CASES, NO_ROUTE)
 
 
-def test_the_section_in_cli_md_is_the_census_rendered():
-    found = _section(CLI_MD.read_text(encoding="utf-8"))
-    assert found == _rendered(), f"paste this over the section in docs/CLI.md:\n\n{_rendered()}"
+def test_the_route_map_is_the_census_rendered():
+    found = _section(ROUTE_MAP.read_text(encoding="utf-8"))
+    assert found == _rendered(), f"paste this over the section in docs/ROUTE-MAP.md:\n\n{_rendered()}"
 
 
 def test_a_changed_cell_is_caught():

@@ -18,7 +18,7 @@ you first meet them.
 - **Ledger**: the database (`content/ledger.sqlite`) recording each
   entry's citekey, title, whether its PDF parsed, and where the
   extracted text lives. `chitragupta corpus ledger` inspects it
-  ([ZOTERO.md](ZOTERO.md)); the webapp's **All papers** lists it.
+  ([IMPORT-CORPUS.md](IMPORT-CORPUS.md)); the webapp's **All papers** lists it.
 - **Sync**: `chitragupta corpus sync`, the run that reads your `.bib`,
   updates the ledger, and extracts each PDF's text. No AI is involved,
   so the same bibliography always yields the same citekeys.

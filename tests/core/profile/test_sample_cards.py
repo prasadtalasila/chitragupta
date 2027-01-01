@@ -144,12 +144,12 @@ OLD_TERMS = {
     ),
 }
 SHAPE = {
-    "ece": (12, 6, True),
-    "me": (11, 6, True),
-    "cs": (11, 7, True),
-    "ece-me": (14, 6, False),
-    "ece-cs": (15, 6, False),
-    "ece-me-cs": (18, 6, False),
+    "ece": (12, 6),
+    "me": (11, 6),
+    "cs": (11, 7),
+    "ece-me": (14, 6),
+    "ece-cs": (15, 6),
+    "ece-me-cs": (18, 6),
 }
 STARTS = {"ece-me": 7, "ece-cs": 7, "ece-me-cs": 7}
 
@@ -183,15 +183,11 @@ def test_every_old_term_is_in_exactly_one_list(name):
 @pytest.mark.parametrize("name", NAMES)
 def test_nothing_else_of_a_sample_is_lost(name):
     card, _ = _read(name)
-    meanings, beliefs, by_chapter = SHAPE[name]
-    assert (len(card.meanings), len(card.beliefs)) == (meanings, beliefs)
-    assert bool(card.chapters) is by_chapter
+    assert (len(card.meanings), len(card.beliefs)) == SHAPE[name]
     assert len(card.start) == STARTS.get(name, 0)
 
 
-def test_the_chapter_notes_stay_with_their_chapters():
-    ece, me, cs = (_read(name)[0].chapters for name in ("ece", "me", "cs"))
-    assert [line for line in ece.splitlines() if line.startswith("### ")][-1] == "### 7 Simulators"
-    assert "Schmitt trigger for chattering and hysteresis" in ece
-    assert "repeatability of a rig" in me and "tests it can pass" in cs
-    assert ece.count("### ") == me.count("### ") == cs.count("### ") == 7
+@pytest.mark.parametrize("name", NAMES)
+def test_a_sample_has_no_notes_for_one_book(name):
+    card, _ = _read(name)
+    assert card.chapters == ""

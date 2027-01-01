@@ -138,7 +138,7 @@ nav:
       - How the prompts are layered: docs/PROMPTS.md
       - Docker install: DOCKER.md
       - Windows and WSL2: docs/WINDOWS.md
-      - Import library: docs/ZOTERO.md
+      - Import library: docs/IMPORT-CORPUS.md
       - Backing up and moving a project: docs/MIGRATION.md
       - CLI cheat sheet: docs/CLI-CHEATSHEET.md
       - Commands: docs/CLI.md

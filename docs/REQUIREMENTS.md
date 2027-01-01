@@ -633,7 +633,7 @@ principles above imply. §5 has the status table.
    `chitragupta/core/corpus/bib_reader.py` handles the real format quirks. Zotero's
    `file` field is `Description:path:mimetype`, `;`-separated per attachment,
    with relative paths anchored to the `.bib` file's own directory
-   (`docs/ZOTERO.md` documents the trap this avoids); brace-matches
+   (`docs/IMPORT-CORPUS.md` documents the trap this avoids); brace-matches
    entries to their true end rather than naive `\n}` matching, which
    truncates entries with multi-line fields.
 2. **Parsing**: `chitragupta/core/corpus/pdf_text/` extracts text per PDF (`pdftotext

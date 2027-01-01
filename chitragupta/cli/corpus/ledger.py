@@ -45,7 +45,7 @@ def main(argv: "list[str] | None" = None) -> int:
     parser.add_argument(
         "--collection",
         metavar="NAME",
-        help="List only items in this Zotero collection, or one beneath it (docs/ZOTERO.md)",
+        help="List only items in this Zotero collection, or one beneath it (docs/IMPORT-CORPUS.md)",
     )
     parser.add_argument(
         "--collections",

@@ -57,7 +57,7 @@ only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
 
 Each button runs one of the CLI's commands ([where each
-lives](../CLI.md#-where-each-command-lives-in-the-webapp)). Handing a draft
+lives](../ROUTE-MAP.md#-where-each-command-lives-in-the-webapp)). Handing a draft
 to the agent, saving a file you edited, taking in a backup file from your
 computer, and asking the agent for a [summary](QUERY.md#-step-2-summarise)
 or a [rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI

@@ -72,7 +72,7 @@ Paths resolve **relative to the project directory** (the one holding
 
 - **`[bib] path`**: the BibTeX export, and the only source of citekeys.
   Collections are read from the `cg-collections` field chitragupta-importer
-  writes ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)). An
+  writes ([CLI.md](CLI.md#-chitragupta-corpus-ledger)). An
   old `[bib] collections_field` key is ignored, and sync says so once.
 - **`[content] dir`**: everything every layer writes (`ledger.sqlite`,
   `parsed/`, `drafts/`, `dossiers/`, `specs/`, `rendered/`, `review/`,

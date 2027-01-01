@@ -265,7 +265,7 @@ flowchart TB
 (`tests/core/<layer>/`, `tests/cli/<layer>/`, `tests/webapp/`), and
 `tests/feature-parity/` alone imports both front ends: its census keeps
 every command and every route in step
-([CLI.md](CLI.md#-where-each-command-lives-in-the-webapp)).
+([CLI.md](ROUTE-MAP.md#-where-each-command-lives-in-the-webapp)).
 
 A module's own docstring says what it does. This table says where to look:
 
@@ -601,7 +601,7 @@ answers "what does the corpus hold?" while a sync runs.
 
 `citations` reads `papers/citation-network.gexf`, the one optional input
 beside the bibliography. `chitragupta-importer` writes it
-([ZOTERO.md](ZOTERO.md#-building-the-citation-network-optional)); no
+([IMPORT-CORPUS.md](IMPORT-CORPUS.md#network---build-a-citation-network)); no
 other command reads it. The filters are deduced from the attributes the
 file declares, so the CLI and the webapp hold no list of them. A paper
 outside the corpus keeps its OpenAlex ID and never gets a citekey.

@@ -34,7 +34,7 @@ Three more directories sit beside it:
 
 | Path (under `sample-project/`) | What it is | The document that explains it |
 | --- | --- | --- |
-| [`papers/bibliography.bib`](sample-project/papers/bibliography.bib) + `papers/files/*.pdf` | the whole input universe: five entries, five PDFs | [ZOTERO.md](../ZOTERO.md) |
+| [`papers/bibliography.bib`](sample-project/papers/bibliography.bib) + `papers/files/*.pdf` | the whole input universe: five entries, five PDFs | [IMPORT-CORPUS.md](../IMPORT-CORPUS.md) |
 | [`content/drafts/dt-overview/survey.md`](sample-project/content/drafts/dt-overview/survey.md) | a literature survey (gate-passed, referenced) | [GENRE.md](../GENRE.md) |
 | [`content/drafts/dt-overview/staleness-tutorial.md`](sample-project/content/drafts/dt-overview/staleness-tutorial.md) | a hands-on tutorial; every step was executed for real before presenting | [GENRE.md](../GENRE.md) |
 | [`content/drafts/dt-overview/staleness-chapter.md`](sample-project/content/drafts/dt-overview/staleness-chapter.md) | an undergraduate textbook chapter | [GENRE.md](../GENRE.md) |

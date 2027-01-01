@@ -44,7 +44,7 @@
       "choices": null,
       "default": null,
       "default_from": null,
-      "help": "List only items in this Zotero collection, or one beneath it (docs/ZOTERO.md)"
+      "help": "List only items in this Zotero collection, or one beneath it (docs/IMPORT-CORPUS.md)"
     },
     {
       "dest": "collections",

@@ -154,7 +154,7 @@ Four things to know before you rely on it:
 - **A citekey is also a filename stem.** One that cannot be a filename
   is **skipped with a warning naming it**, never sanitised; rename it in
   your reference manager
-  ([ZOTERO.md](ZOTERO.md#-citekeys-have-to-work-as-filenames)).
+  ([CLI.md](CLI.md#-citekeys-have-to-work-as-filenames)).
 - **Docling is not bit-reproducible**;
   [ARCHITECTURE.md](ARCHITECTURE.md) says where that bites.
 - **A topic id is not a stable identifier.** Adding one document can
@@ -554,7 +554,7 @@ carries the evidence for the topic stages, and
 ## 🗺 Where to go next
 
 - Never used it: [README.md](../README.md), then
-  [ZOTERO.md](ZOTERO.md) to get your library in.
+  [IMPORT-CORPUS.md](IMPORT-CORPUS.md) to get your library in.
 - Choosing a genre: [GENRE.md](GENRE.md).
 - Looking for a command: [CLI.md](CLI.md).
 - Wondering what is coming:

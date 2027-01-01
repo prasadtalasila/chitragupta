@@ -155,7 +155,7 @@ def report(found: list[CollectionEntry]) -> list[str]:
         return [
             "No collections recorded.",
             "Collections come from the cg-collections field chitragupta-importer "
-            "writes; see docs/ZOTERO.md.",
+            "writes; see docs/IMPORT-CORPUS.md.",
         ]
     slug_width = max(len(entry["slug"]) for entry in found)
     display_width = max(len(entry["display"]) for entry in found)

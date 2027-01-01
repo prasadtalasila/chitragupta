@@ -129,7 +129,7 @@ source .venv-full/bin/activate
 ```
 
 ```bash
-# 1. Fill papers/ from your reference manager. docs/ZOTERO.md has both ways:
+# 1. Fill papers/ from your reference manager. docs/IMPORT-CORPUS.md has both ways:
 #    chitragupta-importer, or Zotero's BibTeX export with "Export Files"
 #    ticked, saved as `bibliography`. Don't rename or move the PDF folder.
 #      papers/bibliography.bib
@@ -160,7 +160,7 @@ chitragupta corpus ledger
 
 From here, [Quickstart in the webapp](docs/web/QUICKSTART.md) carries on
 in the browser, and [The full first run, step by
-step](docs/CLI.md#-the-full-first-run-step-by-step) in the terminal.
+step](docs/CLI-QUICKSTART.md) in the terminal.
 [docs/CLI.md](docs/CLI.md) has every command, the thirteen review aids
 that check a finished draft against its sources included.
 

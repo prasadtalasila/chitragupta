@@ -1,6 +1,6 @@
 # 📚 Getting your library in, in the webapp
 
-**Terminal twin:** [Getting your library in from Zotero](../ZOTERO.md).
+**Terminal twin:** [Getting your library in from Zotero](../IMPORT-CORPUS.md).
 
 Status: **how-to.**
 
