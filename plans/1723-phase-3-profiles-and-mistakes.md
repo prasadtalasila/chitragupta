@@ -230,7 +230,7 @@ shape is forbidden in a listed genre.
 cards. The notes and `never_say` words come from the trial cards where there is
 one.
 
-Policy rows, from 177 on: `profile technique list` and `show`, `profile author
+Policy rows, from 178 on: `profile technique list` and `show`, `profile author
 list`, `show`, `check` and `card` read (tier 1, `_RD`); `profile author copy` and
 `delete` ask a person (tier 4, `_HUMAN`). Until the webapp phase they stand in
 `NO_ROUTE`, which that phase empties again.

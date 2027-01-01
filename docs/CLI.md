@@ -2227,7 +2227,7 @@ skill writes one from your description.
 ### 🖋 `chitragupta profile author`
 
 Author profiles: named ways of writing, each a choice of techniques from the
-catalogue ([AUTHOR-PROFILES.md](AUTHOR-PROFILES.md)). Five samples ship with the
+catalogue ([AUTHOR-PROFILES.md](AUTHOR-PROFILES.md)). Six samples ship with the
 package and are read-only. Your own live in
 `content/profiles/writing/<name>.toml`, and one of yours hides a sample of the
 same name. Names follow the rule for reader cards, and none is called

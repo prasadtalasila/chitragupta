@@ -6,6 +6,7 @@ from chitragupta.core.profile import catalogue as entries
 from chitragupta.core.profile._author_profile import (
     MAX_CHOICES,
     MAX_CORE,
+    SECTIONS,
     AuthorProfile,
     ProfileFault,
 )
@@ -69,6 +70,24 @@ def _misplaced(key: str, kind: str, catalogue: Catalogue) -> str | None:
     return None
 
 
+def _avoided(profile: AuthorProfile, catalogue: Catalogue) -> set[str]:
+    found = (entries.technique(catalogue, each.id) for each in profile.avoids)
+    return {each.id for each in found if each}
+
+
+def _own(
+    steps: Iterable[str], genre: str, profile: AuthorProfile, catalogue: Catalogue
+) -> Iterator[ProfileFault]:
+    """An order that the profile combines itself."""
+    alone = profile._replace(genres=(genre,))
+    yield from _named(steps, alone, catalogue, set(), _forbidden)
+    avoided = _avoided(profile, catalogue)
+    for key in dict.fromkeys(steps):
+        found = entries.technique(catalogue, key)
+        if found and found.id in avoided:
+            yield ProfileFault(key, f"{key} is a step of an order, and the profile avoids it.")
+
+
 def _shape(
     key: str, kind: str, genre: str, profile: AuthorProfile, catalogue: Catalogue
 ) -> Iterator[ProfileFault]:
@@ -77,7 +96,7 @@ def _shape(
         return
     if reasons := entries.unsuited(catalogue, key, genre):
         yield ProfileFault(key, f"{key} does not suit a {genre}: {'; '.join(reasons)}.")
-    avoided = {found.id for each in profile.avoids if (found := entries.technique(catalogue, each))}
+    avoided = _avoided(profile, catalogue)
     for step in dict.fromkeys(each.id for each in entries.steps(catalogue, key)):
         if step in avoided:
             yield ProfileFault(key, f"{key} has the step {step}, which the profile avoids.")
@@ -91,6 +110,9 @@ def _shapes(profile: AuthorProfile, catalogue: Catalogue) -> Iterator[ProfileFau
             if order.sections.count(key) > 1:
                 yield ProfileFault(key, f"{key} is named twice for a {genre}.")
             yield from _shape(key, "SS", genre, profile, catalogue)
+        chapter = [key for key in order.chapter_order if key != SECTIONS]
+        yield from _own(chapter, genre, profile, catalogue)
+        yield from _own(order.section_order, genre, profile, catalogue)
 
 
 def _counted(profile: AuthorProfile) -> Iterator[ProfileFault]:
@@ -109,5 +131,5 @@ def against(profile: AuthorProfile, catalogue: Catalogue) -> list[ProfileFault]:
         *_shapes(profile, catalogue),
         *_counted(profile),
         *_named(preferred, profile, catalogue, seen, _forbidden),
-        *_named(profile.avoids, profile, catalogue, seen, _required),
+        *_named([each.id for each in profile.avoids], profile, catalogue, seen, _required),
     ]

@@ -1,11 +1,11 @@
 title = "Plain guide"
 summary = "Everyday comparisons, numbers one can picture, and gentle pacing."
 genres = ["textbook-chapter", "survey", "thesis-chapter", "deep-research"]
-basis = "Selected from the catalogue, and tried on one chapter."
+basis = "Combined from the catalogue to follow a card that was tried on one chapter."
 never_say = ["comparison", "guide", "in plain words"]
 
 [shape.textbook-chapter]
-chapter = "CS7"
+chapter_order = ["CA1", "CA3", "NA4", "CA5", "CA6", "CA8", "CA9"]
 
 [[prefers]]
 id = "WE10"
@@ -26,6 +26,18 @@ core = true
 note = "Set it beside one that the reader can picture."
 
 [[prefers]]
+id = "CA5"
+note = "With numbers."
+
+[[prefers]]
+id = "CA6"
+note = "What follows for a decision."
+
+[[prefers]]
+id = "NA4"
+note = "Say where the main line resumes."
+
+[[prefers]]
 id = "WE19"
 
 [[prefers]]
@@ -36,10 +48,6 @@ note = "Where the reader has to choose."
 id = "TH4"
 
 [[prefers]]
-id = "NA4"
-note = "Say where the main line resumes."
-
-[[prefers]]
 id = "PF1"
 
 [[prefers]]
@@ -47,3 +55,4 @@ id = "PF7"
 
 [[avoids]]
 id = "WE14"
+note = "Give a formula, say what it means, and use it."

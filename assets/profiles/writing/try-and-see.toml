@@ -1,0 +1,36 @@
+title = "Try and see"
+summary = "Do one step, look at what happened, then learn what it means."
+genres = ["tutorial"]
+basis = "Combined from the catalogue. Not tried on a tutorial yet."
+never_say = ["try and see"]
+
+[shape.tutorial]
+chapter_order = ["EX1", "sections", "EX15"]
+section_order = ["EX2", "EG8", "SA5"]
+
+[[prefers]]
+id = "EX2"
+where = "section"
+core = true
+note = "One action, with its result on the next line."
+
+[[prefers]]
+id = "EG8"
+where = "section"
+core = true
+note = "Say what the reader should now see on the screen."
+
+[[prefers]]
+id = "NA9"
+where = "anywhere"
+core = true
+
+[[prefers]]
+id = "SA5"
+note = "In one sentence."
+
+[[prefers]]
+id = "WE19"
+
+[[prefers]]
+id = "PF7"

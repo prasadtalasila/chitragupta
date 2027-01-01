@@ -6,7 +6,7 @@ import textwrap
 from collections.abc import Iterable
 
 from chitragupta.core.profile import catalogue as entries
-from chitragupta.core.profile._author_profile import AuthorProfile, Order, Prefers
+from chitragupta.core.profile._author_profile import SECTIONS, AuthorProfile, Order, Prefers
 from chitragupta.core.profile.catalogue import Catalogue, Strain, Technique
 from chitragupta.core.refusals import UsageRefused
 
@@ -54,13 +54,8 @@ class _Card:
         self.profile, self.genre, self.catalogue = profile, genre, catalogue
         self.order = profile.shapes.get(genre, Order("", ()))
         self.preferred = {self._technique(each.id).id: each for each in profile.prefers}
-        self.sections = self._sections()
-        shapes = [self.order.chapter] if self.order.chapter else []
-        steps = [
-            step.id
-            for shape in [*shapes, *self.sections]
-            for step in entries.steps(catalogue, shape)
-        ]
+        self.chapter, self.sections = self._orders()
+        steps = [key for each in (self.chapter, *self.sections) for key in each if key != SECTIONS]
         self.ordered = frozenset(steps)
         self.chosen = [self._technique(key) for key in dict.fromkeys([*self.preferred, *steps])]
 
@@ -69,17 +64,31 @@ class _Card:
         assert found is not None, f"{key} was not checked against the catalogue"
         return found
 
-    def _sections(self) -> list[str]:
-        """The profile's own, then any that the chapter's shape holds."""
-        shapes = self.catalogue.shapes
-        chapter = shapes[self.order.chapter].steps if self.order.chapter else ()
-        return list(dict.fromkeys([*self.order.sections, *(s for s in chapter if s in shapes)]))
+    def _orders(self) -> tuple[list[str], list[list[str]]]:
+        """The steps of the chapter and of each section. A shape inside the chapter's is one of its
+        sections.
+        """
+        order, shapes = self.order, self.catalogue.shapes
+        chapter = shapes[order.chapter].steps if order.chapter else order.chapter_order
+        self.shapes = list(dict.fromkeys([*order.sections, *(s for s in chapter if s in shapes)]))
+        own = [order.section_order] if order.section_order else []
+        sections = [*(shapes[each].steps for each in self.shapes), *own]
+        return self._steps(chapter), [self._steps(each) for each in sections]
 
-    def _names(self, shape: str) -> list[str]:
+    def _steps(self, keys: Iterable[str]) -> list[str]:
+        inner = {SECTIONS, *self.catalogue.shapes}
+        return [SECTIONS if key in inner else self._technique(key).id for key in keys]
+
+    def _names(self, steps: Iterable[str]) -> list[str]:
         return [
-            "Its sections" if step in self.catalogue.shapes else self._technique(step).name
-            for step in self.catalogue.shapes[shape].steps
+            "Its sections" if key == SECTIONS else self._technique(key).name + self._beside(key)
+            for key in steps
         ]
+
+    def _beside(self, key: str) -> str:
+        """The profile's note on a step. A core choice has its note in its own part."""
+        each = self.preferred.get(key)
+        return f" ({_small(each.note.rstrip('.'))})" if each and each.note and not each.core else ""
 
     def opening(self) -> str:
         said = "It says how to arrange and explain. Never name its method in the text"
@@ -92,17 +101,16 @@ class _Card:
         )
 
     def chapter_order(self) -> str:
-        chapter = self.order.chapter
-        names = self._names(chapter) if chapter else ["Keep the genre's own order"]
+        names = self._names(self.chapter) or ["Keep the genre's own order"]
         if self.genre in FRAMED:
             names = [OPENING, *names, ENDING]
         return _fill(f"{' > '.join(names)}.")
 
     def section_order(self) -> str:
-        said = [_fill(f"{' > '.join(self._names(shape))}.") for shape in self.sections]
+        said = [_fill(f"{' > '.join(self._names(steps))}.") for steps in self.sections]
         if len(said) > 1:
             shapes = self.catalogue.shapes
-            whens = [_fill(f"Use it when {shapes[each].when}.") for each in self.sections]
+            whens = [_fill(f"Use it when {shapes[each].when}.") for each in self.shapes]
             said = [f"{order}\n{when}" for order, when in zip(said, whens, strict=True)]
         return "\n\n".join(said)
 
@@ -119,15 +127,18 @@ class _Card:
         return f"{_fill(CHECKS)}\n\n{_bullets(lines)}" if lines else ""
 
     def others(self) -> str:
-        """A step that the order already names is left out, unless the profile says more of it."""
+        """A step that the order already names is left out."""
         return _bullets(
             f"{_ended(found.does)}{' ' + _ended(each.note) if each.note else ''}"
             for found, each in self._choices(False)
-            if each.note or found.id not in self.ordered
+            if found.id not in self.ordered
         )
 
     def avoid(self) -> str:
-        return _bullets(_ended(self._technique(key).name) for key in self.profile.avoids)
+        return _bullets(
+            f"{_ended(self._technique(each.id).name)}{' ' + _ended(each.note) if each.note else ''}"
+            for each in self.profile.avoids
+        )
 
     def required(self) -> str:
         named = {each.id for each in self.chosen}

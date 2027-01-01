@@ -4,7 +4,7 @@ import pytest
 
 from chitragupta.core.profile import catalogue as entries
 from chitragupta.core.profile._author_card import card
-from chitragupta.core.profile._author_profile import AuthorProfile, Order, Prefers
+from chitragupta.core.profile._author_profile import AuthorProfile, Avoids, Order, Prefers
 from chitragupta.core.refusals import UsageRefused
 
 
@@ -111,7 +111,7 @@ def test_a_step_already_in_the_order_is_not_asked_for_twice(shipped):
     said = part(
         text(shipped, plain, noted, **orders("CS1")), "Use one only where the passage needs it"
     )
-    assert said == "- Raise the need, difficulty or question that the chapter will meet. Early."
+    assert said is None
 
 
 def test_a_part_with_nothing_in_it_is_left_out(shipped):
@@ -122,7 +122,41 @@ def test_a_part_with_nothing_in_it_is_left_out(shipped):
 
 
 def test_what_to_avoid_is_named(shipped):
-    assert part(text(shipped, avoids=("WE10",)), "Avoid") == "- Explain by something ordinary."
+    assert (
+        part(text(shipped, avoids=(Avoids("WE10", ""),)), "Avoid")
+        == "- Explain by something ordinary."
+    )
+
+
+def test_what_to_avoid_may_say_what_to_do_instead(shipped):
+    avoids = (Avoids("WE10", "Stay with the numbers."),)
+    assert part(text(shipped, avoids=avoids), "Avoid") == (
+        "- Explain by something ordinary. Stay with the numbers."
+    )
+
+
+def test_an_order_of_ones_own_is_told_in_its_order(shipped):
+    own = Order("", (), ("CA2", "EX1", "sections", "TH5"), ("SA3", "SA5"))
+    said = text(shipped, shapes={"textbook-chapter": own})
+    assert part(said, "Chapter order") == (
+        "Raise the need > State aims and serve each one > Its sections > Answer the opening "
+        "question."
+    )
+    assert part(said, "Order inside a section") == (
+        "A concrete case before the rule > Gather the case into a rule."
+    )
+
+
+def test_a_note_on_a_step_stands_beside_it(shipped):
+    noted = Prefers("CA5", "chapter", False, "With numbers.")
+    core = Prefers("CA4", "chapter", True, "Slowly.")
+    own = Order("", (), ("CA5", "CA4"), ())
+    said = text(shipped, noted, core, shapes={"textbook-chapter": own})
+    assert part(said, "Chapter order") == (
+        "Principle, then the real system (with numbers) > Climb by repair."
+    )
+    assert "Slowly." in part(said, "Core")
+    assert part(said, "Use one only where the passage needs it") is None
 
 
 def test_the_genres_demands_that_the_profile_does_not_name(shipped):

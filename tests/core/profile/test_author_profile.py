@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core.profile._author_profile import (
     AuthorProfile,
+    Avoids,
     Order,
     Prefers,
     parsed,
@@ -59,7 +60,7 @@ def test_a_profile_keeps_every_field():
             Prefers("WE1", "section", True, "Break it with a real operating condition."),
             Prefers("X-riddle", "anywhere", False, ""),
         ),
-        avoids=("NA5",),
+        avoids=(Avoids("NA5", ""),),
     )
 
 
@@ -104,9 +105,21 @@ def test_a_missing_key_is_a_fault(key):
         ({"prefers": [{"id": "WE1", "core": "yes"}]}, "prefers", "`core`"),
         ({"prefers": [{"id": "WE1", "note": "a\nb"}]}, "prefers", "`note`"),
         ({"prefers": [{"core": True}]}, "prefers", "`id`"),
-        ({"avoids": [{"id": "WE1", "note": "no"}]}, "avoids", "`note`"),
+        ({"avoids": [{"id": "WE1", "core": True}]}, "avoids", "`core`"),
         ({"avoids": ["WE1"]}, "avoids", "table"),
         ({"shape": "CS1"}, "shape", "table"),
+        ({"shape": {"textbook-chapter": {"chapter_order": []}}}, "shape", "empty"),
+        ({"shape": {"textbook-chapter": {"section_order": "EG1"}}}, "shape", "list"),
+        (
+            {"shape": {"textbook-chapter": {"chapter": "CS1", "chapter_order": ["CA2"]}}},
+            "shape",
+            "`chapter` or `chapter_order`, not both",
+        ),
+        (
+            {"shape": {"textbook-chapter": {"sections": ["SS1"], "section_order": ["EG1"]}}},
+            "shape",
+            "`sections` or `section_order`, not both",
+        ),
         ({"shape": {"textbook-chapter": {}}}, "shape", "no order"),
         ({"shape": {"textbook-chapter": {"colour": "red"}}}, "shape", "`colour`"),
         ({"shape": {"textbook-chapter": {"sections": []}}}, "shape", "empty"),
@@ -118,6 +131,21 @@ def test_a_wrong_value_is_a_fault_that_names_its_key(changed, key, said):
     found = fault(raw(**changed))
     assert found.key == key
     assert said in found.text
+
+
+def test_a_profile_may_combine_its_own_order():
+    own = {"chapter_order": ["CA2", "sections", "CA8"], "section_order": ["EG1", "SA5"]}
+    found, faults = parsed(raw(shape={"textbook-chapter": own}))
+    assert faults == []
+    order = found.shapes["textbook-chapter"]
+    assert (order.chapter, order.sections) == ("", ())
+    assert order.chapter_order == ("CA2", "sections", "CA8")
+    assert order.section_order == ("EG1", "SA5")
+
+
+def test_what_is_avoided_may_say_what_to_do_instead():
+    found, _ = parsed(raw(avoids=[{"id": "WE10", "note": "Stay with the numbers."}]))
+    assert found.avoids == (Avoids("WE10", "Stay with the numbers."),)
 
 
 def test_every_wrong_key_is_named():

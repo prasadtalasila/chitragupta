@@ -1,16 +1,12 @@
 title = "Rule and practice"
 summary = "A case, the rule it shows, a worked example, then a task."
-genres = ["textbook-chapter", "tutorial"]
-basis = "Selected from the catalogue, and tried on one chapter."
+genres = ["textbook-chapter"]
+basis = "Combined from the catalogue to follow a card that was tried on one chapter."
 never_say = ["case", "rule", "practice"]
 
 [shape.textbook-chapter]
-chapter = "CS4"
-sections = ["SS2"]
-
-[shape.tutorial]
-chapter = "CS4"
-sections = ["SS2"]
+chapter_order = ["CA2", "EX1", "sections", "TH5", "CA8", "CA9"]
+section_order = ["EG1", "SA5", "SA6", "EX14"]
 
 [[prefers]]
 id = "EG1"
@@ -22,7 +18,7 @@ note = "Use small numbers."
 id = "EX14"
 where = "section"
 core = true
-note = "Change one respect only."
+note = "Change one respect only, and use the Check yourself blocks for this."
 
 [[prefers]]
 id = "EG8"
@@ -31,7 +27,22 @@ core = true
 note = "Judge at least one result possible or impossible, and say why."
 
 [[prefers]]
+id = "CA2"
+note = "A question the reader cannot answer yet."
+
+[[prefers]]
+id = "SA5"
+note = "In one sentence."
+
+[[prefers]]
 id = "WE19"
+
+[[prefers]]
+id = "WE18"
+note = "Where the reader has to choose."
+
+[[prefers]]
+id = "PF6"
 
 [[prefers]]
 id = "WE9"
@@ -39,9 +50,6 @@ id = "WE9"
 [[prefers]]
 id = "NA9"
 
-[[prefers]]
-id = "SA5"
-note = "In one sentence."
-
 [[avoids]]
 id = "WE10"
+note = "Stay with the chapter's own example and its numbers."

@@ -15,7 +15,7 @@ reader. With no profile, nothing changes.
 
 ## 🧾 The samples
 
-Five come with chitragupta. Each mixes techniques from several books and is
+Six come with chitragupta. Each mixes techniques from several books and is
 read-only:
 
 ```console
@@ -24,7 +24,8 @@ build-and-repair  sample  Build and repair: Start with the plainest version, bre
 claim-and-rival  sample  Claim and rival: Defend a claim, and hear its rivals fairly.  [textbook-chapter, thesis-chapter, deep-research]
 plain-guide  sample  Plain guide: Everyday comparisons, numbers one can picture, and gentle pacing.  [textbook-chapter, survey, thesis-chapter, deep-research]
 principle-then-product  sample  Principle, then product: The idea first, with no product in it, then the real systems.  [textbook-chapter, thesis-chapter]
-rule-and-practice  sample  Rule and practice: A case, the rule it shows, a worked example, then a task.  [textbook-chapter, tutorial]
+rule-and-practice  sample  Rule and practice: A case, the rule it shows, a worked example, then a task.  [textbook-chapter]
+try-and-see  sample  Try and see: Do one step, look at what happened, then learn what it means.  [tutorial]
 ```
 
 Three of them have been tried, each on one chapter and with one reader. That is
@@ -42,6 +43,10 @@ and what to avoid. It names what the genre demands, which standards a choice can
 strain, and what only you can supply, such as an opinion. A profile gives no card
 for a genre it does not list.
 
+The card is nothing but the combination that the profile makes, so another
+combination gives another card. In the order, a note of yours stands in brackets
+beside its step.
+
 ## ✍ Step 2: make one your own
 
 ```bash
@@ -57,8 +62,8 @@ genres = ["textbook-chapter"]
 never_say = ["case", "rule"]
 
 [shape.textbook-chapter]
-chapter = "CS4"
-sections = ["SS2"]
+chapter_order = ["CA2", "EX1", "sections", "CA8", "CA9"]
+section_order = ["EG1", "SA5", "EX14"]
 
 [[prefers]]
 id = "EG1"
@@ -68,6 +73,7 @@ note = "Use small numbers."
 
 [[avoids]]
 id = "WE10"
+note = "Stay with the chapter's own example."
 ```
 
 | Key | Holds |
@@ -75,8 +81,8 @@ id = "WE10"
 | `title`, `summary` | its name on screen, and its idea in a sentence |
 | `genres` | the genres it suits: `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial`, `deep-research` |
 | `[[prefers]]` | one technique each: its `id`, and if you like `where` (`chapter`, `section` or `anywhere`), `core` and a `note` of your own. At most 5 are core, and at most 25 in all |
-| `[[avoids]]` | one technique each, by `id` |
-| `[shape.<genre>]` | the order: one `CS` shape for the chapter and up to two `SS` shapes for its sections. Leave it out to keep the genre's own order |
+| `[[avoids]]` | one technique each: its `id`, and if you like a `note` on what to do instead |
+| `[shape.<genre>]` | the order. Combine your own from technique ids: `chapter_order`, where `sections` stands for the sections, and `section_order`. Or take ready-made shapes: `chapter` for one `CS` shape and `sections` for up to two `SS` shapes. Leave it out to keep the genre's own order |
 | `never_say` | words of the method that must not turn up as labels in the text |
 | `basis` | where the profile comes from |
 

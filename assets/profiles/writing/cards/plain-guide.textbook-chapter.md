@@ -8,8 +8,9 @@ reader is not told how the text is built.
 ## Chapter order
 
 Open on a scene, a voice or history > Announce the route and keep to it > Say
-which hard parts can wait > Principle, then the real system > Turn outwards late
-> Close with a summary.
+which hard parts can wait (say where the main line resumes) > Principle, then
+the real system (with numbers) > Turn outwards late (what follows for a
+decision) > Close with a summary > Hand the work to the reader.
 
 ## Core
 
@@ -31,19 +32,17 @@ Each check is for you, before you finish a section. Do not write it in the text.
 - Describe each option by the same few questions, in the same order, before you
   choose. Where the reader has to choose.
 - Return to the same everyday scene or metaphor, so that it gathers meaning.
-- Tell the reader what can be skipped or postponed, and what it will cost them.
-  Say where the main line resumes.
 - Ask the question a real reader would ask at this point, and answer it there.
 - Say what goes wrong, why, and what to do in its place.
 
 ## Avoid
 
-- Derive once, then hand over the tool.
+- Derive once, then hand over the tool. Give a formula, say what it means, and
+  use it.
 
 ## Required by the genre
 
 - Raise the need.
-- Hand the work to the reader.
 - Open on a need, a scene or a question.
 - Gather the case into a rule.
 - Work one case through.
@@ -61,14 +60,14 @@ Each check is for you, before you finish a section. Do not write it in the text.
 
 ## Take care
 
+- Principle, then the real system. The standard: Give a concrete case first,
+  then generalise.
 - Voice the reader's question or objection, if no reader holds it. The standard:
   Give no reply to an objection nobody raised. Answer one a reader holds, and
   the strongest above all.
 - Announce the route and keep to it, if it opens "this chapter discusses". The
   standard: Do not open on a generality ("in recent years", "this chapter
   discusses").
-- Principle, then the real system. The standard: Give a concrete case first,
-  then generalise.
 
 ## Ask the author, never invent
 

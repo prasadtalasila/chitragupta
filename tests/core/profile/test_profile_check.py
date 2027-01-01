@@ -1,7 +1,7 @@
 import pytest
 
 from chitragupta.core.profile import catalogue
-from chitragupta.core.profile._author_profile import AuthorProfile, Order, Prefers
+from chitragupta.core.profile._author_profile import AuthorProfile, Avoids, Order, Prefers
 from chitragupta.core.profile._profile_check import against
 
 
@@ -25,7 +25,8 @@ def profile(**changed):
         each if isinstance(each, Prefers) else Prefers(each, "anywhere", False, "")
         for each in given["prefers"]
     )
-    return AuthorProfile(**(given | {"prefers": prefers}))
+    avoids = tuple(Avoids(each, "") for each in given["avoids"])
+    return AuthorProfile(**(given | {"prefers": prefers, "avoids": avoids}))
 
 
 def fault(shipped, **changed):
@@ -151,6 +152,32 @@ def test_a_shape_with_a_step_that_the_profile_avoids(shipped):
     found = fault(shipped, prefers=("WE2",), avoids=("NA11",), **ordered("CS6"))
     assert found.key == "CS6"
     assert "NA11" in found.text
+
+
+def combined(chapter=(), section=(), genre="textbook-chapter"):
+    return {"genres": (genre,), "shapes": {genre: Order("", (), tuple(chapter), tuple(section))}}
+
+
+def test_an_order_of_ones_own_may_be_sound(shipped):
+    own = combined(("CA2", "EX1", "sections", "TH5", "CA8", "CA9"), ("SA3", "SA5", "EX14"))
+    assert against(profile(prefers=("WE2",), **own), shipped) == []
+
+
+@pytest.mark.parametrize(
+    ("changed", "key", "said"),
+    [
+        (combined(("CA2", "ZZ9")), "ZZ9", "not in the catalogue"),
+        (combined(("CA2", "CS1")), "CS1", "is a shape"),
+        (combined(section=("EG1", "sections")), "sections", "not in the catalogue"),
+        (combined(("CA2", "CA2")), "CA2", "twice"),
+        (combined(("CA1",), genre="thesis-chapter"), "CA1", "open in four moves"),
+        ({**combined(("CA2", "NA11")), "avoids": ("NA11",)}, "NA11", "the profile avoids"),
+    ],
+)
+def test_a_wrong_step_in_an_order_of_ones_own(shipped, changed, key, said):
+    found = fault(shipped, prefers=("WE2",), **changed)
+    assert found.key == key
+    assert said in found.text
 
 
 def test_every_fault_is_reported_in_the_order_of_the_file(shipped):

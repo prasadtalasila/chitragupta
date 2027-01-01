@@ -253,6 +253,15 @@ then this card. It then names the method words that must not appear as labels,
 which the profile lists under `never_say`. A draft in a genre the profile does
 not list gets no card, and the message names the genres it suits.
 
+**A profile may combine its own order** (owner, 2027-01-01): `chapter_order` and
+`section_order` list techniques, where `sections` stands for the sections. None
+of the 18 shapes matched the two hand-made cards, and with an order of its own a
+profile comes near each of them by its choices alone. A note on a step stands
+beside it, and `[[avoids]]` takes a note on what to do instead. Rules that merge
+several techniques into one phrase were tried and set aside (branch
+`1723-merging-rules`, local): the owner wants the card to be the combination
+that the profile makes, and nothing else.
+
 **What genres allow today.** In a survey every shape loses a step, so a profile
 has no shape there. `CS6` is the only chapter shape that a thesis chapter or a
 deep-research report can use.
@@ -262,7 +271,8 @@ deep-research report can use.
 | Profile | Idea | Genres |
 | --- | --- | --- |
 | `build-and-repair` | start simple, break it, mend it | textbook, thesis chapter |
-| `rule-and-practice` | case, rule, worked example, task | textbook, tutorial |
+| `rule-and-practice` | case, rule, worked example, task | textbook |
+| `try-and-see` | do a step, look, then name it | tutorial |
 | `principle-then-product` | the idea, then real systems | textbook, thesis chapter |
 | `claim-and-rival` | defend a claim, and hear its rivals fairly | textbook, thesis chapter, deep research |
 | `plain-guide` | everyday comparisons, gentle pacing | textbook, survey, thesis chapter, deep research |

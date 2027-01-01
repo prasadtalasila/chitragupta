@@ -26,6 +26,7 @@ def test_the_shipped_profiles_are_listed(isolated_config, capsys):
         "plain-guide",
         "principle-then-product",
         "rule-and-practice",
+        "try-and-see",
     ]
     assert {row["problems"] for row in rows} == {0}
 
