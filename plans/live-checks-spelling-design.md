@@ -26,7 +26,7 @@ review aid.
 ## Approaches
 
 | Approach | Trade-off |
-|---|---|
+| --- | --- |
 | A. Write unsaved text to a temporary file and run each aid unchanged | Quick, but aids find the dossier from the draft's path |
 | **B. One shared check contract in the core** | A small adapter per aid; one format for the editor |
 | C. Language server | Also serves other editors; much more to build |
@@ -52,6 +52,7 @@ B was chosen. C can later be a translation layer over B's adapters.
 
 Every adapter returns findings with: id, aid, rule, severity, message,
 line, column, end line, end column, and an optional fix. Lines count from
+
 1. Columns count characters, as today's `Occurrence` does.
 
 An aid that knows only a line reports the whole line. A finding about no
@@ -64,7 +65,7 @@ Each check declares one timing, in a new table. It is separate from
 `_aids.py`, which holds only the 13 review aids; style is not one of them.
 
 | Timing | Meaning | Checks, from the measurements below |
-|---|---|---|
+| --- | --- | --- |
 | typing | After a pause, on the unsaved text | spelling; later uncited and synthesis, once they read unsaved text (until then, save) |
 | save | After Save, on the saved file | style, quotation, authorship, provenance |
 | demand | When the author presses Run | figure, coverage, agenda, verbatim, support |
@@ -144,7 +145,7 @@ correction changes only that word.
 Measured on 14 common typos:
 
 | Suggester | Right word first | In its first five | Time per word |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `vale fix` | 6 | 10 | 200 ms |
 | **SymSpell** | **12** | **14** | under 1 ms |
 | `spylls` | 12 | 14 | 110 ms |
@@ -162,7 +163,7 @@ Wall-clock seconds, first run. Drafts: tutorial chapter 3 (8,900 words),
 book chapter 4 (18,200) and the applications survey (26,400).
 
 | Check | Tutorial | Chapter | Survey | CPU cores | Peak RAM | Peak GPU memory |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | spelling | 0.1 | 0.2 | 0.2 | 3-5 | 53 MB | none |
 | uncited, synthesis, authorship | 0.4 | 0.5 | 0.6 | 1 | 50 MB | none |
 | quotation | 0.4 | 0.5 | 2.6 | 1 | 181 MB | none |
@@ -183,7 +184,7 @@ are not digests, so its times say nothing.
 Spelling noise, words flagged:
 
 | | Tutorial | Chapter | Survey |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | As Vale reports | 10 | 130 | 540 |
 | Reference list skipped | 0 | 12 | 138 |
 | Also accepting ledger words | 0 | 6 | 54 |
@@ -199,7 +200,7 @@ of the trials after the first, in seconds. The webapp calls the core in a
 running process, so these are the figures that apply to it.
 
 | Check | Tutorial | Chapter | Survey | Trials |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | spelling | 0.13 | 0.17 | 0.22 | 20 |
 | synthesis | 0.01 | 0.07 | 0.06 | 10 |
 | uncited | 0.05 | 0.13 | 0.20 | 10 |

@@ -60,7 +60,8 @@ route runs the typing checks on unsaved text.
   `check.py`, `suggest.py`.
 - `assets/vale/spelling.ini`: `BasedOnStyles = Vale`, `Vale.Terms = NO`,
   `Vale.Repetition = NO` (or only `Vale.Spelling = YES`), and the token and
-  block ignores of `vale.ini` plus bare `@citekey`. `vale.ini` is not changed, and a project's
+  block ignores of `vale.ini` plus bare `@citekey`. `vale.ini` is not changed,
+  and a project's
   `vale_config` does not affect spelling, so saved and typing runs agree.
 - CLI verbs: `draft style suggest WORD [--draft PATH]`, `draft style words`,
   `draft style add-word WORD`, `draft style remove-word WORD`.
@@ -118,7 +119,8 @@ takes them; `SPELLING_RULE = "chitragupta.Spelling"`.
   the agenda and the style hook do not carry them; without Vale,
   `vale_error` says so once; if the spelling run alone fails, spelling
   dismissals are not listed as lapsed.
-- [ ] Filter by rule name in `core/review/agenda/_items_findings.py::prose_items`
+- [ ] Filter by rule name in
+      `core/review/agenda/_items_findings.py::prose_items`
   and `.claude/hooks/style_check_hook.py::_entry_lines` (the hook runs the CLI
   as a subprocess). Check `core/draft/book/_scans.py::_counted` and leave
   spelling out of its counts too, with a test for each. Skill pages are not
@@ -149,13 +151,15 @@ check `editdistpy` has wheels for Python 3.14 on Linux, Windows and macOS.
 so move `rows_of`, `base_row`, `holds` and `matching` to a sibling module and
 say in the PR that the split was forced. Then modify `cli/draft/style.py`,
 `core/policy/rows.py` (and `display.py`; check `guard.py` and
-`terminal_rows.STYLE_VERBS` for the new WORD argument), `webapp/_routes/draft_reads.py`, `style_authored.py`; create
+`terminal_rows.STYLE_VERBS` for the new WORD argument),
+`webapp/_routes/draft_reads.py`, `style_authored.py`; create
 `core/checks_table.py` and the live route module; `assets/schemas/` by
 `python -m scripts.gen_schemas`; parity cases in `tests/feature-parity/`.
 
 **Produces:**
 `checks_table.CHECKS: dict[str, Check]` with
-`Check(timing: Literal["typing","save","demand"], cost: Literal["quick","slow"], default: bool)`
+`Check(timing: Literal["typing","save","demand"], cost:
+Literal["quick","slow"], default: bool)`
 (the cost strings the worker-pool queue uses; keys are the names the save
 plan lists);
 `build_style_live(draft: str, text: str) -> LivePayload` where
@@ -173,7 +177,8 @@ does, and writes nothing.
   left out; text over the draft-text bound is refused; a draft outside
   `content/drafts` is refused.
 - [ ] Rows: `suggest`, `words` read and project-wide (not `draft=True`);
-  `add-word`, `remove-word` person's confirmation (`_HUMAN`). Read routes for the reads, authored routes for
+  `add-word`, `remove-word` person's confirmation (`_HUMAN`). Read routes for
+  the reads, authored routes for
   the writes, parity cases for all four.
 - [ ] Implement; census, schema and parity tests pass. Commit.
 

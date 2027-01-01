@@ -1835,8 +1835,8 @@ it reads as en-GB (en-GB: 0, en-US: 13). To record that:
 
 **Vale's findings need the `vale` binary on `PATH`** (`chitragupta
 install os-deps`); without it the header says so, spelling included,
-and the Python checks still run. `assets/vale/README.md` lists what the vendored rules
-deliberately leave out.
+and the Python checks still run. `assets/vale/README.md` lists what the
+vendored rules deliberately leave out.
 
 ### 🎯 `chitragupta draft spec`
 
