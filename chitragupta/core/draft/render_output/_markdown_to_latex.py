@@ -1,9 +1,7 @@
 """Markdown snippets to LaTeX in one pandoc process, for text not read from a draft."""
 
-import subprocess
-
 from chitragupta.core import config
-from chitragupta.core import programs
+from chitragupta.core import tex_engine
 from chitragupta.core.draft.render_output._errors import ConversionError, require_binary
 
 # A raw LaTeX block, not a paragraph: a text starting `: ` would turn a separator paragraph into a
@@ -20,8 +18,7 @@ def markdown_to_latex(texts: "list[str]") -> "list[str]":
         return []
     require_binary("pandoc")
     joined = _SEPARATOR_BLOCK.join(texts)
-    argv = [  # pragma: no cover-windows
-        programs.require_program("pandoc"),
+    args = [  # pragma: no cover-windows
         "--from=markdown",
         "--to=latex",
         "--wrap=none",
@@ -29,9 +26,10 @@ def markdown_to_latex(texts: "list[str]") -> "list[str]":
         "--lua-filter",
         str(config.shipped("assets", "pandoc", "breakable_inline_code.lua")),
     ]
-    result = subprocess.run(  # pragma: no cover-windows
-        argv, input=joined, check=True, capture_output=True, text=True
+    result = tex_engine.run(  # pragma: no cover-windows
+        "pandoc", args, input=joined, timeout=tex_engine.TIMEOUT
     )
+    result.check_returncode()
     parts = [part.strip() for part in result.stdout.split(f"%{_SEPARATOR}")]
     if len(parts) != len(texts):
         raise ConversionError(f"pandoc returned {len(parts)} parts for {len(texts)} texts")

@@ -9,13 +9,13 @@ from dataclasses import dataclass, field
 # This module's one patch point for external launches (#854): patching the global `subprocess.run`
 # reaches every launch in the process.
 from subprocess import TimeoutExpired
-from subprocess import run as _run
 import tempfile
 from pathlib import Path
 
 from chitragupta.core import config
 from chitragupta.core.markup.tex_comments import blank_comments
-from chitragupta.core import pdf_fonts, programs, tex_engine
+from chitragupta.core import pdf_fonts, tex_engine
+from chitragupta.core.tex_engine import run as _run
 from chitragupta.core.draft.render_output._tikz_libraries import libraries_in
 from chitragupta.core.tikz._drawn import Drawn, parse_drawn
 from chitragupta.core.tikz._geometry import BBOX_NAME, Box
@@ -205,17 +205,14 @@ def measure(figure_path: Path, *, boxed: bool = False) -> Measurement:
         probe.write_text(scaffold(source, node_names(source), boxed=boxed), encoding="utf-8")
         try:
             result = _run(
+                "lualatex",
                 [
-                    programs.require_program("lualatex"),
                     *tex_engine.engine_opts(),
                     "-interaction=nonstopmode",
                     "-halt-on-error",
                     probe.name,
                 ],
                 cwd=tmp,
-                capture_output=True,
-                text=True,
-                check=False,
                 # Draft text may be someone else's (#823): the pdf render's flags, read fence and
                 # env; `max_print_line` keeps CGBOX whole.
                 env=tex_engine.engine_env(),

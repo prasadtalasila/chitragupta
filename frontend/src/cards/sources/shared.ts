@@ -135,7 +135,8 @@ function createShared(draft: string, enabled: boolean) {
     accepting.stop();
     quiet();
   }
-  return { state, views, checking, running, problem, join, nudge, want, accept, unaccept: accepting.unaccept, undo: accepting.undo, dismiss, support, saved, stop };
+  const halt = () => runs.stop(draft);
+  return { halt, state, views, checking, running, problem, join, nudge, want, accept, unaccept: accepting.unaccept, undo: accepting.undo, dismiss, support, saved, stop };
 }
 
 export const useSharedSources = perDraft<SourcesSource, ReturnType<typeof createShared>>(createShared);

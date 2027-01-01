@@ -21,7 +21,10 @@ const changed = computed(() => found.value!.restatements.changed);
         <p v-for="(tier, index) in found.restatements.not_run" :key="index" class="text-muted-foreground wrap-anywhere">{{ tier.reason }}</p>
         <p v-for="(said, index) in found.notes" :key="`note-${index}`" class="text-muted-foreground wrap-anywhere">{{ said }}</p>
       </div>
-      <span v-if="verbatim.running" role="status" class="text-muted-foreground">the full run is going in the background…</span>
+      <template v-if="verbatim.running">
+        <span role="status" class="text-muted-foreground">the full run is going in the background…</span>
+        <Button size="xs" variant="outline" class="ms-auto" data-stop @click="verbatim.halt()">Stop</Button>
+      </template>
       <Button v-else size="xs" variant="outline" class="ms-auto" data-run @click="verbatim.asking = true">Run verbatim…</Button>
     </template>
     <p v-else-if="!verbatim.unread" role="status">checking the wording…</p>

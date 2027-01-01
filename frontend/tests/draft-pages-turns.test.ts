@@ -114,10 +114,10 @@ describe("answers on Figures that come at an odd time", () => {
     const { asked } = await figuresAt(observer);
     const before = asked(LIST).length;
     const runs = useCheckRuns().of(DRAFT);
-    runs.ended = { aid: "uncited", several: false, making: false, checks: null };
+    runs.ended = { aid: "uncited", several: false, making: false, halted: false, checks: null };
     await shown();
     expect(asked(LIST).length).toBe(before);
-    runs.ended = { aid: "figure", several: false, making: false, checks: null };
+    runs.ended = { aid: "figure", several: false, making: false, halted: false, checks: null };
     await shown();
     expect(asked(LIST).length).toBe(before + 1);
   });

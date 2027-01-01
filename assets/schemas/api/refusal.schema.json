@@ -35,6 +35,7 @@
             "record_unreadable",
             "busy",
             "queue_full",
+            "stopped",
             "changed"
           ],
           "type": "string"

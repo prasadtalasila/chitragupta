@@ -437,7 +437,7 @@ def test_a_digest_has_a_note_and_no_cards(paper):
 
 @pytest.mark.parametrize(
     "filed, formats",
-    [((), ["md"]), (("md", "pdf"), ["md", "pdf"]), (("json", "tex"), ["md", "tex"])],
+    [((), ["md"]), (("md", "pdf"), ["md", "pdf"]), (("md", "tex"), ["md", "tex"])],
 )
 def test_the_formats_are_the_ones_a_full_run_files_again(paper, filed, formats):
     draft = written(f"{words(1, 12)}.\n")

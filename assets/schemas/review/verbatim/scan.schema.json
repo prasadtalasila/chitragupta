@@ -23,6 +23,9 @@
     "version": {
       "type": "string"
     },
+    "draft_digest": {
+      "type": "string"
+    },
     "min_run": {
       "type": "integer"
     },

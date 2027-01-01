@@ -1,7 +1,5 @@
 import json
 import os
-import shlex
-from functools import partial
 from pathlib import Path
 
 import pytest
@@ -9,7 +7,6 @@ import pytest
 from chitragupta.core import _file_lock, review
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft.dossier import draft_relpath
-from chitragupta.core.progname import shell_line
 from chitragupta.core.refusals import WriterBusy
 from chitragupta.core.review import agenda
 from chitragupta.core.review.agenda import _accept
@@ -132,13 +129,6 @@ def _earlier_renders(draft):
     return paths
 
 
-def _removed_note(draft):
-    return (
-        "removed this agenda's earlier tex and pdf: an accept or un-accept files only its .md "
-        f"and .json, so they would no longer match it; {_rerun(draft)} to render them again"
-    )
-
-
 def _rerun(draft):
     again = shell_line(["chitragupta", "review", "agenda", draft_relpath(draft)])
     if again is None:
@@ -153,7 +143,7 @@ def test_a_bare_run_still_renders_every_format(draft, renders):
 
 
 @pytest.mark.parametrize("change", ["accept", "unaccept"])
-def test_an_accept_or_unaccept_files_markdown_and_json_and_drops_the_old_renders(
+def test_an_accept_or_unaccept_files_markdown_and_json_and_keeps_the_old_renders(
     draft, renders, change
 ):
     item_id = _only_id(draft)
@@ -166,39 +156,9 @@ def test_an_accept_or_unaccept_files_markdown_and_json_and_drops_the_old_renders
     payload = agenda.build_agenda(draft, **{change: [item_id]})
     assert renders == []
     assert set(payload["written"]) == {"md", "json"}
-    assert not any(path.exists() for path in earlier)
+    assert all(path.exists() for path in earlier)
     assert neighbour.exists() and other_pdf.read_text(encoding="utf-8") == "kept"
-    assert _removed_note(draft) in payload["notes"]
-    filed = json.loads(review.report_path(draft, "agenda", "json").read_text(encoding="utf-8"))
-    assert _removed_note(draft) in filed["notes"]
-
-
-def test_an_accept_with_no_earlier_renders_says_nothing_of_them(draft, renders):
-    payload = agenda.build_agenda(draft, accept=[_only_id(draft)])
-    assert renders == []
-    assert not any("earlier" in note for note in payload["notes"])
-
-
-@pytest.mark.parametrize("windows", [False, True])
-@pytest.mark.parametrize("name", ["drafts/t/my survey.md", "drafts/t/a;b$(touch x).md"])
-def test_the_rerender_advice_is_a_safe_command_or_words(
-    isolated_config, monkeypatch, name, windows
-):
-    monkeypatch.setattr(agenda, "shell_line", partial(shell_line, windows=windows))
-    draft = _a_draft(isolated_config, monkeypatch, name)
-    _earlier_renders(draft)
-    payload = agenda.build_agenda(draft, accept=[_only_id(draft)], formats=["md"])
-    [note] = [note for note in payload["notes"] if note.startswith("removed this agenda's")]
-    rel = draft_relpath(draft)
-    words = ["chitragupta", "review", "agenda", rel]
-    if not windows:
-        command = note.split("; run `", 1)[1].rsplit("` to render", 1)[0]
-        assert shlex.split(command) == words
-    elif ";" in name:
-        assert f"; run the bare review agenda again for the draft {rel} to render" in note
-        assert "`" not in note
-    else:
-        assert f'; run `chitragupta review agenda "{rel}"` to render' in note
+    assert review.filed_formats(draft, "agenda") == ["md"]
 
 
 @pytest.mark.parametrize("flag", ["accept", "unaccept"])

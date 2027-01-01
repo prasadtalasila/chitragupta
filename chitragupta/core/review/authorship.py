@@ -5,7 +5,7 @@ person reads it: no agenda, baseline or loop may act on it. Deterministic, no mo
 from collections.abc import Sequence
 from pathlib import Path
 
-from chitragupta.core import events, results, review
+from chitragupta.core import events, report_staging, results, review
 from chitragupta.core.draft.authorship import Labelled, labelled
 from chitragupta.core.draft.authorship._declared import AGENT
 from chitragupta.core.envelope import Envelope
@@ -52,6 +52,7 @@ def _found(draft: Path) -> Labelled:
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_authorship(
     draft: Path,
     *,

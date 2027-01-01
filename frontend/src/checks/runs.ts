@@ -5,6 +5,8 @@ import type { CheckResult } from "@/api/generated/review/results";
 import { postWrite } from "@/api/outputs";
 import { writeProblem } from "@/api/problems";
 import { getResults } from "@/api/results";
+import { stopCheck } from "@/api/stop";
+import { halted } from "@/cards/runs";
 import { writeView } from "@/runs/specs";
 import { logged } from "@/stores/console";
 import { useShellStore } from "@/stores/shell";
@@ -29,7 +31,7 @@ export interface CheckRuns {
   // Why a report that was filed has no PDF, in the core's words.
   skipped: Record<string, string>;
   // A new one as each run ends, with the results read after it; null when they could not be read.
-  ended: { aid: string; several: boolean; making: boolean; checks: CheckResult[] | null } | null;
+  ended: { aid: string; several: boolean; making: boolean; halted: boolean; checks: CheckResult[] | null } | null;
 }
 
 // The core's own words for a format it could not render; the run itself did not fail.
@@ -57,18 +59,20 @@ export const useCheckRuns = defineStore("check-runs", {
       delete mine.skipped[aid];
       const view = writeView(run.replace("POST ", ""));
       let payload: Payload | null = null;
+      let ended = false;
       try {
         payload = await logged(view.leaf, postWrite(view, body), { open: false });
         delete mine.behind[aid];
         return payload;
       } catch (error) {
-        mine.problems[aid] = writeProblem(error);
+        ended = halted(error);
+        if (!ended) mine.problems[aid] = writeProblem(error);
         throw error;
       } finally {
         const checks = await getResults(draft, aid).then((found) => found.checks, () => null);
         const why = payload && making && !checks?.find((each) => each.aid === aid)?.files.pdf ? skipped(payload) : "";
         if (why) mine.skipped[aid] = why;
-        mine.ended = { aid, several, making, checks };
+        mine.ended = { aid, several, making, halted: ended, checks };
       }
     },
     async again(draft: string): Promise<void> {
@@ -102,7 +106,7 @@ export const useCheckRuns = defineStore("check-runs", {
         mine.running = null;
       }
     },
-    // One at a time; a failure is kept beside its check and the next one runs. Several file no PDF: it is most of the wait.
+    // One at a time; a failure is kept beside its check and the next one runs.
     async run(draft: string, aids: readonly string[], { several = false, making = false } = {}): Promise<void> {
       const mine = this.of(draft);
       if (mine.running !== null) return;
@@ -110,14 +114,19 @@ export const useCheckRuns = defineStore("check-runs", {
       for (let aid = mine.waiting.shift(); aid !== undefined; aid = mine.waiting.shift()) {
         const { label, run } = checkOf(aid)!;
         if (several) useShellStore().said = `Running ${label}`;
-        await this.post(draft, aid, run!, several ? { draft, formats: ["md"] } : { draft }).catch(() => undefined);
+        // No PDF unless it is asked for: rendering one is most of the wait.
+        await this.post(draft, aid, run!, making ? { draft } : { draft, formats: ["md"] }).catch(() => undefined);
         await this.again(draft);
       }
       Object.assign(mine, { running: null, several: false, making: false });
     },
-    // The check under way ends on its own; no other starts.
+    // The check under way is stopped, and no other starts.
     stop(draft: string): void {
-      Object.assign(this.of(draft), { waiting: [], stopped: true });
+      const mine = this.of(draft);
+      Object.assign(mine, { waiting: [], pending: null, stopped: true });
+      // Stop shows only while a check runs.
+      const aid = mine.running!;
+      void stopCheck(draft, aid).catch((error: unknown) => void (mine.problems[aid] = writeProblem(error)));
     },
   },
 });

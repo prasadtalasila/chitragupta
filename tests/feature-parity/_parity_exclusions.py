@@ -80,6 +80,9 @@ CONVERSATION = "the agent's conversation: what the agent runs meets the approval
 WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("GET", "/api/status"): Only("SUPPORT", "the top bar's project name and version"),
     ("GET", "/api/output"): Only("SUPPORT", "downloads a file a write route produced"),
+    ("POST", "/api/review/stop"): Only(
+        "SUPPORT", "stops a check the page queued, which a terminal does with Ctrl-C"
+    ),
     ("GET", "/api/review/files"): Only(
         "SUPPORT", "the paths of a draft's review reports, which a terminal shows with ls"
     ),

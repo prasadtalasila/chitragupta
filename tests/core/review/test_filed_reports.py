@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -7,6 +8,7 @@ from chitragupta.core.refusals import Conflict, NotFound
 from chitragupta.core.review import _filed_reports, _run_record, _verbatim_run
 from chitragupta.core.review.citation_coverage import _reject
 from chitragupta.core.review._report_files import report_files
+from chitragupta.core.text_digest import file_digest
 from tests.conftest import content_draft
 
 
@@ -165,3 +167,42 @@ class TestReportFiles:
             False,
         )
         assert mine["json"] is not None and mine["md"] is not None
+
+
+class TestOlderThanTheDraft:
+    def filed(self, draft, **fields):
+        path = review.write_json(
+            draft, "uncited", {"aid": "uncited", "draft": str(draft), "findings": [], **fields}
+        )
+        return path
+
+    def states(self, draft):
+        listed = next(each for each in report_files(draft) if each["kind"] == "uncited")
+        data = _filed_reports.filed(draft, "uncited")
+        return listed["stale"], _filed_reports.report_state(draft, "uncited", data)
+
+    def test_a_touched_draft_with_the_same_bytes_is_current(self, twins):
+        draft = twins[0]
+        self.filed(draft, draft_digest=file_digest(draft))
+        os.utime(draft, (2_000_000_000, 2_000_000_000))
+        assert self.states(draft) == (False, "current")
+
+    def test_an_edited_draft_with_an_earlier_mtime_is_stale(self, twins):
+        draft = twins[0]
+        self.filed(draft, draft_digest=file_digest(draft))
+        draft.write_text("# Edited\n", encoding="utf-8")
+        os.utime(draft, (1, 1))
+        assert self.states(draft) == (True, "stale")
+
+    def test_a_report_with_no_digest_is_judged_by_file_time(self, twins):
+        draft = twins[0]
+        self.filed(draft)
+        os.utime(draft, (2_000_000_000, 2_000_000_000))
+        assert self.states(draft) == (True, "stale")
+
+    def test_a_markdown_report_alone_is_judged_by_file_time(self, twins):
+        draft = twins[0]
+        review.write(draft, "uncited", "body", ["md"])
+        os.utime(draft, (2_000_000_000, 2_000_000_000))
+        listed = next(each for each in report_files(draft) if each["kind"] == "uncited")
+        assert listed["stale"] is True

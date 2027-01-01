@@ -10,6 +10,7 @@ from typing import TypedDict
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.mtime import iso_modified
+from chitragupta.core.report_kinds import older_than_draft
 from chitragupta.core.review import _filed_reports, _reader_filed
 from chitragupta.core.review._paths import report_dir, report_name
 
@@ -40,15 +41,15 @@ class ReportFile(TypedDict):
     stale: bool
 
 
-def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
+def _report(folder: Path, draft: Path, kind: str) -> ReportFile:
     """The other file of the stem's report is not this draft's: neither of its files is listed."""
     md, data = (folder / report_name(draft, kind, suffix) for suffix in ("md", "json"))
     found = [path for path in (md, data) if path.is_file()]
     if review.filed_elsewhere(draft, data) is not None:
         found = []
-    raw = _filed_reports.filed(draft, kind) if kind == "reader" and data in found else None
-    age = None if raw is None else _reader_filed.age(draft, raw)
-    newest = max((path.stat().st_mtime_ns for path in found), default=None)
+    raw = _filed_reports.filed(draft, kind) if data in found and kind in review.AIDS else None
+    age = _reader_filed.age(draft, raw) if kind == "reader" and raw is not None else None
+    newest = max(found, key=lambda path: path.stat().st_mtime_ns, default=None)
     return ReportFile(
         kind=kind,
         md=draft_relpath(md) if md in found else None,
@@ -56,7 +57,7 @@ def _report(folder: Path, draft: Path, kind: str, draft_ns: int) -> ReportFile:
         modified=iso_modified(found),
         read=age.read if age else None,
         answers=age.answers if age else None,
-        stale=age.stale if age else newest is not None and newest < draft_ns,
+        stale=age.stale if age else newest is not None and older_than_draft(draft, raw, newest),
     )
 
 
@@ -72,8 +73,7 @@ def _kinds(folder: Path, stem: str) -> list[str]:
 
 def report_files(draft: Path) -> list[ReportFile]:
     folder = report_dir(draft)
-    draft_ns = draft.stat().st_mtime_ns
-    return [_report(folder, draft, kind, draft_ns) for kind in _kinds(folder, draft.stem)]
+    return [_report(folder, draft, kind) for kind in _kinds(folder, draft.stem)]
 
 
 def filed(report: ReportFile) -> bool:

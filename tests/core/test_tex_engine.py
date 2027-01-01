@@ -422,3 +422,13 @@ class TestARealEngine:
         result, log = _compile(tmp_path, "\\input{\\string{a,b\\string}.tex}")
         assert result.returncode == 0, result.stdout[-1500:]
         assert "chitragupta: refused TeX read of" not in log
+
+
+def test_input_reaches_the_program():
+    done = tex_engine.run(
+        sys.executable,
+        ["-c", "import sys; print(sys.stdin.read().upper())"],
+        timeout=60,
+        input="ok",
+    )
+    assert done.stdout.strip() == "OK"

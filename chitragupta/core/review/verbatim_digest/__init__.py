@@ -10,7 +10,7 @@ from typing import Literal
 
 from chitragupta.core.corpus import ledger
 from chitragupta.core.corpus import passages
-from chitragupta.core import results, review
+from chitragupta.core import report_staging, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.policy import guard
@@ -111,6 +111,7 @@ INVOCATION = Invocation(
 
 # Filed whatever the output mode: its `.json` is the next pass's baseline.
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_digest(
     draft: Path,
     *,
@@ -127,6 +128,7 @@ def build_digest(
 # The draft is checked first (exit 1), then the baseline (exit 2) before anything is computed. The
 # filed report records the bare command, which regenerates it.
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_digest_recheck(
     draft: Path,
     baseline: str | Path,

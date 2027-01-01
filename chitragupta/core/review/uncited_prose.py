@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from chitragupta.core import results, review
+from chitragupta.core import report_staging, results, review
 from chitragupta.core.draft import citation_gate, dossier
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
@@ -134,6 +134,7 @@ INVOCATION = Invocation(
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_uncited(
     draft: Path,
     *,

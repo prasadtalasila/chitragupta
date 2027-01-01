@@ -7,7 +7,8 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 
-from chitragupta.core import review
+from chitragupta.core import report_staging, review
+from chitragupta.core._atomic_write import write_atomically
 from chitragupta.core.review._paths import report_dir
 
 
@@ -18,7 +19,8 @@ def run_path(draft: Path, aid: str) -> Path:
 def write(draft: Path, aid: str, kept: Mapping[str, object]) -> None:
     path = run_path(draft, aid)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({**kept, "draft": Path(draft).name}) + "\n", encoding="utf-8")
+    text = json.dumps({**kept, "draft": Path(draft).name}) + "\n"
+    write_atomically(report_staging.staged(path), text)
 
 
 def record(draft: Path, aid: str, seconds: float, **first: str) -> None:

@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NotRequired
 
-from chitragupta.core import config
+from chitragupta.core import config, report_staging
 from chitragupta.core.overlap import chroma
 from chitragupta.core import overlap
 from chitragupta.core import results, review
@@ -174,6 +174,7 @@ def _shown_at(path: str, result: ScanResult, line: int, filing: dict | None) -> 
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_verbatim_scan(
     draft: Path,
     *,

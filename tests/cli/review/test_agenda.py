@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 
 from chitragupta.cli.review import agenda as agenda_cli
 from chitragupta.cli.review._registry import AIDS
-from chitragupta.core import config, review
+from chitragupta.core import config, report_staging, review
 from chitragupta.core.draft import dossier
 from chitragupta.core.refusals import ToolMissing, UsageRefused
 from chitragupta.core.review import _aids, agenda
@@ -774,18 +774,14 @@ class TestAcceptedAgendaEndToEnd:
     ):
         draft = self._draft(isolated_config, monkeypatch)
         item_id = self._only_id(draft)
-        monkeypatch.setattr(
-            _refresh,
-            "refresh_aids",
-            lambda d: (
-                review.write_json(
-                    d,
-                    "uncited",
-                    {"findings": [{"id": "u1", "line": 3, "sentence": "A quite different claim."}]},
-                )
-                and (dict.fromkeys(_sources.AID_NAMES, True), {})
-            ),
-        )
+
+        def refreshed(d):
+            with report_staging.filing(d, named=False):
+                finding = {"id": "u1", "line": 3, "sentence": "A quite different claim."}
+                review.write_json(d, "uncited", {"findings": [finding]})
+            return dict.fromkeys(_sources.AID_NAMES, True), {}
+
+        monkeypatch.setattr(_refresh, "refresh_aids", refreshed)
         baseline = tmp_path / "baseline.agenda.json"
         baseline.write_text(json.dumps({"aid": "agenda", "items": []}))
         assert agenda_cli.main([str(draft), "--accept", item_id, "--baseline", str(baseline)]) == 0
@@ -878,7 +874,7 @@ class TestTextAndJsonAreOneDict:
         draft = agenda_draft(isolated_config, monkeypatch)
         document = assert_same_dict("review agenda", [str(draft), "--formats", "md"], capsys)
         assert document["verb"] == "review agenda"
-        assert list(document)[5:8] == ["version", "view", "sources"]
+        assert list(document)[5:9] == ["version", "draft_digest", "view", "sources"]
         assert document["view"] == "report"
         filed = json.loads(Path(document["written"]["json"]).read_text(encoding="utf-8"))
         assert filed["view"] == "report"
@@ -893,7 +889,7 @@ class TestTextAndJsonAreOneDict:
         argv = [str(draft), "--baseline", str(baseline), "--formats", "md"]
         document = assert_same_dict("review agenda", argv, capsys, key="recheck")
         assert document["verb"] == "review agenda"
-        assert list(document)[5:8] == ["version", "view", "baseline"]
+        assert list(document)[5:9] == ["version", "draft_digest", "view", "baseline"]
         assert document["view"] == "recheck"
         filed = json.loads(Path(document["written"]["json"]).read_text(encoding="utf-8"))
         assert filed["view"] == "report"

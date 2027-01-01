@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from chitragupta.core import config
-from chitragupta.core import ledger_paths, programs
+from chitragupta.core import ledger_paths, tex_engine
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
 
 # Re-exported; `__all__` marks the imports as used.
@@ -217,15 +217,15 @@ def _from_pdf(pdf_path: str, single_page: list[Passage]) -> tuple[list[Passage],
     try:
         # Explicit encoding and errors: strict handling would raise on one bad byte and end the
         # whole report.
-        out = subprocess.run(
-            [programs.require_program("pdftotext"), "-layout", pdf_path, "-"],
-            capture_output=True,
-            check=True,
+        out = tex_engine.run(
+            "pdftotext",
+            ["-layout", pdf_path, "-"],
             encoding="utf-8",
             errors="replace",
             # A malformed PDF can hang poppler; a timeout takes the same fallback.
             timeout=config.PARSER_DOCUMENT_TIMEOUT,
         )
+        out.check_returncode()
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
         if single_page:
             return single_page, None

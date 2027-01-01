@@ -21,7 +21,10 @@ const report = computed(() => {
     <p v-if="unchecked && sources.checking" role="status">checking sources…</p>
     <template v-else-if="found">
       <span data-support-report>{{ report }}</span>
-      <span v-if="sources.running" role="status" class="text-muted-foreground">· support is running in the background…</span>
+      <template v-if="sources.running">
+        <span role="status" class="text-muted-foreground">· support is running in the background…</span>
+        <Button size="xs" variant="outline" class="ms-auto" data-stop @click="sources.halt()">Stop</Button>
+      </template>
       <Button v-else size="xs" variant="outline" class="ms-auto" data-run @click="sources.asking = true">Run support…</Button>
     </template>
   </div>

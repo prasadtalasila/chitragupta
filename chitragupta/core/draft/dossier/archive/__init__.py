@@ -7,6 +7,7 @@ import tarfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from chitragupta.core import report_staging
 from chitragupta.core import config, events, results
 from chitragupta.core.journal import journal_debris, refuse_in_flight
 from chitragupta.core.draft.dossier.archive import (
@@ -54,12 +55,17 @@ def bundle_members(names: list[str], with_rendered: bool) -> list[tuple[Path, st
     return members
 
 
+# What a review run that was killed left beside the reports: half of a report, never filed.
+def _unfiled(path: Path) -> bool:
+    return path.parent.name.startswith(report_staging.PREFIX)
+
+
 def _root_members(
     label: str, root: Path, names: list[str], with_rendered: bool
 ) -> list[tuple[Path, str]]:
     members: dict[Path, str] = {}
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or journal_debris(path):
+        if not path.is_file() or journal_debris(path) or _unfiled(path):
             continue
         if label == "dossiers" and path.name in HANDED_OVER:
             continue

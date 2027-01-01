@@ -56,11 +56,12 @@ def run(
     env: dict[str, str] | None = None,
     encoding: str | None = None,
     errors: str | None = None,
+    input: str | None = None,  # pylint: disable=redefined-builtin
 ) -> subprocess.CompletedProcess[str]:
-    """For a program that can start the engine itself (pandoc): killing that program alone leaves
-    its LuaLaTeX running. The whole tree is ended at the limit (`subprocess.TimeoutExpired`), on an
-    interrupt and on SIGTERM, since a terminal's Ctrl-C no longer reaches a child in its own
-    session.
+    """For a program a stop must be able to end, or one that can start the engine itself (pandoc),
+    where killing that program alone leaves its LuaLaTeX running. The whole tree is ended at the
+    limit (`subprocess.TimeoutExpired`), on an interrupt and on SIGTERM, since a terminal's Ctrl-C
+    no longer reaches a child in its own session.
     """
     # Windows needs no group: `taskkill /T` follows parent to child, and Ctrl-C stays as it was.
     own_session = {} if sys.platform == "win32" else {"start_new_session": True}
@@ -72,6 +73,7 @@ def run(
             argv,
             cwd=cwd,
             env=env,
+            stdin=None if input is None else pipe,
             stdout=pipe,
             stderr=pipe,
             text=True,
@@ -82,7 +84,7 @@ def run(
         _registered(process),
     ):
         try:
-            out, err = process.communicate(timeout=timeout)
+            out, err = process.communicate(input, timeout=timeout)
         except BaseException:
             # The caller waits for this exception, not for one the kill raised.
             with contextlib.suppress(Exception):
