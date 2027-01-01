@@ -79,6 +79,11 @@ def test_the_shapes_that_suit_a_genre(shipped, prefix, genre, fit):
     assert fitting(shipped, prefix, genre) == fit
 
 
+def test_a_step_used_twice_gives_its_reason_once(shipped):
+    reasons = catalogue.unsuited(shipped, "CS4", "survey")
+    assert [each[:4] for each in reasons].count("EX1 ") == 1
+
+
 def test_every_entry_has_its_place_on_its_page(shipped):
     pages = shipped.pages | {
         "arcs": (*shipped.pages["arcs"], *shipped.shapes),

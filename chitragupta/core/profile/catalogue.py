@@ -162,8 +162,9 @@ def _reason(each: Technique | Shape, genre: str) -> str | None:
 
 def unsuited(catalogue: Catalogue, shape_id: str, genre: str) -> tuple[str, ...]:
     """Why the shape does not suit the genre; empty when it does."""
-    return tuple(
+    said = (
         f"{each.id} {each.name}: {reason}"
         for each in _opened(catalogue, shape_id)
         if (reason := _reason(each, genre)) is not None
     )
+    return tuple(dict.fromkeys(said))
