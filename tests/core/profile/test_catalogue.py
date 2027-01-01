@@ -42,7 +42,14 @@ unmet = "u"
 tier = "sensor"
 today = "Nothing"
 """
-FILES = {"arcs": ARCS, "examples": EXAMPLES, "shapes": SHAPES, "mistakes": MISTAKES}
+RULES = '"§4.8" = "A case first"\n'
+FILES = {
+    "arcs": ARCS,
+    "examples": EXAMPLES,
+    "shapes": SHAPES,
+    "mistakes": MISTAKES,
+    "rules": RULES,
+}
 OWN = '[X-riddle]\nname = "Open on a riddle"\ndoes = "d"\ncheck = "c"\n'
 
 
@@ -82,6 +89,7 @@ def test_load_sorts_every_entry_into_its_kind(small):
     assert list(small.aliases) == ["SA3"]
     assert list(small.shapes) == ["CS1", "SS1"]
     assert list(small.mistakes) == ["PF20"]
+    assert small.rules == {"§4.8": "A case first"}
     assert small.pages == {"arcs": ("CA1", "CA2", "SA3"), "examples": ("EG1",)}
 
 
@@ -98,6 +106,8 @@ def test_load_sorts_every_entry_into_its_kind(small):
         ({"shapes": SHAPES.replace('"CA2"', '"PF20"')}, ("SS1", "PF20")),
         ({"shapes": SHAPES.replace('"CA2"', '"CS1"')}, ("CS1", "itself")),
         ({"arcs": "[CA1"}, ("arcs.toml",)),
+        ({"rules": '"§4.8" = 3'}, ("rules.toml", "§4.8")),
+        ({"rules": '"4.8" = "x"'}, ("rules.toml", "4.8")),
     ],
 )
 def test_load_refuses_a_broken_catalogue(tmp_path, changed, named):

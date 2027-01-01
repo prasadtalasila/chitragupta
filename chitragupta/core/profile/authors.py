@@ -6,8 +6,9 @@ from typing import NamedTuple, TypedDict
 
 from chitragupta.core import config, events, results
 from chitragupta.core.envelope import Envelope
-from chitragupta.core.invocation import Invocation, Positional
+from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.profile import catalogue as entries
+from chitragupta.core.profile._author_card import card
 from chitragupta.core.profile._author_profile import AuthorProfile, ProfileFault, parsed
 from chitragupta.core.profile._profile_check import against
 from chitragupta.core.profile._store import NOT_UTF8, Held, Store
@@ -69,6 +70,12 @@ class AuthorWritten(Envelope, results.Noted):
     name: str
     path: str
     expect: str
+
+
+class AuthorCardPayload(Envelope, results.Noted):
+    name: str
+    genre: str
+    text: str
 
 
 def everything() -> Catalogue:
@@ -162,3 +169,11 @@ def build_author_copy(name: str, new_name: str) -> AuthorWritten:
 @results.command(Invocation("profile author delete", Positional("name")))
 def build_author_delete(name: str) -> AuthorWritten:
     return AuthorWritten(**STORE.delete(name)._asdict())
+
+
+@results.command(Invocation("profile author card", Positional("name"), Option("genre", "--genre")))
+def build_author_card(name: str, *, genre: str) -> AuthorCardPayload:
+    found = usable(name)
+    return AuthorCardPayload(
+        name=name, genre=genre, text=card(found.profile, genre, found.catalogue)
+    )

@@ -44,6 +44,15 @@ _own = table(_WORDS, _KINDS | _REST)
 _alias = table({"name": line, "alias": matching(SHIPPED_ID, 'an id such as "EG1"')}, {})
 
 
+def rules(raw: Mapping[str, object]) -> tuple[dict[str, str], list[Fault]]:
+    """The text of each rule, by its number."""
+    return sorted_out(
+        raw,
+        lambda key, said: "must be a rule number" if _rule(key) else line(said),
+        lambda _, said: cast(str, said),
+    )
+
+
 class Strain(NamedTuple):
     """`when` is "" where the technique always strains the rule."""
 

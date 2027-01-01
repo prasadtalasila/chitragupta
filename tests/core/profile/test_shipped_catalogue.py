@@ -56,6 +56,14 @@ def test_every_rule_is_in_the_numbered_list(shipped):
     assert named <= listed
 
 
+def test_the_text_of_a_strained_rule_is_that_of_the_numbered_list(shipped):
+    rows = re.findall(r"^\| (\S+) \| (.*?) \| [^|]*\|$", RULES.read_text("utf-8"), re.MULTILINE)
+    strained = {strain.rule for each in shipped.techniques.values() for strain in each.strains}
+    assert set(shipped.rules) == strained
+    aside = " (stated in §9's table only)"
+    assert {at: dict(rows)[at].removesuffix(aside) for at in strained} == shipped.rules
+
+
 def test_the_genres_are_those_of_a_dossier():
     assert set(GENRES) == set(dossier_files.GENRES) - {"research-paper"}
 

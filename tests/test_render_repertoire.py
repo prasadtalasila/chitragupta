@@ -47,6 +47,7 @@ def catalogue(*techniques):
             "arcs": tuple(id for id in (*held, "SA3") if id != "EG1"),
             "examples": ("EG1",),
         },
+        rules={},
     )
 
 

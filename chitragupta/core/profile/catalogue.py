@@ -10,7 +10,7 @@ from chitragupta.core import config
 from chitragupta.core.profile._fields import Fault
 from chitragupta.core.profile._mistake import Mistake, mistakes
 from chitragupta.core.profile._shape import Shape, shapes
-from chitragupta.core.profile._technique import Alias, Strain, Technique, techniques
+from chitragupta.core.profile._technique import Alias, Strain, Technique, rules, techniques
 from chitragupta.core.refusals import EnvironmentRefused
 
 __all__ = [
@@ -31,6 +31,7 @@ __all__ = [
 
 SHAPES = "shapes"
 MISTAKES = "mistakes"
+RULES = "rules"
 
 
 class CatalogueError(EnvironmentRefused):
@@ -38,13 +39,16 @@ class CatalogueError(EnvironmentRefused):
 
 
 class Catalogue(NamedTuple):
-    """`pages` maps a file's stem to the ids it holds, in order."""
+    """`pages` maps a file's stem to the ids it holds, in order. `rules` has the text of each rule
+    that a shipped technique strains.
+    """
 
     techniques: dict[str, Technique]
     aliases: dict[str, Alias]
     shapes: dict[str, Shape]
     mistakes: dict[str, Mistake]
     pages: dict[str, tuple[str, ...]]
+    rules: dict[str, str]
 
 
 def _raw(path: Path) -> dict[str, object]:
@@ -70,7 +74,7 @@ def load(directory: Path | None = None) -> Catalogue:
     held = mistakes(_raw(root / f"{MISTAKES}.toml"))
     wrong = _sound(root / f"{MISTAKES}.toml", *held)
     for path in sorted(root.glob("*.toml")):
-        if path.stem in (SHAPES, MISTAKES):
+        if path.stem in (SHAPES, MISTAKES, RULES):
             continue
         found = _sound(path, *techniques(_raw(path)))
         for key in found:
@@ -85,6 +89,7 @@ def load(directory: Path | None = None) -> Catalogue:
         shapes=_sound(path, *shapes(_raw(path))),
         mistakes=wrong,
         pages=pages,
+        rules=_sound(root / f"{RULES}.toml", *rules(_raw(root / f"{RULES}.toml"))),
     )
     _joined(loaded, root)
     return loaded

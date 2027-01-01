@@ -158,3 +158,18 @@ def test_a_name_no_file_may_have_is_refused(profiles):
 def test_an_unknown_name_is_not_found(profiles):
     with pytest.raises(NotFound, match="no author profile named `gone`"):
         authors.build_author_show("gone")
+
+
+def test_a_card_is_made_for_a_genre_the_profile_suits(profiles):
+    write(profiles, "mine")
+    found = authors.build_author_card("mine", genre="thesis-chapter")
+    assert (found["name"], found["genre"]) == ("mine", "thesis-chapter")
+    assert found["text"].startswith("# Author card: Mine (thesis chapter)\n")
+    with pytest.raises(UsageRefused, match="does not suit a survey"):
+        authors.build_author_card("mine", genre="survey")
+
+
+def test_a_profile_with_a_problem_gives_no_card(profiles):
+    write(profiles, "mine", PROFILE.replace("WE1", "ZZ9"))
+    with pytest.raises(UsageRefused, match="ZZ9"):
+        authors.build_author_card("mine", genre="textbook-chapter")
