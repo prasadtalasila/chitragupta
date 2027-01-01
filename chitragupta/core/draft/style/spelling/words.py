@@ -98,12 +98,13 @@ def remove_word(word: str) -> bool:
 _BRACES = str.maketrans("", "", "{}")
 
 
-def _split(texts: Iterable[str]) -> frozenset[str]:
-    return frozenset(
-        fold(word)
+def _split(texts: Iterable[str]) -> dict[str, str]:
+    """`{folded: as written}`."""
+    return {
+        fold(word): word
         for text in texts
         for word in _WORD.findall(unicodedata.normalize("NFC", text.translate(_BRACES)))
-    )
+    }
 
 
 def _stamp(path: Path) -> tuple[int, int] | None:
@@ -124,28 +125,34 @@ def _surnames(raw: str | None) -> list[str]:
 
 
 @lru_cache(maxsize=2)
-def _ledger_words(path: Path, _changed: tuple[int, int] | None) -> frozenset[str]:
+def _ledger_words(path: Path, _changed: tuple[int, int] | None) -> dict[str, str]:
     try:
         with ledger.unreadable_refused(), ledger.reading() as con:
             rows = con.execute("SELECT title, bib_fields FROM items").fetchall()
     except (ledger.NoLedger, ledger.StaleLedger, ledger.UnreadableLedger):
-        return frozenset()
+        return {}
     return _split(text for title, raw in rows for text in (title or "", *_surnames(raw)))
 
 
 @lru_cache(maxsize=8)
-def _glossary_words(draft: Path, _changed: tuple[int, int] | None) -> frozenset[str]:
+def _glossary_words(draft: Path, _changed: tuple[int, int] | None) -> dict[str, str]:
     return _split(glossary_terms(draft))
 
 
+def cased_words(draft: Path | None) -> dict[str, str]:
+    """`{folded: as written}`, the word list's form first. Each source is read again only when its
+    file changes.
+    """
+    found = dict(_ledger_words(config.LEDGER_PATH, _stamp(config.LEDGER_PATH)))
+    if draft is not None:
+        try:
+            scope = dossier_dir(draft) / SCOPE_MD
+        except DossierError:
+            pass
+        else:
+            found |= _glossary_words(draft, _stamp(scope))
+    return found | {fold(word): word for word in read_words()}
+
+
 def known_words(draft: Path | None) -> frozenset[str]:
-    """Casefolded. Each source is read again only when its file changes."""
-    found = frozenset(map(fold, read_words()))
-    found |= _ledger_words(config.LEDGER_PATH, _stamp(config.LEDGER_PATH))
-    if draft is None:
-        return found
-    try:
-        scope = dossier_dir(draft) / SCOPE_MD
-    except DossierError:
-        return found
-    return found | _glossary_words(draft, _stamp(scope))
+    return frozenset(cased_words(draft))

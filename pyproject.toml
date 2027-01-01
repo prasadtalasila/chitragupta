@@ -23,6 +23,8 @@ dependencies = [
     "bibtexparser>=2.1,<3.0",
     "fastapi>=0.165,<0.166",
     "uvicorn>=0.54,<0.55",
+    # Corrections for the spelling check. Its optional editdistpy extra is not taken.
+    "symspellpy>=6.10,<7.0",
 ]
 
 [project.optional-dependencies]

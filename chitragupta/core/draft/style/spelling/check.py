@@ -70,9 +70,9 @@ def _as_written(finding: dict, lines: list[str]) -> dict | None:
     }
 
 
-def findings(text: str, draft: Path) -> list[dict]:
+def findings(text: str, draft: Path | None) -> list[dict]:
     """Shaped like Vale's own, for `style.occurrences.group`."""
-    latex = is_latex(draft)
+    latex = draft is not None and is_latex(draft)
     found = _vale(mask(text, latex), latex)
     if not found:
         return []
