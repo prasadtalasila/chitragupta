@@ -426,6 +426,9 @@ class TestARealEngine:
 
 def test_input_reaches_the_program():
     done = tex_engine.run(
-        sys.executable, ["-c", "import sys; print(sys.stdin.read().upper())"], timeout=60, input="ok"
+        sys.executable,
+        ["-c", "import sys; print(sys.stdin.read().upper())"],
+        timeout=60,
+        input="ok",
     )
     assert done.stdout.strip() == "OK"

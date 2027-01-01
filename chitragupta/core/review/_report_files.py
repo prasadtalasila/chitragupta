@@ -57,9 +57,7 @@ def _report(folder: Path, draft: Path, kind: str) -> ReportFile:
         modified=iso_modified(found),
         read=age.read if age else None,
         answers=age.answers if age else None,
-        stale=age.stale
-        if age
-        else newest is not None and older_than_draft(draft, raw, newest),
+        stale=age.stale if age else newest is not None and older_than_draft(draft, raw, newest),
     )
 
 

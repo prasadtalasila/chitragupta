@@ -59,9 +59,9 @@ def run(
     input: str | None = None,  # pylint: disable=redefined-builtin
 ) -> subprocess.CompletedProcess[str]:
     """For a program a stop must be able to end, or one that can start the engine itself (pandoc),
-    where killing that program alone leaves its LuaLaTeX running. The whole tree is ended at the limit (`subprocess.TimeoutExpired`), on an
-    interrupt and on SIGTERM, since a terminal's Ctrl-C no longer reaches a child in its own
-    session.
+    where killing that program alone leaves its LuaLaTeX running. The whole tree is ended at the
+    limit (`subprocess.TimeoutExpired`), on an interrupt and on SIGTERM, since a terminal's Ctrl-C
+    no longer reaches a child in its own session.
     """
     # Windows needs no group: `taskkill /T` follows parent to child, and Ctrl-C stays as it was.
     own_session = {} if sys.platform == "win32" else {"start_new_session": True}

@@ -576,7 +576,9 @@ class TestPdfFallback:
         add_item("a_2024", parsed_text="no form feeds here", pdf_path=str(pdf))
 
         def fake_run(program, args, **kwargs):
-            text = b"first \xff\xfe page\x0csecond page".decode(kwargs["encoding"], kwargs["errors"])
+            text = b"first \xff\xfe page\x0csecond page".decode(
+                kwargs["encoding"], kwargs["errors"]
+            )
             return subprocess.CompletedProcess([program, *args], 0, stdout=text)
 
         monkeypatch.setattr(passages.tex_engine, "run", fake_run)
