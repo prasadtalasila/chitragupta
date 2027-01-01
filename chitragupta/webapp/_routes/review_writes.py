@@ -50,6 +50,9 @@ Formats = Annotated[
 FILED = "File the report"
 FILES = ("written",)
 VERBATIM_REFILE = "/api/review/verbatim/refile"
+DIGEST = "/api/review/digest"
+# Its baseline is usually the filed digest, which the other one rewrites.
+DIGEST_RECHECK = "/api/review/digest/baseline"
 Unit = Literal["paragraph", "section", "document"]
 
 
@@ -245,22 +248,24 @@ _ROUTES = (
         cost=Cost.SLOW,
     ),
     WriteRoute(
-        "/api/review/digest",
+        DIGEST,
         84,
         Filed,
         build_digest,
         _filed,
+        excludes=(DIGEST_RECHECK,),
         label=FILED,
         files=FILES,
         beside=True,
         cost=Cost.SLOW,
     ),
     WriteRoute(
-        "/api/review/digest/baseline",
+        DIGEST_RECHECK,
         85,
         Recheck,
         build_digest_recheck,
         _recheck,
+        excludes=(DIGEST,),
         label="Recheck against a baseline",
         order=_formats_last(Recheck),
         files=FILES,

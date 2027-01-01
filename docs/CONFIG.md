@@ -448,7 +448,8 @@ shows every passage. Nothing but the webapp reads it.
 The webapp runs at most `workers` checks at once and keeps as many
 processes started ahead, beside those running, some tens of MB each. Slow
 checks take at most `slow_workers` of them, so a quick check does not wait
-behind slow ones.
+behind slow ones. A clicked quick check that also renders a PDF still
+counts as quick, and can hold its place for most of a minute.
 
 ## 🔤 How values are parsed
 

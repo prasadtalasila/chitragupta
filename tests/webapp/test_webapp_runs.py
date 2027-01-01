@@ -1,6 +1,6 @@
 import pytest
 
-from chitragupta.webapp._runs import BUSY, Dropped, InFlight
+from chitragupta.webapp._runs import BUSY, OTHER_RUN, Dropped, InFlight
 from tests.conftest import run_python
 
 DRAFT = "content/drafts/a.md"
@@ -49,3 +49,12 @@ def test_a_second_release_leaves_a_later_claim_held():
 def test_the_record_loads_no_web_framework():
     code = "import sys, chitragupta.webapp._runs as r; print('fastapi' in sys.modules)"
     assert run_python("-c", code).stdout.strip() == "False"
+
+
+def test_another_run_of_the_same_route_says_its_options_were_not_run():
+    held = InFlight()
+    held.claim("scan{1}", DRAFT, "scan", ("scan",))
+    with pytest.raises(Dropped) as refused:
+        held.claim("scan{2}", DRAFT, "scan", ("scan",))
+    assert str(refused.value) == OTHER_RUN
+    assert refused.value.REASON == "busy"

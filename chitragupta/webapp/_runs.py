@@ -11,6 +11,10 @@ BUSY = (
     "This output is already being produced, so this request was dropped and did not run; "
     "the result will be on disk when the first one finishes."
 )
+OTHER_RUN = (
+    "Another run of this check on this draft, with other options, is under way, so this request "
+    "was dropped and did not run. Ask again once it has answered."
+)
 
 
 # The page tells it from any other conflict by `REASON`, never by the message.
@@ -27,11 +31,16 @@ class InFlight:
     def claim(
         self, key: str, draft: str, path: str, excludes: tuple[str, ...]
     ) -> Callable[[], None]:
-        """Refused while `key` is held, or a route in `excludes` runs on the draft."""
+        """Refused while `key` is held, or a route in `excludes` (`path` itself among them, where
+        other options must wait) runs on the draft.
+        """
         claimed = object()
         with self._lock:
-            if key in self._held or any(self._holds(each, draft) for each in excludes):
+            if key in self._held:
                 raise Dropped(BUSY)
+            running = [each for each in excludes if self._holds(each, draft)]
+            if running:
+                raise Dropped(OTHER_RUN if path in running else BUSY)
             self._held[key] = (path, draft, claimed)
 
         def release() -> None:

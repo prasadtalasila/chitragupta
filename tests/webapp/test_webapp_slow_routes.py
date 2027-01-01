@@ -374,6 +374,12 @@ def test_a_review_write_excludes_another_of_its_own_route_on_the_draft():
     assert all(route.path in route.excludes for route in EVERY_WRITE)
 
 
+def test_a_digest_and_its_baseline_recheck_never_file_at_once():
+    routes = {route.path: route for route in EVERY_WRITE}
+    assert "/api/review/digest/baseline" in routes["/api/review/digest"].excludes
+    assert "/api/review/digest" in routes["/api/review/digest/baseline"].excludes
+
+
 def _confirmed(client, draft):
     said = client.post("/api/confirm", json={"route": STAMP, "body": {"draft": draft}})
     assert said.status_code == 200
