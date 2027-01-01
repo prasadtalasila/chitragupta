@@ -19,7 +19,7 @@ from chitragupta.core.policy import rows
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._queue import Cost
-from chitragupta.webapp._routes._reads import Text
+from chitragupta.webapp._routes._reads import Text, takes_lane
 
 
 class Body(BaseModel):
@@ -72,7 +72,7 @@ class WriteRoute:
 
     @property
     def pooled(self) -> bool:
-        return self.cost is not None or results.slow(self.builder)
+        return takes_lane(self.cost, self.builder)
 
 
 def body_key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:

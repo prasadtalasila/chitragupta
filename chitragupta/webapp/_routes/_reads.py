@@ -59,6 +59,10 @@ def book(model: Book) -> str:
     return confined(model.book, "book")
 
 
+def takes_lane(cost: Cost | None, builder: Callable[..., Any]) -> bool:
+    return cost is not None or results.slow(builder)
+
+
 @dataclass(frozen=True)
 class ReadRoute:
     path: str
@@ -83,7 +87,7 @@ class ReadRoute:
 
     @property
     def pooled(self) -> bool:
-        return self.cost is not None or results.slow(self.builder)
+        return takes_lane(self.cost, self.builder)
 
 
 # Only for the routes that had a handler of their own before they were rows: a bad request must get

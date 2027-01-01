@@ -3,16 +3,12 @@ import threading
 import pytest
 
 from chitragupta.webapp._queue import Asked, Cost, RunQueue
+from tests.webapp.test_webapp_slow_lane import Gated
 
 WAIT = 30
 
 
-class Calls:
-    def __init__(self):
-        self.ran = []
-        self.started = threading.Semaphore(0)
-        self.release = threading.Event()
-
+class Calls(Gated):
     def held(self, name):
         self.ran.append(name)
         self.started.release()
