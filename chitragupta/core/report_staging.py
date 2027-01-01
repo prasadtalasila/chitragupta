@@ -107,16 +107,25 @@ def close() -> bool:
         if _STATE.filed:
             return False
         _STATE.closed = True
-        for folder in list(_STATE.folders):
-            shutil.rmtree(folder, ignore_errors=True)
         return True
 
 
-# Renders, then the report, then what reads as its record: a reader takes the later for the newer.
+def closed() -> bool:
+    return _STATE.closed
+
+
+def discard() -> None:
+    """The staged files, once the programs writing them are stopped."""
+    for folder in list(_STATE.folders):
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+# The report first: a move that fails then leaves an older render, which reads as older, never a new
+# render beside the old report. The run record last: a reader takes the later for the newer.
 def _place(path: Path) -> int:
     if path.name.endswith(".run.json"):
         return 3
-    return {".json": 2, ".md": 1}.get(path.suffix, 0)
+    return {".md": 0, ".json": 1}.get(path.suffix, 2)
 
 
 def _file(run: _Run) -> None:

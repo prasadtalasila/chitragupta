@@ -4,6 +4,7 @@ import threading
 import pytest
 
 from chitragupta.core import config, report_staging, review, text_digest
+from chitragupta.core.draft.dossier import archive
 from chitragupta.core.review import _run_record
 from tests.conftest import content_draft
 from tests.substitutes import fresh_filing_gate
@@ -62,7 +63,7 @@ def test_the_envelope_names_the_digest_the_run_started_from(draft):
     assert "draft_digest" not in review.envelope(draft, "uncited", "c")
 
 
-def test_the_files_move_renders_first_and_the_run_record_last(draft, monkeypatch):
+def test_the_files_move_the_report_first_and_the_run_record_last(draft, monkeypatch):
     moved = []
     real = os.replace
 
@@ -76,9 +77,9 @@ def test_the_files_move_renders_first_and_the_run_record_last(draft, monkeypatch
         pdf.write_bytes(b"%PDF")
         monkeypatch.setattr(report_staging.os, "replace", replace)
     assert [name for name in moved if ".tmp-" not in name] == [
-        "survey.uncited.pdf",
         "survey.uncited.md",
         "survey.uncited.json",
+        "survey.uncited.pdf",
         "survey.uncited.run.json",
     ]
 
@@ -89,6 +90,8 @@ def test_a_closed_gate_discards_the_run_and_its_folder(draft):
     with report_staging.filing(draft):
         run(draft, "new", 9.0)
         assert report_staging.close() is True
+        assert report_staging.closed() is True
+        report_staging.discard()
         assert held(draft) == before
     assert held(draft) == before
 
@@ -160,3 +163,20 @@ def test_the_gate_waits_for_a_filing_under_way(draft, monkeypatch):
     worker.join(5)
     closer.join(5)
     assert answers == [False]
+
+
+def test_a_run_inside_another_draft_finds_the_outer_digest(draft):
+    other = draft.with_name("other.md")
+    other.write_text("# Other\n", encoding="utf-8")
+    with report_staging.filing(draft), report_staging.filing(other):
+        assert report_staging.digest_of(draft) == text_digest.file_digest(draft)
+
+
+def test_a_backup_leaves_out_what_a_killed_run_left(draft):
+    run(draft)
+    left = review.report_path(draft, "uncited").parent / ".staging-old"
+    left.mkdir()
+    (left / "survey.uncited.md").write_text("half", encoding="utf-8")
+    names = [name for _, name in archive.bundle_members(["t/survey"], with_rendered=True)]
+    assert any(name.endswith("survey.uncited.md") for name in names)
+    assert not any(".staging-" in name for name in names)

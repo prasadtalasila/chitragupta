@@ -1,4 +1,3 @@
-import asyncio
 import io
 import threading
 
@@ -129,3 +128,16 @@ def test_a_child_that_has_filed_its_report_answers_though_told_to_stop(tmp_path,
         _spare_worker.serve((), sent, out, left.append)
     assert left == []
     assert out.getvalue()
+
+
+@pytest.mark.parametrize("builder", ["where", "missing"])
+def test_a_child_told_to_stop_sends_neither_an_answer_nor_an_error(monkeypatch, builder):
+    fresh_filing_gate(monkeypatch)
+    assert report_staging.close() is True
+    left = []
+    sent, _ = _piped(_spare_worker.framed((builders.__name__, builder, {})), held=True)
+    out = io.BytesIO()
+    with sent:
+        _spare_worker.serve((), sent, out, left.append)
+    assert left == [_spare_worker.ORPHANED]
+    assert out.getvalue() == b""

@@ -123,7 +123,7 @@ export const useCheckRuns = defineStore("check-runs", {
     // The check under way is stopped, and no other starts.
     stop(draft: string): void {
       const mine = this.of(draft);
-      Object.assign(mine, { waiting: [], stopped: true });
+      Object.assign(mine, { waiting: [], pending: null, stopped: true });
       // Stop shows only while a check runs.
       const aid = mine.running!;
       void stopCheck(draft, aid).catch((error: unknown) => void (mine.problems[aid] = writeProblem(error)));

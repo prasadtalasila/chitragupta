@@ -87,14 +87,20 @@ def _orphaned(fd: int, fate: _Fate, leave: Callable[[int], object]) -> None:
         os.read(fd, 1)
     if not _filed_already() and fate.decide("orphaned"):
         _stop_started()
+        _staging("discard")
         leave(ORPHANED)
+
+
+def _staging(call: str) -> Any:
+    # By name, and only if a builder loaded it: nothing here imports `core` at module level.
+    staging = sys.modules.get("chitragupta.core.report_staging")
+    return None if staging is None else getattr(staging, call)()
 
 
 def _filed_already() -> bool:
     # Closes the filing gate, so nothing more is moved into place. Once a report is filed the call
     # must answer: its caller would otherwise be told that nothing changed.
-    staging = sys.modules.get("chitragupta.core.report_staging")
-    return staging is not None and not staging.close()
+    return _staging("close") is False
 
 
 def _stop_started() -> None:
@@ -120,10 +126,13 @@ def serve(
     threading.Thread(target=_orphaned, args=watch, name=WATCHER, daemon=True).start()
     answer = packed(encoded(answer_of(*asked)))
     # Before the write: the server may read the answer and close stdin before the flush returns.
-    if fate.decide("answered"):
+    # A closed gate means this call was told to stop: what it returned was not filed, and an error
+    # may only be its staged folder going.
+    if not _staging("closed") and fate.decide("answered"):
         writer.write(answer)
         writer.flush()
     else:
+        _staging("discard")
         leave(ORPHANED)
 
 

@@ -582,7 +582,8 @@ longer offers it.
 
 **A run files its report only when it finishes.** One that fails, is
 interrupted with Ctrl-C or is stopped in the webapp leaves the last report
-as it was. The files are written to a `.staging-…` folder beside the
+as it was; a stopped `agenda` run keeps the checks it had already
+refreshed. The files are written to a `.staging-…` folder beside the
 reports and moved into place at the end.
 
 ## ⏱ What the layer costs

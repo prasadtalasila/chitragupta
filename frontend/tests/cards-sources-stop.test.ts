@@ -18,7 +18,7 @@ vi.mock("@/api/sources", () => ({
 
 const report = async () => (await section("Sources")).querySelector<HTMLElement>("[data-sources-report]")!;
 const alert = () => document.querySelector("[data-sources-messages] [role=alert]");
-const HALTED = new client.Refusal("stopped", "", { reason: "stopped", message: "Stopped before it finished; nothing was changed.", exit_code: 1 });
+const HALTED = new client.Refusal("stopped", "", { reason: "stopped", message: "Stopped before it finished; its report is as it was.", exit_code: 1 });
 
 async function runSupportNow(): Promise<void> {
   await click(button(await report(), "Run support…"));

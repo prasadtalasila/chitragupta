@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useCheckRuns } from "@/checks/runs";
 import { useShellStore } from "@/stores/shell";
 
 import { answer } from "./corpus-data";
@@ -18,7 +19,7 @@ beforeEach(() => {
 
 afterEach(unmountAll);
 
-const HALTED = "Stopped before it finished; nothing was changed.";
+const HALTED = "Stopped before it finished; its report is as it was.";
 
 // The write is held until the stop arrives, then refused as the server refuses a stopped run.
 function stoppable(fetcher: Awaited<ReturnType<typeof checksAt>>["fetcher"], route: string): void {
@@ -57,6 +58,14 @@ describe("Stop", () => {
     expect(bodies("/api/review/stop")).toEqual([{ draft: DRAFT, aid: "provenance" }]);
     expect(bodies("/api/review/quotation/write")).toEqual([]);
     expect(document.querySelector("[data-check-detail] [role=alert]")).toBeNull();
+  });
+
+  it("drops a re-file that was waiting for the stopped run", async () => {
+    await checksAt(observer, {}, "&check=uncited");
+    const store = useCheckRuns();
+    Object.assign(store.of(DRAFT), { running: "uncited", pending: { aid: "authorship", run: "POST /api/review/authorship/write", body: {} } });
+    store.stop(DRAFT);
+    expect(store.of(DRAFT).pending).toBeNull();
   });
 
   it("says why when the stop itself fails", async () => {

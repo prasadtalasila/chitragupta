@@ -1,5 +1,3 @@
-import threading
-
 import pytest
 
 from chitragupta.webapp._queue import Asked, Cost, RunQueue
@@ -122,3 +120,13 @@ def test_a_withdrawn_waiting_call_fails_with_the_error_given_and_never_runs(call
     with pytest.raises(KeyError):
         waiting.result(timeout=5)
     assert queue.withdraw(waiting, KeyError("stopped")) is False
+
+
+def test_a_withdrawn_call_already_cancelled_is_left_cancelled(calls, queue_of):
+    queue = queue_of(1, 1)
+    queue.submit(calls.held, "a")
+    calls.running(1)
+    waiting = queue.submit(calls.held, "b")
+    waiting.cancel()
+    assert queue.withdraw(waiting, KeyError("stopped")) is True
+    assert waiting.cancelled()
