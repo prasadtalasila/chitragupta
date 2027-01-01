@@ -146,6 +146,14 @@ chitragupta draft dossier set-language \
     content/drafts/labs/first-twin.md en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/labs/first-twin.md my-reader
+```
+
 A filled-in tutorial `scope.md` (the whole file is at
 [`examples/dossiers/tutorial/scope.md`](examples/dossiers/tutorial/scope.md)):
 
@@ -348,7 +356,7 @@ chitragupta review verbatim scan content/drafts/labs/first-twin.md --write
 
 | Aid | Reads for | Why it matters in a lesson |
 | --- | --- | --- |
-| `draft style` | defect markers, an acronym never expanded at first use, dialect, wide code lines, and table, figure and equation ids and references | **the most useful one here.** An unexpanded acronym mid-task stops a learner who cannot look it up without losing their place |
+| `draft style` | defect markers, a word that may be misspelt, an acronym never expanded at first use, dialect, wide code lines, and table, figure and equation ids and references | **the most useful one here.** An unexpanded acronym mid-task stops a learner who cannot look it up without losing their place |
 | `review verbatim` | wording shared with any parsed source | a lesson quoting a source's prose reads as borrowed rather than taught |
 
 A long code block can also be reported as a wide line by the typesetting

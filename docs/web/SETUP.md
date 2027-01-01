@@ -21,11 +21,14 @@ been saved this way, or that already has a ledger, needs
 chitragupta webapp --setup --reconfigure
 ```
 
-## 🗂 The two tabs
+## 🗂 The three tabs
 
 - **Guided** has the five common settings: `bib.path`, `content.dir`,
   `author.id`, `style.language` and `parser.backend`.
 - **Advanced** has every setting, grouped by table. Select a table to open it.
+  A setting that needs something not installed is left out, and the page says
+  so.
+- **Installation** runs `chitragupta doctor` and lists what needs attention.
 
 **Help**, at the top right, opens the [configuration reference](../CONFIG.md)
 beside the form.

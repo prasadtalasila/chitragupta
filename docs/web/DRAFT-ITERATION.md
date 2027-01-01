@@ -191,7 +191,7 @@ open it in place. The header above the cards holds:
 - **Filters ▾**: for each kind, its filters with their counts, and its
   report's state with its **Run…** button, where it has one. *Done*, in
   every kind but Rewrite and Feedback, holds what you accepted,
-  dismissed or rejected.
+  dismissed or rejected. Reader calls it *Settled*.
 - **Hide ▸**, or `Ctrl+Shift+7`: folds the margin to a strip and, in
   Edit, puts a dot beside each line with a card. Click the strip or a
   dot to bring it back.

@@ -296,9 +296,9 @@ default is one worker, the 55m 30s row, so you have to raise
 The [review layer](REVIEW.md) calls no LLM, so **the token cost of every
 figure here is zero**. Nine of its thirteen aids are timed: eight are plain
 Python, and `support` scores every citation with an NLI entailment model.
-`digest` and `authorship` are not timed. **`union` is not in any figure
-below**: it reads an assembled book, and parses one document and one small
-JSON per unit with no corpus read and no model, the same class as
+`digest`, `authorship` and `reader` are not timed. **`union` is not in any
+figure below**: it reads an assembled book, and parses one document and one
+small JSON per unit with no corpus read and no model, the same class as
 `uncited`.
 
 Five real drafts of 1,258 to 18,061 words, with and without a dossier,

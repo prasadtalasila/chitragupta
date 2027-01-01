@@ -165,6 +165,14 @@ Set the dialect with the command, so the format is right:
 chitragupta draft dossier set-language content/drafts/thesis/methods.tex en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/thesis/methods.tex my-reader
+```
+
 A filled-in thesis-chapter `scope.md` follows; the whole file is at
 [`examples/dossiers/thesis-chapter/scope.md`](examples/dossiers/thesis-chapter/scope.md):
 

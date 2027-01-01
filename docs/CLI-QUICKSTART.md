@@ -99,8 +99,8 @@ covers the general feature):
    every attachment. Each entry's `file` field encodes that folder's name
    as a literal relative path.
 4. **Don't rename or move that companion folder afterward.** The paths
-   break: after `sync` the entries show up as "without a PDF attachment",
-   and no error is raised.
+   break: `sync` counts the entries as "without a PDF attachment", with the
+   reason `PDF path no longer exists on disk`, and exits 3.
 5. Run `chitragupta corpus sync`.
 
 The one field chitragupta needs beyond the usual is `file`, with a path

@@ -152,6 +152,14 @@ chitragupta draft dossier set-language \
     content/drafts/course/ch3-state-estimation.md en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/course/ch3-state-estimation.md my-reader
+```
+
 A filled-in textbook-chapter `scope.md` (the whole file is at
 [`examples/dossiers/textbook-chapter/scope.md`](examples/dossiers/textbook-chapter/scope.md)):
 
@@ -365,7 +373,7 @@ What each is for here:
 | Aid | Reads for | Why it matters in teaching material |
 | --- | --- | --- |
 | `review verbatim` | wording shared with any parsed source, cited or not | the one that matters most. A chapter that reuses a source's wording is a copyright problem in a way a private research note is not |
-| `draft style` | defect markers, an acronym never expanded at first use, dialect, and table, figure and equation ids and references | a student meets every acronym for the first time; an unexpanded one costs them the paragraph |
+| `draft style` | defect markers, a word that may be misspelt, an acronym never expanded at first use, dialect, and table, figure and equation ids and references | a student meets every acronym for the first time; an unexpanded one costs them the paragraph |
 | `review figure` | overlapping nodes, overlong labels, and the edge list | confirm the edge list against your own prose: a diagram that wires the concepts up wrongly teaches the wrong thing convincingly |
 
 `review uncited` is deliberately gentler on this genre, since prose

@@ -428,7 +428,8 @@ never add a citation, and none is accepted for you: an agent that runs
 **What is current.** The copied and near-copied passages are read from
 the saved text on each call, so they are as current as the file. The
 restatements come from the last full run of `verbatim scan`, which embeds
-the sources and takes minutes, so a save does not repeat it. A
+the draft and any new source and can take minutes, so a save does not
+repeat it. A
 restatement is shown only where its exact words are still in the draft.
 The JSON's `restatements` counts those that no longer match, since that
 run and not since the last re-file, and dates the run; a report filed
@@ -561,7 +562,8 @@ md` leaves older renders in place.
 
 ## ⏱ What the layer costs
 
-The layer costs zero tokens. Twelve of the thirteen aids are
+The layer's commands cost zero tokens; the reading `reader` files is an
+agent's, and does. Twelve of the thirteen aids are
 deterministic Python with no model call; `support`'s NLI model, like the
 embedding model of `verbatim`'s tier 3, scores rather than generates.
 Those two are the only ones with a real wall-clock and memory floor, and

@@ -162,17 +162,20 @@ Accepted ch-what at input digest 6308a33dca71.
 Wrote content/specs/twins/units/ch-what.json.
 ```
 
-`accept` refuses five ways, checked in this order:
+`accept` refuses six ways, checked in this order:
 
-1. **The unit's chapter is not signed off.** Only its own chapter counts,
+1. **The unit's chapter is not signed off**, or [its part
+   changed](SIGN-OFF.md) since. Only its own chapter and part count,
    so revising chapter 7 does not stop you accepting one in chapter 3.
 2. **The chapter does not match the outline**, as `spec align` reports.
    The record says a human approved this prose against that outline.
 3. **There is no draft.**
-4. **A `--source` is not in the ledger**, or its PDF never parsed. The
+4. **The draft is a [skeleton](../DOSSIER.md#-the-stage-of-a-draft)** whose
+   prose is not written yet.
+5. **A `--source` is not in the ledger**, or its PDF never parsed. The
    record keeps the claim that the unit is grounded in that paper, so it
    is held to [CLAUDE.md](../../CLAUDE.md)'s one rule.
-5. **The citation gate refuses the draft.** This is the project's one
+6. **The citation gate refuses the draft.** This is the project's one
    gate, `chitragupta draft gate`, run on the text that is recorded.
 
 The record holds the input digest, the sources, the citekeys the unit

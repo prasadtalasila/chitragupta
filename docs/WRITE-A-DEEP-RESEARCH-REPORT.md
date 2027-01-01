@@ -151,6 +151,14 @@ chitragupta draft dossier set-language \
     content/drafts/deep-research-fidelity.md en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/deep-research-fidelity.md my-reader
+```
+
 A filled-in deep-research `scope.md` (the whole file is at
 [`examples/dossiers/deep-research/scope.md`](examples/dossiers/deep-research/scope.md)):
 

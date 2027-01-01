@@ -178,6 +178,14 @@ format is right:
 chitragupta draft dossier set-language content/drafts/dt/survey.md en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/dt/survey.md my-reader
+```
+
 `en-US` for most IEEE and ACM venues, `en-GB` for most European funders,
 `en-IN` where that is the house style.
 
@@ -471,7 +479,7 @@ What each is for, and what a finding from it means:
 
 | Aid | Reads for | A finding means |
 | --- | --- | --- |
-| `draft style` | defect markers, an acronym never expanded at first use, dialect against `scope.md`, and table, figure and equation ids and references | a place to look, not a defect: a marker inside a quotation is correct as it stands |
+| `draft style` | defect markers, a word that may be misspelt, an acronym never expanded at first use, dialect against `scope.md`, and table, figure and equation ids and references | a place to look, not a defect: a marker inside a quotation is correct as it stands |
 | `review verbatim` | wording shared with any parsed source, cited or not | a run of words that also appears in a source. A `quoted` run that cites its source is a legitimate quotation; `long` and `short` are the buckets to read |
 | `review coverage` | how much of what retrieval surfaced got cited | a query whose top results the draft ignored: sometimes correct, sometimes a theme you dropped by accident |
 | `review synthesis` | paragraphs that summarise sources in sequence instead of synthesising them | the classic survey failure: three sentences, three citekeys, no connection drawn |

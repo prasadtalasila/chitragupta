@@ -64,7 +64,7 @@ hooks as `python` ([HOOKS.md](HOOKS.md#-the-launcher-contract)).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty-one commands), `chitragupta.review` (all nineteen; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty-one commands; `style suggest` needs the base install's `symspellpy`, `query run --semantic` the `enrich` extra, and each exits 1 without it), `chitragupta.review` (all twenty; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta.profile`, `chitragupta.config`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations`, `pdf` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
 | 2 | **`.venv-full/bin/python`**: venv with the base install | `chitragupta.corpus sync` (`bibtexparser`), `chitragupta webapp` (`fastapi`, `uvicorn`) |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` extra | `chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
@@ -102,9 +102,9 @@ only what differs.
 | `--write` | the review aids that print by default | Also file the report under `content/review/`, mirroring the draft's path: `content/review/<topic>/<stem>.<aid>.md`, its renders and its `.json` |
 | `--formats FORMATS` | the review aids that file a report | The renders filed beside the Markdown report, comma-separated; default `md,tex,pdf`. The `.md` and `.json` are always filed. `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 
-`chitragupta`, `corpus`, `draft`, `review` and `review verbatim` with
-nothing after them print their usage and exit 0; the other groups, such
-as `draft dossier`, exit 2.
+`chitragupta`, `corpus`, `draft`, `review`, `review verbatim` and
+`profile` with nothing after them print their usage and exit 0; the other
+groups, such as `draft dossier`, exit 2.
 
 **The draft argument.** `<draft>` is a path to a Markdown or LaTeX file
 under `content/`; a command that reads or writes a dossier needs it
@@ -112,9 +112,10 @@ under `content/drafts/`. A path that resolves outside is refused.
 
 **The review aids.** All are advisory: they exit 0 whatever they find,
 and none is a gate. `provenance`, `agenda` and `digest` file their
-report on every run and have no `--write`; `verbatim overlap`, `recheck`
-and `locate` file nothing; the rest print, and file under `--write`. The
-Markdown report opens by saying it is not a verdict and names the
+report on every run and have no `--write`; `reader` has none either, and
+files what an agent hands over; `verbatim overlap`, `recheck` and `locate`
+file nothing; the rest print, and file under `--write`. The Markdown
+report opens by saying it is not a verdict and names the
 command that made it ([REVIEW.md](REVIEW.md#-what-every-report-looks-like)).
 
 **Exit codes.** A command section lists a code only where it means more
@@ -140,22 +141,23 @@ therefore a bug: please report it.
 `--version`, `init`, `install` and `doctor` run. Any other command says
 on stderr how to get a project, with no traceback, and exits **2**;
 `draft gate` exits **3**, because it checked nothing and a hook that
-runs it must block rather than pass. The advice is `chitragupta init` or
-`CHITRAGUPTA_PROJECT` for an installed package, and `cp
+runs it must block rather than pass. Where `config.toml.example` is
+there, `config` and `webapp --setup` run too. The advice is `chitragupta
+init` or `CHITRAGUPTA_PROJECT` for an installed package, and `cp
 config.toml.example config.toml` for a git checkout.
 [CONFIG.md](CONFIG.md#-how-configuration-is-loaded) says where the file
 is looked for.
 
 **A config value a setting refuses**, or a `config.toml` that is not
-valid TOML, stops any command that reads the configuration, `doctor`
-and a layer's `--help` included, with one line on stderr naming the key
-(or the file), and no traceback. It exits **1**, or **3** from `draft gate`,
-which checked nothing, and the webapp does not start
-([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
+valid TOML, stops any command that reads the configuration (`config`
+does not), `doctor` and a layer's `--help` included, with one line on
+stderr naming the key (or the file), and no traceback. It exits **1**,
+or **3** from `draft gate`, which checked nothing, and the webapp does
+not start ([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
 
 ## 🐍 As the module form (`python -m chitragupta.<layer>`)
 
-Every command above is also `python -m chitragupta.<layer> <verb>`, for
+Every command below is also `python -m chitragupta.<layer> <verb>`, for
 example `python -m chitragupta.draft gate content/drafts/<slug>.md`.
 Hooks and skills invoke this form, so don't change what one of them
 invokes; use either by hand. Skills spell it `python -P -m ...`, which
@@ -223,7 +225,13 @@ show`. A document with several shapes says which in `view`:
 | `corpus discover` | `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`, `clusters`, `path`, `compare` or `around` |
 | `corpus ledger` | `summary`, `item`, `items`, `found`, `collections` or `no_ledger` |
 | `corpus citations` | `network`, `fields`, `paper` or `no_network` |
+| `draft dossier discover` | `paper`, `draft`, `topics`, `topic`, `contested` or `find` |
+| `draft dossier pick` | `targets` or `picked` |
+| `draft spec show` | `tree` or `unit` |
+| `draft spec status` | `status`, `pipeline` or `books` |
+| `draft style` | `live` or `dismissed` |
 | `review agenda`, `review digest` | `report`, or `recheck` for a `--baseline` comparison. Their filed `.json` is always a `report` |
+| `review reader` | `report`, `brief` or `marked` |
 
 A command that writes a file prints what it wrote, never the file's
 content. `draft evidence`'s `path` is `null` when nothing is quoted, and
@@ -356,7 +364,8 @@ to no verb are:
   prints. A route that answers with a command's document has that
   command's schema;
 - the files under `webapp/`: one event of the agent stream, one line of
-  a job, and the read and write views the webapp's forms are built from.
+  a job, the read and write views the webapp's forms are built from, and
+  the size limit of an uploaded file.
 
 `init` and `install` print no document and have no schema.
 
@@ -431,9 +440,9 @@ Examples use the console script with `.venv-full` activated;
 `python -m chitragupta.<layer> <verb>` reaches the same command.
 `chitragupta --help` lists every layer and verb.
 
-Three commands set a project up rather than work in one: `init`,
-`doctor` and `install`. [PACKAGING.md](PACKAGING.md) has the design
-behind them.
+Four commands set a project up rather than work in one: `init`,
+`config`, `doctor` and `install`. [PACKAGING.md](PACKAGING.md) has the
+design behind them.
 
 ### 🏗 `chitragupta init`
 
@@ -721,15 +730,15 @@ chitragupta corpus ledger --find "digital twin" --in title --sort year --desc
 equal to the query first, then one starting with it, then a title
 holding the whole query, then an author's name holding it. Collections
 come from a bib written by chitragupta-importer
-([CLI.md](CLI.md#-chitragupta-corpus-ledger)); without
-them `--collections` says so.
+([IMPORT-CORPUS.md](IMPORT-CORPUS.md)); without them `--collections`
+says so.
 
 `--collection` takes either form. A slug path is read only in lower case,
 as slugs are written; anything else is compared, whole and ignoring case
 and the spacing around `/`, with every display path, so a name holding
 `/` still matches. A parent selects everything beneath it. A value that
-names no collection, or names two (the two `Medical`s above), **exits 2**
-with the choices rather than returning nothing:
+names no collection, or names two (two collections called `Medical`),
+**exits 2** with the choices rather than returning nothing:
 
 ```text
 'Digital Twin/Use Cases/Medical' names 2 collections; pass one slug path:
@@ -1191,8 +1200,9 @@ in the meantime, nothing is written, and the command exits 1, or answers
 that writes several files checks them all before it writes the first.
 In the webapp, the snapshot taken before such a write stays.
 
-**Who took a version** is `mark-revision`, `manual`, `skill-` and the
-skill that finished, or the kind of write it was taken before:
+**Who took a version** is `mark-revision`, `manual`, `skeleton` or
+`skeleton-edited` ([`stage`](#-a-skeleton-of-points-first)), `skill-` and
+the skill that finished, or the kind of write it was taken before:
 `before-rollback`, `carry-before`, `undo-carry-before`, `cli-style-fix`,
 or `webapp-` and the kind of write. `agent-run` is one an older release
 took ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
@@ -1517,7 +1527,7 @@ it as empty would report again what you set aside.
 
 The rules computed in Python, and what each reports
 ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)
-maps every rule, Vale's included, to its standard):
+maps every rule but `Spelling`, Vale's included, to its standard):
 
 | Rule | What it means |
 | --- | --- |
@@ -1530,6 +1540,7 @@ maps every rule, Vale's included, to its standard):
 | `chitragupta.SectionNoCheck` | `review`. A textbook section where a `## Glossary` term first appears that closes with no Check yourself block (`::: {.check}`) |
 | `chitragupta.ResearchNarrative`, `CitationAsSubject`, `WeakEnding` | `review`. A "First I searched, then I read" narrative; a paragraph whose sentences keep opening with a citation as their subject; a draft whose last section closes on a gesture instead of a concrete next question (§4, §7, §11) |
 | `chitragupta.AcronymCase` | `review`. An acronym's expansion written in a different case from `content/acronyms.toml`. A capital at a sentence, line or heading start is accepted |
+| `chitragupta.AcronymDrift` | A `## Glossary` term in the draft's `scope.md` whose expansion differs from `content/acronyms.toml` (§2) |
 | `chitragupta.AcronymRepeat` | `review`. An acronym expanded a second time, as in "digital twin (DT)" twice. One finding per acronym; an expansion inside a quotation is not counted as the repeat (§2) |
 | `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw. A parsed key in prose without its `@` may be repaired unattended to `[@key]`; a key set as code, inside a quotation or with no parsed PDF is `review`, and one such occurrence makes the whole finding `review` (§16). The marker lines of a skeleton are skipped until its prose is written |
 | `chitragupta.BareUrl` | A URL printed raw where a `[text](https://…)` link would read better. A code span that is *only* a URL counts; one holding a command that contains a URL does not, nor does a URL inside a quotation or an HTML comment |
@@ -2820,13 +2831,15 @@ intended caller.
 
 **The disk cache.** The first `scan` builds a corpus-wide index under
 `content/overlap/` (about 27s over a 497-document corpus); later scans
-over an unchanged corpus are sub-second, and a changed document is
-re-fingerprinted alone. Delete the directory and the next run rebuilds
-it. A release that reads words differently, or a Python with newer
-Unicode tables, rebuilds it once on the next scan or Verbatim cards
-read, with the note `rebuilding the overlap index once`. Stopping that
-scan keeps every document finished so far, and the next one goes on
-from there. `scan` also honours a per-host, gitignored
+over an unchanged corpus are sub-second where the embedding tier does
+not run, and a changed document is re-fingerprinted alone. Where it
+runs, it keeps each source's sentence vectors there too ([what a scan
+costs](PLAGIARISM.md#-what-a-scan-costs)). Delete the directory and the
+next run rebuilds it. A release that reads words differently, or a
+Python with newer Unicode tables, rebuilds it once on the next scan or
+Verbatim cards read, with the note `rebuilding the overlap index once`.
+Stopping that scan keeps every document finished so far, and the next
+one goes on from there. `scan` also honours a per-host, gitignored
 `content/verbatim_allowlist.toml`
 ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)).
 

@@ -35,8 +35,9 @@ yet.
 ## 🗂 Step 2: leave the dossier alone
 
 Of the files under `content/dossiers/<slug>/`, only `outline.md`,
-`scope.md`'s argument fields and `style.md`'s `low` and `high` are yours
-to edit ([DOSSIER.md](DOSSIER.md)). Leave the rest:
+`scope.md`'s argument fields and [the words its reader
+knows](DOSSIER.md#what-the-reader-knows), and `style.md`'s `low` and
+`high` are yours to edit ([DOSSIER.md](DOSSIER.md)). Leave the rest:
 
 - **A fabricated `evidence.md` block is the same failure as a fabricated
   citekey.** A `claim:`/`quote:` pair for a source you have not

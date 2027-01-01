@@ -29,10 +29,11 @@ you first meet them.
 
 - **Genre skill**: one of the six drafting skills (survey, thesis
   chapter, textbook chapter, tutorial, deep research, verbatim digest).
-  You ask in ordinary words and the right one answers. Ten more skills
+  You ask in ordinary words and the right one answers. Twelve more skills
   write a draft as a skeleton first and expand it, revise drafts, give
-  feedback on a section, assemble a book, draw figures, make a picture
-  and answer questions about your dossiers ([GENRE.md](GENRE.md)).
+  feedback on a section, write a reader card, have a draft read as its
+  reader, assemble a book, draw figures, make a picture and answer
+  questions about your dossiers ([GENRE.md](GENRE.md)).
 - **Draft**: the document being written, under `content/drafts/`.
 - **Skeleton**: a draft that holds points and no prose yet, one point a
   paragraph with what supports it, for the author to cut and reorder
@@ -123,9 +124,9 @@ You need these only when reading the deeper pages.
 
 - **Layer**: one of the four parts of the pipeline, each with its own
   command: corpus (deterministic), drafting (generative, reviewed by
-  you), enrichment (optional depth), review (advisory). `init`,
-  `install`, `doctor`, `figure`, `profile` and `webapp` sit outside the
-  layers
+  you), enrichment (optional depth), review (advisory). `config`,
+  `init`, `install`, `doctor`, `figure`, `profile` and `webapp` sit
+  outside the layers
   ([FEATURES.md](FEATURES.md#-the-four-layers)).
 - **Stage**: one step of the enrichment layer (`docling`, `embed`,
   `bertopic`, `extract-keywords`, `seed-topics`, `converge`,

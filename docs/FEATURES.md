@@ -271,7 +271,9 @@ each file. `chitragupta draft dossier` works with one by hand:
 
 - `status` names citekeys new to the corpus apart from cited ones that
   have left it, reports a hand edit since the last `stamp`, and says
-  whether the draft ran the queries its outline declared.
+  whether the draft ran the queries its outline declared. With `--steps`
+  it lists the draft's steps and says what the draft needs next, as the
+  webapp's Next line does.
 - `init --outline` lets you declare the structure and queries before
   drafting.
 - `init --skeleton`, `stage` and `points` take a draft through a skeleton

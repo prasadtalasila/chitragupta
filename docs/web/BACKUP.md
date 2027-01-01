@@ -213,7 +213,13 @@ has files of, and how many other files.
 
 ## 🧳 Moving a project
 
-Not in the webapp. Stop the webapp, copy the whole project directory,
-including its hidden folders, and install chitragupta on the new
-computer. Once the project has moved, start `chitragupta webapp` there,
-press **Sync** in the status bar, and run a sync.
+Not in the webapp. Stop the webapp and copy the whole project directory,
+including its hidden folders and the files' times, but without
+`.venv-full`, which does not work after a move. Install chitragupta on
+the new computer. In the copy, run `chitragupta init` and answer `y`
+where it asks to add the hooks and the terminal policy. They hold the old
+folder's path, and until then an agent started in a terminal has its tool
+calls refused. Then start `chitragupta webapp` there, press **Sync** in
+the status bar, and press **Start sync**. It parses nothing again. An
+absolute path in `config.toml` or `bibliography.bib` has to be corrected
+by hand.

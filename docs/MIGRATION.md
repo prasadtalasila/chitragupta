@@ -40,6 +40,7 @@ sorts the contents by what losing them costs.
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
 | `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style/style_exceptions.toml`, `content/unicode-extra.tex`, `content/tldr/`, `content/style/citekeys/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
 | `content/queries/` | The queries you saved, with their passages and summaries | Lost; not in a dossier bundle, since a query belongs to no draft |
+| `content/profiles/` | Your reader cards ([PROFILES.md](PROFILES.md)) | Lost; not in a dossier bundle |
 | `content/style/spelling.txt` | The words the spelling check accepts for this project | Lost: those words are reported again; not in a dossier bundle |
 | `content/style/actions.json` | The actions you saved or changed for rewriting selected words | Lost, and the built-in ones get their first wording back; not in a dossier bundle |
 | `content/style/preferences.json` | The style preferences you accepted, and the proposals you put off ([CLI.md](CLI.md#-chitragupta-draft-preferences)) | Lost: their findings are reported again. The choices behind them are in the dossiers, so they are proposed again; not in a dossier bundle |

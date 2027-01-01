@@ -24,11 +24,12 @@ $ chitragupta corpus discover
   ...
 ```
 
-This lists every topic with its provenance (`seed` or `emergent`) and size,
-the top terms where it has them, and an `uncovered by any topic:` line
-naming the papers no topic holds. `--origins` keeps only topics from [the
-files you name](TOPIC-DISCOVERY.md#-a-worked-session); it works with every
-view but `--path`.
+This lists every topic with its origin (`seed`, `keyword`,
+`corroborated` or `emergent`) and size, the top terms where it has them,
+and an `uncovered by any topic:` line naming the papers no topic holds.
+`--origins` keeps only topics from [the files you
+name](TOPIC-DISCOVERY.md#-a-worked-session); it works with every view
+but `--path`.
 
 ## 🔍 One topic
 

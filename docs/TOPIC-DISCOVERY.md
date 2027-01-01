@@ -183,7 +183,7 @@ predicts. Three decisions shape it:
 ## 🧲 Semantic edges: best-match cosine, mutual top-k
 
 Two topics can be about the same thing and share no papers (review
-articles and case studies, say). Three decisions shape a semantic edge:
+articles and case studies, say). Four decisions shape a semantic edge:
 
 - **Average best-match, not centroid-to-centroid**, because an HDBSCAN
   cluster's centroid can sit outside it. Each member of A is scored by its
