@@ -10,7 +10,7 @@ from typing import NotRequired, TypedDict
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import ledger
-from chitragupta.core import config, results, review
+from chitragupta.core import config, report_staging, results, review
 from chitragupta.core.envelope import Envelope, envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.policy import guard
@@ -166,6 +166,7 @@ def write_report(
 
 # The `.md` and `.json` are filed whatever the output mode.
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_provenance(
     draft: Path,
     *,

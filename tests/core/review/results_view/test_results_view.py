@@ -1,3 +1,4 @@
+import inspect
 import json
 import os
 import re
@@ -60,7 +61,7 @@ def filed(draft, aid, *args, **options):
 
 
 INVOCATIONS_OF = {
-    aid: _aids.builder(aid).__wrapped__.__code__.co_varnames for aid in (*CHECKS, "digest", "union")
+    aid: inspect.signature(_aids.builder(aid)).parameters for aid in (*CHECKS, "digest", "union")
 }
 
 

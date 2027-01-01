@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TypedDict
 
-from chitragupta.core import results, review
+from chitragupta.core import report_staging, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.render_output import (
@@ -100,6 +100,7 @@ INVOCATION = Invocation(
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_figure(
     draft: Path,
     *,

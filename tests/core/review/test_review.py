@@ -193,7 +193,7 @@ class TestWrite:
         assert set(written) == {"md"}
         assert "WARNING: skipped tex" in _noted(emitted)
 
-    def test_a_skipped_format_removes_its_earlier_render(
+    def test_a_skipped_format_leaves_its_earlier_render_behind_the_report(
         self, isolated_config, monkeypatch, emitted
     ):
         def refuse_pdf(request):
@@ -214,9 +214,9 @@ class TestWrite:
         written = review.write(draft, "agenda", "# body\n", ["md", "tex", "pdf"])
 
         assert set(written) == {"md", "tex"}
-        assert not stale.exists()
+        assert stale.read_text(encoding="utf-8") == "old"
         assert written["tex"].read_text(encoding="utf-8") == "fresh"
-        assert "removed the earlier pdf" in _noted(emitted)
+        assert review.filed_formats(draft, "agenda") == ["md", "tex"]
 
     def test_a_skipped_format_with_no_earlier_render_says_nothing_of_removal(
         self, isolated_config, monkeypatch, emitted

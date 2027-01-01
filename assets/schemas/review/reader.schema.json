@@ -251,6 +251,9 @@
         "version": {
           "type": "string"
         },
+        "draft_digest": {
+          "type": "string"
+        },
         "states": {
           "type": "array",
           "items": {
@@ -500,6 +503,9 @@
           "type": "string"
         },
         "version": {
+          "type": "string"
+        },
+        "draft_digest": {
           "type": "string"
         },
         "view": {

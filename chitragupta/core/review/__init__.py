@@ -9,11 +9,11 @@ with a not-a-verdict banner.
 import json
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core import _private_use
 from chitragupta.core._atomic_write import write_atomically
-from chitragupta.core import events, results
+from chitragupta.core import events, report_staging, results
 from chitragupta.core.envelope import Envelope, version
 from chitragupta.core.refusals import Conflict
 from chitragupta.core.report_kinds import AIDS, filed_for, recorded_name
@@ -37,6 +37,8 @@ class AidEnvelope(Envelope):
     notice: str
     aid: str
     draft: str
+    # Of the draft the run read; absent from a reader report and from one filed before 9.65.
+    draft_digest: NotRequired[str]
 
 
 class ReportReady(TypedDict):
@@ -51,8 +53,15 @@ def report_path(draft: Path, aid: str, suffix: str = "md") -> Path:
 
 
 def filed_formats(draft: Path, aid: str) -> list[str]:
-    """What filing a report again must replace, so no older render is left behind."""
-    renders = [fmt for fmt in FORMATS[1:] if report_path(draft, aid, fmt).exists()]
+    """What filing a report again renders: only what is still current with its `.md`."""
+    md = report_path(draft, aid)
+    renders = [
+        fmt
+        for fmt in FORMATS[1:]
+        if md.is_file()
+        and (render := report_path(draft, aid, fmt)).is_file()
+        and render.stat().st_mtime_ns >= md.stat().st_mtime_ns
+    ]
     return ["md", *renders]
 
 
@@ -79,12 +88,14 @@ def envelope(draft: Path, aid: str, command: str) -> dict[str, str]:
     """Deliberately no date (see the module docstring). Returns a fresh dict for the caller's
     findings.
     """
+    digest = report_staging.digest_of(draft)
     return {
         "notice": notice(),
         "aid": aid,
         "draft": str(draft),
         "command": command,
         "version": version(),
+        **({"draft_digest": digest} if digest else {}),
     }
 
 
@@ -103,7 +114,7 @@ def write_json(draft: Path, aid: str, payload: dict) -> Path:
     require_own_report(draft, aid)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Whole or not at all: a torn sidecar would be read back by `agenda` and every later recheck.
-    write_atomically(path, json.dumps(payload, indent=2) + "\n")
+    write_atomically(report_staging.staged(path), json.dumps(payload, indent=2) + "\n")
     return path
 
 
@@ -165,7 +176,8 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
     body, markers = _private_use.mark(body)
     if markers:
         _note(_private_use.note(markers))
-    md_path.write_text(body, encoding="utf-8")
+    staged = report_staging.staged(md_path)
+    write_atomically(staged, body)
     written = {"md": md_path}
 
     # `json` is dropped, not passed to `render_output`: pandoc accepts `json` as its own AST format
@@ -182,28 +194,15 @@ def write(draft: Path, aid: str, body: str, formats: list[str]) -> dict[str, Pat
 
     for fmt in remaining:
         try:
-            request = render_output.RenderRequest(str(md_path), fmt, output_dir=md_path.parent)
-            written[fmt] = render_output.render(request)
+            request = render_output.RenderRequest(str(staged), fmt, output_dir=staged.parent)
+            written[fmt] = md_path.parent / render_output.render(request).name
         except subprocess.CalledProcessError as exc:
             # Source characters no font can set: a real render failure, not a bug in this report.
-            _note(
-                f"  WARNING: skipped {fmt} -- pandoc failed: {exc.stderr or exc}"
-                + _drop_earlier(draft, aid, fmt)
-            )
+            _note(f"  WARNING: skipped {fmt} -- pandoc failed: {exc.stderr or exc}")
         except RENDER_FAILURES as exc:
             # Skip one format, since the .md and the agenda's .json are already filed.
-            _note(f"  WARNING: skipped {fmt} -- {exc}" + _drop_earlier(draft, aid, fmt))
+            _note(f"  WARNING: skipped {fmt} -- {exc}")
     return written
-
-
-def _drop_earlier(draft: Path, aid: str, fmt: str) -> str:
-    """An earlier run's render beside this run's `.md` would read as
-    current (#1405), so a skipped format leaves no file at all."""
-    earlier = report_path(draft, aid, fmt)
-    if not earlier.exists():
-        return ""
-    earlier.unlink()
-    return f"; removed the earlier {fmt}"
 
 
 def file_report(

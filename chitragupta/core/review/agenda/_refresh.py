@@ -3,12 +3,11 @@ of them actually refreshed. `support` is included despite its model-load cost, o
 goes stale.
 """
 
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from chitragupta.core import events
+from chitragupta.core import events, report_staging
 from chitragupta.core.draft import dossier
 from chitragupta.core import review
 from chitragupta.core.review import _aids
@@ -52,28 +51,6 @@ def _mtime_ns(path: Path) -> int | None:
         return None
 
 
-def _snapshot(path: Path) -> tuple[int | None, bytes | None]:
-    try:
-        return path.stat().st_mtime_ns, path.read_bytes()
-    except FileNotFoundError:
-        return None, None
-
-
-def _restore(path: Path, snapshot: tuple[int | None, bytes | None]) -> None:
-    """Undo what a raising aid changed (#916), or its `.json` would be read as trusted by the next
-    bare `agenda`. The old bytes return with their own mtime so staleness checks see their real age.
-    "Changed" is bytes or mtime, since a coarse-timestamp rewrite can keep the old mtime.
-    """
-    mtime, content = snapshot
-    if _snapshot(path) == snapshot:
-        return
-    if content is None:
-        path.unlink(missing_ok=True)
-        return
-    path.write_bytes(content)
-    os.utime(path, ns=(mtime, mtime))
-
-
 def _one_line(exc: Exception) -> str:
     """First line only: `NoLedger`'s second line is the sync instruction `build_agenda_recheck`
     refuses with up front.
@@ -104,20 +81,21 @@ def _quiet(outer: events.OnEvent) -> events.OnEvent:
 
 def _refresh_one(aid: str, build: Callable, draft: Path, options: dict, errors: dict) -> bool:
     path = review.report_path(draft, aid, "json")
-    # Read for every aid: once it has raised, the old bytes are gone.
-    snapshot = _snapshot(path)
+    before = _mtime_ns(path)
     try:
-        build(draft, **options)
+        # Its own filing: what it wrote before raising is discarded, or the next bare `agenda`
+        # would read it as trusted (#916).
+        with report_staging.filing(draft, named=False):
+            build(draft, **options)
     except _aids.NOT_RUN.get(aid, ()) as exc:
         events.emit(AidNotRun(kind=NOT_RUN, aid=aid, text=str(exc)))
         return False
     except Exception as exc:  # noqa: BLE001 -- see refresh_aids: one aid must not sink the recheck
         errors[aid] = _one_line(exc)
-        _restore(path, snapshot)
         text = f"[warn] {aid} raised during refresh: {errors[aid]}"
         events.emit(events.Notice(kind="notice", channel="note", text=text))
         return False
-    return _mtime_ns(path) not in (None, snapshot[0])
+    return _mtime_ns(path) not in (None, before)
 
 
 def refresh_aids(draft: Path) -> tuple[dict[str, bool | None], dict[str, str]]:

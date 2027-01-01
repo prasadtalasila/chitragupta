@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from chitragupta.core.corpus import retrieval
-from chitragupta.core import results, review
+from chitragupta.core import report_staging, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.corpus.retrieval.added import SPELLING, describe
@@ -223,6 +223,7 @@ def _flagged(draft: Path, flags: dict, envelope: Envelope, notes: list[str]) -> 
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_coverage(
     draft: Path,
     queries: Sequence[str],

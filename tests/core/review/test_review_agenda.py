@@ -37,7 +37,7 @@ from tests.conftest import REPO_ROOT
 from tests.conftest import pandoc_available
 from tests.kits.review import agenda_draft, agenda_item_dict as _item_dict, patch_aid_builder
 
-AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
+AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version", "draft_digest"]
 
 
 def _sources_stub(**overrides) -> _sources.Sources:
@@ -2265,7 +2265,7 @@ class TestBuilders:
             for k, v in payload.items()
             if k not in ("written", "accepted_now", "unaccepted_now")
         } == filed
-        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "sources"]
+        assert list(payload)[:9] == [*AID_ENVELOPE, "view", "sources"]
         assert payload["view"] == "report"
         assert list(payload)[-4:] == ["written", "accepted_now", "unaccepted_now", "notes"]
         assert payload["written"] == {
@@ -2320,7 +2320,7 @@ class TestBuilders:
             draft, self._baseline(tmp_path, [_item_dict("gone")]), formats=["md"]
         )
         assert [item["id"] for item in payload["resolved"]] == ["gone"]
-        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "baseline"]
+        assert list(payload)[:9] == [*AID_ENVELOPE, "view", "baseline"]
         assert payload["view"] == "recheck"
         assert list(payload)[-2:] == ["written", "notes"]
         shown = emitted[-1]["report"]

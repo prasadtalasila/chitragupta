@@ -20,7 +20,7 @@ running worker's input. One route maps a draft and check to that call.
 - `_queue.py` and `_runs.py` import nothing from FastAPI.
 - `_spare_worker.py` imports nothing from `chitragupta.core` at module level.
 - No citekey is generated, guessed or rewritten.
-- One MINOR bump: 9.64.0.
+- One MINOR bump: 9.65.0.
 
 ## Review Focus
 
@@ -91,4 +91,4 @@ Files: `frontend/src/checks/`, `frontend/src/cards/{sources,verbatim}/`,
 - [ ] Vitest first: Stop calls the route; `stopped` sets no problem; a single
   Run sends `formats: ["md"]`; Make the PDF sends none. Implement.
 - [ ] Document Stop and the `md`-only Run on the pages that own them; bump to
-  9.64.0; run `scripts/check_local.sh`, the full suite and the browser tests.
+  9.65.0; run `scripts/check_local.sh`, the full suite and the browser tests.
