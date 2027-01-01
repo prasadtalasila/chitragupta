@@ -163,6 +163,7 @@ flowchart TB
   OUT1 ~~~ FULL
   OUT4 ~~~ P
 
+
   class SYNC flow
   class SKILL,CHAIN alt
   class FULL absent
@@ -281,6 +282,7 @@ A module's own docstring says what it does. This table says where to look:
 | `core/figure/` | The `figure` commands and every figure rule |
 | `core/profile/` | The reader cards: reading and checking one, and listing, copying, saving and deleting them. It imports neither the drafting nor the review layer; `core/review/reader/` imports it |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
+| `core/settings/` | Every setting of `config.toml`, with its kind, default and help, and the reading and saving of the file, for `chitragupta config` and the webapp's setup |
 | `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py`, `core/report_kinds.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary, the kinds of review report and which draft a filed one belongs to |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
 | `core/envelope.py`, `core/results.py`, `core/invocation.py` | What every `--json` document carries, and the `command()` decorator that registers a builder under its verb and marks a slow one |
@@ -510,10 +512,11 @@ for a command is drawn from that command's own parser.
 Each module of `core/policy/`, by what it decides:
 
 - **The table and the verdict.** `rows.py`: the tier table, one row per
-  command and per mode a flag selects. `display.py`: each verb's options
-  that select no row. `actions.py`: the action, the project layout and
-  the decision. `decide.py`: `decide`, for one tool call. `several.py`:
-  `decide_all`, one answer for a request that makes several calls, and
+  command and per mode a flag selects. `row_type.py`: what one row
+  holds. `display.py`: each verb's options that select no row.
+  `actions.py`: the action, the project layout and the decision.
+  `decide.py`: `decide`, for one tool call. `several.py`: `decide_all`,
+  one answer for a request that makes several calls, and
   `decide_quoted`, which reads curly quotes as PowerShell does too.
   `cards.py`: the text of each reason and of a sign-off's card.
 - **A tool call as actions.** `claude_calls.py`, `codex_calls.py` and
@@ -548,6 +551,7 @@ Each module of `core/policy/`, by what it decides:
   bound draft's paths. `binding.py`: which arguments of a write row say
   where it writes. `guard.py`: the scope guard inside every command,
   which also holds three read commands to the content directory.
+  `reading.py`: when a reader report is filed unasked.
 - **The terminal.** `terminal.py`: one answer for a terminal harness's
   call. `terminal_rows.py`: which draft rows it lists. `new_card.py`: the
   reader card it lets an agent save unasked. `terminal_git.py`

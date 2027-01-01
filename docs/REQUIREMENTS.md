@@ -206,9 +206,9 @@ exists:
   explicitly a small learning-oriented reference implementation, and the
   check is a judged pass/fail score, not an existence-gated block.
 - **OpenScholar** (Apache-2.0): retrieval-augmented scientific answer
-  generation over a pes2o datastore, with an optional self-feedback pass.
-  Already credited in [INSPIRATION.md](INSPIRATION.md) as an influence on
-  [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)'s synthesis half.
+  generation over a pes2o datastore, with an optional self-feedback
+  pass. Already credited in [INSPIRATION.md](INSPIRATION.md) as an
+  influence on this project's multi-source synthesis.
 - **RAGFlow** (Apache-2.0), a full production RAG platform: layout-aware
   "deep document understanding", fifteen chunking templates, hybrid
   keyword+vector retrieval with a tunable fusion weight, and a
@@ -747,8 +747,8 @@ principles above imply. §5 has the status table.
 
 - The deterministic plane gets ordinary unit/CI tests (fixtures of bib
   files, PDFs, drafts with planted violations). This repository holds
-  itself to 100% line and branch coverage on both CI legs, Linux and
-  Windows (`DEVELOPER-AGENTS.md`).
+  itself to 100% line and branch coverage, which CI checks on Linux; its
+  Windows leg runs the tests and measures none (`DEVELOPER-AGENTS.md`).
 - The gates get adversarial fixtures: drafts with fabricated citekeys,
   planted verbatim runs, planted paraphrases. The pipeline catches
   every planted violation, or the test fails.
@@ -779,7 +779,7 @@ Every principle in §3 is built:
 | Language quality: dialect recording, deterministic style/defect-marker check, automatic invocation, copy-edit revision path | Built: `python -m chitragupta.draft style`, a vendored-Vale review aid; a non-blocking hook and a step in every skill invoke it automatically; `draft-reviser`'s copy-edit mode is the sanctioned edit path. Advisory, never a gate, by the same reasoning as the overlap gate: a recorded target can be wrong in a way a ledger entry cannot |
 | Multi-language plumbing (render metadata, non-English reference connectives, non-English retrieval/OCR) | **Explicitly parked**, not merely absent: each of the three was fully designed in its own issue, then closed "not a priority" |
 | Book-scale: spec/outline sign-off, unit decomposition, consistency registries, book assembly | Built; see [WRITE-A-BOOK.md](WRITE-A-BOOK.md) |
-| Topic discovery: topic graph, phrase-to-topic resolution with a cross-encoder precision tier, extractive overviews, gold-set benchmark, offline HTML map | Built: LLM-free end to end, every relation explainable by naming citekeys; see [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) and §"Five more" above for what those systems contributed and what was refused |
+| Topic discovery: topic graph, phrase-to-topic resolution with a cross-encoder precision tier, extractive overviews, gold-set benchmark, and the webapp's Topics views | Built: LLM-free end to end, every relation explainable by naming citekeys; see [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) and §"Five more" above for what those systems contributed and what was refused |
 
 Competitive position: **commercial tools (Paperguide, SciSpace, Jenni,
 ThesisAI, ...) remain feature supersets as products, but Chitragupta's

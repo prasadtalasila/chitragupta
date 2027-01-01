@@ -439,9 +439,10 @@ Cheap to change and unmeasured here, so it is named rather than claimed.
 design intent is that the drafter holds `claim:` lines it wrote itself,
 not 500-character source windows, because a model writing with a
 source's sentences in front of it will track those sentences.
-[FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)'s Theme A (A1-A4) moves
-the arrangement toward this; raw windows still reach the drafter in the
-cases its declined half covers.
+The dossier's `claim:`/`quote:` split
+([DOSSIER.md](DOSSIER.md#-evidencemds-claimquote-contract-a2)) moves
+the arrangement toward this; raw windows still reach the drafter in a
+search's own results.
 
 ### 🌲 The synthesis shape: how N passages become one section
 
@@ -479,16 +480,15 @@ for the opposite reason: a running answer means every earlier citation
 must survive re-derivation N-1 times.
 
 As for this pipeline, `deep-research` fans *out*: one writer per outline
-section, each dispatched with `dossier brief --section` rather than pasted
-evidence. That is the right shape at section granularity and has no fan-in
-problem, because sections are assembled rather than summarised. The other five
-genres write in a single context, which is `simple_summarize`'s shape with a
-human-sized context window instead of a token budget: nothing truncates, but
-nothing checks either. No genre currently verifies that the citekeys it was
-handed are the citekeys it used. [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)'s C5
-is the item that names this exact gap, the union invariant above. `review
-union` checks it for an assembled book; nothing checks a single genre
-draft this way.
+section, each dispatched with `dossier brief --section` rather than
+pasted evidence. That is the right shape at section granularity and has
+no fan-in problem, because sections are assembled rather than
+summarised. The other five genres write in a single context, which is
+`simple_summarize`'s shape with a human-sized context window instead of
+a token budget: nothing truncates, but nothing checks either. No genre
+currently verifies that the citekeys it was handed are the citekeys it
+used, the union invariant above. `review union` checks it for an
+assembled book; nothing checks a single genre draft this way.
 
 ## ✅ Stage 10: citation and verification
 

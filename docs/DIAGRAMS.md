@@ -328,7 +328,7 @@ flowchart TB
 
   SH["<b>OPTIONAL · ENRICHMENT</b>, same lock<br/>docling · embed · bertopic · extract-keywords<br/>seed-topics · converge · topic-graph"]
 
-  SA["<b>REVIEW AIDS</b>, never a gate<br/>provenance · verbatim · coverage · synthesis<br/>figure · uncited · quotation · agenda<br/>support · union · digest · authorship"]
+  SA["<b>REVIEW AIDS</b>, never a gate<br/>provenance · verbatim · coverage · synthesis<br/>figure · uncited · quotation · agenda<br/>support · union · digest · authorship · reader"]
 
   BIB --> LED
   TXT --> XOR
@@ -442,7 +442,7 @@ flowchart TB
 
 Exit codes are the API for unattended callers: `0` corpus in sync, `1`
 corpus not in sync and a human is needed, `2` cycle skipped and no work
-was lost.
+was lost, `3` everything parsed but the bibliography needs fixing.
 
 Read the failure branch carefully. A document the backend cannot read
 is **never retried**, since re-reading it every run would spend the same
@@ -479,7 +479,7 @@ flowchart TB
 
   Q1{{"<b>config present,<br/>lock free, .bib readable?</b>"}}
   Q1 -- yes --> LOOP
-  Q1 -- no --> E2["<b>stops early</b><br/>no config: refuses to import<br/>lock held: <b>exit 2</b>, nothing lost<br/>no .bib: FileNotFoundError"]
+  Q1 -- no --> E2["<b>stops early</b><br/>no config: refuses to import<br/>lock held: <b>exit 2</b>, nothing lost<br/>no .bib: <b>exit 1</b>, one line"]
 
   LOOP["<b>for each citekey</b><br/>upsert the ledger row"] --> Q4
 
@@ -1100,7 +1100,7 @@ flowchart TB
   subgraph LADDERS["<b>LADDERS</b>: the code descends, at run time"]
     direction LR
     EP["<b>evidence passages</b>"] --> M4["<code>passages/</code>"] --> O4(["nothing: decides<br/>what may be quoted"])
-    ET["<b>enrichment text</b>"] --> M5["<code>embed_index.py</code>"] --> O5[/"chroma/"/]
+    ET["<b>enrichment text</b>"] --> M5["<code>embed_text.py</code>"] --> O5[/"chroma/"/]
     AC["<b>accelerator</b>"] --> M6["<code>pdf_text/</code>"] --> O6(["nothing: decides<br/>parse speed"])
   end
 

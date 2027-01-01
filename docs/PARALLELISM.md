@@ -34,18 +34,20 @@ The webapp's concurrency is between requests, not a parallel stage, and
 nothing below applies to it:
 
 - Core calls run on one thread, in arrival order.
-- Every `review` report the webapp files, the slow verbs (`review
-  verbatim scan`, `review verbatim-cards`, `review agenda`, `review
-  support`, `draft render`, `draft dossier declare-author`), the
-  every-dossier drift read behind the status bar, and the authorship
-  record's catch-up each run in a process of their own, `[checks].workers`
-  at once (default 3), of which slow ones take at most
-  `[checks].slow_workers` (default 2). At most eight more than `workers`
-  run or wait (`chitragupta/webapp/_spare.py` and `_queue.py`).
-- The confirmation `declare-author` asks for first is slow too. It runs
-  in the same kind of process, in two slots of its own, so a dialog never
-  waits behind a slow verb. The same one asked for again while it runs is
-  joined, not run twice.
+- Every `review` report the webapp files, the editor's typing checks and
+  spelling suggestions, the slow verbs (`review verbatim scan`, `review
+  verbatim-cards`, `review agenda`, `review support`, `draft render`,
+  `draft dossier declare-author`, `draft dossier backups`), the
+  every-dossier drift read behind the status bar, the check of an
+  uploaded backup, and the authorship record's catch-up each run in a
+  process of their own, `[checks].workers` at once (default 3), of which
+  slow ones take at most `[checks].slow_workers` (default 2). At most
+  eight more than `workers` run or wait (`chitragupta/webapp/_spare.py`
+  and `_queue.py`).
+- The confirmations of `declare-author`, `dossier restore` and measuring
+  a style's papers are slow too. They run in the same kind of process,
+  in two slots of their own, so a dialog never waits behind a slow verb.
+  The same one asked for again while it runs is joined, not run twice.
 - `corpus sync` and `enrich` share one job lane, and
   `draft book assemble` has another: one child process each
   (`chitragupta/webapp/_jobs.py`).

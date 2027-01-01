@@ -1,7 +1,8 @@
 # Reader profiles and cards
 
-Status: **sample.** The `profile` and `review reader` commands and the
-webapp's Profiles screen read the cards. Nothing reads the profiles.
+Status: **sample.** The `profile` and `review reader` commands, the
+writing and revising skills and the webapp's Profiles screen read the
+cards. Nothing reads the profiles.
 
 A **reader profile** records what one kind of reader already holds on a
 subject, at one of two grades: *works with* or *knows of*. It is the reader
@@ -42,9 +43,9 @@ satisfies the shared card should suit each of its readers.
 
 ## Using a card on another book
 
-The sample cards were written for a book on digital twins. Three parts belong
-to that book: the list of chapters or starting points, the wrong beliefs, and
-the terms to explain. The rest of the card can stay.
+The sample cards were written for a book on digital twins. Three parts
+belong to that book: the starting points, the wrong beliefs, and the
+terms to explain. The rest of the card can stay.
 
 ## How far to trust this
 

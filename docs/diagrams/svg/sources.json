@@ -1,5 +1,5 @@
 {
-  "00-main-workflow": "7c37141cf89153a0168cc97c03e7a3c5fdd0209f3a08f43f1a6daa38bcd96055",
+  "00-main-workflow": "22f777ac13d43487c144447a102fc629d4fb46935a98b02275547018097c980b",
   "architecture-layers": "6543e906b4ca5d7e13e53de4d5f9225fe51122295773e1e1b4171a87af164b69",
   "architecture-parts": "8c61b2ac869d0fbaf3f72edaf4940d2b7ad1d4e748331f0e0478bc2fcacc68b2",
   "architecture-webapp-processes": "3cf339e229cc44c44979df71c3a05fbabc48419cbc55cd8c4dad9cd750fb80b7",
@@ -16,7 +16,7 @@
   "g3-thesis": "b6d94ebd45be45fccd21910ef41bac3b4e27907abc43560bbf753bcd06ee1f80",
   "grobid-citation-graph": "935b2acba214cfa7b3a077edba27c3d265650ab7d4e5ecafcbc4d01a2fa6c390",
   "grobid-stage": "e7ce8f0ffa4a532c7198ed8a1a48e4effd3057368f5be72a91e84d52c456effd",
-  "ladders-mapping": "ebefc7fa22809b84196c68357d5538703ce1cdb1ce06852fa876e13542510c98",
+  "ladders-mapping": "f221f4645e0c4073ccc722938f6f391417694e782a4518edf256af61fcd9be1f",
   "ladders-pipeline": "fc53ca3e13067ebd248c2232cfe2c45983676c750d24e31b185d17373deb2224",
   "ladders-terms": "fa6a55cddda516786380068c7d8711118ed1bdda1b9fcfdd8b96f327f7346476",
   "prompts-orchestrator": "6a5f3ef293c78cf9bf3fea5995f32c99b669ea6dda8e35a2a2946a0ad6bdcdc1",
@@ -28,6 +28,6 @@
   "v1-overview": "2b144012cebd428662cbcf3bb99a96e9f97a362c54b4bf84ba0e9587ab21818a",
   "v2-first-run": "1ff9f65427d26d736ee50aab78f2813522dcf214a8c74f87ea1b894bab8dc0c3",
   "v3-artifacts": "d18973868b703abe948d618a4f0ab6191fece871b3f73953f23b363751294083",
-  "v4-gates-and-failure": "7f2f10616f33417e221265eb315f684dfd08223853e12a3edac9d07ff15851f6",
+  "v4-gates-and-failure": "1dbb35a486b887d0b87933053afd50dff92562f0fccf0a9f79c43b486c9d2805",
   "v5-parallelism": "bbbe466142f291e1b7c8b8f0f7b967b67e790d6bb5ea83fd2b9de9b8656531b2"
 }

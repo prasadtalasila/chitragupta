@@ -38,8 +38,9 @@ The plumbing is `review.envelope()`, which carries provenance and the
 not-a-verdict notice as data, `review.write_json()`, and the
 `results.command()` decorator on each aid's builder, which adds the
 `verb` and ends the document with the run's `notes`. `provenance`,
-`agenda` and `digest` write by default, and the rest only under
-`--write`, so the `agenda` can find an aid's JSON missing.
+`agenda` and `digest` write by default, `reader` files what an agent
+hands over, and the rest write only under `--write`, so the `agenda` can
+find an aid's JSON missing.
 
 ## ▶ 2. The `agenda` aid
 

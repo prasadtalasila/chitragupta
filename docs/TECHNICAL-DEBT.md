@@ -174,14 +174,14 @@ the code, and left because its fix was not part of that change.
   agent's notes change under it. *Fix:* name the draft of each dossier too.
 - **F4.** **An export can replace a backup made in the same moment.**
   `free_archive_name` looks for a free name, and `export`
-  (`core/draft/dossier/archive/__init__.py:133`) moves the finished file there with
-  `os.replace`, minutes later for a large project. *Fix:* take the name the
-  way `keep_upload` does, with an exclusive create.
-- **F5.** **The webapp's Save turns a draft with Windows line ends into one
-  with `\n`.** `webapp/_routes/draft_text.py` reads the draft as text
-  (`:133`) and writes what the editor holds (`:179`), so a mirror of the
-  drafts in git shows every line as changed. *Fix:* write back the line ends
-  the file had.
+  (`core/draft/dossier/archive/__init__.py:136`) moves the finished file
+  there with `os.replace`, minutes later for a large project. *Fix:*
+  take the name the way `keep_upload` does, with an exclusive create.
+- **F5.** **The webapp's Save turns a draft with Windows line ends into
+  one with `\n`.** `webapp/_routes/draft_text.py` reads the draft as
+  text (`:138`) and writes what the editor holds (`:194`), so a mirror
+  of the drafts in git shows every line as changed. *Fix:* write back
+  the line ends the file had.
 - **F7.** **Of two rows for one section in `sections.md`, only one is read.**
   `citekeys_by_section` (`core/draft/dossier/_citekeys.py:124`) keeps the
   last of two equal names, and `_brief.py` the first of two that differ in
@@ -195,15 +195,17 @@ the code, and left because its fix was not part of that change.
   `cli/draft/_dossier_headings.py:20` (`rename-heading`) and
   `core/invocation.py:111`, the `command` of every `--json` payload.
   *Fix:* `shell_line` in `core/progname.py`, which the agenda uses.
-- **F9.** **Small faults in the webapp.** On a phone, 35 of 39 tick boxes and
-  radio buttons are drawn 44 px square (`frontend/src/styles/base.css:81`);
-  the other four set their own size. A label of digits only is refused with
-  the words `--against`, which the snapshot dialog does not have
-  (`core/draft/dossier/_versions.py:54`). A paper opened again starts at a
-  guessed height, some lines off (`frontend/src/paper/PassageFeed.vue:35`).
-  After a restore, **Try again** on Home lists the drafts but leaves their
-  groups closed (`frontend/src/landing/homeRestore.ts:30`). A coverage report
-  filed with some of the recorded queries does not say that another run uses
+- **F9.** **Small faults in the webapp.** On a phone, 35 of 39 tick
+  boxes and radio buttons are drawn 44 px square
+  (`frontend/src/styles/base.css:91`); the other four set their own
+  size. A label of digits only is refused with the words `--against`,
+  which the snapshot dialog does not have
+  (`core/draft/dossier/_versions.py:54`). A paper opened again starts at
+  a guessed height, some lines off
+  (`frontend/src/paper/PassageFeed.vue:35`). After a restore, **Try
+  again** on Home lists the drafts but leaves their groups closed
+  (`frontend/src/landing/homeRestore.ts:30`). A coverage report filed
+  with some of the recorded queries does not say that another run uses
   all of them (`core/review/results_view/_options.py:11`).
 
 ## 🧱 Tier 5: continuous integration and the linters
@@ -306,10 +308,10 @@ worse.
 | Long developer documents (`DEVELOPER-AGENTS.md`, this directory) | Length is not the defect. Shorten by turning a late-firing rule into a command or a check, never by deleting rationale. A word budget is a continuous score, which [R3](AUTO-IMPROVEMENT.md#-the-requirements) rules out |
 | `con.execute(f"PRAGMA user_version = {target}")` (`chitragupta/core/corpus/ledger.py:89`) | Not SQL injection. `PRAGMA` does not accept `?` binding, and `target` is `len(_MIGRATIONS)`, this module's own constant. The comment above it says exactly that |
 | Two JSON caches that look alike, `core/corpus/retrieval/_json_cache.py` and `core/corpus/enrich/_docling_cache.py` | Different requirements, and `_docling_cache.py`'s docstring names them: retrieval needs a per-writer-unique temp name for concurrent subagents and a per-process memo on the index file's `(path, size, mtime_ns)`, because its payload is 14 MB and is read many times per run. Docling's is neither, and says why |
-| Eleven review modules that each define `render_markdown`, and several `_summary` or `_how_to_read` | Only two of the eleven, `_synthesis_render.py` and `_uncited_render.py`, have one shape. The rest differ in the order of their sections, their headings and their blank lines, so one skeleton would need a switch for each aid. What two or more do print the same way is in `core/review/_report_parts.py` |
+| Twelve review modules that each define `render_markdown`, and several `_summary` or `_how_to_read` | Only two of the twelve, `_synthesis_render.py` and `_uncited_render.py`, have one shape. The rest differ in the order of their sections, their headings and their blank lines, so one skeleton would need a switch for each aid. What two or more do print the same way is in `core/review/_report_parts.py` |
 | `_git` in `scripts/check_version_bump.py` and `_gh` in `scripts/merge_pr.py`, two short `subprocess.run` wrappers | Each script runs as a file and as a module, so it loads a sibling by path. Sharing one call would add that loading block to `check_version_bump.py`, longer than the call it saves |
 | Writers that make their own temp file instead of calling `_atomic_write.write_atomically`: those under `webapp/` that set a file's mode to 0600, and the journal's | They need more than `write_atomically` gives |
-| 57 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
+| 59 broad `except Exception` handlers in `chitragupta`/`scripts` (3 more in `bench/`) | Each re-raises, logs its traceback, or carries a `# noqa: BLE001` marker that `ruff` reads. `DEVELOPER-AGENTS.md`'s linters section says why |
 | Long parameter lists: `build_carry` (19), `build_discover` (17) and the other `build_*` functions, `log_retrieval` (10), `cli/review/_emit.py::run` (8), `core/figure/_check.py::apply` (7) | A `build_*` function's parameters are its command's own options, and `assets/schemas/` is generated from them. The other three would only move the list into a type: `log_retrieval` takes one value per column, from one caller; `run`'s options have defaults, so a new one changes no other caller; `apply` has one caller |
 | Functions with many branches: `core/policy/several.py::_judged`, `core/policy/guard.py::_filing`, `Reader._item_completed` in `webapp/agent/_codex_messages.py`, `core/corpus/bib_integrity.py::_quoted_ats`, `Container._block` and `_list_item` in `core/markup/_markdown_inert.py` | The branches are checks in a fixed order, not cases, so a table would hide the order. `_judged` and `_filing` decide what an agent may do, and `_filing` uses up a one-time approval part-way; the two in `_markdown_inert.py` follow pandoc's order, and the citation gate reads through them |
 | `--target host\|docker` accepted but never branched on | Deliberate: the probes decide, the flag is informational. Removing it is a CLI break for no gain |

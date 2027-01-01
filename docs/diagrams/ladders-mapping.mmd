@@ -31,7 +31,7 @@ flowchart TB
   subgraph LADDERS["<b>LADDERS</b>: the code descends, at run time"]
     direction LR
     EP["<b>evidence passages</b>"] --> M4["<code>passages/</code>"] --> O4(["nothing: decides<br/>what may be quoted"])
-    ET["<b>enrichment text</b>"] --> M5["<code>embed_index.py</code>"] --> O5[/"chroma/"/]
+    ET["<b>enrichment text</b>"] --> M5["<code>embed_text.py</code>"] --> O5[/"chroma/"/]
     AC["<b>accelerator</b>"] --> M6["<code>pdf_text/</code>"] --> O6(["nothing: decides<br/>parse speed"])
   end
 
