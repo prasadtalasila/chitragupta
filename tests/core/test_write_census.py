@@ -281,7 +281,7 @@ REGISTER = {
     "profile/cards.py::_put": ("profile card copy",),
     "report_staging.py::filing": REPORTS,
     "report_staging.py::staged": REPORTS,
-    "report_staging.py::close": REPORTS,
+    "report_staging.py::discard": REPORTS,
     "report_staging.py::_file": REPORTS,
     "report_staging.py::_clear_abandoned": REPORTS,
     "review/__init__.py::write_json": REPORTS,
