@@ -109,7 +109,7 @@ describe.skipIf(!SHOTS)("the docs' webapp screenshots, on a copy of the sample p
     await go(page, `#/drafts/dt-overview/survey?step=outline&section=${encodeURIComponent(SECOND)}`, "[data-outline-body] [data-outline-unsaved]");
     await chooseOverview(page);
     await textOf(page, "article[data-passage][aria-current]", "Save or discard the outline first");
-    await shot(page, WEB, "outline-discard-desktop", "[data-pane]:has([data-outline-body])", -310);
+    await shot(page, WEB, "outline-discard-desktop", "[data-pane]:has([data-outline-body])", -260);
     await page.click("[data-outline-body] [data-outline-unsaved] [data-discard]");
     await page.waitForSelector("[data-confirm-discard] [data-discard-confirm]");
     await page.click("[data-confirm-discard] [data-discard-confirm]");

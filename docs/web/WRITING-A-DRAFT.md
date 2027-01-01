@@ -71,6 +71,11 @@ optional:
 The [reader card](PROFILES.md) says which terms the reader knows. Your text
 adds what is special to this draft.
 
+![The New survey dialog on Advanced, at 2 Reader & scope: the reader card
+ECE + ME chosen, two sentences on who the reader is, what the draft covers
+and does not cover, and British English as its
+language](../images/web/new-draft-reader-desktop.png)
+
 The example papers are any mix of collections and single papers, chosen
 from one search box under **Papers**, or the ones another draft learnt from
 (**Same as a draft**).
@@ -120,6 +125,11 @@ are two lists, the draft's **Language** and its **Reader card**. A choice in
 either asks before it changes the file. **Other…** takes any other language, by
 its tag. The figure conventions are on **Draft › Figures**, and the example
 papers on **Review › Style**.
+
+![Prepare › Scope of a new draft: British English and the reader card
+ECE + ME in two lists on one line, with Open the card beside them, and
+below them the scope, which records both and holds the text about the
+reader](../images/web/scope-card-desktop.png)
 
 ## 🗺 Step 3: an outline (optional)
 
