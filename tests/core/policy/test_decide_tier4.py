@@ -65,6 +65,7 @@ LINES = {
     158: f"{PY}.draft dossier rename-heading {{d}} --from Old --to New --apply",
     173: f"{PY}.profile card copy ece my-ece",
     174: f"{PY}.profile card delete my-ece",
+    177: f"{PY}.draft dossier set-card {{d}} ece-me",
     176: f"{PY}.review reader {{d}} --card ece --knows 3fa9c21a",
     160: f"{PY}.draft dossier drop-pick {{d}} --heading Gaps --citekey sample_dt_sync_2023"
     " --digest 0a1b2c3d4e5f --apply",
@@ -102,6 +103,7 @@ BOUND_ROWS = numbers(
 LOGGED = numbers("draft retrieve search --log", "draft retrieve evidence --log")
 HUMAN = numbers(
     "draft dossier set-language",
+    "draft dossier set-card",
     "draft dossier acronyms-suggest --apply",
     "draft dossier restore --force",
     "draft spec init",

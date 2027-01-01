@@ -209,6 +209,8 @@ def test_a_sign_off_asks_with_no_grant_under_every_scope(layout, scope, number):
 
 EVERY_TIME_LINES = [
     (25, f"{PY}.draft dossier set-language content/drafts/rag/survey.md en-GB"),
+    (177, f"{PY}.draft dossier set-card content/drafts/rag/survey.md ece-me"),
+    (177, f"{PY}.draft dossier set-card content/drafts/rag/survey.md --none"),
     (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-from a_2020,b_2021"),
     (103, f"{PY}.draft dossier init content/drafts/s.md --style-from a_2020 --style-from b_2021"),
     (103, f"{PY}.draft dossier init content/drafts/rag/survey.md --style-f a_2020"),

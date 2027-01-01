@@ -8,6 +8,8 @@ from chitragupta.core.draft.dossier_files import DossierError, dossier_dir
 from chitragupta.core.draft.dossier._language import check_language
 from chitragupta.core.draft.scope_md import hold
 from chitragupta.core.draft.scope_sections import section_rows
+from chitragupta.core.profile.cards import usable
+from chitragupta.core.refusals import Refusal
 from chitragupta.core.wording import one_line
 
 _ARROW = " -> "
@@ -19,6 +21,7 @@ class NewScope(TypedDict, total=False):
     covers: str
     does_not_cover: str
     language: str
+    card: str
     condition: str
     consequence: str
     question: str
@@ -73,6 +76,11 @@ def check_scope(scope: NewScope) -> None:
         try:
             check_language(scope["language"])
         except ValueError as exc:
+            raise DossierError(str(exc)) from exc
+    if scope.get("card", "").strip():
+        try:
+            usable(scope["card"])
+        except Refusal as exc:
             raise DossierError(str(exc)) from exc
 
 

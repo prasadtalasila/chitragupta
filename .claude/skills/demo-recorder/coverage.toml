@@ -33,6 +33,7 @@
 "draft dossier stage" = "no tour writes a skeleton yet; tests run it"
 "draft dossier rename-heading" = "no tour renames a heading yet; tests run it"
 "draft dossier drop-pick" = "a person's edit to outline.md, and no tour makes one yet; tests run it"
+"draft dossier set-card" = "no tour chooses a reader card for a draft yet; tests run it"
 "profile card list" = "no tour shows the Profiles screen yet; tests run it"
 "profile card show" = "no tour shows the Profiles screen yet; tests run it"
 "profile card check" = "no tour shows the Profiles screen yet; tests run it"

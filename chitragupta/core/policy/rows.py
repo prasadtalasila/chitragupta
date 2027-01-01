@@ -271,6 +271,7 @@ ROWS = (
     Row(175, "review reader", 2, filed_under_read=True, **_UNFILED),
     # What the draft's reader knows is the person's to say.
     Row(176, "review reader", 4, when_any=_MARKS, flags=_MARK_FLAGS, **_HUMAN),
+    Row(177, "draft dossier set-card", 4, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

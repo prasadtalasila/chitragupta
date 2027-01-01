@@ -29,6 +29,7 @@ NO_ROUTE: dict[int, NoRoute] = {
         "test_an_agent_that_runs_the_command_puts_its_comments_beside_the_draft",
     ),
     114: NoRoute("FIELD", "style_like", shows=113),
+    177: NoRoute("POSTPONED", "its route comes with the Scope screen's card line", "#1760"),
     21: NoRoute("PREVIEW", "the confirmation of row 22's write lists what it removes", shows=22),
     31: NoRoute("PREVIEW", "the confirmation of row 32's write lists what it overwrites", shows=32),
     111: NoRoute(

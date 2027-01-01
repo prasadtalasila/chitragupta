@@ -35,6 +35,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft dossier rename-heading": "old new",
         "draft dossier prune": "citekeys",
         "draft dossier sections": "citekeys",
+        "draft dossier set-card": "none",
         "draft dossier snapshot": "label new_revision",
         "draft dossier status": "all_dossiers steps",
         "draft dossier style": "check",

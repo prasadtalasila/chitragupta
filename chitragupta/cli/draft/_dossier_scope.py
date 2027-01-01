@@ -1,10 +1,14 @@
-"""`dossier init`, `mark-revision`, `stamp` and `set-language`'s text."""
+"""`dossier init`, `mark-revision`, `stamp`, `set-language` and `set-card`'s text."""
 
 from collections.abc import Iterator
 
 from chitragupta.cli.draft._dossier_command import Command, ERROR
 from chitragupta.cli.draft._dossier_lines import Line, out
-from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.dossier import (
+    DossierError,
+    DossierSetCardPayload,
+    build_dossier_set_card,
+)
 from chitragupta.core.draft.new_draft.command import DossierInitPayload, build_dossier_init
 from chitragupta.core.draft.dossier._draft_fingerprint import (
     DossierStampPayload,
@@ -65,6 +69,11 @@ def set_language_lines(payload: DossierSetLanguagePayload) -> Iterator[Line]:
     yield out(f"  language: {payload['language']}  ->  {payload['scope']}\n")
 
 
+def set_card_lines(payload: DossierSetCardPayload) -> Iterator[Line]:
+    said = f"card: {payload['card']}" if payload["card"] else "no reader card"
+    yield out(f"  {said}  ->  {payload['scope']}\n")
+
+
 COMMANDS = {
     "init": Command(
         build_dossier_init,
@@ -99,6 +108,12 @@ COMMANDS = {
         build_dossier_set_language,
         lambda a: build_dossier_set_language(a.draft, a.language),
         set_language_lines,
+        {DossierError: ERROR, Refusal: ("  ", "stderr")},
+    ),
+    "set-card": Command(
+        build_dossier_set_card,
+        lambda a: build_dossier_set_card(a.draft, a.name, none=a.none),
+        set_card_lines,
         {DossierError: ERROR, Refusal: ("  ", "stderr")},
     ),
 }
