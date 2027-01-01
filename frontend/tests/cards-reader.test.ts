@@ -16,7 +16,7 @@ import { DRAFT, OPENED } from "./sources-data";
 import { button, buttons, chip, click, opened, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 
@@ -195,7 +195,7 @@ describe("the Reader card type", () => {
   it("shows the newest of several cards read, and another when the Filters menu picks it", async () => {
     const theirs = readAs("ece");
     says({
-      parts: [part("ece", { section: "Results", alone: true }), part("mine"), part("mine", { section: "Method" })],
+      parts: [part("ece", { section: "Results" }), part("mine"), part("mine", { section: "Method" })],
       states: [state("ece", { read: hoursAgo(30) }), state("odd", { read: null }), state("mine"), state("even", { read: null })],
       findings: [...theirs.findings, ...FINDINGS],
     });
@@ -207,7 +207,7 @@ describe("the Reader card type", () => {
     await change(pick, "ece");
     expect(new Set(shownIds())).toEqual(new Set(["ece:aaaa", "ece:bbbb", "ece:cccc"]));
     expect(text(dot())).toBe("Reader: ECE, 1 d ago");
-    expect(text(await report())).toContain("Read: the section Results, by itself.");
+    expect(text(await report())).toContain("Read: the section Results.");
   });
 
   it("offers no choice of card with one read, and names a card the list does not hold", async () => {

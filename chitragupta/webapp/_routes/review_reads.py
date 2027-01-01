@@ -94,7 +94,6 @@ class Locate(Query):
 
 class Brief(Draft):
     card: ReaderName
-    alone: bool = False
 
 
 class Coverage(Draft):
@@ -236,6 +235,6 @@ ROUTES = (
         "/api/review/reader/brief",
         Brief,
         build_reader_brief,
-        lambda q: {"draft": aid_draft(q), "card": q.card, "alone": q.alone},
+        lambda q: {"draft": aid_draft(q), "card": q.card},
     ),
 )

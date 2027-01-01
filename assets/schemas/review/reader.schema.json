@@ -351,9 +351,6 @@
             }
           ]
         },
-        "alone": {
-          "type": "boolean"
-        },
         "draft": {
           "type": "string"
         },
@@ -371,7 +368,6 @@
         "card",
         "section",
         "nth",
-        "alone",
         "draft",
         "basis",
         "taught"

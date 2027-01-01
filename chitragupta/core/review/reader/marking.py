@@ -97,17 +97,15 @@ def build_reader_known(
     card: str | None,
     knows: str | None = None,
     forgets: str | None = None,
-    alone: bool = False,
     formats: Sequence[str] = review.FORMATS,
     envelope: Envelope,
 ) -> MarkedPayload:
     """`knows`: a finding's id. `forgets`: a word as `scope.md` writes it, or a finding's id to take
-    back what was marked on it. `alone` and `formats` belong to a reading, and are refused.
+    back what was marked on it. `formats` belongs to a reading, and is refused.
     """
-    wrong = "--alone" if alone else "--formats" if tuple(formats) != tuple(review.FORMATS) else None
-    if wrong:
+    if tuple(formats) != tuple(review.FORMATS):
         flag = "--forgets" if knows is None else "--knows"
-        raise UsageRefused(f"{wrong} does not go with {flag}, which reads and renders nothing.")
+        raise UsageRefused(f"--formats does not go with {flag}, which reads and renders nothing.")
     if card is None:
         raise UsageRefused("--knows and --forgets need --card, the card whose reader knows it.")
     path = review.reviewable(Path(draft))

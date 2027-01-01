@@ -59,7 +59,7 @@ def replaced(held: Held, reading: Reading, at: Now, accepted: set[str]) -> int:
         for f in earlier
         if f["id"] not in gone and f["id"] not in again and _replaced(f, reading, gone)
     ]
-    return len(here) - len(settled(held, here, cards_of(here, at.draft), at, accepted))
+    return len(here) - len(settled(here, cards_of(here, at.draft), at, accepted))
 
 
 def _in_order(found: Held, before: Held) -> Held:
@@ -86,8 +86,7 @@ def merged(held: Held, reading: Reading, at: Now, accepted: set[str]) -> Held:
         for f in out
         if f["id"] not in ids and f["id"] not in gone
     ]
-    rows = Held([reading.part], missed, [])
-    answered = settled(rows, missed, cards_of(missed, at.draft), at, accepted)
+    answered = settled(missed, cards_of(missed, at.draft), at, accepted)
     stays = [f for f in missed if f["id"] in answered]
     kept = [found for found in earlier if not _replaced(found, reading, gone)]
     places = {section_key(found) for found in kept if found["id"] not in gone}

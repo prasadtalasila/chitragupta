@@ -48,10 +48,9 @@ def _nth(number: int) -> str:
 
 
 def _what(part: Part) -> str:
-    read = "the whole draft"
-    if part["section"] is not None:
-        read = f"the section {inert(part['section'])}{_nth(part['nth'] or 1)}"
-    return f"{read}, read alone" if part["alone"] else read
+    if part["section"] is None:
+        return "the whole draft"
+    return f"the section {inert(part['section'])}{_nth(part['nth'] or 1)}"
 
 
 def _why(settled: Settled) -> str:
@@ -126,12 +125,10 @@ def _known(word: KnownWord) -> str:
     return f"- {word['term']} ({where}){said}"
 
 
-def brief(reader: str, earlier: Taught, known: Known, alone: bool, mark: str) -> str:
+def brief(reader: str, earlier: Taught, known: Known, mark: str) -> str:
     lines = [reader.rstrip(), "", "# Taught in earlier chapters", ""]
     lines += [f"- {row['term']} ({row['title']}): {row['definition']}" for row in earlier["terms"]]
-    if alone:
-        lines.append("Nothing: this draft is read as if it stood by itself.")
-    elif not earlier["terms"]:
+    if not earlier["terms"]:
         lines.append("Nothing.")
     if earlier["no_glossary"]:
         lines += ["", f"No glossary to take terms from: {', '.join(earlier['no_glossary'])}."]

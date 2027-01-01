@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import * as client from "@/api/client";
 import { getSections } from "@/api/feedback";
 import { listCards } from "@/api/profile";
-import { fileAgenda, forgetKnown, getReading, getTaught, markKnown } from "@/api/reader";
+import { fileAgenda, forgetKnown, getReading, markKnown } from "@/api/reader";
 import { getSources } from "@/api/sources";
 import { useAgentStore } from "@/stores/agent";
 
@@ -22,7 +22,6 @@ export function setUpReader(): void {
   disk.text = TEXT;
   vi.mocked(getSources).mockImplementation(async () => sources({ cards: [] }));
   vi.mocked(getReading).mockReset().mockImplementation(async () => reading());
-  vi.mocked(getTaught).mockReset().mockResolvedValue(TAUGHT);
   vi.mocked(markKnown).mockReset().mockResolvedValue(marked());
   vi.mocked(forgetKnown).mockReset().mockResolvedValue({ verb: "review reader" });
   vi.mocked(fileAgenda).mockReset().mockResolvedValue();

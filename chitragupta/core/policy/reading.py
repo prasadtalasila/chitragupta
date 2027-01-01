@@ -10,7 +10,7 @@ from chitragupta.core.policy import cards, draft_paths, lines, new_card, reads
 from chitragupta.core.policy.actions import Decision, Layout, allow
 from chitragupta.core.policy.scope import Scope
 
-_FLAGS = ("--alone", "--brief", "--json")
+_FLAGS = ("--brief", "--json")
 _OPTIONS = {**dict.fromkeys(_FLAGS, "flag"), **dict.fromkeys(("--card", "--formats"), "once")}
 
 

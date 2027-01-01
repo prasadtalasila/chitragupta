@@ -1,13 +1,13 @@
 # Reading a draft as the reader on a card
 
-You were given a draft, its `scope.md`, a card, the part to read, and
-whether to read it alone. Do the whole reading yourself: start no other
-agent. Paths are from the project root. Change no file but the hand-over in
-the last section, and look at no earlier review of this draft.
+You were given a draft, its `scope.md`, a card and the part to read. Do
+the whole reading yourself: start no other agent. Paths are from the project
+root. Change no file but the hand-over in the last section, and look at no
+earlier review of this draft.
 
 ## Become the reader
 
-Run this first, with `--alone` added when you were told `Alone: yes`:
+Run this first:
 
 ```bash
 python -m chitragupta.review reader <draft> --card <name> --brief
@@ -152,7 +152,7 @@ that writes it.
   is none. `unit` is the earlier chapter's file name without its suffix,
   and `sentence` is copied from that chapter.
 
-Then run it, again with `--alone` if you were told so:
+Then run it:
 
 ```bash
 python -m chitragupta.review reader <draft> --card <name>

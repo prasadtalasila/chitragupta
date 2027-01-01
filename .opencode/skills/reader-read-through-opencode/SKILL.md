@@ -17,8 +17,6 @@ Paths are from the project root. Never edits the draft.
   describes nobody, show the cards that fit and ask. Offer
   `reader-card-writer-opencode` only when asked.
 - **The part**: the whole draft, unless the user named a section.
-- **Alone**: no, unless the user asks to read a chapter as if it stood by
-  itself. Else its reader has read the earlier chapters.
 
 Several cards or sections mean one reading each, in turn: all
 use one file.
@@ -36,7 +34,6 @@ Draft: content/drafts/<topic>/<stem>.md
 Scope: content/dossiers/<topic>/<stem>/scope.md
 Card: <name>
 Part: the whole draft
-Alone: no
 ```
 
 For a section, `Part` is its heading's title: `Part: 3.5 Marked reads`, or

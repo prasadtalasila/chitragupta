@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from chitragupta import review as review_main
 from chitragupta.core.review import report_path
 from tests.cli._same_dict import assert_same_dict
@@ -111,10 +113,18 @@ def test_the_brief_is_printed_and_files_nothing(draft, capsys):
     ran(draft, "--card", "mine", "--brief")
     out = capsys.readouterr().out
     assert out.startswith("# Mine\n") and "# Taught in earlier chapters" in out
-    ran(draft, "--card", "mine", "--brief", "--alone", "--json")
+    ran(draft, "--card", "mine", "--brief", "--json")
     said = json.loads(capsys.readouterr().out)
     assert (said["card"], said["taught"]["terms"]) == ("mine", [])
     assert not report_path(draft, "reader").exists()
+
+
+def test_alone_is_no_option(draft, capsys):
+    hand_over(draft, [wording()])
+    with pytest.raises(SystemExit):
+        review_main.main(["reader", str(draft), "--card", "mine", "--alone"])
+    assert "--alone" in capsys.readouterr().err
+    assert not report_path(draft, "reader", "json").exists()
 
 
 def test_a_word_is_marked_and_taken_off(draft, capsys):
@@ -150,10 +160,9 @@ def test_refusals_are_one_line_and_a_code(draft, capsys):
     captured = capsys.readouterr()
     assert json.loads(captured.out)["refusal"]["reason"] == "usage"
     assert "--brief needs --card" in captured.err
-    for wrong in (("--alone",), ("--formats", "md")):
-        for flag in ("--knows", "--forgets"):
-            ran(draft, "--card", "mine", flag, "x", *wrong, code=2)
-            assert f"{wrong[0]} does not go with {flag}" in capsys.readouterr().err
+    for flag in ("--knows", "--forgets"):
+        ran(draft, "--card", "mine", flag, "x", "--formats", "md", code=2)
+        assert f"--formats does not go with {flag}" in capsys.readouterr().err
     ran(draft, "--knows", "x", code=2)
     assert "need --card" in capsys.readouterr().err
     hand_over(draft, [wording()], section=3)

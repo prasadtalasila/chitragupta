@@ -17,7 +17,7 @@ vi.mock("@/api/sources", () => ({
   acceptSources: vi.fn(async () => ({ verb: "review agenda" })),
   unacceptSources: vi.fn(async () => ({ verb: "review agenda" })),
 }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn(), FORGETS: "/api/review/reader/forgets" }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn(), FORGETS: "/api/review/reader/forgets" }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 vi.mock("@/authored/confirm", () => ({ confirmThen: vi.fn() }));

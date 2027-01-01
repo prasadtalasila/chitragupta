@@ -1,6 +1,6 @@
 import { getPayload, postJson } from "@/api/client";
 import { confirmed } from "@/api/draftText";
-import type { BriefPayload, MarkedPayload, ReaderPayload, Taught } from "@/api/generated/review/reader";
+import type { MarkedPayload, ReaderPayload } from "@/api/generated/review/reader";
 import validateReader from "@/api/generated/review/reader.validate.js";
 import { getReviewFiles } from "@/api/reviewFiles";
 import { at } from "@/api/steps";
@@ -11,10 +11,6 @@ export async function getReading(draft: string): Promise<ReaderPayload | null> {
   const { reports } = await getReviewFiles(draft);
   if (!reports.some(({ kind, json }) => kind === "reader" && json !== null)) return null;
   return (await getPayload(at("/api/review/reader", { draft }), validateReader)) as ReaderPayload;
-}
-
-export async function getTaught(draft: string, card: string): Promise<Taught> {
-  return ((await getPayload(at("/api/review/reader/brief", { draft, card }), validateReader)) as BriefPayload).taught;
 }
 
 export const FORGETS = "/api/review/reader/forgets";

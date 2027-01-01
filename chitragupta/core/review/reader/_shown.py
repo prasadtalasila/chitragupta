@@ -35,10 +35,10 @@ def _told(earlier: Taught) -> None:
 
 
 def shown_now(held: Held, at: Now, accepted: set[str], read: Mapping) -> Shown:
-    if held.glossary or not all(part["alone"] for part in held.parts):
+    if held.glossary or held.parts:
         _told(at.earlier)
     # A chapter that cannot be read is said once, whatever could not be read of it.
-    told = (at.known(part["card"], part["alone"]) for part in held.parts)
+    told = (at.known(part["card"]) for part in held.parts)
     for note in dict.fromkeys(note for each in told for note in each.notes):
         if note not in at.earlier["notes"]:
             events.note(note)
@@ -53,7 +53,7 @@ def shown_now(held: Held, at: Now, accepted: set[str], read: Mapping) -> Shown:
         findings=findings,
         glossary=_reader_report.missing(held.glossary, at),
         states=_reader_report.states(held.parts, cards, at, read),
-        settled=settled(held, here, cards, at, accepted),
+        settled=settled(here, cards, at, accepted),
         gone=list(gone),
         fingerprint=at.fingerprint,
     )

@@ -146,14 +146,6 @@ def test_a_draft_added_to_an_outline_brings_its_list(book, draft):
     assert shown(two)["settled"][second]["title"] == "Before"
 
 
-def test_a_part_read_alone_knows_its_own_list_only(chapters):
-    one, two = chapters
-    marks(one, knows=filed_ids(read_as(one, [wording()]))[0])
-    (second,) = filed_ids(read_as(two, [wording()], alone=True))
-    assert shown(two)["settled"] == {}
-    assert why_settled(marks(two, knows=second)) == {second: "draft"}
-
-
 def test_another_sense_is_settled_only_by_its_own_sentence(chapters):
     one, two = chapters
     marks(one, knows=filed_ids(read_as(one, [wording()]))[0])
@@ -211,18 +203,13 @@ def test_a_known_finding_a_later_reading_misses_stays_settled(draft, sense):
     assert on_agenda(draft) == [one]
 
 
-def test_one_known_since_an_earlier_chapter_stays_too_but_not_when_read_alone(chapters):
+def test_one_known_since_an_earlier_chapter_stays_too(chapters):
     one, two = chapters
     marks(one, knows=filed_ids(read_as(one, [wording()]))[0])
     (second,) = filed_ids(read_as(two, [wording()]))
     assert why_settled(read_as(two, [])) == {second: "chapter"}
     marks(one, forgets="broker")
     assert shown(two)["settled"] == {} and filed_ids(shown(two)) == [second]
-    marks(one, knows=filed_ids(shown(one))[0])
-    assert read_as(two, [], alone=True)["findings"] == []
-    (third,) = filed_ids(read_as(two, [wording()], alone=True))
-    marks(two, knows=third)
-    assert why_settled(read_as(two, [], alone=True)) == {third: "draft"}
 
 
 def test_the_agenda_and_the_checks_say_that_a_word_means_something_else(draft):
@@ -361,8 +348,6 @@ def test_the_brief_gives_each_word_with_its_chapter_and_sentence(chapters):
         f"- broker (What a twin is)\n  > {PLACE}\n- load (What a twin costs)\n"
     ) in brief["text"]
     assert [word["term"] for word in brief["known"]] == ["broker", "load"]
-    alone = build_reader_brief(two, card="mine", alone=True)
-    assert "\n# Known in this draft\n\n- load (this draft)\n" in alone["text"]
     other = build_reader_brief(two, card="ece")
     assert "# Known in this book\n\nNothing.\n" in other["text"]
 

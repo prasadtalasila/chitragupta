@@ -16,8 +16,8 @@ export const STALE: Readonly<Record<NonNullable<ReaderState["why"]>, string>> = 
 
 export const aged = ({ read }: ReaderState) => (read === null ? "age unknown" : `${shortAge(read, Date.now())} ago`);
 
-export function partSays({ section, alone }: ReaderPayload["parts"][number]): string {
-  return `${section === null ? "the whole draft" : `the section ${section}`}${alone ? ", by itself" : ""}`;
+export function partSays({ section }: ReaderPayload["parts"][number]): string {
+  return section === null ? "the whole draft" : `the section ${section}`;
 }
 
 // A number is right or wrong for every reader; wording is one reader's.
