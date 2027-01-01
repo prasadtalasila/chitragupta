@@ -117,5 +117,5 @@ def test_a_refile_reports_running_drops_a_duplicate_and_shares_the_lane_with_a_r
 
 def test_the_refile_route_is_a_spare_route():
     route = next(r for r in review_writes.ROUTES if r.path == REFILE)
-    assert route.slow and route.row == 74
+    assert route.pooled and route.row == 74
     assert review_reads.REFILE == REFILE

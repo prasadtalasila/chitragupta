@@ -228,7 +228,7 @@ def endpoint(route: AuthoredRoute, home: str) -> Callable[..., Any]:
         arguments = route.arguments(body)
         await _refuse_while_writing(request, route, arguments)
         expect = body.expect  # type: ignore[attr-defined]
-        if route.slow:
+        if route.pooled:
             named = {"home": home, "path": route.path, "values": arguments, "expect": expect}
             return JSONResponse(await written(request, route, arguments, performed, **named))
         run = functools.partial(perform, route, arguments, expect)

@@ -97,11 +97,11 @@ PLAIN = (
 
 
 def spare_modules() -> tuple[str, ...]:
-    """What a spare imports ahead: each slow builder's module, and each module whose slow tier-4
+    """What a spare imports ahead: each pooled builder's module, and each module whose slow tier-4
     route a child finds by name.
     """
-    builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.slow]
-    homes = {module.__name__ for module in AUTHORED if any(r.slow for r in module.ROUTES)}
+    builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.pooled]
+    homes = {module.__name__ for module in AUTHORED if any(r.pooled for r in module.ROUTES)}
     return tuple(sorted({*_spare.modules_of([*builders, drain]), *homes}))
 
 

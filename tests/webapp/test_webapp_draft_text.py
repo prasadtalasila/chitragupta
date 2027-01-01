@@ -11,6 +11,7 @@ from chitragupta.core.draft.dossier import dossier_dir
 from chitragupta.core.draft.style.occurrences import group_id, occurrence_id
 from chitragupta.core.fingerprint import fingerprint
 from chitragupta.core.refusals import Conflict
+from chitragupta.webapp._queue import Cost
 from chitragupta.webapp import _spare
 from chitragupta.webapp._routes import draft_text
 from tests.journal_named import refused, unfinished
@@ -283,7 +284,7 @@ def test_save_leaves_its_text_and_answers(project, client, lane):
     (waiting,) = _pending(project)
     assert json.loads(waiting.read_text(encoding="utf-8"))["after"] == "# One\n"
     assert _store.load(project / SURVEY).entries == []
-    assert lane == [(drain, {"draft": SURVEY})]
+    assert lane == [(drain, {"cost": Cost.QUICK, "draft": SURVEY})]
 
 
 def test_nothing_is_diffed_before_a_save_answers(project, client, lane):

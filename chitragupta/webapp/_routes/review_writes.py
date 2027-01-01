@@ -23,8 +23,9 @@ from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.core.review.verbatim_check import build_verbatim_scan
 from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
 from chitragupta.webapp._paths import confined
+from chitragupta.webapp._queue import Cost
 from chitragupta.webapp._routes._reads import Count, Many, Text, given
-from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
+from chitragupta.webapp._routes._writes import DraftBody, WriteRoute
 from chitragupta.webapp._routes.review_reads import (
     REFILE,
     RECHECK,
@@ -95,7 +96,9 @@ def _formats_last(body: type[Filed]) -> tuple[str, ...]:
     return (*(name for name in body.model_fields if name != "formats"), "formats")
 
 
-def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> WriteRoute:
+def _write(
+    path: str, row: int, builder, body=Filed, extra=lambda _: {}, cost: Cost = Cost.SLOW
+) -> WriteRoute:
     return WriteRoute(
         f"/api/review/{path}/write",
         row,
@@ -106,6 +109,7 @@ def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> Writ
         order=_formats_last(body),
         files=FILES,
         beside=True,
+        cost=cost,
     )
 
 
@@ -119,8 +123,9 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
     ),
-    SpareRoute(
+    WriteRoute(
         RECHECK,
         61,
         DraftBody,
@@ -129,6 +134,7 @@ ROUTES = (
         label="Check the changed sentences",
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
     ),
     WriteRoute(
         SCAN_WRITE,
@@ -141,8 +147,9 @@ ROUTES = (
         order=_formats_last(Scan),
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
-    SpareRoute(
+    WriteRoute(
         VERBATIM_REFILE,
         64,
         DraftBody,
@@ -152,6 +159,7 @@ ROUTES = (
         label="Re-file the verbatim report",
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
     ),
     _write(
         "coverage",
@@ -160,10 +168,17 @@ ROUTES = (
         Coverage,
         lambda b: {"queries": list(b.queries or ()), **given(k=b.k)},
     ),
-    _write("synthesis", 70, build_synthesis, Synthesis, lambda b: {"unit": b.unit}),
+    _write(
+        "synthesis",
+        70,
+        build_synthesis,
+        Synthesis,
+        lambda b: {"unit": b.unit},
+        cost=Cost.QUICK,
+    ),
     _write("figure", 72, build_figure),
-    _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}),
-    SpareRoute(
+    _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}, cost=Cost.QUICK),
+    WriteRoute(
         REFILE,
         74,
         DraftBody,
@@ -177,8 +192,9 @@ ROUTES = (
         label="Re-file the uncited report",
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
     ),
-    _write("quotation", 76, build_quotation),
+    _write("quotation", 76, build_quotation, cost=Cost.QUICK),
     WriteRoute(
         SUPPORT_WRITE,
         78,
@@ -188,9 +204,10 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
     _write("union", 80, build_union),
-    _write("authorship", 122, build_authorship),
+    _write("authorship", 122, build_authorship, cost=Cost.QUICK),
     WriteRoute(
         "/api/review/agenda",
         81,
@@ -200,6 +217,7 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
     WriteRoute(
         "/api/review/agenda/baseline",
@@ -210,6 +228,7 @@ ROUTES = (
         label="Recheck against a baseline",
         order=_formats_last(Recheck),
         files=FILES,
+        cost=Cost.SLOW,
     ),
     WriteRoute(
         "/api/review/digest",
@@ -220,6 +239,7 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
     WriteRoute(
         "/api/review/digest/baseline",
@@ -230,5 +250,6 @@ ROUTES = (
         label="Recheck against a baseline",
         order=_formats_last(Recheck),
         files=FILES,
+        cost=Cost.SLOW,
     ),
 )

@@ -18,6 +18,7 @@ from chitragupta.core import results
 from chitragupta.core.policy import rows
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.webapp import _executor, _spare
+from chitragupta.webapp._queue import Cost
 from chitragupta.webapp._routes._reads import Text
 
 
@@ -52,6 +53,8 @@ class WriteRoute:
     # Drawn as a second button on the read view of the same command, which sends that view's values
     # the route takes; otherwise its own entry.
     beside: bool = field(default=False, kw_only=True)
+    # Set, the call runs in the lane at this cost; unset, only a slow verb's builder does.
+    cost: Cost | None = field(default=None, kw_only=True)
     mode = "write"
 
     @property
@@ -68,18 +71,8 @@ class WriteRoute:
         return results.unprinted(self.builder)
 
     @property
-    def slow(self) -> bool:
-        return results.slow(self.builder)
-
-
-@dataclass(frozen=True)
-class SpareRoute(WriteRoute):
-    """A write of a quick verb that a page sends on its own, after every
-    save: it runs in the slow lane so it never holds the core thread."""
-
-    @property
-    def slow(self) -> bool:
-        return True
+    def pooled(self) -> bool:
+        return self.cost is not None or results.slow(self.builder)
 
 
 def body_key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
@@ -110,7 +103,10 @@ async def written(
         body_key(route, arguments), str(arguments.get("draft")), route.path, route.excludes
     )
     try:
-        queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
+        queued = None
+        if route.pooled:
+            cost = route.cost or Cost.SLOW
+            queued = _spare.begin(request, route.mode, fn, cost=cost, **kwargs)
         if queued is None:
             future = _executor.begin(request.app.state.core, fn, **kwargs)
         else:

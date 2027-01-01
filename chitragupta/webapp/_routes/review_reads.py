@@ -36,6 +36,7 @@ from chitragupta.core.review.verbatim_check import (
 from chitragupta.core.review.verbatim_cards import build_verbatim_cards
 from chitragupta.core.review.verbatim_digest import build_digest
 from chitragupta.webapp._paths import confined
+from chitragupta.webapp._queue import Cost
 from chitragupta.webapp._routes._reads import (
     ReaderName,
     MAX_COUNT,
@@ -223,6 +224,7 @@ ROUTES = (
         build_verbatim_cards,
         lambda q: {"draft": aid_draft(q)},
         extra=_scanning,
+        cost=Cost.QUICK,
     ),
     _drafted("/api/review/quotation", build_quotation),
     _drafted("/api/review/support", build_support),

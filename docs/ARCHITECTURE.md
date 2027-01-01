@@ -367,15 +367,18 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-- **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
-  `review agenda`, `review support`, `draft render`, `draft dossier
-  declare-author`, `draft dossier backups`, and `dossier status` over
-  every draft) each run in a fresh process that serves one call
-  (`_spare.py`), and ends itself,
-  with the pandoc and TeX engine of a render it started, if the server
-  dies or stops before taking its answer. Two run at once and
-  eight wait; an identical request is dropped with `503`, and one past
-  the queue is refused with `409`.
+- **Checks and slow verbs** (every `review` report the webapp files, the
+  `review verbatim-cards` read, `review verbatim scan`, `review agenda`,
+  `review support`, `draft render`, `draft dossier declare-author`, `draft
+  dossier backups`, and `dossier status` over every draft) each run in a
+  process that serves one call (`_spare.py`), and ends itself, with the
+  pandoc and TeX engine of a render it started, if the server dies or
+  stops before taking its answer. The server keeps `[checks].workers`
+  processes started and runs that many calls at once. Slow ones take at
+  most `[checks].slow_workers`, so a quick check does not wait behind
+  them (`_queue.py`). A person's call starts before an automatic one. A
+  fixed number more wait; an identical request is dropped with `503`, and
+  one past the bound is refused with `409`.
 - **Slow confirmations** (those of `declare-author`, `dossier restore` and
   measuring a style's papers) run in the same kind of process, in two slots
   of their own, so a dialog never waits behind a slow verb. One asked for

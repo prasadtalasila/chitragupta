@@ -468,7 +468,7 @@ class Outer:
         pass
 
 
-def test_the_warmed_modules_are_the_slow_routes_builders_modules():
+def test_the_warmed_modules_are_the_pooled_routes_builders_modules():
     assert _spare.modules_of([builders.where, builders.missing, dataclasses.replace]) == (
         "dataclasses",
         "tests.webapp._spare_builders",
@@ -478,12 +478,19 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
         "chitragupta.core.draft.dossier.archive.backups",
         "chitragupta.core.draft.render",
         "chitragupta.core.review.agenda",
+        "chitragupta.core.review.authorship",
+        "chitragupta.core.review.citation_coverage",
         "chitragupta.core.review.citation_provenance",
+        "chitragupta.core.review.citekey_union",
         "chitragupta.core.review.claim_support",
+        "chitragupta.core.review.figure_layout",
+        "chitragupta.core.review.quotation",
         "chitragupta.core.review.reader",
+        "chitragupta.core.review.synthesis",
         "chitragupta.core.review.uncited_prose",
         "chitragupta.core.review.verbatim_cards",
         "chitragupta.core.review.verbatim_check._scan_cmd",
+        "chitragupta.core.review.verbatim_digest",
         "chitragupta.webapp._routes.declare_authored",
         "chitragupta.webapp._routes.project_authored",
         "chitragupta.webapp._routes.reader_known",

@@ -53,10 +53,10 @@ def _route(path):
 
 def test_the_cards_route_is_a_slow_read_and_the_refile_a_spare_write_of_row_64():
     read = next(r for r in review_reads.ROUTES if r.path == CARDS)
-    assert read.slow
+    assert read.pooled
     assert read.extra is review_reads._scanning
     route = _route(REFILE)
-    assert route.slow and route.row == 64
+    assert route.pooled and route.row == 64
     assert review_reads.SCAN_WRITE == SCAN_WRITE == _route(SCAN_WRITE).path
 
 

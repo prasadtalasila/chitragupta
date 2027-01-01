@@ -588,8 +588,8 @@ printed for them:
   512 characters, a list at most 64 items, a number within a ceiling) and
   calls the command's builder on the one core thread, under the
   read-only scope. A read of a verb marked slow on its `Invocation`
-  (`review verbatim scan`, `review agenda`, `review support`) runs
-  instead in a fresh child that runs
+  (`review verbatim scan`, `review agenda`, `review support`), and the
+  verbatim cards' read, runs instead in a child of its own that runs
   `chitragupta/webapp/_spare_worker.py`'s `main` with the server's
   interpreter, package, project and current environment, under the
   same scope; it serves that one call and exits, the call and its
@@ -606,9 +606,12 @@ printed for them:
   journal it appends to) may be. A stopping server closes each child's
   input, which the child reads as its server gone, and kills only a
   child still running 5 seconds later, all children counted together;
-  a child ended either way leaves the same. At
-  most two such children run and eight wait; a request past that is
-  refused with `409`, saying the queue is full, and one identical
+  a child ended either way leaves the same. Every
+  review report the webapp files runs in such a child too. At most
+  `[checks].workers` of them run, slow ones taking at most
+  `[checks].slow_workers`, and eight more wait than there are workers; a
+  request past that is refused with `409`, saying the queue is full, and
+  one identical
   (same verb, arguments and mode) to one running or waiting is
   dropped with `503`; neither runs, and a waiting one
   whose client has left is dropped before it starts. The every-dossier

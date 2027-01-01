@@ -23,6 +23,10 @@ def where(**kwargs):
     }
 
 
+def named(draft, **_kwargs):
+    return {"draft": draft}
+
+
 def missing(**_kwargs):
     raise NotFound("no such draft", exit_code=3)
 
