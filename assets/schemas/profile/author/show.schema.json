@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:profile/author/show",
+  "title": "AuthorShowPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "profile author show",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "row": {
+      "$ref": "#/$defs/AuthorRow"
+    },
+    "text": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "expect": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "row",
+    "text",
+    "path",
+    "expect",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AuthorRow": {
+      "title": "AuthorRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "genres": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sample": {
+          "type": "boolean"
+        },
+        "hides_sample": {
+          "type": "boolean"
+        },
+        "problems": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "genres",
+        "sample",
+        "hides_sample",
+        "problems"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

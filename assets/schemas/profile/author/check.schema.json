@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:profile/author/check",
+  "title": "AuthorCheckPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "profile author check",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AuthorProblem"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "name",
+    "problems",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AuthorProblem": {
+      "title": "AuthorProblem",
+      "type": "object",
+      "description": "`key` is a key or an id of the file, and \"\" for the whole file.",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

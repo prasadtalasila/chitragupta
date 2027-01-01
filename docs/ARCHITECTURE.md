@@ -191,12 +191,13 @@ Two properties carry the safety argument:
 ### 📦 Package commands beside the layers
 
 `chitragupta init`, `doctor`, `install <stage>`, `config`, `figure
-sync|check|new|look` and `profile card` sit on the package rather than in a
+sync|check|new|look` and `profile` sit on the package rather than in a
 layer. None of them reads or writes the ledger or takes the write lock.
 `figure` works on one figure file rather than a draft, so it is not a
 `draft` verb ([figure-checks/README.md](figure-checks/README.md)).
-`profile` works on the reader cards, which belong to no draft
-([PROFILES.md](PROFILES.md)). The webapp is
+`profile` works on the reader cards ([PROFILES.md](PROFILES.md)) and the author
+profiles ([AUTHOR-PROFILES.md](AUTHOR-PROFILES.md)), which belong to no draft.
+The webapp is
 beside the layers too: it runs the same builders as the command line
 ([below](#-where-the-code-lives)), and starts `sync`, `enrich` and a book
 assembly only as the child commands a person could type.
@@ -280,7 +281,7 @@ A module's own docstring says what it does. This table says where to look:
 | `core/draft/` | The drafting layer: the gate, the `retrieve` commands, the prose check and the style learnt from example papers (`style/`), one parsed paper's passages (`paper_passages.py`), where a draft's dossier is and what its files are called (`dossier_files.py`), the one reader and writer of its `scope.md` (`scope_md.py`, `scope_sections.py`), the cells of its tables (`dossier_rows.py`), its snapshots (`snapshots.py`), and one package each for `dossier/`, `new_draft/` (what `dossier init` creates), `render_output/`, `draft_diff/`, `carry/` ([CARRY-TEXT.md](CARRY-TEXT.md)), `authorship/` ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md)), `query/` (saved queries and their summaries, [web/QUERY.md](web/QUERY.md)), and the book track's `spec/`, `unit/`, `registry/` and `book/` |
 | `core/review/` | The review layer, with a package each for the agenda, the verbatim scan, the verbatim digest, the figure layout check, the citation coverage and the results view; `feedback/`, with its `rewrite.py`, checks what an agent hands back about one section or one selection; `reader/` takes in and merges what an agent found reading as a card's reader, while the modules the agenda reads (`_reader_filed.py`, `_reader_report.py` and what they import) stay beside it, since the package imports the agenda |
 | `core/figure/` | The `figure` commands and every figure rule |
-| `core/profile/` | The reader cards: reading and checking one, and listing, copying, saving and deleting them. It imports neither the drafting nor the review layer; `core/review/reader/` imports it |
+| `core/profile/` | The reader cards (`cards.py`), the author profiles (`authors.py`) and the catalogue of techniques they choose from (`catalogue.py`): reading and checking one, and listing, copying and deleting them. `_store.py` keeps both kinds of file. It imports neither the drafting nor the review layer; `core/review/reader/` imports it |
 | `core/tikz/` | Reading a figure's TikZ source and measuring the picture it draws, for `core/figure/` and `core/review/`; it imports neither |
 | `core/config*.py`, `core/ledger_*.py`, `core/runlock.py`, `core/overlap/`, `core/acronyms.py`, `core/report_kinds.py` | What more than one layer reads: the settings, the ledger's paths and citable rows, the write lock, the overlap index, the acronym vocabulary, the kinds of review report and which draft a filed one belongs to |
 | `core/refusals.py`, `core/events.py`, `core/verdicts.py` | How the core reports without `print` or `sys.exit`: a refusal is raised with its exit code and HTTP status, a note or progress line is an event, a verdict is a value in the payload |
@@ -510,7 +511,7 @@ for a command is drawn from that command's own parser.
 Each module of `core/policy/`, by what it decides:
 
 - **The table and the verdict.** `rows.py`: the tier table, one row per
-  command and per mode a flag selects. `display.py`: each verb's options
+  command and per mode a flag selects; `_row.py`: the form of a row. `display.py`: each verb's options
   that select no row. `actions.py`: the action, the project layout and
   the decision. `decide.py`: `decide`, for one tool call. `several.py`:
   `decide_all`, one answer for a request that makes several calls, and

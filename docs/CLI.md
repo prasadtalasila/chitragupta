@@ -687,6 +687,14 @@ Book screen).
 | `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
 | `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
 | `draft dossier set-card` | authored content, after a confirmation | `POST /api/draft/dossier/set-card` |
+| `profile technique list` | nothing | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile technique show` | nothing | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile author list` | nothing | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile author show` | nothing | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile author check` | nothing | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile author card` | nothing | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile author copy` | authored content, after a confirmation | not yet: the webapp has no page for author profiles yet (#1723) |
+| `profile author delete` | authored content, after a confirmation | not yet: the webapp has no page for author profiles yet (#1723) |
 
 ## ⌨ Every command and flag
 
@@ -2215,6 +2223,47 @@ first, every time. A write goes to a real file inside `content/` and never
 through a symlink. A card with problems can still be listed, shown and
 mended, but nothing uses it until `check` passes. The `reader-card-writer`
 skill writes one from your description.
+
+### 🖋 `chitragupta profile author`
+
+Author profiles: named ways of writing, each a choice of techniques from the
+catalogue ([AUTHOR-PROFILES.md](AUTHOR-PROFILES.md)). Five samples ship with the
+package and are read-only. Your own live in
+`content/profiles/writing/<name>.toml`, and one of yours hides a sample of the
+same name. Names follow the rule for reader cards, and none is called
+`techniques`.
+
+| Command | Does | Exit |
+| --- | --- | --- |
+| `list` | every profile, with its idea, the genres it suits and its problems | 0 |
+| `show <name>` | the profile's text | 1 when there is no such profile |
+| `check <name>` | each problem, with the key or id it is about | 1 when there is one |
+| `card <name> --genre <genre>` | what the profile asks for in one genre, as a drafting agent reads it | 2 when it does not suit the genre, or has a problem |
+| `copy <name> <new-name>` | copy a profile, a sample too, under a name no profile has | 1 when the name is taken |
+| `delete <name>` | delete one of your profiles | 2 for a sample |
+
+`copy` and `delete` are a person's to run: an agent is asked first, every time.
+A card is printed and never stored.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--genre GENRE` | required | `survey`, `thesis-chapter`, `textbook-chapter`, `tutorial` or `deep-research` |
+| `--json` | off | Machine-readable output |
+
+### 🧰 `chitragupta profile technique`
+
+The catalogue that a profile chooses from.
+
+| Command | Does |
+| --- | --- |
+| `list` | the id and name of each technique and shape that a profile can choose |
+| `show <id>` | one technique, shape or mistake in full, with its check and the genres that demand or forbid it |
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--family FAMILY` | every one | One family, such as `WE`; `X` is your own techniques |
+| `--genre GENRE` | every one | Leave out what this genre forbids |
+| `--json` | off | Machine-readable output |
 
 ### 🔀 `chitragupta draft diff`
 

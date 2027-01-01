@@ -60,6 +60,8 @@ EVERY_TIME = numbers(
     "draft dossier drop-pick --apply",
     "profile card copy",
     "profile card delete",
+    "profile author copy",
+    "profile author delete",
     "review reader --knows --forgets",
 )
 SIGN_OFF = numbers("draft spec sign", "draft unit accept")

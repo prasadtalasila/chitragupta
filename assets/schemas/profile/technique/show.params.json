@@ -1,0 +1,17 @@
+{
+  "leaf": "profile technique show",
+  "help": "One technique, shape or mistake in full",
+  "parameters": [
+    {
+      "dest": "key",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Its id, as `list` prints it, such as WE1"
+    }
+  ]
+}

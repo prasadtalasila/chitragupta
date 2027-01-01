@@ -5,12 +5,13 @@ import sys
 
 from chitragupta.cli.command_help import verbs
 from chitragupta.cli.help_format import dispatcher_parser
-from chitragupta.cli.profile import card
+from chitragupta.cli.profile import author, card, technique
 from chitragupta.core.progname import prog_for
 
-VERBS = {verb: (module, verbs("profile")[verb]) for verb, module in {"card": card}.items()}
+_MODULES = {"card": card, "author": author, "technique": technique}
+VERBS = {verb: (module, verbs("profile")[verb]) for verb, module in _MODULES.items()}
 
-DESCRIPTION = "The profile layer: the cards that say who a draft is written for."
+DESCRIPTION = "The profile layer: who a draft is written for, and the way it is written."
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -3,6 +3,7 @@ import pytest
 from chitragupta.core import events
 from chitragupta.core.profile import authors
 from chitragupta.core.refusals import Conflict, NotFound, UsageRefused
+from chitragupta.core.verdicts import exit_code
 from tests.kits.author_profiles import PROFILE, write
 
 
@@ -79,7 +80,7 @@ def test_a_sound_profile_has_no_problem(profiles):
     write(profiles, "mine")
     payload = authors.build_author_check("mine")
     assert payload["problems"] == []
-    assert authors.author_check_verdict(payload) == 0
+    assert exit_code("profile author check", payload) == 0
 
 
 def test_a_check_names_each_wrong_key_and_id(profiles):
@@ -87,7 +88,7 @@ def test_a_check_names_each_wrong_key_and_id(profiles):
     assert [each["key"] for each in problems("mine")] == ["ZZ9"]
     write(profiles, "mine", "colour = 3\n" + PROFILE)
     assert [each["key"] for each in problems("mine")] == ["colour"]
-    assert authors.author_check_verdict(authors.build_author_check("mine")) == 1
+    assert exit_code("profile author check", authors.build_author_check("mine")) == 1
 
 
 def test_a_file_that_is_not_toml_is_one_problem_with_its_line(profiles):

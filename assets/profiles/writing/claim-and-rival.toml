@@ -1,0 +1,77 @@
+title = "Claim and rival"
+summary = "Defend a claim, and hear its rivals fairly."
+genres = ["textbook-chapter", "thesis-chapter", "deep-research"]
+basis = "Selected from the catalogue. Not tried on a chapter yet."
+never_say = ["claim", "rival"]
+
+[shape.textbook-chapter]
+chapter = "CS6"
+sections = ["SS6"]
+
+[shape.thesis-chapter]
+chapter = "CS6"
+sections = ["SS6"]
+
+[shape.deep-research]
+chapter = "CS6"
+sections = ["SS6"]
+
+[[prefers]]
+id = "CA7"
+where = "chapter"
+core = true
+
+[[prefers]]
+id = "NA12"
+where = "chapter"
+core = true
+note = "Give it room and a fair tone."
+
+[[prefers]]
+id = "PF1"
+where = "section"
+core = true
+
+[[prefers]]
+id = "WE4"
+where = "section"
+core = true
+
+[[prefers]]
+id = "WE18"
+
+[[prefers]]
+id = "WE2"
+
+[[prefers]]
+id = "WE11"
+
+[[prefers]]
+id = "PF3"
+
+[[prefers]]
+id = "NA2"
+
+[[prefers]]
+id = "NA3"
+
+[[prefers]]
+id = "NA10"
+
+[[prefers]]
+id = "CA3"
+
+[[prefers]]
+id = "CA4"
+
+[[prefers]]
+id = "CA10"
+
+[[prefers]]
+id = "TH2"
+
+[[prefers]]
+id = "TH5"
+
+[[prefers]]
+id = "SA1"

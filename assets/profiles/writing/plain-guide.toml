@@ -1,0 +1,76 @@
+title = "Plain guide"
+summary = "Everyday comparisons, numbers one can picture, and gentle pacing."
+genres = ["textbook-chapter", "survey", "thesis-chapter", "deep-research"]
+basis = "Selected from the catalogue, and tried on one chapter."
+never_say = ["comparison", "guide", "in plain words"]
+
+[shape.textbook-chapter]
+chapter = "CS7"
+
+[[prefers]]
+id = "WE10"
+where = "section"
+core = true
+note = "Do so for each main idea."
+
+[[prefers]]
+id = "WE3"
+where = "section"
+core = true
+note = "Close by, in one sentence."
+
+[[prefers]]
+id = "WE5"
+where = "anywhere"
+core = true
+note = "Set it beside one that the reader can picture."
+
+[[prefers]]
+id = "WE19"
+
+[[prefers]]
+id = "WE18"
+note = "Where the reader has to choose."
+
+[[prefers]]
+id = "TH4"
+
+[[prefers]]
+id = "NA4"
+note = "Say where the main line resumes."
+
+[[prefers]]
+id = "PF1"
+
+[[prefers]]
+id = "PF7"
+
+[[prefers]]
+id = "WE9"
+
+[[prefers]]
+id = "EG1"
+
+[[prefers]]
+id = "NA1"
+
+[[prefers]]
+id = "NA5"
+
+[[prefers]]
+id = "NA9"
+
+[[prefers]]
+id = "CA3"
+
+[[prefers]]
+id = "CA5"
+
+[[prefers]]
+id = "CA8"
+
+[[prefers]]
+id = "RH1"
+
+[[avoids]]
+id = "WE14"

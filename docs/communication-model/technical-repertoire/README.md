@@ -10,13 +10,15 @@ show it. Two techniques, WE18 and WE19, come from a trial of our own instead.
 **Written for** authors who want to choose how a draft explains things, and for
 anyone who will build author profiles from it. An author profile, as meant here,
 is a named *way of writing a book*: a selection from this catalogue. It is not a
-person. No profile is written yet.
+person. [Author profiles](../../AUTHOR-PROFILES.md) says how to choose or write
+one.
 
 **Not covered here:** the rules a draft must follow. Those are in
 [WRITING-STANDARDS.md](../../WRITING-STANDARDS.md) and the [genre
 files](../../writing-standards/genres/README.md), and they win wherever this
-directory disagrees with them. Nothing in chitragupta reads these pages today,
-and none of the checks proposed in them is built unless the page says so.
+directory disagrees with them. An author profile is made from the entries of the
+catalogue. Nothing reads the pages on the books, and none of the checks proposed
+in them is built unless the page says so.
 
 ## Where to look
 

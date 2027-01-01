@@ -1,0 +1,61 @@
+title = "Principle, then product"
+summary = "The idea first, with no product in it, then the real systems."
+genres = ["textbook-chapter", "thesis-chapter"]
+basis = "Selected from the catalogue. Not tried on a chapter yet."
+never_say = ["principle", "product"]
+
+[shape.textbook-chapter]
+chapter = "CS2"
+
+[[prefers]]
+id = "CA5"
+where = "chapter"
+core = true
+note = "Put one small case inside the principle."
+
+[[prefers]]
+id = "WE9"
+where = "section"
+core = true
+
+[[prefers]]
+id = "EG3"
+where = "section"
+core = true
+note = "Move the same numbers from the idea to the real system."
+
+[[prefers]]
+id = "WE19"
+
+[[prefers]]
+id = "WE5"
+
+[[prefers]]
+id = "WE10"
+
+[[prefers]]
+id = "WE3"
+
+[[prefers]]
+id = "WE16"
+
+[[prefers]]
+id = "PF3"
+
+[[prefers]]
+id = "NA1"
+
+[[prefers]]
+id = "NA10"
+
+[[prefers]]
+id = "CA2"
+
+[[prefers]]
+id = "CA3"
+
+[[prefers]]
+id = "CA6"
+
+[[prefers]]
+id = "CA8"

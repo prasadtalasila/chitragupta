@@ -36,6 +36,7 @@ def test_the_table_holds_a_row_for_each_split_command_with_a_verdict():
         "enrich": "chitragupta.core.corpus.enrich.run:enrich_verdict",
         "install": "chitragupta.core.install:install_verdict",
         "figure sync": "chitragupta.core.figure._commands:figure_sync_verdict",
+        "profile author check": "chitragupta.core.profile.cards:card_check_verdict",
         "profile card check": "chitragupta.core.profile.cards:card_check_verdict",
     }
 

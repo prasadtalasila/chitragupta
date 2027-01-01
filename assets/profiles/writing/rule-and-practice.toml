@@ -1,0 +1,80 @@
+title = "Rule and practice"
+summary = "A case, the rule it shows, a worked example, then a task."
+genres = ["textbook-chapter", "tutorial"]
+basis = "Selected from the catalogue, and tried on one chapter."
+never_say = ["case", "rule", "practice"]
+
+[shape.textbook-chapter]
+chapter = "CS4"
+sections = ["SS2"]
+
+[shape.tutorial]
+chapter = "CS4"
+sections = ["SS2"]
+
+[[prefers]]
+id = "EG1"
+where = "section"
+core = true
+note = "Use small numbers."
+
+[[prefers]]
+id = "EX14"
+where = "section"
+core = true
+note = "Change one respect only."
+
+[[prefers]]
+id = "EG8"
+where = "section"
+core = true
+note = "Judge at least one result possible or impossible, and say why."
+
+[[prefers]]
+id = "WE19"
+
+[[prefers]]
+id = "WE9"
+
+[[prefers]]
+id = "PF6"
+
+[[prefers]]
+id = "NA9"
+
+[[prefers]]
+id = "CA2"
+
+[[prefers]]
+id = "CA8"
+
+[[prefers]]
+id = "CA9"
+
+[[prefers]]
+id = "SA2"
+
+[[prefers]]
+id = "SA5"
+note = "In one sentence."
+
+[[prefers]]
+id = "SA6"
+
+[[prefers]]
+id = "EX1"
+
+[[prefers]]
+id = "EX2"
+
+[[prefers]]
+id = "EX11"
+
+[[prefers]]
+id = "TH5"
+
+[[prefers]]
+id = "RH4"
+
+[[avoids]]
+id = "WE10"

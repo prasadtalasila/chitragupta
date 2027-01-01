@@ -91,9 +91,11 @@ HELP: dict[str, tuple[str, dict[str, str]]] = {
         },
     ),
     "profile": (
-        "the reader cards that say who a draft is written for",
+        "who a draft is written for, and the way it is written",
         {
-            "card": "list, show, check, copy, mark terms known, delete",
+            "card": "reader cards: list, show, check, copy, delete",
+            "author": "author profiles: list, show, check, copy, delete, print a card",
+            "technique": "the techniques a profile chooses from: list, show",
         },
     ),
     "enrich": (

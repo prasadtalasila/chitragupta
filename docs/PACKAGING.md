@@ -109,11 +109,16 @@ filed (`activity`, `results`, `sources`, `candidates`, `uncited-cards`
 and `verbatim-cards`), and `feedback`, which checks an agent's comments on
 one section.
 
-### 🪪 `profile` -- the cards that say who a draft is for
+### 🪪 `profile` -- who a draft is for, and how it is written
 
 `chitragupta profile card list`, `chitragupta profile card show`,
 `chitragupta profile card check`, `chitragupta profile card copy` and
-`chitragupta profile card delete`.
+`chitragupta profile card delete`, for the reader cards.
+`chitragupta profile author list`, `chitragupta profile author show`,
+`chitragupta profile author check`, `chitragupta profile author card`,
+`chitragupta profile author copy` and `chitragupta profile author delete`, for
+the author profiles. `chitragupta profile technique list` and
+`chitragupta profile technique show`, for the catalogue they choose from.
 
 ### 🧠 `enrich` -- optional, whole-corpus
 

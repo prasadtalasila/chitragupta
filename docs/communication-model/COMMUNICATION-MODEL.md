@@ -47,7 +47,8 @@ that draft:
 2. a **reader profile**: what one kind of reader already holds on that
    graph;
 3. a **genre**, chosen by the author;
-4. an **author profile**: how this author tells a technical story.
+4. an **author profile**: a named way of telling a technical story, which
+   the author chooses.
 
 The author also names the **targets**: the part of the graph this draft
 must communicate. Chitragupta takes these, with the corpus as its
@@ -73,8 +74,9 @@ new technique, new technology"](learning-journey-sketch.jpg)
 | **path** | the route through the graph from what the reader holds to the targets |
 | **technique catalogue** | every technique of narrator, arc, thread, explanation and rhythm there is to choose from |
 | **genre** | the kind of document: rules and defaults over the catalogue |
-| **author profile** | the author's repertoire: preferences over the catalogue, measured habits, and any narrative profile the author adopts |
-| **narrative profile** | a description, learnt from example works, of how a writer structures a technical story |
+| **author profile** | a named way of writing: a selection from the catalogue. It is not a person |
+| **author's habits** | one author's measured style, and the preferences they said yes to |
+| **narrative profile** | an author profile learnt from example works, instead of chosen by hand |
 | **draft** | the prose that narrates the path, in the genre, as the author would tell it |
 | **checklist** | the qualitative and quantitative checks a draft must satisfy |
 
@@ -281,8 +283,8 @@ book and inherited by its units.
 The same targets for a different profile give a different draft; so do
 the same targets and profile in a different genre.
 
-These preferences are not the author profile. The author profile says
-how an author writes, across drafts. The preferences say what this
+These preferences are not the author profile. An author profile is a way
+of writing that any draft can choose. The preferences say what this
 draft or book should use.
 
 ## 🧰 The technique catalogue, the genre and the author profile
@@ -293,11 +295,12 @@ There is **one catalogue of techniques**, and two selections from it:
 | --- | --- | --- | --- |
 | **technique catalogue** | every technique available | does not select | the project's |
 | **genre** | rules and defaults over the catalogue | *must*, *must not*, and *unless told otherwise* | the genre's, the same for every author |
-| **author profile** | the author's repertoire | *prefers* and *avoids*, plus measured habits | one author's, the same across genres |
+| **author profile** | a named way of writing | *prefers* and *avoids*, with a place and a note for each | whoever chooses it; each profile lists the genres it suits |
 
 An author profile is therefore a specific collection drawn from the
-catalogue. What it adds is *settings*: not only "explains by analogy"
-but how long the sentences run and how often the reader is addressed.
+catalogue, and [exists today](../AUTHOR-PROFILES.md). How long the
+sentences run and how often the reader is addressed are the author's
+habits, and are kept apart from it.
 
 **Precedence: genre, then reader profile, then author profile.** The
 genre's rules come first. The reader profile then decides what the
@@ -349,13 +352,15 @@ win either way.
 
 ## 🖋 Author profiles and narrative profiles
 
-An author profile has three parts. The first two exist today.
+Three things describe a way of writing. An author profile is chosen from the
+catalogue, or learnt from example works, and only the first way exists today.
+The author's habits are their own, and exist today too.
 
-| Part | Learnt from | Holds |
+| What | Learnt from | Holds |
 | --- | --- | --- |
 | **measured style** | the author's own papers | sentence length, share of passive sentences, "we" per paragraph, heading case |
 | **preferences** | the style findings the author dismissed or fixed, counted across drafts, each applied only after a Yes | words to stop reporting, rewrites to prefer |
-| **narrative profile** | example works the author names, which may be another writer's | narrator, arcs, threads, ways of explaining, rhythm |
+| **narrative profile**, not built | example works the author names, which may be another writer's | narrator, arcs, threads, ways of explaining, rhythm |
 
 ### What a narrative profile is
 
@@ -579,8 +584,7 @@ counted as unmet.
 - **path**, not gap or bridge: it is a route on the graph, it has an
   order, and it can be drawn.
 - **technique catalogue**, not repertoire: a catalogue is everything
-  available. A repertoire is what one performer draws on, which is the
-  author profile.
+  available. A repertoire is what one performer draws on.
 - **narrator, arc, thread, way of explaining, rhythm**: the words the
   trial narrative profiles settled on, because each names something a
   reader can point to in a text.

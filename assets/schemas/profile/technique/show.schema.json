@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:profile/technique/show",
+  "title": "TechniqueShowPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "profile technique show",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "technique",
+        "shape",
+        "mistake"
+      ],
+      "type": "string"
+    },
+    "stands_for": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "technique": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TechniqueDetail"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "shape": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ShapeDetail"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mistake": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MistakeDetail"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "id",
+    "kind",
+    "stands_for",
+    "technique",
+    "shape",
+    "mistake",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "MistakeDetail": {
+      "title": "MistakeDetail",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "compared": {
+          "type": "string"
+        },
+        "unmet": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "today": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "compared",
+        "unmet",
+        "tier",
+        "today"
+      ],
+      "additionalProperties": false
+    },
+    "ShapeDetail": {
+      "title": "ShapeDetail",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "says": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "when": {
+          "type": "string"
+        },
+        "costs": {
+          "type": "string"
+        },
+        "unsuited": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "name",
+        "says",
+        "steps",
+        "when",
+        "costs",
+        "unsuited"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "title": "Step",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "StrainRow": {
+      "title": "StrainRow",
+      "type": "object",
+      "properties": {
+        "rule": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    "TechniqueDetail": {
+      "title": "TechniqueDetail",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "does": {
+          "type": "string"
+        },
+        "check": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "reader": {
+          "type": "string"
+        },
+        "needs": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "strains": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StrainRow"
+          }
+        },
+        "fit": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "because": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "does",
+        "check",
+        "tier",
+        "reader",
+        "needs",
+        "rules",
+        "strains",
+        "fit",
+        "because"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

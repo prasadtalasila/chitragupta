@@ -1,0 +1,28 @@
+{
+  "leaf": "profile author copy",
+  "help": "Copy a profile under a new name, so it can be edited",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A profile, as `list` prints it"
+    },
+    {
+      "dest": "new_name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Lower-case letters, digits and hyphens"
+    }
+  ]
+}

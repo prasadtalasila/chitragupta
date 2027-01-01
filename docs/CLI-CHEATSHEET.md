@@ -150,6 +150,22 @@ An agent does the reading: ask it to "read `<draft>` as my-ece-me"
 | Write a draft for a card | `chitragupta draft dossier set-card <draft> my-ece-me` |
 | Take the card off again | `chitragupta draft dossier set-card <draft> --none` |
 | See what the readers found | `chitragupta review reader <draft>` |
+
+## 🖋 Author profiles
+
+A named way of writing, chosen from a catalogue of techniques
+([AUTHOR-PROFILES.md](AUTHOR-PROFILES.md)).
+
+| To | Type |
+| --- | --- |
+| List the profiles | `chitragupta profile author list` |
+| Read one | `chitragupta profile author show plain-guide` |
+| See what it asks for in a genre | `chitragupta profile author card plain-guide --genre survey` |
+| Make a sample your own | `chitragupta profile author copy plain-guide my-way` |
+| Check one for problems | `chitragupta profile author check my-way` |
+| Delete a profile of yours | `chitragupta profile author delete my-way` |
+| Find a technique | `chitragupta profile technique list --genre survey` |
+| Read a technique | `chitragupta profile technique show WE1` |
 | See what earlier chapters teach | `chitragupta review reader <draft> --card my-ece-me --brief` |
 | Say the reader knows a finding's term | `chitragupta review reader <draft> --card my-ece-me --knows <id>` |
 | Take a word off again | `chitragupta review reader <draft> --card my-ece-me --forgets broker` |

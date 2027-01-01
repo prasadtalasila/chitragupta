@@ -1,7 +1,7 @@
 """The author profiles of a project beside the shipped samples."""
 
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import NamedTuple, TypedDict
 
 from chitragupta.core import config, events, results
@@ -147,10 +147,6 @@ def build_author_show(name: str) -> AuthorShowPayload:
         path=str(found.path),
         expect=file_digest(found.path),
     )
-
-
-def author_check_verdict(payload: Mapping[str, object]) -> int:
-    return int(bool(payload["problems"]))
 
 
 @results.command(Invocation("profile author check", Positional("name")))

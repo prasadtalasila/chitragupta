@@ -1,0 +1,28 @@
+{
+  "leaf": "profile author card",
+  "help": "Print what a profile asks for in one genre, as a drafting agent reads it",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A profile, as `list` prints it"
+    },
+    {
+      "dest": "genre",
+      "flag": "--genre",
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "The draft's genre, such as survey"
+    }
+  ]
+}

@@ -4,6 +4,10 @@ NOT_IN_A_RUNNING_WEBAPP = "the server refuses to start outside a project, so the
 
 NO_ROUTE: dict[int, NoRoute] = {
     **{
+        number: NoRoute("POSTPONED", "the webapp has no page for author profiles yet", "#1723")
+        for number in range(178, 186)
+    },
+    **{
         number: NoRoute("SETUP_MODE", "`webapp --setup` shows every setting; the webapp does not")
         for number in (166, 167)
     },

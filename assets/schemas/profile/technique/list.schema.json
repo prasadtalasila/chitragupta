@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:profile/technique/list",
+  "title": "TechniqueListPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "profile technique list",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "techniques": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TechniqueRow"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "techniques",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "TechniqueRow": {
+      "title": "TechniqueRow",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "technique",
+            "shape"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "does": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "does"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

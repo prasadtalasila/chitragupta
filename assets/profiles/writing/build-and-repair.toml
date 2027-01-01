@@ -1,0 +1,80 @@
+title = "Build and repair"
+summary = "Start with the plainest version, break it, and mend it."
+genres = ["textbook-chapter", "thesis-chapter"]
+basis = "Selected from the catalogue, and mended after a trial on one chapter."
+never_say = ["repair", "mend", "fault", "price"]
+
+[shape.textbook-chapter]
+chapter = "CS1"
+sections = ["SS1"]
+
+[shape.thesis-chapter]
+sections = ["SS1"]
+
+[[prefers]]
+id = "WE1"
+where = "section"
+core = true
+note = "Say first, in plain words, what each thing is."
+
+[[prefers]]
+id = "WE12"
+where = "section"
+core = true
+
+[[prefers]]
+id = "WE2"
+where = "section"
+core = true
+
+[[prefers]]
+id = "CA4"
+where = "chapter"
+core = true
+
+[[prefers]]
+id = "TH1"
+where = "chapter"
+core = true
+note = "Each return adds a new idea."
+
+[[prefers]]
+id = "WE19"
+note = "Before the first attempt, not in the middle of it."
+
+[[prefers]]
+id = "WE18"
+note = "Where the reader has to choose."
+
+[[prefers]]
+id = "WE4"
+
+[[prefers]]
+id = "EG3"
+
+[[prefers]]
+id = "CA2"
+
+[[prefers]]
+id = "CA3"
+
+[[prefers]]
+id = "CA8"
+
+[[prefers]]
+id = "SA2"
+
+[[prefers]]
+id = "SA6"
+
+[[prefers]]
+id = "SA10"
+
+[[prefers]]
+id = "PF7"
+
+[[prefers]]
+id = "RH1"
+
+[[prefers]]
+id = "NA1"

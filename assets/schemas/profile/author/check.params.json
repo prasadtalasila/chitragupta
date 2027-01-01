@@ -1,0 +1,17 @@
+{
+  "leaf": "profile author check",
+  "help": "Report each problem in one profile; exits 1 when there is one",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A profile, as `list` prints it"
+    }
+  ]
+}

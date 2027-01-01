@@ -70,6 +70,7 @@ that switch.
 | [PROFILES.md](PROFILES.md) | Could one kind of reader follow my draft? How to describe a reader on a card, have an agent read the draft as that reader, and answer what it found |
 | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) | What prose standards do the genre skills follow? (Where they come from is in [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).) |
 | [COMMUNICATION-MODEL.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/COMMUNICATION-MODEL.md) | What should a draft be specified by? A proposal, built only in part: a graph of the subject, a reader profile, a genre and an author profile, with the checks they imply |
+| [AUTHOR-PROFILES.md](AUTHOR-PROFILES.md) | How do I choose, or write, a way of explaining for my drafts? |
 | [technical-repertoire/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/technical-repertoire/README.md) | How do good books explain technical subjects? A catalogue of writing techniques, each with a check, and the twelve books it was drawn from |
 | [reader/](https://github.com/prasadtalasila/chitragupta/blob/main/docs/communication-model/reader/README.md) | Where do the sample reader cards come from? How they were made, two sample profiles behind them, and which have been tried |
 

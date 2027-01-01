@@ -75,6 +75,8 @@ DISPLAY: dict[str, frozenset[str]] = {
         "review coverage": "queries k formats section reason",
         "review feedback": "ground",
         "review provenance": "line formats recheck",
+        "profile author card": "genre",
+        "profile technique list": "family genre",
         "review reader": "card brief formats",
         "review synthesis": "unit formats",
         "review uncited": "genre line formats",

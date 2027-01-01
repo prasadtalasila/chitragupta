@@ -18,7 +18,12 @@ functions. Give the shared body one home both can import, or list the group with
 """
 
 GATE = "the citation gate reads through the first, and its modules change for the gate alone"
+PAYLOAD_TEXT = "each prints the one text of its own document, and no layer needs the other's"
 EXCEPTIONS = {
+    (
+        "chitragupta/cli/profile/author.py::_card",
+        "chitragupta/cli/review/reader.py::_brief",
+    ): PAYLOAD_TEXT,
     (
         "chitragupta/core/markup/citekeys.py::blank_code._blank_match",
         "chitragupta/core/review/verbatim_check/_masking.py::_blank_span",

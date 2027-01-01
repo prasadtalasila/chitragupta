@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:profile/author/list",
+  "title": "AuthorListPayload",
+  "type": "object",
+  "properties": {
+    "verb": {
+      "const": "profile author list",
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AuthorRow"
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "verb",
+    "command",
+    "version",
+    "profiles",
+    "notes"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AuthorRow": {
+      "title": "AuthorRow",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "genres": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sample": {
+          "type": "boolean"
+        },
+        "hides_sample": {
+          "type": "boolean"
+        },
+        "problems": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "summary",
+        "genres",
+        "sample",
+        "hides_sample",
+        "problems"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

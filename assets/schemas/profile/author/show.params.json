@@ -1,0 +1,17 @@
+{
+  "leaf": "profile author show",
+  "help": "One profile's text",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A profile, as `list` prints it"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "leaf": "profile author delete",
+  "help": "Delete one of your profiles",
+  "parameters": [
+    {
+      "dest": "name",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "A profile, as `list` prints it"
+    }
+  ]
+}

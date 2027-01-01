@@ -66,6 +66,8 @@ LINES = {
     173: f"{PY}.profile card copy ece my-ece",
     174: f"{PY}.profile card delete my-ece",
     177: f"{PY}.draft dossier set-card {{d}} ece-me",
+    184: f"{PY}.profile author copy plain-guide my-way",
+    185: f"{PY}.profile author delete my-way",
     176: f"{PY}.review reader {{d}} --card ece --knows 3fa9c21a",
     160: f"{PY}.draft dossier drop-pick {{d}} --heading Gaps --citekey sample_dt_sync_2023"
     " --digest 0a1b2c3d4e5f --apply",
@@ -130,6 +132,8 @@ HUMAN = numbers(
     "draft dossier drop-pick --apply",
     "profile card copy",
     "profile card delete",
+    "profile author copy",
+    "profile author delete",
     "review reader --knows --forgets",
 )
 SIGN_OFF = numbers("draft spec sign", "draft unit accept")

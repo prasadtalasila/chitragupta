@@ -1,0 +1,28 @@
+{
+  "leaf": "profile technique list",
+  "help": "The techniques and shapes a profile can choose",
+  "parameters": [
+    {
+      "dest": "family",
+      "flag": "--family",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Only one family, such as WE; X is your own"
+    },
+    {
+      "dest": "genre",
+      "flag": "--genre",
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Leave out what this genre forbids, such as survey"
+    }
+  ]
+}
