@@ -114,8 +114,8 @@ One chapter was written with a `rule-and-practice` card and one with a
 clearly helpful. One chapter repeated a check ("ten times") from its card in the
 text, so every card now says that its checks are not for the text.
 
-**The two cards are kept** in `assets/profiles/writing/cards/`, named
-`<profile>.<genre>.md`, beside where the profiles will be. Two things differ from
+**The two cards are kept** in `assets/profiles/writing/cards/handwritten/`, named
+`<profile>.<genre>.md` (owner, 2027-01-01). Two things differ from
 the trial: the line about the checks, and "the oven" became "the chapter's own
 example". The headings are now Markdown. They were made by hand, and no command
 reads them yet.
@@ -228,9 +228,9 @@ A profile that fails cannot make a card. It can always be opened and mended.
 
 `card(profile, genre)` is plain code with no model. The same inputs give the
 same text. It is printed, and an author's project never stores one. The two
-hand-made cards in `assets/profiles/writing/cards/` are what the generator is
-compared with. Once it makes both, its output replaces them, and a test fails
-when a file there is out of date.
+hand-made cards in `assets/profiles/writing/cards/handwritten/` are what the
+generator is compared with. The generated ones stand one folder up, and a test
+fails when one of those is out of date.
 
 1. **Order.** The chapter shape's steps in words, then the section shapes'. With
    none, the genre's own order stands, and the card says so. **Where a genre
@@ -267,7 +267,9 @@ deep-research report can use.
 | `claim-and-rival` | defend a claim, and hear its rivals fairly | textbook, thesis chapter, deep research |
 | `plain-guide` | everyday comparisons, gentle pacing | textbook, survey, thesis chapter, deep research |
 
-Each draft selection has 16 to 19 techniques. Measured against the published
+Each draft selection had 16 to 19 techniques. `rule-and-practice` and
+`plain-guide` were then cut to 7 and 9, to come near their trial cards: what a
+shape or the genre already asks for is not chosen again. Measured against the published
 marks, each draws on all twelve books, none of which shows every technique in it.
 `rule-and-practice` leans on OpenStax: 14 of its 19, four of them clear habits of
 that book alone (EX1, EX14, EG8, TH5).

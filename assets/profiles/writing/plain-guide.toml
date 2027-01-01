@@ -45,32 +45,5 @@ id = "PF1"
 [[prefers]]
 id = "PF7"
 
-[[prefers]]
-id = "WE9"
-
-[[prefers]]
-id = "EG1"
-
-[[prefers]]
-id = "NA1"
-
-[[prefers]]
-id = "NA5"
-
-[[prefers]]
-id = "NA9"
-
-[[prefers]]
-id = "CA3"
-
-[[prefers]]
-id = "CA5"
-
-[[prefers]]
-id = "CA8"
-
-[[prefers]]
-id = "RH1"
-
 [[avoids]]
 id = "WE14"

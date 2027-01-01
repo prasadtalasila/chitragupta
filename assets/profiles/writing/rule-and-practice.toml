@@ -37,44 +37,11 @@ id = "WE19"
 id = "WE9"
 
 [[prefers]]
-id = "PF6"
-
-[[prefers]]
 id = "NA9"
-
-[[prefers]]
-id = "CA2"
-
-[[prefers]]
-id = "CA8"
-
-[[prefers]]
-id = "CA9"
-
-[[prefers]]
-id = "SA2"
 
 [[prefers]]
 id = "SA5"
 note = "In one sentence."
-
-[[prefers]]
-id = "SA6"
-
-[[prefers]]
-id = "EX1"
-
-[[prefers]]
-id = "EX2"
-
-[[prefers]]
-id = "EX11"
-
-[[prefers]]
-id = "TH5"
-
-[[prefers]]
-id = "RH4"
 
 [[avoids]]
 id = "WE10"

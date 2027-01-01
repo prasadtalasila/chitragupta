@@ -246,8 +246,9 @@ list`, `show`, `check` and `card` read (tier 1, `_RD`); `profile author copy` an
   `rule-and-practice` and `plain-guide` beside the two hand-made ones, and wait.
   The trial was made with the hand-made ones, so the owner decides whether the
   generated ones say the same.
-- [ ] **Step 4: Replace the two hand-made cards** with the generated text, and
-  add a test that fails when either is out of date.
+- [x] **Step 4: Put the generated cards beside them.** The owner keeps the
+  hand-made ones in `cards/handwritten/`. The generated ones stand in `cards/`,
+  and a test fails when either is out of date.
 - [x] **Step 5: Write the pages.** `docs/AUTHOR-PROFILES.md` is a how-to: choose,
   copy, edit, check, print a card, add a technique of your own. The communication
   model takes the one meaning of *author profile*: a named way of writing a book.

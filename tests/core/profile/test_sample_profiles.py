@@ -38,3 +38,14 @@ def test_every_genre_but_the_digest_has_a_sample():
         "tutorial",
         "deep-research",
     }
+
+
+@pytest.mark.parametrize(
+    "path", sorted((config.SAMPLE_PROFILES_DIR / "cards").glob("*.md")), ids=lambda path: path.stem
+)
+def test_a_card_kept_beside_the_samples_is_the_one_the_profile_gives(isolated_config, path):
+    name, genre = path.stem.split(".")
+    made = authors.build_author_card(name, genre=genre)["text"]
+    assert path.read_text(encoding="utf-8") == made, (
+        f"run `chitragupta profile author card {name} --genre {genre}` and save what it prints"
+    )
