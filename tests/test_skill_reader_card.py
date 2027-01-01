@@ -24,7 +24,13 @@ GENRES = (
     "deep-research",
     "skeleton-writer",
 )
-DIRECT = ("draft-reviser", "corpus-reviser", "skeleton-expander", "section-feedback")
+DIRECT = (
+    "draft-reviser",
+    "corpus-reviser",
+    "agenda-reviser",
+    "skeleton-expander",
+    "section-feedback",
+)
 LINE = "`- card:` line"
 
 harnesses = pytest.mark.parametrize("harness", sorted(ROOTS))
@@ -95,7 +101,7 @@ def test_the_read_through_message_does_not_say_how_the_draft_was_made(harness):
 
 def test_the_card_file_names_only_headings_a_card_has():
     named = set(re.findall(r"`## ([^`]+)`", shared(CARD)))
-    assert named == set(HEADINGS) - {"By chapter"}
+    assert named == set(HEADINGS)
 
 
 def test_the_line_the_skills_look_for_is_the_line_that_is_recorded():
@@ -125,3 +131,9 @@ def test_a_new_project_gets_the_card_file(tmp_path):
     init.scaffold(tmp_path / "project")
     found = (tmp_path / "project" / CARD).read_text(encoding="utf-8")
     assert found.replace("python -P -m", "python -m") == shared(CARD)
+
+
+def test_the_known_words_are_those_of_every_part_as_the_other_texts_say():
+    said = collapsed(shared(CARD))
+    assert "The words in the `###` parts under `## Reader` in `scope.md` are known too" in said
+    assert "so use them without explaining them" in opening_step()
