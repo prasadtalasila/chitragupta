@@ -11,7 +11,7 @@ const profile = useProfileStore();
 void profile.load();
 
 const hint = computed(() => {
-  if (form.card === "") return "With no card, the draft is written as it is today.";
+  if (form.card === "") return "With no card, the agent writes for the reader you describe below.";
   return profile.lost(form.card) ? "Choose another card, or No card." : "The agent writes for this reader: it uses the terms they know and explains the others.";
 });
 </script>

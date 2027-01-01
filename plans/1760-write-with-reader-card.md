@@ -262,7 +262,7 @@ the Read as tests.
     when a step is left and opened again. When the cards cannot be loaded, the
     draft can still be made. Hint with a card: "The agent writes for this reader:
     it uses the terms they know and explains the others." Without: "With no card,
-    the draft is written as it is today."
+    the agent writes for the reader you describe below."
   - Simple has **Who is the reader?** between *What is it about?* and *File*, a
     textarea of 3 rows, with the hint "In your own words: what they know, and what
     they want. Advanced also offers reader cards." It has no card list.

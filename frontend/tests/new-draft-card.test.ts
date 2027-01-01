@@ -17,7 +17,7 @@ afterEach(unmountAll);
 const STEP = "2 Reader & scope";
 const WHO = "Who is the reader?";
 const WITH = "The agent writes for this reader: it uses the terms they know and explains the others.";
-const WITHOUT = "With no card, the draft is written as it is today.";
+const WITHOUT = "With no card, the agent writes for the reader you describe below.";
 const cards = { cards: cardList(CARD_ROWS) };
 
 const list = () => document.querySelector<HTMLSelectElement>("[data-new-draft-card]")!;
