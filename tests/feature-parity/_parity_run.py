@@ -32,7 +32,7 @@ SPARE_PATHS = frozenset(
     for method, kinds in (("GET", _routes.READS), ("POST", _routes.WRITES + _routes.AUTHORED))
     for module in kinds
     for route in module.ROUTES
-    if route.slow
+    if route.pooled
 )
 SPARE_REQUESTS = frozenset({("GET", "/api/draft/dossier/status", ("all", "true"))})
 CLI_WORKERS = 8

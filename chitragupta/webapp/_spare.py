@@ -5,11 +5,9 @@ on children: never run a core call on them.
 
 import asyncio
 import functools
-import importlib
 import contextlib
 import json
 import subprocess
-import sys
 import threading
 import time
 from collections.abc import Callable, Hashable, Iterable
@@ -20,15 +18,15 @@ from fastapi import Request
 
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _jobs
-from chitragupta.webapp._spare_worker import framed, read_frame
+from chitragupta.webapp._queue import Asked, Cost, RunQueue
+from chitragupta.webapp._runs import Dropped
+from chitragupta.webapp._spare_child import asked_of, rebuilt, start
 
 THREAD_NAME = "chitragupta-spare"
-# By -c, not -m: no submodule carries a __main__ block (docs/ARCHITECTURE.md).
-WORKER = "import sys; from chitragupta.webapp._spare_worker import main; main(sys.argv[1:])"
-# At most this many slow calls run at once; the rest wait for a slot.
-SLOTS = 2
-# At most this many wait: room for every slow route of one draft at once.
+# Beyond one call a worker, at most this many of a person's wait: every slow route of one draft.
 QUEUED = 8
+# Automatic calls are counted apart, so they never fill the room a person's calls need.
+AUTOMATIC_QUEUED = 8
 # Confirmations have slots of their own: a dialog never waits behind a slow command.
 CONFIRMING = 2
 # Seconds all children together get to end their own calls when the lane closes, before a kill.
@@ -53,50 +51,9 @@ class Ended(Conflict):
     pass
 
 
-# The page tells these two from any other conflict by `REASON`, never by the message.
-class Dropped(Conflict):
-    REASON = "busy"
-    http_status = 503
-
-
+# The page tells this and `Dropped` from any other conflict by `REASON`, never by the message.
 class Full(Conflict):
     REASON = "queue_full"
-
-
-def rebuilt(module: str, name: str, args: tuple, state: dict[str, Any]) -> BaseException:
-    kind = importlib.import_module(module)
-    for part in name.split("."):
-        kind = getattr(kind, part)
-    exc = kind.__new__(kind, *args)
-    exc.args = args
-    exc.__dict__.update(state)
-    return exc
-
-
-def _asked(child: subprocess.Popen, request: tuple[str, str, dict[str, Any]]) -> Any | None:
-    # Stdin stays open until the answer is read: a child whose input ends first knows its server is
-    # gone, and ends itself.
-    try:
-        child.stdin.write(framed(request))  # type: ignore[union-attr]
-        child.stdin.flush()  # type: ignore[union-attr]
-        return read_frame(child.stdout)  # type: ignore[arg-type]
-    except (OSError, ValueError):
-        return None
-    finally:
-        with contextlib.suppress(OSError):
-            child.stdin.close()  # type: ignore[union-attr]
-        child.stdout.close()  # type: ignore[union-attr]
-        child.wait()
-
-
-def start(warm: tuple[str, ...], env: dict[str, str]) -> subprocess.Popen:
-    # -P: the working directory never shadows the package the server runs.
-    return subprocess.Popen(
-        [sys.executable, "-P", "-c", WORKER, *warm],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        env=env,
-    )
 
 
 class _Shared:
@@ -128,8 +85,15 @@ def key(mode: str, fn: Callable[..., Any], kwargs: dict[str, Any]) -> tuple[str,
 
 
 class Spares:
-    def __init__(self, warm: tuple[str, ...], spawn: Spawn = start) -> None:
-        self.lanes = ThreadPoolExecutor(max_workers=SLOTS, thread_name_prefix=THREAD_NAME)
+    def __init__(
+        self,
+        warm: tuple[str, ...],
+        spawn: Spawn = start,
+        workers: int = 3,
+        slow_workers: int = 2,
+    ) -> None:
+        self.lanes = RunQueue(workers, slow_workers, THREAD_NAME)
+        self._workers = workers
         self.confirming = ThreadPoolExecutor(
             max_workers=CONFIRMING, thread_name_prefix=f"{THREAD_NAME}-confirm"
         )
@@ -137,41 +101,48 @@ class Spares:
         self._warm = warm
         self._spawn = spawn
         self._lock = threading.Lock()
-        self._ready: subprocess.Popen | None = None
-        self._ready_env: dict[str, str] | None = None
+        self._ready: list[tuple[subprocess.Popen, dict[str, str]]] = []
         self._running: set[subprocess.Popen] = set()
-        self._keys: set[Hashable] = set()
+        self._keys: dict[Hashable, Asked] = {}
         self._closed = False
 
     def prime(self) -> None:
         env = _jobs.environment()
         with self._lock:
-            if not self._closed and self._ready is None:
-                self._ready, self._ready_env = self._spawn(self._warm, env), env
+            if not self._closed:
+                self._fill(env)
+
+    # Only under the lock.
+    def _fill(self, env: dict[str, str]) -> None:
+        while len(self._ready) < self._workers:
+            self._ready.append((self._spawn(self._warm, env), env))
 
     # A spare started under another environment (PATH, the project) would
     # not answer as a call started now would: it is ended, not used.
     def _take(self) -> subprocess.Popen:
         env = _jobs.environment()
+        taken, unfit = None, []
         with self._lock:
             if self._closed:
                 raise Conflict(STOPPED)
-            ready, stale = self._ready, None
-            if ready is not None and ready.poll() is None and self._ready_env == env:
-                taken = ready
-            else:
-                taken, stale = self._spawn(self._warm, env), ready
-            self._ready, self._ready_env = self._spawn(self._warm, env), env
+            while self._ready and taken is None:
+                child, started_under = self._ready.pop(0)
+                if child.poll() is None and started_under == env:
+                    taken = child
+                else:
+                    unfit.append(child)
+            taken = taken or self._spawn(self._warm, env)
+            self._fill(env)
             self._running.add(taken)
-        if stale is not None:
-            stale.kill()
-            stale.wait()
+        for child in unfit:
+            child.kill()
+            child.wait()
         return taken
 
     def run(self, fn: Callable[..., T], kwargs: dict[str, Any]) -> T:
         child = self._take()
         try:
-            answer = _asked(child, (fn.__module__, fn.__qualname__, kwargs))
+            answer = asked_of(child, (fn.__module__, fn.__qualname__, kwargs))
         finally:
             with self._lock:
                 self._running.discard(child)
@@ -182,21 +153,34 @@ class Spares:
             raise rebuilt(*value)
         return value
 
-    def submit(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> Future:
+    def submit(
+        self,
+        called: Hashable,
+        fn: Callable[..., T],
+        kwargs: dict[str, Any],
+        cost: Cost = Cost.SLOW,
+        asked: Asked = Asked.PERSON,
+    ) -> Future:
         """Refused while an identical call (`called`) runs or waits, and past the bound. Cancelling
-        the future before its slot frees drops it unrun.
+        the future before a worker takes it drops it unrun.
         """
         with self._lock:
             if self._closed:
                 raise Conflict(STOPPED)
             if called in self._keys:
                 raise Dropped(DROPPED)
-            if len(self._keys) >= SLOTS + QUEUED:
-                raise Full(FULL.format(count=len(self._keys)))
-            self._keys.add(called)
-        queued = self.lanes.submit(self._serve, called, fn, kwargs)
+            self._refuse_past_the_bound(asked)
+            self._keys[called] = asked
+        queued = self.lanes.submit(self._serve, called, fn, kwargs, cost=cost, asked=asked)
         queued.add_done_callback(functools.partial(self._forget, called))
         return queued
+
+    # Only under the lock.
+    def _refuse_past_the_bound(self, asked: Asked) -> None:
+        count = sum(each is asked for each in self._keys.values())
+        bound = AUTOMATIC_QUEUED if asked is Asked.AUTOMATIC else self._workers + QUEUED
+        if count >= bound:
+            raise Full(FULL.format(count=count))
 
     # The key is freed before the answer is set, so a caller that has its
     # answer may ask again at once; the done callback frees a cancelled one.
@@ -208,7 +192,7 @@ class Spares:
 
     def _forget(self, called: Hashable, _future: Future | None = None) -> None:
         with self._lock:
-            self._keys.discard(called)
+            self._keys.pop(called, None)
 
     def share(self, called: Hashable, fn: Callable[..., T], kwargs: dict[str, Any]) -> Future:
         """Joins an identical call (`called`) that is running or waiting. Only for a call that
@@ -250,8 +234,10 @@ class Spares:
     def close(self) -> None:
         with self._lock:
             self._closed = True
-            children = [*self._running, *filter(None, [self._ready])]
-            self._ready = None
+            children = [*self._running, *(child for child, _ in self._ready)]
+            self._ready = []
+        # First, so no waiting call is started on the way down.
+        self.lanes.shutdown()
         # An input that ends is what a dead server looks like: the child ends what its call started.
         for child in children:
             with contextlib.suppress(OSError, ValueError):
@@ -263,14 +249,20 @@ class Spares:
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()
-        self.lanes.shutdown(wait=False, cancel_futures=True)
         self.confirming.shutdown(wait=False, cancel_futures=True)
 
 
-def begin(request: Request, mode: str, fn: Callable[..., T], /, **kwargs: Any) -> Future:
+def begin(
+    request: Request,
+    mode: str,
+    fn: Callable[..., T],
+    /,
+    cost: Cost = Cost.SLOW,
+    **kwargs: Any,
+) -> Future:
     _executor.refuse_if_moved(request.app.state.core)
     spares: Spares = request.app.state.spares
-    return spares.submit(key(mode, fn, kwargs), fn, kwargs)
+    return spares.submit(key(mode, fn, kwargs), fn, kwargs, cost=cost)
 
 
 def _retrieved(future: asyncio.Future) -> None:

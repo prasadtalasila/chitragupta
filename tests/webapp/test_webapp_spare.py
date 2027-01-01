@@ -284,7 +284,7 @@ def test_a_spare_that_answered_exits_by_the_normal_path_when_its_input_closes_at
 
 def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():
     spawner = Spawner((_answer(1),), (_answer(2),))
-    spares = _spare.Spares(WARM, spawn=spawner)
+    spares = _spare.Spares(WARM, spawn=spawner, workers=1)
     spares.prime()
     spares.prime()
     assert len(spawner.children) == 1
@@ -306,7 +306,7 @@ def test_a_spare_is_started_ahead_and_replaced_as_each_read_takes_one():
 
 def test_a_read_with_no_spare_ready_starts_one_and_leaves_another():
     spawner = Spawner((_answer("x"),))
-    spares = _spare.Spares(WARM, spawn=spawner)
+    spares = _spare.Spares(WARM, spawn=spawner, workers=1)
     assert spares.run(builders.where, {}) == "x"
     assert len(spawner.children) == 2
     spares.close()
@@ -314,7 +314,7 @@ def test_a_read_with_no_spare_ready_starts_one_and_leaves_another():
 
 def test_a_spare_that_died_while_waiting_is_replaced_not_used():
     spawner = Spawner((b"",), (_answer("fresh"),))
-    spares = _spare.Spares(WARM, spawn=spawner)
+    spares = _spare.Spares(WARM, spawn=spawner, workers=1)
     spares.prime()
     spawner.children[0][1].kill()
     assert spares.run(builders.where, {}) == "fresh"
@@ -324,7 +324,7 @@ def test_a_spare_that_died_while_waiting_is_replaced_not_used():
 
 def test_a_spare_started_under_another_environment_is_ended_not_used(monkeypatch):
     spawner = Spawner((b"",), (_answer("fresh"),))
-    spares = _spare.Spares(WARM, spawn=spawner)
+    spares = _spare.Spares(WARM, spawn=spawner, workers=1)
     spares.prime()
     monkeypatch.setenv("PATH", "/nowhere")
     assert spares.run(builders.where, {}) == "fresh"
@@ -336,12 +336,45 @@ def test_a_spare_started_under_another_environment_is_ended_not_used(monkeypatch
 
 def test_a_closed_lane_starts_nothing_and_refuses_a_read():
     spawner = Spawner()
-    spares = _spare.Spares(WARM, spawn=spawner)
+    spares = _spare.Spares(WARM, spawn=spawner, workers=1)
     spares.close()
     spares.prime()
     with pytest.raises(Conflict, match="stopping"):
         spares.run(builders.where, {})
     assert spawner.children == []
+
+
+def test_as_many_spares_as_workers_are_started_ahead():
+    spawner = Spawner((_answer(1),))
+    spares = _spare.Spares(WARM, spawn=spawner, workers=3)
+    spares.prime()
+    spares.prime()
+    assert len(spawner.children) == 3
+    assert spares.run(builders.where, {}) == 1
+    assert len(spawner.children) == 4
+    spares.close()
+
+
+def test_ready_spares_that_died_are_all_replaced_not_used():
+    spawner = Spawner((b"",), (b"",), (_answer("third"),))
+    spares = _spare.Spares(WARM, spawn=spawner, workers=3)
+    spares.prime()
+    dead = [child for _, child in spawner.children[:2]]
+    for child in dead:
+        child.kill()
+    assert spares.run(builders.where, {}) == "third"
+    assert all(child.sent is None and child.waited for child in dead)
+    assert len(spares._ready) == 3
+    spares.close()
+
+
+def test_close_leaves_no_ready_spare_running():
+    spawner = Spawner()
+    spares = _spare.Spares(WARM, spawn=spawner, workers=3)
+    spares.prime()
+    spares.close()
+    assert all(child.stdin.shut and child.waited for _, child in spawner.children)
+    assert spares._ready == []
 
 
 def test_close_asks_each_child_to_end_and_kills_none_that_does():
@@ -435,7 +468,7 @@ class Outer:
         pass
 
 
-def test_the_warmed_modules_are_the_slow_routes_builders_modules():
+def test_the_warmed_modules_are_the_pooled_routes_builders_modules():
     assert _spare.modules_of([builders.where, builders.missing, dataclasses.replace]) == (
         "dataclasses",
         "tests.webapp._spare_builders",
@@ -445,12 +478,19 @@ def test_the_warmed_modules_are_the_slow_routes_builders_modules():
         "chitragupta.core.draft.dossier.archive.backups",
         "chitragupta.core.draft.render",
         "chitragupta.core.review.agenda",
+        "chitragupta.core.review.authorship",
+        "chitragupta.core.review.citation_coverage",
         "chitragupta.core.review.citation_provenance",
+        "chitragupta.core.review.citekey_union",
         "chitragupta.core.review.claim_support",
+        "chitragupta.core.review.figure_layout",
+        "chitragupta.core.review.quotation",
         "chitragupta.core.review.reader",
+        "chitragupta.core.review.synthesis",
         "chitragupta.core.review.uncited_prose",
         "chitragupta.core.review.verbatim_cards",
         "chitragupta.core.review.verbatim_check._scan_cmd",
+        "chitragupta.core.review.verbatim_digest",
         "chitragupta.webapp._routes.declare_authored",
         "chitragupta.webapp._routes.project_authored",
         "chitragupta.webapp._routes.reader_known",
@@ -571,10 +611,10 @@ def test_the_lifespan_primes_a_spare_and_ends_it(held_app, monkeypatch):
     spares = app.app.state.spares
     with TestClient(app, base_url=BASE) as client:
         assert client.get("/api/status", headers=AUTH).status_code == 200
-        ready = spares._ready
-        assert ready is not None and ready.poll() is None
-    assert ready.wait(WAIT) is not None
-    assert spares._ready is None
+        ready = [child for child, _ in spares._ready]
+        assert ready and all(child.poll() is None for child in ready)
+    assert all(child.wait(WAIT) is not None for child in ready)
+    assert spares._ready == []
 
 
 def test_a_slow_read_refuses_a_changed_config_file(held_app, tmp_path, monkeypatch):

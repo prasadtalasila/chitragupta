@@ -3,7 +3,9 @@ it. No route takes `write` or `accept`: `review agenda --accept` is a person's s
 regenerable output.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import BeforeValidator, Field
@@ -23,8 +25,9 @@ from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.core.review.verbatim_check import build_verbatim_scan
 from chitragupta.core.review.verbatim_digest import build_digest, build_digest_recheck
 from chitragupta.webapp._paths import confined
+from chitragupta.webapp._queue import Cost
 from chitragupta.webapp._routes._reads import Count, Many, Text, given
-from chitragupta.webapp._routes._writes import DraftBody, SpareRoute, WriteRoute
+from chitragupta.webapp._routes._writes import DraftBody, WriteRoute
 from chitragupta.webapp._routes.review_reads import (
     REFILE,
     RECHECK,
@@ -47,6 +50,9 @@ Formats = Annotated[
 FILED = "File the report"
 FILES = ("written",)
 VERBATIM_REFILE = "/api/review/verbatim/refile"
+DIGEST = "/api/review/digest"
+# Its baseline is usually the filed digest, which the other one rewrites.
+DIGEST_RECHECK = "/api/review/digest/baseline"
 Unit = Literal["paragraph", "section", "document"]
 
 
@@ -95,7 +101,18 @@ def _formats_last(body: type[Filed]) -> tuple[str, ...]:
     return (*(name for name in body.model_fields if name != "formats"), "formats")
 
 
-def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> WriteRoute:
+# Rendering what is filed takes most of a minute: such a re-file takes a slow place.
+def _refiling(aid: str) -> Callable[[Mapping[str, Any]], Cost]:
+    def priced(arguments: Mapping[str, Any]) -> Cost:
+        renders = len(review.filed_formats(Path(arguments["draft"]), aid)) > 1
+        return Cost.SLOW if renders else Cost.QUICK
+
+    return priced
+
+
+def _write(
+    path: str, row: int, builder, body=Filed, extra=lambda _: {}, cost: Cost = Cost.SLOW
+) -> WriteRoute:
     return WriteRoute(
         f"/api/review/{path}/write",
         row,
@@ -106,10 +123,11 @@ def _write(path: str, row: int, builder, body=Filed, extra=lambda _: {}) -> Writ
         order=_formats_last(body),
         files=FILES,
         beside=True,
+        cost=cost,
     )
 
 
-ROUTES = (
+_ROUTES = (
     WriteRoute(
         "/api/review/provenance",
         61,
@@ -119,8 +137,9 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
     ),
-    SpareRoute(
+    WriteRoute(
         RECHECK,
         61,
         DraftBody,
@@ -129,6 +148,8 @@ ROUTES = (
         label="Check the changed sentences",
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
+        priced=_refiling("provenance"),
     ),
     WriteRoute(
         SCAN_WRITE,
@@ -141,8 +162,9 @@ ROUTES = (
         order=_formats_last(Scan),
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
-    SpareRoute(
+    WriteRoute(
         VERBATIM_REFILE,
         64,
         DraftBody,
@@ -152,6 +174,8 @@ ROUTES = (
         label="Re-file the verbatim report",
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
+        priced=_refiling("verbatim"),
     ),
     _write(
         "coverage",
@@ -160,10 +184,17 @@ ROUTES = (
         Coverage,
         lambda b: {"queries": list(b.queries or ()), **given(k=b.k)},
     ),
-    _write("synthesis", 70, build_synthesis, Synthesis, lambda b: {"unit": b.unit}),
+    _write(
+        "synthesis",
+        70,
+        build_synthesis,
+        Synthesis,
+        lambda b: {"unit": b.unit},
+        cost=Cost.QUICK,
+    ),
     _write("figure", 72, build_figure),
-    _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}),
-    SpareRoute(
+    _write("uncited", 74, build_uncited, Uncited, lambda b: {"genre": b.genre}, cost=Cost.QUICK),
+    WriteRoute(
         REFILE,
         74,
         DraftBody,
@@ -177,8 +208,10 @@ ROUTES = (
         label="Re-file the uncited report",
         files=FILES,
         beside=True,
+        cost=Cost.QUICK,
+        priced=_refiling("uncited"),
     ),
-    _write("quotation", 76, build_quotation),
+    _write("quotation", 76, build_quotation, cost=Cost.QUICK),
     WriteRoute(
         SUPPORT_WRITE,
         78,
@@ -188,9 +221,10 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
     _write("union", 80, build_union),
-    _write("authorship", 122, build_authorship),
+    _write("authorship", 122, build_authorship, cost=Cost.QUICK),
     WriteRoute(
         "/api/review/agenda",
         81,
@@ -200,6 +234,7 @@ ROUTES = (
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
     WriteRoute(
         "/api/review/agenda/baseline",
@@ -210,25 +245,32 @@ ROUTES = (
         label="Recheck against a baseline",
         order=_formats_last(Recheck),
         files=FILES,
+        cost=Cost.SLOW,
     ),
     WriteRoute(
-        "/api/review/digest",
+        DIGEST,
         84,
         Filed,
         build_digest,
         _filed,
+        excludes=(DIGEST_RECHECK,),
         label=FILED,
         files=FILES,
         beside=True,
+        cost=Cost.SLOW,
     ),
     WriteRoute(
-        "/api/review/digest/baseline",
+        DIGEST_RECHECK,
         85,
         Recheck,
         build_digest_recheck,
         _recheck,
+        excludes=(DIGEST,),
         label="Recheck against a baseline",
         order=_formats_last(Recheck),
         files=FILES,
+        cost=Cost.SLOW,
     ),
 )
+# Two calls with other options would write the same report at once, now that none shares a thread.
+ROUTES = tuple(replace(route, excludes=(*route.excludes, route.path)) for route in _ROUTES)

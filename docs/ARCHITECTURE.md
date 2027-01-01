@@ -340,16 +340,16 @@ flowchart TB
 
   PAGE["<b>the page</b><br/>one tab, one token"]
   GUARD{{"<b>guards</b>, in a fixed order<br/>Host · method · Origin · token · body size"}}
-  SRV["<b>THE SERVER PROCESS</b> · loopback only<br/><b>the core thread</b> (<code>_executor.py</code>): every quick builder, one at a time<br/><b>the event loop</b>: starts jobs, streams their lines and the agent's events"]
+  SRV["<b>THE SERVER PROCESS</b> · loopback only<br/><b>the core thread</b> (<code>_executor.py</code>): every quick builder that is not a check, one at a time<br/><b>the event loop</b>: starts jobs, streams their lines and the agent's events"]
 
-  SPARE["<b>slow verbs</b><br/><code>_spare.py</code><br/>a process per call<br/>2 run · 8 wait<br/>2 more slots for<br/>slow confirmations"]
+  SPARE["<b>checks, slow verbs</b><br/><code>_spare.py</code><br/>a process per call<br/>3 run, 2 of them slow<br/>2 more slots for<br/>slow confirmations"]
   JOBS["<b>jobs</b><br/><code>_jobs.py</code><br/>one <code>corpus sync</code><br/>or <code>enrich</code><br/>one <code>draft book</code><br/><code>assemble</code>"]
   SEARCH["<b>semantic search</b><br/><code>_searcher.py</code><br/>one child, models<br/>kept loaded; ends<br/>when a sync or<br/>enrich starts"]
   AGENT["<b>the agent</b><br/><code>agent/</code><br/>one harness<br/>session per tab"]
   LOCK[/"<b>pipeline.lock.db</b><br/>the write lock"/]
 
   PAGE --> GUARD --> SRV
-  SRV -. "marked slow" .-> SPARE
+  SRV -. "check or slow" .-> SPARE
   SRV -. "a child command" .-> JOBS
   SRV -. "one at a time" .-> SEARCH
   SRV <-. "each tool call judged<br/>by <code>core/policy/</code>" .-> AGENT
@@ -367,15 +367,18 @@ flowchart TB
   classDef absent fill:#FFFFFF,stroke:#8C8C8C,stroke-width:1.2px,stroke-dasharray:4 3,color:#1A1A1A
 ```
 
-- **Slow verbs** (`review verbatim scan`, `review verbatim-cards`,
-  `review agenda`, `review support`, `draft render`, `draft dossier
-  declare-author`, `draft dossier backups`, and `dossier status` over
-  every draft) each run in a fresh process that serves one call
-  (`_spare.py`), and ends itself,
-  with the pandoc and TeX engine of a render it started, if the server
-  dies or stops before taking its answer. Two run at once and
-  eight wait; an identical request is dropped with `503`, and one past
-  the queue is refused with `409`.
+- **Checks and slow verbs** (every `review` report the webapp files, the
+  `review verbatim-cards` read, `review verbatim scan`, `review agenda`,
+  `review support`, `draft render`, `draft dossier declare-author`, `draft
+  dossier backups`, and `dossier status` over every draft) each run in a
+  process that serves one call (`_spare.py`), and ends itself, with the
+  pandoc and TeX engine of a render it started, if the server dies or
+  stops before taking its answer. The server keeps `[checks].workers`
+  processes ready, beside those running, and runs that many calls at
+  once. Slow ones take at most `[checks].slow_workers`, so a quick check
+  does not wait behind them (`_queue.py`). A person's call starts before
+  an automatic one. A fixed number more wait; an identical request is
+  dropped with `503`, and one past the bound is refused with `409`.
 - **Slow confirmations** (those of `declare-author`, `dossier restore` and
   measuring a style's papers) run in the same kind of process, in two slots
   of their own, so a dialog never waits behind a slow verb. One asked for

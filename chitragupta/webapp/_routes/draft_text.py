@@ -30,6 +30,7 @@ from chitragupta.core.refusals import Conflict, NotFound, Refusal
 from chitragupta.core.text_digest import file_digest
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import DRAFTS, MAX_PATH, confined, refused
+from chitragupta.webapp._queue import Cost
 from chitragupta.webapp._routes._authored import (
     Changed,
     Expect,
@@ -220,7 +221,7 @@ def _record_later(request: Request, draft: str) -> None:
     # The save waits in the dossier until some recording finds it, so a full or busy lane loses
     # nothing.
     try:
-        _spare.begin(request, "authorship", authorship.drain, draft=draft)
+        _spare.begin(request, "authorship", authorship.drain, cost=Cost.QUICK, draft=draft)
     except Conflict as refusal:
         log.info("a Save waits to be recorded: %s", refusal)
 

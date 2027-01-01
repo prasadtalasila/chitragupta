@@ -127,4 +127,4 @@ def test_both_presets_are_refused(client, citations_corpus):
 
 def test_the_view_runs_on_the_ordinary_lane():
     (route,) = citation_reads.ROUTES
-    assert not route.slow
+    assert not route.pooled

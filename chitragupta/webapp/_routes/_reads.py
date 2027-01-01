@@ -25,6 +25,7 @@ from chitragupta.core.profile.cards import named, reader_named
 from chitragupta.core.results import printed
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._paths import MAX_PATH, confined, refused
+from chitragupta.webapp._queue import Cost
 
 MAX_ITEMS = 64
 MAX_COUNT = 10_000
@@ -58,6 +59,10 @@ def book(model: Book) -> str:
     return confined(model.book, "book")
 
 
+def takes_lane(cost: Cost | None, builder: Callable[..., Any]) -> bool:
+    return cost is not None or results.slow(builder)
+
+
 @dataclass(frozen=True)
 class ReadRoute:
     path: str
@@ -69,6 +74,8 @@ class ReadRoute:
     extra: Callable[[Request, dict[str, Any]], dict[str, Any]] | None = None
     # A field's parameter in the command's generated spec, where the two names differ.
     renamed: Mapping[str, str] | None = None
+    # Set, the call runs in the lane at this cost; unset, only a slow verb's builder does.
+    cost: Cost | None = None
 
     @property
     def leaf(self) -> str | None:
@@ -79,8 +86,8 @@ class ReadRoute:
         return tuple(self.query.model_fields)
 
     @property
-    def slow(self) -> bool:
-        return results.slow(self.builder)
+    def pooled(self) -> bool:
+        return takes_lane(self.cost, self.builder)
 
 
 # Only for the routes that had a handler of their own before they were rows: a bad request must get
@@ -134,8 +141,9 @@ def validated(request: Request, query: type[Query]) -> Query:
 
 async def _answered(request: Request, route: ReadRoute, arguments: dict[str, Any]) -> JSONResponse:
     kwargs = {**arguments, "write_scope": READ}
-    if route.slow:
-        payload = await _spare.call(request, "read", route.builder, **kwargs)
+    if route.pooled:
+        cost = route.cost or Cost.SLOW
+        payload = await _spare.call(request, "read", route.builder, cost=cost, **kwargs)
     else:
         payload = await _executor.call(request, route.builder, **kwargs)
     if route.extra:

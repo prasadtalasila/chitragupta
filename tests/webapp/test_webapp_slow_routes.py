@@ -10,14 +10,16 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import results
+from chitragupta.core import results, review
 from chitragupta.core.corpus.enrich.run import build_enrich
 from chitragupta.core.corpus.sync import build_sync
 from chitragupta.core.draft.render import build_render
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _routes, _spare, drafts
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _authored, _writes, review_reads, review_writes
+from chitragupta.webapp import _runs
+from chitragupta.webapp._queue import Cost
+from chitragupta.webapp._routes import _authored, draft_text, review_reads, review_writes
 from tests.webapp import _spare_builders as builders
 from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
@@ -37,12 +39,52 @@ def _expect(path, draft):
     return _authored.watched(_authored._named(builders.__name__, path), {"draft": str(draft)})
 
 
-def _slow(module):
-    return {route.path for route in module.ROUTES if route.slow}
+QUICK_WRITES = {
+    "/api/review/provenance",
+    RECHECK,
+    review_writes.VERBATIM_REFILE,
+    "/api/review/synthesis/write",
+    "/api/review/uncited/write",
+    "/api/review/uncited/refile",
+    "/api/review/quotation/write",
+    "/api/review/authorship/write",
+}
+SLOW_WRITES = {
+    SCAN_WRITE,
+    "/api/review/coverage/write",
+    "/api/review/figure/write",
+    "/api/review/support/write",
+    "/api/review/union/write",
+    "/api/review/agenda",
+    "/api/review/agenda/baseline",
+    "/api/review/digest",
+    "/api/review/digest/baseline",
+}
 
 
-def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
-    assert set().union(*map(_slow, _routes.READS)) == {
+def _pooled(module):
+    return {route.path for route in module.ROUTES if route.pooled}
+
+
+def test_every_review_write_is_marked_with_its_cost():
+    marked = {route.path: route.cost for route in review_writes.ROUTES}
+    assert marked == {
+        **dict.fromkeys(QUICK_WRITES, Cost.QUICK),
+        **dict.fromkeys(SLOW_WRITES, Cost.SLOW),
+    }
+
+
+def test_the_cards_read_and_the_authorship_drain_are_quick(monkeypatch):
+    cards = next(r for r in review_reads.ROUTES if r.path == "/api/review/verbatim-cards")
+    assert cards.cost is Cost.QUICK
+    asked = []
+    monkeypatch.setattr(_spare, "begin", lambda *_args, **options: asked.append(options))
+    draft_text._record_later(None, "content/drafts/x.md")
+    assert asked == [{"cost": Cost.QUICK, "draft": "content/drafts/x.md"}]
+
+
+def test_every_check_and_every_slow_verb_takes_the_lane():
+    assert set().union(*map(_pooled, _routes.READS)) == {
         SCAN,
         "/api/review/support",
         "/api/review/agenda",
@@ -51,17 +93,12 @@ def test_every_route_of_a_slow_verb_and_no_other_takes_the_lane():
         "/api/review/reader",
         "/api/review/reader/brief",
     }
-    assert set().union(*map(_slow, _routes.WRITES)) == {
-        SCAN_WRITE,
-        "/api/review/support/write",
-        "/api/review/agenda",
-        "/api/review/agenda/baseline",
+    assert set().union(*map(_pooled, _routes.WRITES)) == {
+        *QUICK_WRITES,
+        *SLOW_WRITES,
         "/api/draft/render",
-        RECHECK,
-        "/api/review/uncited/refile",
-        "/api/review/verbatim/refile",
     }
-    assert set().union(*map(_slow, _routes.AUTHORED)) == {
+    assert set().union(*map(_pooled, _routes.AUTHORED)) == {
         "/api/review/agenda/accept",
         "/api/review/agenda/unaccept",
         "/api/draft/dossier/declare-author",
@@ -79,6 +116,9 @@ def test_the_core_executor_refuses_a_slow_verbs_builder():
     with pytest.raises(ValueError, match="build_render"):
         _executor.begin(core, build_render, "content/drafts/a.md")
     core.shutdown(wait=True)
+
+
+EVERY_WRITE = review_writes.ROUTES
 
 
 @pytest.fixture
@@ -120,10 +160,10 @@ def test_a_slow_write_runs_in_a_child_drops_a_duplicate_and_frees_the_core(slow_
     first, again, quick = asyncio.run(body())
     assert first.status_code == 200 and first.json()["pid"] != os.getpid()
     assert again.status_code == 503
-    assert again.json()["refusal"]["message"] == _writes.BUSY
-    assert "dropped and did not run" in _writes.BUSY
+    assert again.json()["refusal"]["message"] == _runs.BUSY
+    assert "dropped and did not run" in _runs.BUSY
     assert quick.name == f"{_executor.THREAD_NAME}_0"
-    assert slow_app.app.state.writing == set()
+    assert list(slow_app.app.state.writing) == []
 
 
 def test_every_dossiers_drift_runs_in_a_child_and_a_quick_read_answers_meanwhile(
@@ -234,7 +274,7 @@ def test_a_queued_read_whose_client_left_never_starts(slow_app, gates):
     answers = asyncio.run(body())
     assert [answer.status_code for answer in answers] == [200, 200]
     assert sorted(ran) == ["a", "b"]
-    assert spares._keys == set()
+    assert spares._keys == {}
 
 
 def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gates, monkeypatch):
@@ -242,10 +282,11 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
 
     async def body():
         async with posting_client(slow_app) as client:
-            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
-            await _started(slow_app.app.state.spares, 2)
-            past = await client.get(SCAN, params={"draft": "c"})
-            for name in "ab":
+            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "abc"]
+            while len(slow_app.app.state.spares._keys) < 3:
+                await asyncio.sleep(0.02)
+            past = await client.get(SCAN, params={"draft": "d"})
+            for name in "abc":
                 (gates / name).write_text("go", encoding="utf-8")
             await asyncio.gather(*busy)
             return past
@@ -253,8 +294,90 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
     past = asyncio.run(body())
     assert past.status_code == 409
     refusal = past.json()["refusal"]
-    said = _spare.FULL.format(count=_spare.SLOTS)
+    said = _spare.FULL.format(count=3)
     assert (refusal["reason"], refusal["message"]) == ("queue_full", said)
+
+
+def test_a_write_the_lane_refuses_is_not_left_in_flight(slow_app, monkeypatch):
+    def full(*_args, **_options):
+        raise _spare.Full("full")
+
+    monkeypatch.setattr(slow_app.app.state.spares, "submit", full)
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            return await client.post(SCAN_WRITE, json={"draft": "content/drafts/x.md"})
+
+    assert asyncio.run(body()).status_code == 409
+    assert list(slow_app.app.state.writing) == []
+
+
+@pytest.fixture
+def quick_app(slow_app, app_dir, sessions, monkeypatch):
+    monkeypatch.setitem(results.REGISTRY, "review quotation", [builders.named])
+    held = review_writes.ROUTES[0]
+    quick = dataclasses.replace(
+        next(route for route in EVERY_WRITE if route.path == "/api/review/quotation/write"),
+        builder=builders.named,
+        arguments=lambda body: {"draft": body.draft},
+    )
+    monkeypatch.setattr(review_writes, "ROUTES", (held, quick))
+    built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
+    yield built
+    built.app.state.spares.close()
+    built.app.state.core.shutdown(wait=True)
+
+
+def test_a_quick_check_answers_while_two_slow_calls_run_and_a_third_waits(quick_app, gates):
+    spares = quick_app.app.state.spares
+
+    async def body():
+        async with posting_client(quick_app) as client:
+            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
+            await _started(spares, 2)
+            clicked = asyncio.create_task(client.post(SCAN_WRITE, json={"draft": "c"}))
+            while len(spares._keys) < 3:
+                await asyncio.sleep(0.02)
+            again = await client.post(SCAN_WRITE, json={"draft": "c"})
+            quick = await client.post("/api/review/quotation/write", json={"draft": "d"})
+            waiting = not clicked.done()
+            for name in "abc":
+                (gates / name).write_text("go", encoding="utf-8")
+            await asyncio.gather(*busy, clicked)
+            return again, quick, waiting
+
+    again, quick, waiting = asyncio.run(body())
+    assert again.status_code == 503 and again.json()["refusal"]["reason"] == "busy"
+    assert quick.status_code == 200 and waiting
+
+
+@pytest.mark.parametrize(
+    ("path", "aid"),
+    [
+        (RECHECK, "provenance"),
+        ("/api/review/uncited/refile", "uncited"),
+        (review_writes.VERBATIM_REFILE, "verbatim"),
+    ],
+)
+def test_a_refile_takes_a_slow_place_only_while_it_has_a_render_to_replace(project, path, aid):
+    route = next(route for route in EVERY_WRITE if route.path == path)
+    draft = project / "content" / "drafts" / f"costed-{aid}.md"
+    arguments = {"draft": str(draft)}
+    assert route.cost_of(arguments) is Cost.QUICK
+    rendered = review.report_path(draft, aid, "pdf")
+    rendered.parent.mkdir(parents=True, exist_ok=True)
+    rendered.write_bytes(b"")
+    assert route.cost_of(arguments) is Cost.SLOW
+
+
+def test_a_review_write_excludes_another_of_its_own_route_on_the_draft():
+    assert all(route.path in route.excludes for route in EVERY_WRITE)
+
+
+def test_a_digest_and_its_baseline_recheck_never_file_at_once():
+    routes = {route.path: route for route in EVERY_WRITE}
+    assert "/api/review/digest/baseline" in routes["/api/review/digest"].excludes
+    assert "/api/review/digest" in routes["/api/review/digest/baseline"].excludes
 
 
 def _confirmed(client, draft):
@@ -354,7 +477,10 @@ def test_a_client_that_disconnects_is_told_so_when_the_cancel_reaches_the_answer
 @pytest.fixture
 def recheck_app(project, app_dir, sessions, monkeypatch, gates):
     recheck = next(route for route in review_writes.ROUTES if route.path == RECHECK)
-    held = {"builder": builders.held, "arguments": lambda body: {"gate": str(gates / "recheck")}}
+    held = {
+        "builder": builders.held,
+        "arguments": lambda body: {"gate": str(gates / "recheck"), "draft": body.draft},
+    }
     monkeypatch.setattr(review_writes, "ROUTES", (dataclasses.replace(recheck, **held),))
     built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
     yield built
@@ -459,7 +585,7 @@ def test_a_confirmation_does_not_wait_for_slow_commands_that_hold_every_slot(
     async def body():
         async with posting_client(slow_app) as client:
             busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
-            await _started(slow_app.app.state.spares, _spare.SLOTS)
+            await _started(slow_app.app.state.spares, 2)
             said = await _ponder(client, draft)
             waiting = not any(one.done() for one in busy)
             for name in "ab":

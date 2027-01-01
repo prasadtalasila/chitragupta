@@ -707,6 +707,41 @@ class TestModuleReloadWithEnvOverrides:
         monkeypatch.delenv("WEBAPP_MIN_PASSAGE_CHARS")
         importlib.reload(config)
 
+    def test_checks_workers_default_to_three_and_two_slow(self, monkeypatch, _empty_config_toml):
+        monkeypatch.delenv("CHECKS_WORKERS", raising=False)
+        monkeypatch.delenv("CHECKS_SLOW_WORKERS", raising=False)
+        importlib.reload(config)
+        assert config.CHECK_WORKERS == 3
+        assert config.SLOW_CHECK_WORKERS == 2
+
+    def test_checks_workers_are_read_from_the_checks_table(self, tmp_path, monkeypatch):
+        toml = tmp_path / "config.toml"
+        toml.write_text("[checks]\nworkers = 5\nslow_workers = 4\n", encoding="utf-8")
+        monkeypatch.setenv("CONFIG_PATH", str(toml))
+        monkeypatch.delenv("CHECKS_WORKERS", raising=False)
+        monkeypatch.delenv("CHECKS_SLOW_WORKERS", raising=False)
+        importlib.reload(config)
+        assert (config.CHECK_WORKERS, config.SLOW_CHECK_WORKERS) == (5, 4)
+
+    @pytest.mark.parametrize(
+        ("workers", "slow", "named"),
+        [
+            ("1", "1", "checks/workers"),
+            ("3", "3", "checks/slow_workers"),
+            ("3", "4", "checks/slow_workers"),
+        ],
+    )
+    def test_checks_workers_that_leave_no_quick_worker_are_rejected(
+        self, monkeypatch, _empty_config_toml, workers, slow, named
+    ):
+        monkeypatch.setenv("CHECKS_WORKERS", workers)
+        monkeypatch.setenv("CHECKS_SLOW_WORKERS", slow)
+        with pytest.raises(config_load.ConfigValueError, match=named):
+            importlib.reload(config)
+        monkeypatch.delenv("CHECKS_WORKERS")
+        monkeypatch.delenv("CHECKS_SLOW_WORKERS")
+        importlib.reload(config)
+
 
 class TestGetOptionalPositiveInt:
     @pytest.fixture(autouse=True)

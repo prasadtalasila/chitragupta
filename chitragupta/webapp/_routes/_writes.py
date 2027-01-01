@@ -18,12 +18,8 @@ from chitragupta.core import results
 from chitragupta.core.policy import rows
 from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.webapp import _executor, _spare
-from chitragupta.webapp._routes._reads import Text
-
-BUSY = (
-    "This output is already being produced, so this request was dropped and did not run; "
-    "the result will be on disk when the first one finishes."
-)
+from chitragupta.webapp._queue import Cost
+from chitragupta.webapp._routes._reads import Text, takes_lane
 
 
 class Body(BaseModel):
@@ -57,6 +53,10 @@ class WriteRoute:
     # Drawn as a second button on the read view of the same command, which sends that view's values
     # the route takes; otherwise its own entry.
     beside: bool = field(default=False, kw_only=True)
+    # Set, the call runs in the lane at this cost; unset, only a slow verb's builder does.
+    cost: Cost | None = field(default=None, kw_only=True)
+    # For a route whose cost depends on the call, in place of `cost`.
+    priced: Callable[[Mapping[str, Any]], Cost] | None = field(default=None, kw_only=True)
     mode = "write"
 
     @property
@@ -72,19 +72,12 @@ class WriteRoute:
         """The payload's keys `--json` does not print yet, which a route returns all the same."""
         return results.unprinted(self.builder)
 
-    @property
-    def slow(self) -> bool:
-        return results.slow(self.builder)
-
-
-@dataclass(frozen=True)
-class SpareRoute(WriteRoute):
-    """A write of a quick verb that a page sends on its own, after every
-    save: it runs in the slow lane so it never holds the core thread."""
+    def cost_of(self, arguments: Mapping[str, Any]) -> Cost:
+        return self.priced(arguments) if self.priced else self.cost or Cost.SLOW
 
     @property
-    def slow(self) -> bool:
-        return True
+    def pooled(self) -> bool:
+        return takes_lane(self.cost, self.builder)
 
 
 def body_key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
@@ -93,39 +86,40 @@ def body_key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
 
 def in_flight(request: Request, path: str, draft: Any) -> bool:
     """Whether `written` would refuse an identical write now: a page asks before sending."""
-    named = str(draft)
-    return any(
-        key.startswith(path + "{") and json.loads(key[len(path) :]).get("draft") == named
-        for key in request.app.state.writing
-    )
+    return request.app.state.writing.holds(path, str(draft))
 
 
 # From the core's own future, not the route's `finally`: a client that leaves cancels the route's
 # await while the call runs on, and a second click must still meet the 409 until the call ends.
-def _released(writing: set[str], key: str) -> Callable[[asyncio.Future], None]:
-    def release(future: asyncio.Future) -> None:
-        writing.discard(key)
+def _released(release: Callable[[], None]) -> Callable[[asyncio.Future], None]:
+    def done(future: asyncio.Future) -> None:
+        release()
         if not future.cancelled():
             future.exception()
 
-    return release
+    return done
 
 
 async def written(
     request: Request, route: WriteRoute, arguments: Mapping[str, Any], fn: Callable, /, **kwargs
 ) -> Any:
     """Refused while the same write is in flight."""
-    key = body_key(route, arguments)
-    writing = request.app.state.writing
-    if key in writing or any(in_flight(request, p, arguments["draft"]) for p in route.excludes):
-        raise _spare.Dropped(BUSY)
-    queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
-    if queued is None:
-        future = _executor.begin(request.app.state.core, fn, **kwargs)
-    else:
-        future = asyncio.wrap_future(queued)
-    writing.add(key)
-    future.add_done_callback(_released(writing, key))
+    release = request.app.state.writing.claim(
+        body_key(route, arguments), str(arguments.get("draft")), route.path, route.excludes
+    )
+    try:
+        queued = None
+        if route.pooled:
+            cost = route.cost_of(arguments)
+            queued = _spare.begin(request, route.mode, fn, cost=cost, **kwargs)
+        if queued is None:
+            future = _executor.begin(request.app.state.core, fn, **kwargs)
+        else:
+            future = asyncio.wrap_future(queued)
+    except BaseException:
+        release()
+        raise
+    future.add_done_callback(_released(release))
     if queued is None:
         return await asyncio.shield(future)
     return await _spare.waited(request, queued, future)

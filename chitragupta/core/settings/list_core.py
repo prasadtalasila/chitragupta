@@ -1,5 +1,5 @@
-"""Every table but `[enrich]` and `[discover]`. tests/core/test_settings_list.py holds each entry
-to what `core/config.py` reads.
+"""Every table but `[enrich]`, `[discover]` and `[checks]`. tests/core/test_settings_list.py holds
+each entry to what `core/config.py` reads.
 """
 
 from chitragupta.core.settings.spec import Setting as S
