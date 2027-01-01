@@ -36,6 +36,8 @@ The shared references are:
 - `genre-steps.md` §1-8: the frame described below, from the read-only
   corpus to stamping and handing over, and the arc.
 - `critique.md`: the repair loop against the evidence packet.
+- `reader-card.md`: writing for the reader card that `scope.md` names,
+  opened only when it names one.
 - `render-and-references.md`: the References section, the render, and
   the evidence sidecar.
 - `prose-check.md` and `verbatim-scan.md`: reading and reporting the two

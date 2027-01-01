@@ -170,6 +170,10 @@ If the dossier has `style.md`, follow
 `docs/writing-standards/styles/learnt-style.md` before editing: its `papers:`,
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
 
+If `scope.md` has a `- card:` line, read
+`.claude/skills-common/references/reader-card.md` now, and follow it in what
+you write.
+
 Done when both files are read, each drift finding is offered, the
 revision is marked and, with a `style.md`, `dossier style --check` has run,
 and the preferences are listed.
@@ -213,8 +217,7 @@ skip this step. Before any retrieval call:
   never rewritten to the new shape -- read one as `quote:`, the
   conservative reading.
 - Check `rejected.md` -- if a candidate is listed there with a reason,
-  **do not retrieve and re-judge it**. That list exists to stop the most
-  expensive repeated work in the pipeline.
+  **do not retrieve and re-judge it**.
 
 Search only when the change opens genuinely new ground:
 
@@ -314,8 +317,7 @@ one-line warning in chat and does not block presenting.
 
 Once the gate passes, and not before, re-stamp the draft fingerprint:
 stamping first would record a fingerprint for a draft that was never
-accepted (`.claude/skills-common/references/genre-steps.md` §7 says
-what the fingerprint is for):
+accepted:
 
 ```bash
 python -m chitragupta.draft dossier stamp content/drafts/<path>

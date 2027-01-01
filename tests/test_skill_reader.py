@@ -142,7 +142,7 @@ def test_the_reader_is_told_what_a_known_word_is_and_when_it_means_something_els
 @harnesses
 def test_with_no_card_named_the_drafts_own_reader_reads_it(harness):
     said = collapsed(text(harness, READER))
-    assert f"Otherwise `{DRAFT_READER}`, whom `scope.md` describes under `## Reader`" in said
+    assert f"`{DRAFT_READER}`, whom `scope.md` describes under `## Reader`" in said
     assert f"`Card: {DRAFT_READER}`" in collapsed(READING.read_text(encoding="utf-8"))
 
 

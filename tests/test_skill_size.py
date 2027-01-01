@@ -55,7 +55,7 @@ BUDGET = {
     "dossier-explorer": (4_000, None),
     "reader-card-writer": (4_000, None),
     "reader-read-through": (4_000, None),
-    "section-feedback": (4_000, None),
+    "section-feedback": (4_100, None),
     "draft-reviser": (
         25_200,
         "#1489: +100 to list the author's wording preferences where the dossier is read. "

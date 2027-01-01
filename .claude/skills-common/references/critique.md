@@ -82,7 +82,9 @@ a condition of presenting.
       match what `claim:` says, or drop a sentence that overstates it.
       Never add a claim `evidence.md` does not already record, and never
       touch a `quote:` span -- a quotation is captured when the evidence
-      is judged, never rewritten here.
+      is judged, never rewritten here. If `scope.md` has a `- card:`
+      line, keep to `.claude/skills-common/references/reader-card.md`:
+      a cut can take a term's only explanation with it.
    3. Check, all three required:
 
       ```bash
