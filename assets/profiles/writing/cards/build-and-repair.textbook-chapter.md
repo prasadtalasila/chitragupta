@@ -7,32 +7,45 @@ how the text is built.
 
 ## Chapter order
 
-Raise the need > Announce the route and keep to it > Climb by repair (say what
-each version cannot do, and add only that) > Set the options side by side, in
-the same terms > Close with a summary > Hand the work to the reader.
+- Raise the need
+- Announce the route and keep to it
+- Climb by repair (each version adds only what the last one could not do)
+- Set the options side by side, in the same terms
+- Close with a summary
+- Hand the work to the reader
 
 ## Order inside a section
 
-Open on a need, a scene or a question > Define a term in plain words, with its
-limit, before you use it > A concrete case before the rule > Gather the case
-into a rule > State the cost and the limit.
+- Open on a need, a scene or a question
+- A concrete case before the rule (in everyday words)
+- Define a term in plain words, with its limit, before you use it
+- Gather the case into a rule
+- Work one case through
+- State the cost and the limit
+- Something to try while reading (in a Check yourself block)
 
 ## Core
 
 Each check is for you, before you finish a section. Do not write it in the text.
 
-- Anywhere: say what the new term means in everyday words, and what it does not
-  cover, before the text relies on it. Do it before the story starts, not in the
-  middle of it. Check: the first use comes after the definition, and the
-  definition says where it stops.
-- Section: show the first idea a sensible person would have, the case that
-  breaks it, and the smallest repair. Do so in one section only, and put the
-  failed attempt's numbers on the page. Check: the failed attempt is on the
-  page, and the repair changes only what failed.
+- Section: say what the new term means in everyday words, and what it does not
+  cover, before the text relies on it. It follows the first case, and comes
+  before any story of a failed attempt. Check: the first use comes after the
+  definition, and the definition says where it stops.
+- Chapter: show the first idea a sensible person would have, the case that
+  breaks it, and the smallest repair. Tell this story once, in one section, as
+  its worked case. Check: the failed attempt is on the page, and the repair
+  changes only what failed.
 - Chapter: describe each option by the same few questions, in the same order,
-  before you choose. Say what each gives, costs and cannot do, before any case
-  is decided. Check: every option answers the same questions, and none has a
-  point that the others leave out.
+  before you choose. Say what each gives, costs and cannot do. Check: every
+  option answers the same questions, and none has a point that the others leave
+  out.
+- Anywhere: order the parts so that each uses only what earlier parts gave.
+  Check: list what each part needs; every item was taught earlier, or the text
+  says where it comes.
+- Anywhere: put each calculation in a worked example, and each question that the
+  reader is to answer in a block of its own. Check: no paragraph of the running
+  text asks the reader to work something out.
 
 ## Use one only where the passage needs it
 
@@ -41,26 +54,19 @@ Each check is for you, before you finish a section. Do not write it in the text.
 - Set two look-alikes side by side, with a case in which only one applies.
 - Say what is left out, simplified or unsettled, at the point where it matters.
 - Say what goes wrong, why, and what to do in its place.
-- Ask what happens when one thing in a studied example changes.
-
-## Avoid
-
-- Show the fault that the repair creates. Do not go round after round; stop when
-  the result is good enough.
+- Ask what happens when one thing in a studied example changes. Among the
+  exercises, not in the text.
 
 ## Required by the genre
 
-- Work one case through.
 - Give the reason for each step.
 - State aims and serve each one.
-- Something to try while reading.
 - Fade the support.
 - Answer at once, with the reason.
 - Give hints or solutions, and say which.
 - Label each exercise.
 - Voice the reader's question or objection.
 - Weight without exclamation marks.
-- Build only on what has been taught.
 
 ## Take care
 

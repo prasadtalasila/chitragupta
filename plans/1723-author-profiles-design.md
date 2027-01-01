@@ -46,6 +46,9 @@ no profile chosen, every command and skill behaves as today.
     side, in the same terms*, and *a plain definition, with its limit, before
     the term is used*. They take the next free WE ids.
 
+13. WE20 joins them (2027-01-01): *keep sums and set questions out of the running
+    text*. So 95 are selectable.
+
 The rest is the designer's proposal.
 
 ## Approaches considered

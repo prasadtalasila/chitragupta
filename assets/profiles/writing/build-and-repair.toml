@@ -6,29 +6,47 @@ never_say = ["repair", "mend", "fault", "price"]
 
 [shape.textbook-chapter]
 chapter_order = ["CA2", "CA3", "CA4", "WE18", "CA8", "CA9"]
-section_order = ["SA2", "WE19", "EG1", "SA5", "WE2"]
+section_order = ["SA2", "EG1", "WE19", "SA5", "SA6", "WE2", "EX2"]
 
 [[prefers]]
 id = "WE19"
-where = "anywhere"
+where = "section"
 core = true
-note = "Do it before the story starts, not in the middle of it."
+note = "It follows the first case, and comes before any story of a failed attempt."
 
 [[prefers]]
 id = "WE1"
-where = "section"
+where = "chapter"
 core = true
-note = "Do so in one section only, and put the failed attempt's numbers on the page."
+note = "Tell this story once, in one section, as its worked case."
 
 [[prefers]]
 id = "WE18"
 where = "chapter"
 core = true
-note = "Say what each gives, costs and cannot do, before any case is decided."
+note = "Say what each gives, costs and cannot do."
+
+[[prefers]]
+id = "WE7"
+where = "anywhere"
+core = true
+
+[[prefers]]
+id = "WE20"
+where = "anywhere"
+core = true
 
 [[prefers]]
 id = "CA4"
-note = "Say what each version cannot do, and add only that."
+note = "Each version adds only what the last one could not do."
+
+[[prefers]]
+id = "EG1"
+note = "In everyday words."
+
+[[prefers]]
+id = "EX2"
+note = "In a Check yourself block."
 
 [[prefers]]
 id = "TH1"
@@ -45,7 +63,4 @@ id = "PF7"
 
 [[prefers]]
 id = "EX3"
-
-[[avoids]]
-id = "WE12"
-note = "Do not go round after round; stop when the result is good enough."
+note = "Among the exercises, not in the text."

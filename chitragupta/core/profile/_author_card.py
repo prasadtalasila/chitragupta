@@ -106,14 +106,14 @@ class _Card:
         names = self._names(self.chapter) or ["Keep the genre's own order"]
         if self.genre in FRAMED:
             names = [OPENING, *names, ENDING]
-        return _fill(f"{' > '.join(names)}.")
+        return _bullets(names)
 
     def section_order(self) -> str:
-        said = [_fill(f"{' > '.join(self._names(steps))}.") for steps in self.sections]
+        said = [_bullets(self._names(steps)) for steps in self.sections]
         if len(said) > 1:
             shapes = self.catalogue.shapes
             whens = [_fill(f"Use it when {shapes[each].when}.") for each in self.shapes]
-            said = [f"{order}\n{when}" for order, when in zip(said, whens, strict=True)]
+            said = [f"{when}\n\n{order}" for order, when in zip(said, whens, strict=True)]
         return "\n\n".join(said)
 
     def _choices(self, core: bool) -> list[tuple[Technique, Prefers]]:

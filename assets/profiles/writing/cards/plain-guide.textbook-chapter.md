@@ -7,10 +7,13 @@ reader is not told how the text is built.
 
 ## Chapter order
 
-Open on a scene, a voice or history > Announce the route and keep to it > Say
-which hard parts can wait (say where the main line resumes) > Principle, then
-the real system (with numbers) > Turn outwards late (what follows for a
-decision) > Close with a summary > Hand the work to the reader.
+- Open on a scene, a voice or history
+- Announce the route and keep to it
+- Say which hard parts can wait (say where the main line resumes)
+- Principle, then the real system (with numbers)
+- Turn outwards late (what follows for a decision)
+- Close with a summary
+- Hand the work to the reader
 
 ## Core
 

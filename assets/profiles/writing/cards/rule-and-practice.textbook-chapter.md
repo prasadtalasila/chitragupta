@@ -7,14 +7,19 @@ text is built.
 
 ## Chapter order
 
-Raise the need (a question the reader cannot answer yet) > State aims and serve
-each one > Its sections > Answer the opening question > Close with a summary >
-Hand the work to the reader.
+- Raise the need (a question the reader cannot answer yet)
+- State aims and serve each one
+- Its sections
+- Answer the opening question
+- Close with a summary
+- Hand the work to the reader
 
 ## Order inside a section
 
-A concrete case before the rule > Gather the case into a rule (in one sentence)
-> Work one case through > Set the task straight after the example.
+- A concrete case before the rule
+- Gather the case into a rule (in one sentence)
+- Work one case through
+- Set the task straight after the example
 
 ## Core
 

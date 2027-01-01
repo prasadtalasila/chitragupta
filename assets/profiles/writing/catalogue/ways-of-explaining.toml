@@ -201,3 +201,12 @@ tier = "sensor"
 reader = "new to them"
 needs = "nothing"
 rules = ["§2.2"]
+
+[WE20]
+name = "Keep sums and set questions out of the running text"
+does = "Put each calculation in a worked example, and each question that the reader is to answer in a block of its own"
+check = "No paragraph of the running text asks the reader to work something out"
+tier = "sensor"
+reader = "new to them"
+needs = "nothing"
+rules = ["T6"]

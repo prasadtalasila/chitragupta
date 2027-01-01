@@ -5,7 +5,7 @@ Status: **reference.**
 This directory is a catalogue of writing techniques, drawn from twelve books
 that explain technical or difficult subjects well. It says what each technique
 is, how to check that a draft uses it, which genres allow it, and which books
-show it. Two techniques, WE18 and WE19, come from a trial of our own instead.
+show it. Three techniques, WE18 to WE20, come from trials of our own instead.
 
 **Written for** authors who want to choose how a draft explains things, and for
 anyone who will build author profiles from it. An author profile, as meant here,

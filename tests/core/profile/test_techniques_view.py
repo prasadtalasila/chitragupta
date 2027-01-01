@@ -15,7 +15,7 @@ def shown(key):
 
 def test_the_list_holds_what_a_profile_can_choose(isolated_config):
     found = ids()
-    assert len(found) == 94 + 16
+    assert len(found) == 95 + 16
     assert found[0] == "CA1"
     assert "CS1" in found
     assert not {"WS1", "PF20", "SA3"} & set(found)
@@ -23,7 +23,7 @@ def test_the_list_holds_what_a_profile_can_choose(isolated_config):
 
 def test_a_family_narrows_the_list(isolated_config):
     assert ids(family="we")[:2] == ["WE1", "WE2"]
-    assert len(ids(family="WE")) == 19
+    assert len(ids(family="WE")) == 20
     assert ids(family="CS") == [f"CS{at}" for at in range(1, 8)]
 
 

@@ -33,7 +33,16 @@ def text(shipped, *prefers, genre="textbook-chapter", **changed):
 
 def part(said, title):
     found = re.search(rf"^## {title}\n\n(.*?)(?=\n## |\Z)", said, re.MULTILINE | re.DOTALL)
-    return None if found is None else " ".join(found[1].split())
+    if found is None:
+        return None
+    if title.startswith(("Chapter", "Order")):
+        return " > ".join(" ".join(each.split()) for each in found[1].split("- ")[1:])
+    return " ".join(found[1].split())
+
+
+def test_each_step_of_an_order_is_a_line_of_a_list(shipped):
+    said = text(shipped, **orders("CS1"))
+    assert "## Chapter order\n\n- Raise the need\n- Announce the route and keep to it\n" in said
 
 
 def orders(chapter="", sections=(), genre="textbook-chapter"):
@@ -58,14 +67,14 @@ def test_one_word_of_its_method_reads_as_one(shipped):
 
 
 def test_with_no_shape_the_order_is_the_genres(shipped):
-    assert part(text(shipped), "Chapter order") == "Keep the genre's own order."
+    assert part(text(shipped), "Chapter order") == "Keep the genre's own order"
 
 
 def test_a_shape_gives_the_order_in_words(shipped):
     assert part(text(shipped, **orders("CS1")), "Chapter order") == (
         "Raise the need > Announce the route and keep to it > Climb by repair > "
         "Show the fault that the repair creates > Close with a summary > "
-        "Hand the work to the reader."
+        "Hand the work to the reader"
     )
 
 
@@ -80,7 +89,7 @@ def test_a_shape_inside_a_shape_is_told_as_a_section(shipped):
 def test_a_genre_that_fixes_its_ends_keeps_them(shipped, shape):
     said = part(text(shipped, genre="thesis-chapter", **shape), "Chapter order")
     assert said.startswith("The genre's four opening moves > ")
-    assert said.endswith("> An answer to the opening's problem, and a concrete next question.")
+    assert said.endswith("> An answer to the opening's problem, and a concrete next question")
 
 
 def test_what_the_fixed_ends_already_do_is_not_required_again(shipped):
@@ -92,8 +101,8 @@ def test_what_the_fixed_ends_already_do_is_not_required_again(shipped):
 
 
 def test_two_orders_of_a_section_say_when_each_is_used(shipped):
-    said = part(text(shipped, **orders(sections=["SS1", "SS2"])), "Order inside a section")
-    assert "Use it when a skill has to be trained." in said
+    said = text(shipped, **orders(sections=["SS1", "SS2"]))
+    assert "\nUse it when a skill has to be trained.\n\n- State aims and serve each one\n" in said
     assert said.count("Use it when") == 2
 
 
@@ -148,10 +157,10 @@ def test_an_order_of_ones_own_is_told_in_its_order(shipped):
     said = text(shipped, shapes={"textbook-chapter": own})
     assert part(said, "Chapter order") == (
         "Raise the need > State aims and serve each one > Its sections > Answer the opening "
-        "question."
+        "question"
     )
     assert part(said, "Order inside a section") == (
-        "A concrete case before the rule > Gather the case into a rule."
+        "A concrete case before the rule > Gather the case into a rule"
     )
 
 
@@ -161,7 +170,7 @@ def test_a_note_on_a_step_stands_beside_it(shipped):
     own = Order("", (), ("CA5", "CA4"), ())
     said = text(shipped, noted, core, shapes={"textbook-chapter": own})
     assert part(said, "Chapter order") == (
-        "Principle, then the real system (with numbers) > Climb by repair."
+        "Principle, then the real system (with numbers) > Climb by repair"
     )
     assert "Slowly." in part(said, "Core")
     assert part(said, "Use one only where the passage needs it") is None

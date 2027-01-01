@@ -529,7 +529,7 @@ carries the evidence for the topic stages, and
 | `chitragupta figure new` | starts a figure from a layout's scaffold | [CLI.md](CLI.md#-chitragupta-figure-new) |
 | `chitragupta figure look` | shows one figure as it will print, as a PDF and a PNG, or with `--draft` on its page | [CLI.md](CLI.md#-chitragupta-figure-look) |
 | `chitragupta profile card` | lists, copies and checks the reader cards a draft can be written for and read with; six samples come with the package | [PROFILES.md](PROFILES.md) |
-| `chitragupta profile author`, `profile technique` | named ways of writing, each chosen from a catalogue of 94 techniques, and the card a drafting agent reads; six samples come with the package | [AUTHOR-PROFILES.md](AUTHOR-PROFILES.md) |
+| `chitragupta profile author`, `profile technique` | named ways of writing, each chosen from a catalogue of 95 techniques, and the card a drafting agent reads; six samples come with the package | [AUTHOR-PROFILES.md](AUTHOR-PROFILES.md) |
 | Config in one file | `config.toml`, every key overridable by environment variable | [CONFIG.md](CONFIG.md) |
 | `chitragupta webapp --setup` | a browser form that edits `config.toml` and does nothing else | [web/SETUP.md](web/SETUP.md) |
 | `chitragupta config` | lists, reads and changes settings from a terminal | [CLI.md](CLI.md#-chitragupta-config) |

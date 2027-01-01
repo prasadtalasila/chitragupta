@@ -61,6 +61,7 @@ The marks of the books are kept apart, for
 | <a id="we17"></a>WE17 | **Follow one premise to its end.** Take a rule or a "suppose", and work out step by step what must follow | Each step follows from the one before, and the end is a result the reader must judge |
 | <a id="we18"></a>WE18 | **Set the options side by side, in the same terms.** Describe each option by the same few questions, in the same order, before you choose | Every option answers the same questions, and none has a point that the others leave out |
 | <a id="we19"></a>WE19 | **Define a term in plain words, with its limit, before you use it.** Say what the new term means in everyday words, and what it does not cover, before the text relies on it | The first use comes after the definition, and the definition says where it stops |
+| <a id="we20"></a>WE20 | **Keep sums and set questions out of the running text.** Put each calculation in a worked example, and each question that the reader is to answer in a block of its own | No paragraph of the running text asks the reader to work something out |
 
 <!-- end catalogue -->
 
@@ -89,6 +90,7 @@ The marks of the books are kept apart, for
 | WE17 | Follow one premise to its end | T1, T15 | sensor | one they work with | open fiction allowed |
 | WE18 | Set the options side by side, in the same terms | none | sensor | one they know of | nothing |
 | WE19 | Define a term in plain words, with its limit, before you use it | §2.2 | sensor | new to them | nothing |
+| WE20 | Keep sums and set questions out of the running text | T6 | sensor | new to them | nothing |
 
 <!-- end catalogue -->
 
@@ -117,6 +119,7 @@ The marks of the books are kept apart, for
 | WE17 | may | may | may | must not | may | may | tutorial file: explanation is kept minimal and deferred to the end |
 | WE18 | may | may | may | must not | may | may | tutorial file: one path, no options |
 | WE19 | may | may | may | may | may | may | no rule speaks |
+| WE20 | may | may | may | may | may | may | no rule speaks |
 
 <!-- end catalogue -->
 
@@ -137,7 +140,9 @@ The marks of the books are kept apart, for
   come from practice. Do not guess any of them.
 - **WE9 and WE19 are close.** WE9 puts the idea in plain words before a formula.
   WE19 fixes what a term means, and says where it stops.
-- **WE18 and WE19 do not come from the books.** They were added after a trial of
-  our own, so no page of marks lists them.
+- **WE18, WE19 and WE20 do not come from the books.** They were added after
+  trials of our own, so no page of marks lists them.
+- **WE20 leaves the opening question alone.** A question that the text itself
+  answers may stand in a paragraph. One that the reader is to answer may not.
 - **A tutorial has little room for these.** Its rules keep explanation short,
   and send the rest to the closing section.

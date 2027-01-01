@@ -20,7 +20,7 @@ def test_a_card_asks_for_nothing_that_its_genre_forbids(isolated_config, name, g
     barred = [
         each.name
         for each in load().techniques.values()
-        if each.fit[genre] == "must not" and (f"{each.does}." in said or f"> {each.name}" in said)
+        if each.fit[genre] == "must not" and (f"{each.does}." in said or f"- {each.name} -" in said)
     ]
     assert barred == []
 
