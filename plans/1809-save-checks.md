@@ -1,6 +1,6 @@
 # Checks after a save, on a pool of ready workers
 
-Status: **proposed, not built.** Written 2027-01-01, revised after
+Status: **approved 2027-01-01, not built.** Revised after
 review. Issues: #1807, #1808, #1809.
 
 **Written for** the person building it. **Assumed:** the webapp's slow
