@@ -3,7 +3,9 @@ it. No route takes `write` or `accept`: `review agenda --accept` is a person's s
 regenerable output.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import BeforeValidator, Field
@@ -96,6 +98,15 @@ def _formats_last(body: type[Filed]) -> tuple[str, ...]:
     return (*(name for name in body.model_fields if name != "formats"), "formats")
 
 
+# Rendering what is filed takes most of a minute: such a re-file takes a slow place.
+def _refiling(aid: str) -> Callable[[Mapping[str, Any]], Cost]:
+    def priced(arguments: Mapping[str, Any]) -> Cost:
+        renders = len(review.filed_formats(Path(arguments["draft"]), aid)) > 1
+        return Cost.SLOW if renders else Cost.QUICK
+
+    return priced
+
+
 def _write(
     path: str, row: int, builder, body=Filed, extra=lambda _: {}, cost: Cost = Cost.SLOW
 ) -> WriteRoute:
@@ -113,7 +124,7 @@ def _write(
     )
 
 
-ROUTES = (
+_ROUTES = (
     WriteRoute(
         "/api/review/provenance",
         61,
@@ -135,6 +146,7 @@ ROUTES = (
         files=FILES,
         beside=True,
         cost=Cost.QUICK,
+        priced=_refiling("provenance"),
     ),
     WriteRoute(
         SCAN_WRITE,
@@ -160,6 +172,7 @@ ROUTES = (
         files=FILES,
         beside=True,
         cost=Cost.QUICK,
+        priced=_refiling("verbatim"),
     ),
     _write(
         "coverage",
@@ -193,6 +206,7 @@ ROUTES = (
         files=FILES,
         beside=True,
         cost=Cost.QUICK,
+        priced=_refiling("uncited"),
     ),
     _write("quotation", 76, build_quotation, cost=Cost.QUICK),
     WriteRoute(
@@ -253,3 +267,5 @@ ROUTES = (
         cost=Cost.SLOW,
     ),
 )
+# Two calls with other options would write the same report at once, now that none shares a thread.
+ROUTES = tuple(replace(route, excludes=(*route.excludes, route.path)) for route in _ROUTES)

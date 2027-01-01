@@ -19,6 +19,7 @@ from fastapi import Request
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _jobs
 from chitragupta.webapp._queue import Asked, Cost, RunQueue
+from chitragupta.webapp._runs import Dropped
 from chitragupta.webapp._spare_child import asked_of, rebuilt, start
 
 THREAD_NAME = "chitragupta-spare"
@@ -50,12 +51,7 @@ class Ended(Conflict):
     pass
 
 
-# The page tells these two from any other conflict by `REASON`, never by the message.
-class Dropped(Conflict):
-    REASON = "busy"
-    http_status = 503
-
-
+# The page tells this and `Dropped` from any other conflict by `REASON`, never by the message.
 class Full(Conflict):
     REASON = "queue_full"
 

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from chitragupta.core import results
+from chitragupta.core import results, review
 from chitragupta.core.corpus.enrich.run import build_enrich
 from chitragupta.core.corpus.sync import build_sync
 from chitragupta.core.draft.render import build_render
@@ -351,6 +351,29 @@ def test_a_quick_check_answers_while_two_slow_calls_run_and_a_third_waits(quick_
     assert quick.status_code == 200 and waiting
 
 
+@pytest.mark.parametrize(
+    ("path", "aid"),
+    [
+        (RECHECK, "provenance"),
+        ("/api/review/uncited/refile", "uncited"),
+        (review_writes.VERBATIM_REFILE, "verbatim"),
+    ],
+)
+def test_a_refile_takes_a_slow_place_only_while_it_has_a_render_to_replace(project, path, aid):
+    route = next(route for route in EVERY_WRITE if route.path == path)
+    draft = project / "content" / "drafts" / f"costed-{aid}.md"
+    arguments = {"draft": str(draft)}
+    assert route.cost_of(arguments) is Cost.QUICK
+    rendered = review.report_path(draft, aid, "pdf")
+    rendered.parent.mkdir(parents=True, exist_ok=True)
+    rendered.write_bytes(b"")
+    assert route.cost_of(arguments) is Cost.SLOW
+
+
+def test_a_review_write_excludes_another_of_its_own_route_on_the_draft():
+    assert all(route.path in route.excludes for route in EVERY_WRITE)
+
+
 def _confirmed(client, draft):
     said = client.post("/api/confirm", json={"route": STAMP, "body": {"draft": draft}})
     assert said.status_code == 200
@@ -448,7 +471,10 @@ def test_a_client_that_disconnects_is_told_so_when_the_cancel_reaches_the_answer
 @pytest.fixture
 def recheck_app(project, app_dir, sessions, monkeypatch, gates):
     recheck = next(route for route in review_writes.ROUTES if route.path == RECHECK)
-    held = {"builder": builders.held, "arguments": lambda body: {"gate": str(gates / "recheck")}}
+    held = {
+        "builder": builders.held,
+        "arguments": lambda body: {"gate": str(gates / "recheck"), "draft": body.draft},
+    }
     monkeypatch.setattr(review_writes, "ROUTES", (dataclasses.replace(recheck, **held),))
     built = build_app(port=PORT, token=TOKEN, static_dir=app_dir, sessions=sessions)
     yield built

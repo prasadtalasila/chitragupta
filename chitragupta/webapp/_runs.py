@@ -5,12 +5,18 @@ its own is seen like a clicked one.
 import threading
 from collections.abc import Callable, Iterator
 
-from chitragupta.webapp._spare import Dropped
+from chitragupta.core.refusals import Conflict
 
 BUSY = (
     "This output is already being produced, so this request was dropped and did not run; "
     "the result will be on disk when the first one finishes."
 )
+
+
+# The page tells it from any other conflict by `REASON`, never by the message.
+class Dropped(Conflict):
+    REASON = "busy"
+    http_status = 503
 
 
 class InFlight:

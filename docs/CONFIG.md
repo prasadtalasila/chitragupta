@@ -445,9 +445,10 @@ shows every passage. Nothing but the webapp reads it.
 | `workers` | `CHECKS_WORKERS` | whole number >= 2 | `3` |
 | `slow_workers` | `CHECKS_SLOW_WORKERS` | whole number >= 1, below `workers` | `2` |
 
-The webapp keeps `workers` processes started to run checks, about 33 MB
-each. Slow checks take at most `slow_workers` of them, so a quick check
-never waits behind slow ones.
+The webapp runs at most `workers` checks at once and keeps as many
+processes started ahead, beside those running, some tens of MB each. Slow
+checks take at most `slow_workers` of them, so a quick check does not wait
+behind slow ones.
 
 ## 🔤 How values are parsed
 

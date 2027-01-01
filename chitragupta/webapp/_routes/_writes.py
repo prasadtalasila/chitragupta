@@ -55,6 +55,8 @@ class WriteRoute:
     beside: bool = field(default=False, kw_only=True)
     # Set, the call runs in the lane at this cost; unset, only a slow verb's builder does.
     cost: Cost | None = field(default=None, kw_only=True)
+    # For a route whose cost depends on the call, in place of `cost`.
+    priced: Callable[[Mapping[str, Any]], Cost] | None = field(default=None, kw_only=True)
     mode = "write"
 
     @property
@@ -69,6 +71,9 @@ class WriteRoute:
     def unprinted(self) -> tuple[str, ...]:
         """The payload's keys `--json` does not print yet, which a route returns all the same."""
         return results.unprinted(self.builder)
+
+    def cost_of(self, arguments: Mapping[str, Any]) -> Cost:
+        return self.priced(arguments) if self.priced else self.cost or Cost.SLOW
 
     @property
     def pooled(self) -> bool:
@@ -105,7 +110,7 @@ async def written(
     try:
         queued = None
         if route.pooled:
-            cost = route.cost or Cost.SLOW
+            cost = route.cost_of(arguments)
             queued = _spare.begin(request, route.mode, fn, cost=cost, **kwargs)
         if queued is None:
             future = _executor.begin(request.app.state.core, fn, **kwargs)

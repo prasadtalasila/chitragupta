@@ -40,8 +40,8 @@ nothing below applies to it:
   every-dossier drift read behind the status bar, and the authorship
   record's catch-up each run in a process of their own, `[checks].workers`
   at once (default 3), of which slow ones take at most
-  `[checks].slow_workers` (default 2). Eight more wait than there are
-  workers (`chitragupta/webapp/_spare.py` and `_queue.py`).
+  `[checks].slow_workers` (default 2). At most eight more than `workers`
+  run or wait (`chitragupta/webapp/_spare.py` and `_queue.py`).
 - The confirmation `declare-author` asks for first is slow too. It runs
   in the same kind of process, in two slots of its own, so a dialog never
   waits behind a slow verb. The same one asked for again while it runs is

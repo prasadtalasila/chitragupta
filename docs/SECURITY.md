@@ -609,7 +609,7 @@ printed for them:
   a child ended either way leaves the same. Every
   review report the webapp files runs in such a child too. At most
   `[checks].workers` of them run, slow ones taking at most
-  `[checks].slow_workers`, and eight more wait than there are workers; a
+  `[checks].slow_workers`, and at most eight more than that run or wait; a
   request past that is refused with `409`, saying the queue is full, and
   one identical
   (same verb, arguments and mode) to one running or waiting is

@@ -1,7 +1,7 @@
 import pytest
 
-from chitragupta.webapp._runs import BUSY, InFlight
-from chitragupta.webapp._spare import Dropped
+from chitragupta.webapp._runs import BUSY, Dropped, InFlight
+from tests.conftest import run_python
 
 DRAFT = "content/drafts/a.md"
 OTHER = "content/drafts/b.md"
@@ -44,3 +44,8 @@ def test_a_second_release_leaves_a_later_claim_held():
     held.claim("scan{a}", DRAFT, "scan", ())
     first()
     assert held.holds("scan", DRAFT)
+
+
+def test_the_record_loads_no_web_framework():
+    code = "import sys, chitragupta.webapp._runs as r; print('fastapi' in sys.modules)"
+    assert run_python("-c", code).stdout.strip() == "False"
