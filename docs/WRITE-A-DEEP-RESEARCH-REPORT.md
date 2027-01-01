@@ -1,7 +1,5 @@
 # 🔬 Write a deep-research report, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** an author who wants a multi-perspective, contradiction-
@@ -309,9 +307,6 @@ than the draft:
 ```bash
 chitragupta review results content/drafts/deep-research-fidelity.md
 ```
-
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
 
 An agent can also read the report as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).

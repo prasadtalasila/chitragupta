@@ -1,10 +1,5 @@
 # 🖥 The webapp
 
-**Terminal twins:** every task page in this section opens by naming the
-terminal page it mirrors, and the
-[documentation index](../INDEX.md#-terminal-and-webapp-side-by-side)
-lists each pair.
-
 Status: **reference.**
 
 The webapp does in a browser what the commands do in a terminal. This
@@ -56,9 +51,10 @@ Open the link it prints. The server listens on the loopback interface
 only, and the link carries the token every request needs
 ([SECURITY.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/SECURITY.md)).
 
-Each button runs one of the CLI's commands ([where each
-lives](../ROUTE-MAP.md#-where-each-command-lives-in-the-webapp)). Handing a draft
-to the agent, saving a file you edited, taking in a backup file from your
-computer, and asking the agent for a [summary](QUERY.md#-step-2-summarise)
-or a [rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI
+Each button runs one of the CLI's commands ([the whole
+list](../ROUTE-MAP.md#-where-each-command-lives-in-the-webapp)). Handing
+a draft to the agent, saving a file you edited, taking in a backup file
+from your computer, and asking the agent for a
+[summary](QUERY.md#-step-2-summarise) or a
+[rewrite](DRAFT-ITERATION.md#-rewriting-words-you-select) have no CLI
 command.

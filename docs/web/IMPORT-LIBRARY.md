@@ -1,7 +1,5 @@
 # 📚 Getting your library in, in the webapp
 
-**Terminal twin:** [Getting your library in from Zotero](../IMPORT-CORPUS.md).
-
 Status: **how-to.**
 
 This page turns a filled `papers/` directory into a corpus, and assumes
@@ -9,8 +7,10 @@ the webapp is running ([Quickstart](QUICKSTART.md)).
 
 ## 📥 Filling `papers/`
 
-Not in the webapp. In a terminal, run `chitragupta-importer`, or export
-from Zotero, as the terminal twin shows.
+Not in the webapp. In a terminal, run `chitragupta-importer`
+([IMPORT-CORPUS.md](../IMPORT-CORPUS.md)), or export your library from
+Zotero as BibTeX with **Export Files** ticked, saved as `bibliography`
+in `papers/`.
 
 ## 🔄 Syncing what is in `papers/`
 
@@ -44,8 +44,9 @@ progress](../images/web/sync-desktop.png)
 
 **Corpus › Papers › All papers** is `chitragupta corpus ledger` as a
 sortable table. Each row's status is Parsed, No PDF, Not yet parsed or
-Parse failed. A column of No PDF is the terminal twin's attachment-path
-trap.
+Parse failed. A column of No PDF means the paths in `bibliography.bib`
+no longer lead to the PDFs, usually because the exported folder was
+renamed or moved, or **Export Files** was not ticked.
 
 ![Corpus › Papers › All papers: the five sample papers as a table, one row
 chosen and its details in a popup over the
@@ -70,14 +71,15 @@ what its stage does:
 - **Only the papers this draft cites** (`--for-draft`) narrows the
   Docling stage to one draft's citekeys. It is refused with any other
   stage ticked.
-- **Where it runs** is `--target`, which
-  [CLI.md](../CLI.md#-chitragupta-enrich) calls informational: each
+- **Where it runs** is `--target`, which changes nothing by itself: each
   stage probes its own prerequisites.
 
 [RETRIEVAL.md](../RETRIEVAL.md) says which stage is worth its cost.
 
-## 🏷 Collections, upgrades and citekeys
+## 🏷 Collections and citekeys
 
-Zotero collections, upgrading from 6.x, where papers come from, and the
-rule that a citekey must work as a filename are settled before the sync,
-in Zotero or `papers/`. The terminal twin covers them.
+Zotero collections, where papers come from and how a citekey is spelt are
+settled before the sync, in your reference manager or `papers/`. A
+citekey must also work as a filename: a sync skips one that holds `/`,
+`\`, `:` or another character a filename cannot, and names it. Rename it
+in your reference manager, export again and sync.

@@ -163,7 +163,6 @@ flowchart TB
   OUT1 ~~~ FULL
   OUT4 ~~~ P
 
-
   class SYNC flow
   class SKILL,CHAIN alt
   class FULL absent
@@ -265,7 +264,7 @@ flowchart TB
 (`tests/core/<layer>/`, `tests/cli/<layer>/`, `tests/webapp/`), and
 `tests/feature-parity/` alone imports both front ends: its census keeps
 every command and every route in step
-([CLI.md](ROUTE-MAP.md#-where-each-command-lives-in-the-webapp)).
+([ROUTE-MAP.md](ROUTE-MAP.md#-where-each-command-lives-in-the-webapp)).
 
 A module's own docstring says what it does. This table says where to look:
 

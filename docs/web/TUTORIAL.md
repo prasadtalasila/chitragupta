@@ -14,8 +14,7 @@ the optional step 9.
 
 You need:
 
-- **chitragupta**, installed with `pip install chitragupta-cli`
-  ([PACKAGING.md](../PACKAGING.md) has the details).
+- **chitragupta**, installed with `pip install chitragupta-cli`.
 - **`pdftotext`**, which reads the PDFs. `chitragupta doctor` says
   whether you have it.
 - **One coding agent**: Claude Code, Codex or OpenCode. The webapp does

@@ -111,7 +111,7 @@ edit in Read only, in every tab, until **Take back**
 The Agent pane's header shows "Writes:" and the bound draft, or *Reads
 only*. The first bind takes a `dossier snapshot`, and `draft gate` runs
 after every change to the draft, so a bad session can be
-[rolled back](DRAFT-ITERATION.md#-rolling-back-a-webapp-session) and a
+[rolled back](web/DRAFT-ITERATION.md#-rolling-back-a-webapp-session) and a
 fabricated citekey fails in plain sight.
 
 ### Sign-offs

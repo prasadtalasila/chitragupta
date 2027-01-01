@@ -1,16 +1,9 @@
 # 🖍 TL;DR summaries and figures in the webapp
 
-**Terminal twins:** [Per-citekey TL;DR](../TLDR.md),
-[Drawing a figure](../FIGURE-DRAWER.md) and
-[Hand-drawn figures](../MANUAL-FIGURE.md).
-
 Status: **how-to.**
 
 This page assumes a synced corpus and a draft ([Write a
-draft](WRITING-A-DRAFT.md)). [TIKZ-STYLE.md](../TIKZ-STYLE.md) says what
-a good figure looks like, and
-[figure-checks/README.md](../figure-checks/README.md) what each `figure
-check` finding means.
+draft](WRITING-A-DRAFT.md)).
 
 ## 🔭 TL;DR: reading and writing a paper's summary
 
@@ -22,7 +15,8 @@ check` finding means.
   (`#/paper/<citekey>`), runs `draft tldr write` with the words you
   type, after a confirmation.
 
-Neither generates a summary; the first terminal twin says why.
+Neither generates a summary: chitragupta never sends a paper to a model
+for one.
 
 ## 📖 A paper's own figures and equations
 
@@ -97,5 +91,6 @@ the page of the draft that a figure is on (`figure look --draft`).
 ## ✍ Hand-drawn figures
 
 Not in the webapp. The prompt box takes text only, so it cannot carry a
-photograph of a marked page or a sketch. Follow the third terminal twin
-in an agent session that can take an image.
+photograph of a marked page or a sketch. Give the image to a coding
+agent in a terminal session that can take one, and ask it to correct or
+redraw the figure; it reads your marks back to you first.

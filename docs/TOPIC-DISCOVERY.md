@@ -360,13 +360,6 @@ looser ones: 131 topics in ten broad areas, or forty fine ones.
 edge family, never on a merged graph, and the two families disagree
 about the best inflation (previous section).
 
-## 🖼 Seeing the graph
-
-The webapp's **Corpus › Topics** draws the graph as a table or a canvas,
-with views for the path between two topics and for the families'
-disagreements ([web/EXPLORE.md](web/EXPLORE.md)). It reads the same
-artefacts as the terminal, so the two cannot disagree.
-
 ## 🚫 Alternatives considered
 
 | Rejected | Why |

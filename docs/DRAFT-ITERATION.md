@@ -1,7 +1,5 @@
 # ✍ Iterating on a draft
 
-**Webapp twin:** [Iterating on a draft in the webapp](web/DRAFT-ITERATION.md).
-
 Status: **implemented.**
 
 How a draft is revised weeks later without re-running the pipeline that
@@ -251,50 +249,6 @@ whoever wrote it. For a draft older than this record, or a text you
 pasted in, say who wrote it with `dossier declare-author`
 ([CLI.md](CLI.md#-declaring-an-author)).
 
-### ↩ Rolling back a webapp session
-
-The webapp's agent may write one draft once you bind it, by pressing
-**Hand to agent** in the draft's toolbar or answering a card *For this
-draft* ([APPROVAL-MODEL.md](APPROVAL-MODEL.md)). The button then becomes
-a menu, **Agent writes ▾**, on the bound draft's toolbar only. Its
-**Roll back…** undoes everything the agent did to that draft since the
-bind.
-
-While the draft is bound, the webapp shows it, its skeleton and the four
-dossier files a person may edit in Read only, in every tab. **Take back**
-gives Edit back
-([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-while-the-agent-holds-the-draft)).
-
-**At the bind**, before the agent can write, the server takes a
-`webapp-bind-<date>-<time>-<hex>` snapshot of the draft, its figures and
-the dossier's top-level files. Binding the same draft again in the same
-conversation reuses it.
-
-**At the rollback**, the present state is saved first as a
-`before-rollback-*` snapshot, so a rollback can itself be undone. The
-draft, each figure and each dossier file the bind snapshot holds are then
-written back, byte for byte. Nothing is deleted: a file created since the
-bind stays on disk, and the conversation lists it. The draft is gated
-again, and the gate mark in the Agent pane's header follows.
-
-The agent is not told. The conversation shows a rollback item, and
-**Tell the agent** fills the prompt box for you to send. A stale
-whole-file `Write` from the agent cannot undo the rollback: Claude Code
-refuses to write a file changed since it last read it.
-
-**It is refused**, with the reason and nothing changed, when:
-
-- a turn is running, a card is waiting, or a background subagent (a
-  Codex child thread) is still running, since any of them could write
-  the draft mid-restore;
-- no draft is bound;
-- the draft did not exist when you bound it: there is nothing to return
-  to, and its own `mark-revision` snapshots are its history;
-- the draft has been deleted since: the present state cannot be saved
-  first;
-- a carry, Undo or rollback is still writing one of its files, or left
-  one unfinished that cannot be finished.
-
 ### 📚 Re-grounding after the corpus moves
 
 Re-grounding is the reviser loop entered from the drift report instead
@@ -481,22 +435,19 @@ chitragupta draft dossier rollback content/drafts/survey.md "sent to supervisor"
 ```
 
 Without `--force` it lists every file it would write and every file made
-since that it would leave, and writes nothing. With `--force` it works as
-[in the webapp](#-rolling-back-a-webapp-session): a
-`before-rollback-<date>-<time>-<hex>` snapshot first, then every file
-back byte for byte, and nothing deleted. The files are written as one
-journal transaction, like a carry: a rollback killed part way through is
-finished or undone whole by the next carry, Undo or rollback on the
-draft, or the next webapp start, and never leaves the draft at one
-version and its dossier at another. A rollback first finishes such a
+since that it would leave, and writes nothing. With `--force` it takes a
+`before-rollback-<date>-<time>-<hex>` snapshot first, then puts every
+file back byte for byte, and deletes nothing. The files are written as
+one journal transaction, like a carry: a rollback killed part way
+through is finished or undone whole by the next carry, Undo or rollback
+on the draft, or the next webapp start, and never leaves the draft at
+one version and its dossier at another. A rollback first finishes such a
 journal left on its own files. It refuses a version that holds no
 dossier copy, and any version while a carry, Undo or rollback is still
 writing one of the files, or left one it cannot finish.
 
 `--force` overwrites what you wrote, so the terminal policy asks a
 person every time an agent runs it, as for `dossier restore --force`.
-In the webapp it is **Roll back…** on **Backup › Versions**, whose
-confirmation lists each file it overwrites.
 
 ### 🔁 Rollback and restore compared
 
@@ -518,8 +469,6 @@ taken of, or carry the text across. `draft style restore` is unrelated:
 it brings back a style finding you dismissed.
 
 ## 📦 Carrying a section to another draft
-
-**Webapp twin:** [Carrying a section in the webapp](web/DRAFT-ITERATION.md#-carrying-a-section-to-another-draft).
 
 `draft carry` copies or moves a section, or a run of whole blocks, from
 one Markdown draft into another, with the evidence, figures, `math.md`

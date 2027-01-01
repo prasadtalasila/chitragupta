@@ -1,8 +1,5 @@
 # 🔭 Per-citekey TL;DR: the written summary, and the abstract behind it
 
-**Webapp twin:**
-[TL;DR summaries and figures in the webapp](web/FIGURES-AND-TLDR.md).
-
 Status: **reference.**
 
 `chitragupta draft tldr` keeps a one-paragraph summary per citekey,

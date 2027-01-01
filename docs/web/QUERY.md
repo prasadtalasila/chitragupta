@@ -1,7 +1,5 @@
 # ❓ Query your papers in the webapp
 
-**Terminal twin:** [`chitragupta draft query`](../CLI.md#-chitragupta-draft-query).
-
 Status: **how-to.**
 
 Ask what your papers say about a subject before there is a draft: read

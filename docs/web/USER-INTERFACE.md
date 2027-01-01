@@ -153,8 +153,7 @@ What a step shows:
   missing. A `*` means it includes what the session did before the run
   started, and a `†` that it was marked from a Codex session whose
   subagent threads were not counted; the notes under the table say so.
-  No money amounts are shown
-  ([CLI.md](../CLI.md#-chitragupta-draft-tokens)).
+  No money amounts are shown.
 
 ## 📄 Main pane: a draft
 

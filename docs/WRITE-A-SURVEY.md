@@ -1,7 +1,5 @@
 # 📚 Write a survey, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** an author who wants a literature survey, a related-work
@@ -492,9 +490,6 @@ than the draft:
 chitragupta review results content/drafts/dt/survey.md
 ```
 
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
-
 ### The agenda: all of them as one worklist
 
 [AGENDA.md](AGENDA.md) explains every section of an agenda file in
@@ -678,11 +673,10 @@ chitragupta draft dossier export dt/survey --at "sent to Ana"
 chitragupta draft dossier backups content/drafts/dt/survey.md   # the files you have
 ```
 
-The version's file holds nothing written after it, but its authorship record
-keeps words you wrote and deleted before it, and its dossier quotes your
-sources. Do not send it to anyone as if it held only the text
-([MIGRATION.md](MIGRATION.md#one-version-alone)). In the webapp all of this
-is on **Backup › Versions** ([web/BACKUP.md](web/BACKUP.md)).
+The version's file holds nothing written after it, but its authorship
+record keeps words you wrote and deleted before it, and its dossier
+quotes your sources. Do not send it to anyone as if it held only the
+text ([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 ## 🚑 When something goes wrong
 

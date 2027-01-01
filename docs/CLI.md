@@ -458,8 +458,6 @@ target already holds a name that would shadow the installed package.
 
 ### ⚙ `chitragupta config`
 
-**Webapp twin:** [Set up a project in the browser](web/SETUP.md).
-
 Reads and changes `config.toml`. These commands load no configuration, so
 they run when the file is missing or holds a bad value.
 
@@ -512,17 +510,16 @@ policy refuses it to an agent ([LLM-AGENTS.md](LLM-AGENTS.md)).
 
 Serves the webapp on `127.0.0.1` only and opens your browser at a URL
 that carries a one-run token. There is no way to bind another address:
-from another machine, use an SSH tunnel
-(`ssh -L PORT:127.0.0.1:PORT HOST`). It needs nothing beyond the base
-install or, in a checkout, a build ([PACKAGING.md](PACKAGING.md#-what-carries-the-webapp));
-[web/QUICKSTART.md](web/QUICKSTART.md) walks through a first session.
+from another machine, use an SSH tunnel (`ssh -L PORT:127.0.0.1:PORT
+HOST`). It needs nothing beyond the base install or, in a checkout, a
+build ([PACKAGING.md](PACKAGING.md#-what-carries-the-webapp)).
 
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--port PORT` | a free port the OS picks | Serve on this port (1-65535) |
 | `--no-browser` | off | Print the URL; do not open a browser |
 | `--agent claude\|codex\|opencode` | the one harness the project is set up for | The agent harness the webapp runs. A project `chitragupta init` made is set up for all three, so it needs this flag. Codex needs 0.173.0 or later, OpenCode 1.19.6 or later with ripgrep; a harness that is missing or too old exits 2 |
-| `--setup` | off | Serve only the [setup page](web/SETUP.md), which edits `config.toml`: no agent and no other route. It stops after a save |
+| `--setup` | off | Serve only the setup page, which edits `config.toml`: no agent and no other route. It stops after a save |
 | `--reconfigure` | off | With `--setup`, change a project that was saved this way before, or that has a ledger |
 | `--json` | off | Print the paths of the project's private runtime folder and its files, and whether a server is `running` there, on which `port` and `url` (never with the token), and exit without serving. Takes none of the other flags |
 
@@ -820,14 +817,12 @@ view and the paper-search fallback carry it as `note`.
 
 ### 📑 `chitragupta corpus citations`
 
-Show the papers your corpus cites and the papers that cite it.
-**Takes no lock, needs no venv and no network connection.** It reads
+Show the papers your corpus cites and the papers that cite it. **Takes
+no lock, needs no venv and no network connection.** It reads
 `citation-network.gexf`, an optional file of at most 64 MB beside your
 bibliography that `chitragupta-importer` writes
-([IMPORT-CORPUS.md](IMPORT-CORPUS.md#network---build-a-citation-network)). Without
-the file it prints how to build one and exits `0`.
-[web/EXPLORE.md](web/EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)
-shows the same network in the webapp.
+([IMPORT-CORPUS.md](IMPORT-CORPUS.md#network---build-a-citation-network)).
+Without the file it prints how to build one and exits `0`.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -1861,8 +1856,6 @@ or `none`, and the passages are empty unless it is `one`.
 
 ### ❓ `chitragupta draft query`
 
-**Webapp twin:** [Query your papers in the webapp](web/QUERY.md).
-
 What the corpus says about a subject, before there is a draft: ranked
 papers with their best passages, and the queries you keep.
 
@@ -1888,9 +1881,6 @@ An agent may run the reading forms. `--save`, `summary`, `delete` and
 `send --apply` ask you every time.
 
 ### 🪄 `chitragupta draft actions`
-
-**Webapp twin:** [Rewriting words you
-select](web/DRAFT-ITERATION.md#-rewriting-words-you-select).
 
 The named instructions you run on selected text. Three are built in:
 `tighten`, `clarify` and `ground` (shown as "Add citation"; its earlier
@@ -1921,9 +1911,6 @@ change. Each has `id`, `label`, `instruction`, `built_in` and `changed`,
 which is true for a built-in action whose wording you replaced.
 
 ### 🧭 `chitragupta draft preferences`
-
-**Webapp twin:** [the question above the Style
-cards](web/DRAFT-ITERATION.md#style).
 
 The style preferences learnt from your own choices. When you dismiss the
 same `draft style` finding, or apply the same fix, at least 5 times across

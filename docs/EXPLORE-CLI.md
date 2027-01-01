@@ -1,7 +1,5 @@
 # ⌨ Explore the graph from the CLI
 
-**Webapp twin:** [Explore the graph in the webapp](web/EXPLORE.md).
-
 Status: **how-to.**
 
 These commands show what your corpus is about and where the next draft could
@@ -194,10 +192,6 @@ This prints every topic the paper belongs to, with scores.
 | only the topics the model found | `chitragupta corpus discover --origins emergent` |
 | which papers each seed phrase matched | `chitragupta corpus topics [--topic "PHRASE"]` ([CLI.md](CLI.md#-chitragupta-corpus-topics)) |
 | what your drafts did with a topic's papers | `chitragupta draft dossier discover --topics` ([DOSSIER.md](DOSSIER.md#-questions-across-every-dossier-dossier-discover)) |
-| the topics around the ones you choose, drawn | the webapp's Corpus › Topics, then **Graph** ([web/EXPLORE.md](web/EXPLORE.md)) |
 | what your corpus cites and what cites it | `chitragupta corpus citations` ([CLI.md](CLI.md#-chitragupta-corpus-citations)) |
 | what one paper cites and what cites it | `chitragupta corpus citations --around CITEKEY` |
 | any of the above, machine-readable | add `--json` |
-
-Except the drawn graph, every one of the webapp's Topics views has a
-command here, and asks the same code.

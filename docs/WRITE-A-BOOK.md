@@ -1,7 +1,5 @@
 # ✍ Write a book, start to finish
 
-**Webapp twin:** [Write a book in the webapp](web/WRITING-A-BOOK.md).
-
 Status: **tutorial.**
 
 **Written for** someone drafting a document larger than a chapter with
@@ -163,9 +161,7 @@ chitragupta draft dossier export twins      # every chapter, its dossier and its
 
 The outline, its sign-off and the acceptance records are in
 `content/specs/`, which this bundle leaves out. Copy that folder too, or
-make a [full backup](MIGRATION.md#-a-full-backup). In the webapp, each
-chapter's own **Backup › Versions** page takes its snapshots and backs it up
-([web/BACKUP.md](web/BACKUP.md)).
+make a [full backup](MIGRATION.md#-a-full-backup).
 
 ## ➡ Where to start
 

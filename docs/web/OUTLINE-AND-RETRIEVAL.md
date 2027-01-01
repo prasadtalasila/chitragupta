@@ -1,16 +1,11 @@
 # 🗺 Outline and retrieval in the webapp
 
-**Terminal twin:** [Writing process](../WRITING-PROCESS.md), Phase 2's
-outline and retrieval steps.
-
 Status: **how-to.**
 
 Set a draft's structure and choose its evidence by hand, before or while
 the agent writes. This page assumes a draft with a dossier ([Write a
 draft](WRITING-A-DRAFT.md)) and a synced corpus;
-[DOSSIER.md](../DOSSIER.md#outlinemd-the-humans-own-structure-declared-instead-of-guessed)
-has the `outline.md` format and [RETRIEVAL.md](../RETRIEVAL.md) how the
-search ranks.
+[RETRIEVAL.md](../RETRIEVAL.md) has how the search ranks.
 
 ## 🗺 Step 1: declare your own structure
 

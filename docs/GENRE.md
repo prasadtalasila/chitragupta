@@ -4,9 +4,7 @@ Status: **reference.**
 
 Which skill to ask for, and why a skill refused something. You do not
 invoke a skill by name: asking for the thing in ordinary words ("write a
-survey section on X", "draft a thesis chapter on Y") selects it. In the
-webapp, a **Start a draft** card on the Home screen picks the genre
-([web/QUICKSTART.md](web/QUICKSTART.md)).
+survey section on X", "draft a thesis chapter on Y") selects it.
 
 A project has eighteen skills: six write a new draft in one go, two write
 it as a skeleton first and then expand it, three change an existing one,
@@ -180,9 +178,7 @@ A genre skill goes from retrieval straight to finished prose, so you
 find out which points were not worth making only once they are written
 out. A **skeleton** stops before the prose. Each paragraph is one point
 and one supporting sentence, with its citekeys. You cut and reorder the
-points in any editor, or [in the
-webapp](web/WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first), then
-ask for the full draft. It is a stop for your
+points in any editor, then ask for the full draft. It is a stop for your
 review and is not meant to save tokens: retrieval runs in full, and the
 expansion is a second session.
 

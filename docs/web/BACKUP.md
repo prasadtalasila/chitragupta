@@ -1,9 +1,5 @@
 # 💾 Back up a draft in the webapp
 
-**Terminal twins:** [Reviewer copy: snapshot a draft, then diff
-it](../REVIEWER-COPY.md) and
-[Backing up, restoring and moving a project](../MIGRATION.md).
-
 Status: **how-to.**
 
 Keep earlier versions of a draft, see what changed since one, go back to
@@ -55,10 +51,10 @@ to the draft or its dossier, and before a carry or its Undo. A skill
 leaves one when it finishes. An agent turn leaves none.
 
 A snapshot lives inside the project, so it is lost with the project. A
-backup file is a copy you can keep elsewhere. The terminal twin's table
-([Snapshot, mark-revision and export
-compared](../DRAFT-ITERATION.md#-snapshot-mark-revision-and-export-compared))
-says what each one keeps.
+backup file is a copy you can keep elsewhere. A snapshot keeps the
+draft, the figures it names and the dossier's top-level files. A backup
+file also keeps the earlier versions, the record of who wrote what, and
+the review reports.
 
 ## 📸 Take a snapshot
 
@@ -107,10 +103,12 @@ menu opens this page with the newest version's report.
 
 ## 🖍 Read the redline
 
-**Make the PDF**, in the report, builds a redline from both versions. When
-it is ready, **Open the PDF** and **Download** take its place. It needs
-pandoc, LaTeX and latexdiff. Without them the page says so, and you still
-have the report. The first terminal twin shows how to read one.
+**Make the PDF**, in the report, builds a redline from both versions.
+When it is ready, **Open the PDF** and **Download** take its place. It
+needs pandoc, LaTeX and latexdiff. Without them the page says so, and
+you still have the report. Deleted text is struck through in red and
+added text underlined in blue; moved sections and redrawn figures are
+noted in the right margin.
 
 To compare the draft with any other file, use `draft diff --against
 <file>` in a terminal.
@@ -215,8 +213,7 @@ has files of, and how many other files.
 
 ## 🧳 Moving a project
 
-Not in the webapp. A full backup, a move to another directory or
-computer, and sharing a project with a container are the second terminal
-twin's, from its "A full backup" section on. Once the project has moved,
-start `chitragupta webapp` there, press **Sync** in the status bar, and
-run a sync.
+Not in the webapp. Stop the webapp, copy the whole project directory,
+including its hidden folders, and install chitragupta on the new
+computer. Once the project has moved, start `chitragupta webapp` there,
+press **Sync** in the status bar, and run a sync.

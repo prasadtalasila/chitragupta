@@ -1,7 +1,5 @@
 # 🧪 Write a tutorial, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** anyone who wants a hands-on lesson (a lab exercise, a
@@ -364,9 +362,6 @@ than the draft:
 ```bash
 chitragupta review results content/drafts/labs/first-twin.md
 ```
-
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
 
 An agent can also read the lesson as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).

@@ -1,8 +1,5 @@
 # ✍ Iterating on a draft in the webapp
 
-**Terminal twins:** [Iterating on a draft](../DRAFT-ITERATION.md) and
-[Hand-editing a draft](../USER-EDITS.md).
-
 Status: **how-to.**
 
 Change a draft that exists, by asking the agent or by editing it
@@ -135,9 +132,8 @@ strip of a new draft shows.
 
 ## ✏ Step 1: edit the file where it is
 
-Edit writes the draft at its own path, as the second terminal twin asks
-of your own editor. **Save** writes the file, then runs the citation
-gate on it:
+Edit writes the draft at its own path. **Save** writes the file, then
+runs the citation gate on it:
 
 - A failing gate does not undo the save. The file is kept, and the
   failing citekey shows at its line, so you can fix it and save again.
@@ -290,25 +286,22 @@ says how many findings of this draft are not shown, and **Preferences (3)**
 lists those in force, each with **Remove**. Removing one brings its findings
 back, and does not ask again until you make 5 more such choices.
 
-The writing standards still win. A word that is no longer reported is still
-one the standard advises against, and the skills go on avoiding it. A
-wording you prefer never overrides a standard. You are never asked to stop
-reporting a finding about evidence, a citation or how a number is reported,
-nor one from a rule whose every match is wrong
-([WRITING-STANDARDS.md](../WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)).
-In a terminal, use [`draft
-preferences`](../CLI.md#-chitragupta-draft-preferences).
+The writing standards still win. A word that is no longer reported is
+still one the standard advises against, and the skills go on avoiding
+it. A wording you prefer never overrides a standard. You are never asked
+to stop reporting a finding about evidence, a citation or how a number
+is reported, nor one from a rule whose every match is wrong. The
+command is `draft preferences`.
 
 #### Sources
 
 A Source card shows the passage the sentence matched and its page, the
-wording band, and the entailment score as a bare number. [The review
-layer](../REVIEW.md#-the-evidence-beside-each-sentence-review-sources)
-says what each means, and why **Check** marks the lowest scores rather
-than those under a cutoff. The filters are All, Weak, Absent (no
-support), Check, Edited and Done, and several can be on at once. Before
-the first check ends, every card reads "not checked yet" and has no
-passage.
+wording band, and the entailment score as a bare number. The score says
+how strongly the passage supports the sentence, and means little by
+itself, so **Check** marks the lowest scores in the draft rather than
+those under a cutoff. The filters are All, Weak, Absent (no support),
+Check, Edited and Done, and several can be on at once. Before the first
+check ends, every card reads "not checked yet" and has no passage.
 
 - **See source** opens the paper over the page, on the passage the
   sentence matched. **Open whole paper** shows the rest, with the
@@ -318,8 +311,8 @@ passage.
   in the text [opens the paper too](REVIEW.md#-from-a-citekey-to-its-paper).
 - **Accept**, on a card marked weak, no support or check, keeps the
   citation as it stands. It is `review agenda --accept`: the draft is
-  not changed. **Un-accept**, under Done, takes it back ([the agenda
-  file](../AGENDA.md#-accepting-a-citation-from-its-card)).
+  not changed. **Un-accept**, under Done, takes it back. It lasts while
+  the sentence and its section heading do.
 - **Rephrase**, on the same cards, selects the sentence.
 
 The sources are checked again for you, in the background, after each
@@ -360,8 +353,7 @@ A card quotes the sentence and its section. The filters are Bare, Nearby
   `[@key]` (`\citep{key}` in a LaTeX draft). Nothing is inserted: you
   paste it where it belongs, and the gate still checks it on save.
 - **Accept** records that the sentence stands as it is, and **Unaccept**
-  under Done takes it back ([the agenda
-  file](../AGENDA.md#-accepting-a-sentence-from-its-card)).
+  under Done takes it back.
 
 The report is filed again after each save. In a genre where uncited
 prose is ordinary there are no cards; the capsule is dashed and its
@@ -393,8 +385,7 @@ restatements that cite their paper, and **Done**.
 - **See source** opens the paper on the passage that holds the words.
 - **Accept** records that the passage stands, and **Unaccept** under
   Done takes it back. A new paper that matches the same words, or a
-  change to the words or the section heading, brings the card back ([the
-  agenda file](../AGENDA.md#-accepting-a-passage-from-its-card)).
+  change to the words or the section heading, brings the card back.
 
 Copied and near-copied passages are read again after each save.
 Restatements come from the last full run, so the status line gives its
@@ -406,8 +397,7 @@ in the background. It needs the `enrich` extra and an enriched corpus,
 Docling sidecars included.
 
 Accept and **Run verbatim…** can replace the filed verbatim report, so
-copy it first if it is your `recheck` baseline
-([PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards)).
+copy it first if it is your `recheck` baseline.
 
 #### Reader
 
@@ -502,13 +492,12 @@ From the keyboard, select the words, press `Tab` to reach the bar and
 `Enter` to press a button. `Esc`, or `Shift+Tab` on the first button, goes
 back to the text.
 
-Saved actions belong to the project, so every draft has them. Under **✎**,
-**Save** changes an action's instruction, **Save as new** keeps it under
-another name, **Restore built-in** gives a built-in one its first wording
-back, and **Delete** removes one of yours. Each happens at once, without a
-second question. Changing Add citation changes its wording, never what it may
-cite. In a terminal, use [`draft
-actions`](../CLI.md#-chitragupta-draft-actions).
+Saved actions belong to the project, so every draft has them. Under
+**✎**, **Save** changes an action's instruction, **Save as new** keeps
+it under another name, **Restore built-in** gives a built-in one its
+first wording back, and **Delete** removes one of yours. Each happens at
+once, without a second question. Changing Add citation changes its
+wording, never what it may cite. The command is `draft actions`.
 
 The cards go when you reload, and a card goes when a Save or another
 writer changes its sentence. chitragupta writes a rejected suggestion to
@@ -552,9 +541,8 @@ also on the draft's steps: Scope, Outline and [Working
 notes](#-working-notes-and-upkeep).
 
 Of the dossier, only `outline.md`, `scope.md`'s argument fields and
-`style.md`'s ranges are yours to edit, as the second terminal twin says.
-Explain a change in the request that hands the draft back, and the agent
-records it in `steering.md`.
+`style.md`'s ranges are yours to edit. Explain a change in the request
+that hands the draft back, and the agent records it in `steering.md`.
 
 Leave **Stamp** alone after a hand edit too. The next revision finds
 your change by comparing the draft with its last stamp, and
@@ -568,8 +556,9 @@ your change by comparing the draft with its last stamp, and
    draft](#-while-the-agent-holds-the-draft) until you take it back.
 2. Ask in the Agent pane, in plain words, for example "tighten the
    methods section and keep every citation".
-3. `draft-reviser` runs the revision loop the first terminal twin
-   describes. A card asks you before any other write.
+3. `draft-reviser` edits only the sections your request touches, works
+   from the evidence the dossier keeps, gates the draft and logs the
+   change in `revisions.md`. A card asks you before any other write.
 
 ## ↩ Taking the agent back, and rolling back
 
@@ -587,15 +576,46 @@ On another draft's toolbar the button stays, with the note "The agent
 writes …". Pressing it moves the grant after a confirmation naming both
 drafts.
 
-[Rolling back a webapp
-session](../DRAFT-ITERATION.md#-rolling-back-a-webapp-session) says what
-a rollback restores, what it leaves and when it is refused. To roll back
-to any other version, use **Roll back…** on **Backup › Versions** ([Back
-up a draft](BACKUP.md#-roll-back-to-a-version)).
+To roll back to any other version, use **Roll back…** on **Backup ›
+Versions** ([Back up a draft](BACKUP.md#-roll-back-to-a-version)).
+
+### ↩ Rolling back a webapp session
+
+**Roll back…** undoes everything the agent did to the draft since you
+bound it. Answering a card *For this draft* binds it too
+([APPROVAL-MODEL.md](../APPROVAL-MODEL.md)).
+
+**At the bind**, before the agent can write, the server takes a
+`webapp-bind-<date>-<time>-<hex>` snapshot of the draft, its figures and
+the dossier's top-level files. Binding the same draft again in the same
+conversation reuses it.
+
+**At the rollback**, the present state is saved first as a
+`before-rollback-*` snapshot, so a rollback can itself be undone. The
+draft, each figure and each dossier file the bind snapshot holds are then
+written back, byte for byte. Nothing is deleted: a file created since the
+bind stays on disk, and the conversation lists it. The draft is gated
+again, and the gate mark in the Agent pane's header follows.
+
+The agent is not told. The conversation shows a rollback item, and
+**Tell the agent** fills the prompt box for you to send. A stale
+whole-file `Write` from the agent cannot undo the rollback: Claude Code
+refuses to write a file changed since it last read it.
+
+**It is refused**, with the reason and nothing changed, when:
+
+- a turn is running, a card is waiting, or a background subagent (a
+  Codex child thread) is still running, since any of them could write
+  the draft mid-restore;
+- no draft is bound;
+- the draft did not exist when you bound it: there is nothing to return
+  to, and its own `mark-revision` snapshots are its history;
+- the draft has been deleted since: the present state cannot be saved
+  first;
+- a carry, Undo or rollback is still writing one of its files, or left
+  one unfinished that cannot be finished.
 
 ## 📦 Carrying a section to another draft
-
-**Terminal twin:** [Carrying a section to another draft](../DRAFT-ITERATION.md#-carrying-a-section-to-another-draft).
 
 Open the Markdown draft you are carrying **from**, then start in one of
 three ways:
@@ -608,13 +628,31 @@ three ways:
 - **Carry…** on the toolbar: the selection, else the section holding the
   cursor in Edit, else the focused block in Read.
 
-Each waits with "Save first" while the editor has unsaved text. Move is
-disabled while the agent is bound to this draft; Copy is not.
+A section whose heading the draft writes more than once is carried by
+its lines.
 
-The dialog asks where (Copy or Move, the target draft, and the gap
-between its headings), then any choice that arises, each with its safe
-default selected, then shows what travels. Nothing is written until you
-press **Copy now** or **Move now** on that last step.
+Each waits with "Save first" while the editor has unsaved text, because
+a carry reads the drafts from disk. Move is disabled while the agent is
+bound to this draft, and the page says why; Copy is not.
+
+The dialog has three steps:
+
+1. **Choose where.** Copy or Move, the target draft, then a gap before
+   one of its headings, or its end. When the target has an `outline.md`,
+   its sections not yet written are offered too. A book's chapters are
+   grouped under the book with their state. A draft that cannot be a
+   target is disabled, with the reason.
+2. **Choices**, only when one arises, each with its safe default
+   selected.
+3. **Review what travels.** The text as it will read, its figures, the
+   figures, tables and equations it cites from outside itself, each with
+   a tick, the citekeys and glossary terms, the gate's result, and a
+   **Book** panel for a chapter. Unticking one leaves it behind.
+
+Nothing is written until you press **Copy now** or **Move now** on that
+last step. If a file changed since the review was built, the carry is
+refused and offers **Look at it again**. It is also refused while the
+agent or a rollback is writing a draft it would write.
 
 The target then opens on the carried text, marked **carried**, under a
 banner with **Undo**, **View changes** and a **Left for you** checklist.
@@ -624,8 +662,10 @@ every carry into the draft, newest first, and offers Undo while it
 holds. It also names a carry left unfinished, which the next carry,
 Undo or rollback on that draft, or the next webapp start, finishes.
 
-[CARRY-TEXT.md](../CARRY-TEXT.md) has what travels, file by file, and
-when a carry is refused.
+A carry takes the evidence, figures, mapped mathematics, glossary terms
+and outline entry the text depends on. It is refused, and writes
+nothing, when the result would fail the citation gate or either draft is
+not Markdown.
 
 ## 🗒 Working notes and Upkeep
 

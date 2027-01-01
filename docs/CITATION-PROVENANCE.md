@@ -1,7 +1,5 @@
 # 📖 Citation provenance
 
-**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
-
 Status: **implemented.**
 
 **Written for** anyone reading a provenance report and deciding what to
@@ -61,9 +59,6 @@ sentence is scored once. Each finding gives:
 | Band | **no support found** below 20%, **weak** below 50%, **supported** at or above ([CONFIG.md](CONFIG.md#-provenance----citation-support-bands) sets both) |
 | Best-matching source passage | The span of that paper's text closest to the claim, quoted where the source has reading-ordered text |
 | Page | Where that passage sits in the PDF |
-
-In the webapp, a citekey in the draft shows this passage and opens the
-paper at it ([web/REVIEW.md](web/REVIEW.md#-from-a-citekey-to-its-paper)).
 
 A source that could not be read is listed with its reason, and its
 citations score 0 because there was nothing to compare, not because the

@@ -1,7 +1,5 @@
 # ✏ Write and accept the chapters
 
-**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
-
 Status: **tutorial**, steps 3, 3b and 4 of [Write a book](../WRITE-A-BOOK.md).
 
 You need a signed outline ([step 2](SIGN-OFF.md)). How each genre drafts

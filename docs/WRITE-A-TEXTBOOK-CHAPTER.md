@@ -1,7 +1,5 @@
 # 📘 Write a textbook chapter, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** a lecturer or course author who wants a chapter of
@@ -380,9 +378,6 @@ than the draft:
 ```bash
 chitragupta review results content/drafts/course/ch3-state-estimation.md
 ```
-
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
 
 An agent can also read the chapter as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).

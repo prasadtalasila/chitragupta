@@ -1,7 +1,5 @@
 # ✏ Hand-editing a draft, and handing it back
 
-**Webapp twin:** [Iterating on a draft in the webapp](web/DRAFT-ITERATION.md).
-
 Status: **reference.**
 
 How to edit `content/drafts/<slug>.md` in your own editor, and have the

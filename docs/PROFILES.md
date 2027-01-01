@@ -1,7 +1,5 @@
 # 🪪 Reader cards and the read-through
 
-**Webapp twin:** [Reader cards in the webapp](web/PROFILES.md).
-
 Status: **how-to.**
 
 A **reader card** describes one kind of reader. An agent can write a draft

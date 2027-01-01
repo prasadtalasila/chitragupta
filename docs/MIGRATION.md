@@ -1,7 +1,5 @@
 # 🧳 Backing up, restoring and moving a project
 
-**Webapp twin:** [Back up a draft in the webapp](web/BACKUP.md).
-
 Status: **how-to.**
 
 Keep a copy of your drafts safe, get last month's draft back, or move a
@@ -35,15 +33,15 @@ sorts the contents by what losing them costs.
 | --- | --- | --- |
 | `config.toml` | Your settings | Copy `config.toml.example` again and redo your edits |
 | `papers/bibliography.bib` and its PDF folder | Your reference manager's export, the source of truth for every citekey | Export it again. chitragupta never writes it |
-| `papers/citation-network.gexf`, `papers/openalex.lock` | The optional citation network, and the OpenAlex ID of each citekey | [Build it again](IMPORT-CORPUS.md#-building-the-citation-network-optional); IDs you pinned by hand in the lock are lost |
+| `papers/citation-network.gexf`, `papers/openalex.lock` | The optional citation network, and the OpenAlex ID of each citekey | [Build it again](IMPORT-CORPUS.md#network---build-a-citation-network); IDs you pinned by hand in the lock are lost |
 | `content/drafts/` | Your drafts | Lost, without a bundle or backup |
 | `content/dossiers/` | Each draft's scope, kept evidence, rejected candidates, revision log, snapshots and authorship record | Lost. A reviser no longer knows how the draft was made |
 | `content/specs/` | A book's outline and sign-off record | Lost; not in a dossier bundle |
 | `content/review/` | Review reports and accepted agenda items | Rerun the review aids; accepted items come back open |
 | `content/acronyms.toml`, `content/seed_topics.toml`, `content/verbatim_allowlist.toml`, `content/style/style_exceptions.toml`, `content/unicode-extra.tex`, `content/tldr/`, `content/style/citekeys/` | Files you wrote or approved by hand | Lost; not in a dossier bundle |
-| `content/queries/` | The queries you saved, with their passages and summaries ([web/QUERY.md](web/QUERY.md)) | Lost; not in a dossier bundle, since a query belongs to no draft |
+| `content/queries/` | The queries you saved, with their passages and summaries | Lost; not in a dossier bundle, since a query belongs to no draft |
 | `content/style/spelling.txt` | The words the spelling check accepts for this project | Lost: those words are reported again; not in a dossier bundle |
-| `content/style/actions.json` | The actions you saved or changed for rewriting selected words ([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)) | Lost, and the built-in ones get their first wording back; not in a dossier bundle |
+| `content/style/actions.json` | The actions you saved or changed for rewriting selected words | Lost, and the built-in ones get their first wording back; not in a dossier bundle |
 | `content/style/preferences.json` | The style preferences you accepted, and the proposals you put off ([CLI.md](CLI.md#-chitragupta-draft-preferences)) | Lost: their findings are reported again. The choices behind them are in the dossiers, so they are proposed again; not in a dossier bundle |
 | `content/tokens.jsonl` | Each session's token total per draft ([TOKENS.md](TOKENS.md)) | A dossier bundle carries the lines that name its drafts, and `dossier restore` appends those the project's log lacks. Lines naming no draft are lost |
 | `content/rendered/` | PDFs and `.tex` built from your drafts | Run `chitragupta draft render` again |

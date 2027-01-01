@@ -74,7 +74,7 @@ version of the code that runs: in a checkout, the checkout's own.
 | `chitragupta config get` | Show one setting's value and what it does |
 | `chitragupta config set` | Change settings: all are saved, or none |
 | `chitragupta config wizard` | Answer the common settings one by one |
-| `chitragupta webapp` | Serve the webapp on `127.0.0.1` until you stop it ([web/README.md](web/README.md)) |
+| `chitragupta webapp` | Serve the webapp on `127.0.0.1` until you stop it |
 
 ### 📚 `corpus` -- the deterministic run
 

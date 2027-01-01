@@ -1,14 +1,11 @@
 # 🚀 Quickstart in the webapp
 
-**Terminal twin:** [the README's Quickstart](../../README.md#-quickstart).
-
 Status: **how-to.**
 
-This page assumes a project directory that `chitragupta init` made, as
-the terminal twin's first block does. The webapp comes with `pip install
-chitragupta-cli`; a git checkout needs a build
-([PACKAGING.md](../PACKAGING.md#-what-carries-the-webapp)). To try the
-webapp on sample papers first, follow the [beginner's
+This page assumes a project directory that `chitragupta init` made. The
+webapp comes with `pip install chitragupta-cli`; a git checkout needs a
+build first: `npm ci --ignore-scripts && npm run build` in `frontend/`.
+To try the webapp on sample papers first, follow the [beginner's
 tutorial](TUTORIAL.md).
 
 ## 🔧 0. Start the webapp
@@ -21,8 +18,9 @@ It serves on `127.0.0.1` only and opens your browser at a link that
 carries a one-run token. `--agent` takes `claude`, `codex` or
 `opencode`; a project set up for a single harness does not need it.
 `--no-browser` prints the link instead, and `--port` picks the port.
-[CLI.md](../CLI.md#-chitragupta-webapp) has the versions each harness
-needs, and how to reach the webapp from another machine.
+Codex needs 0.173.0 or later, and OpenCode 1.19.6 or later with ripgrep.
+To reach the webapp from another machine, use an SSH tunnel: `ssh -L
+PORT:127.0.0.1:PORT HOST`.
 
 ## 📥 1. Put the library in `papers/`
 

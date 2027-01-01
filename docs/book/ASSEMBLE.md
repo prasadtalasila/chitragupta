@@ -1,7 +1,5 @@
 # 📦 Assemble, build and sign off the book
 
-**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
-
 Status: **tutorial**, steps 6 to 8 of [Write a book](../WRITE-A-BOOK.md).
 
 You need a signed outline and every unit accepted
@@ -232,9 +230,8 @@ The assembly reports what it composed and stops. **It does not say the
 book is finished**, and neither does anything else in this pipeline. The
 checks establish that a book is grounded, consistent and complete.
 Whether its argument is any good is for you to judge, and that is the
-second human gate. Read the book in the webapp's
-[Read stage](../web/WRITING-A-BOOK.md#-step-8-read-the-book), which shows
-the book and each chapter and records nothing, or open `book.pdf`.
+second human gate. Open `book.pdf` and read it; nothing records that you
+did.
 
 To change a unit now, revise it with `draft-reviser` (or `agenda-reviser`
 for an unattended agenda finding), run `draft style` and the verbatim scan

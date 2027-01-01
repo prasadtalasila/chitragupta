@@ -1,7 +1,5 @@
 # 🛠 Set up a project in the browser
 
-**Terminal twin:** [`chitragupta config`](../CLI.md#-chitragupta-config).
-
 Status: **how-to.**
 
 Change `config.toml` from a page that does nothing else: no agent runs, and
