@@ -15,8 +15,9 @@ Each fact has one owner. Correct it there; elsewhere, link to it.
 | installing | `docs/PACKAGING.md`, `docs/WINDOWS.md`, `DOCKER.md` |
 | a new page | `mkdocs.yml`'s `nav:` and `docs/INDEX.md` |
 
-A webapp page and its terminal twin say the same thing twice on purpose.
-When one changes, read the other (`docs/INDEX.md` lists the pairs).
+The CLI pages and the webapp pages each stand alone and never link to
+each other, so they say some things twice on purpose. When one changes,
+read the page for the same task in the other category of `mkdocs.yml`.
 
 ## Counts that move
 

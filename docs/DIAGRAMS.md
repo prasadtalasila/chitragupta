@@ -202,7 +202,7 @@ flowchart TB
 
   A["<b>1 · Export from Zotero</b><br/>BibTeX, tick <b>Export Files</b>"]
   A1{{"Ticked<br/><b>Export Files</b>?"}}
-  ATRAP["<b>The trap.</b> No PDFs,<br/>so an empty corpus (IMPORT-CORPUS.md)"]
+  ATRAP["<b>The trap.</b> No PDFs,<br/>so an empty corpus (CLI-QUICKSTART.md)"]
 
   B["<b>2 · Make a config</b><br/><code>cp config.toml.example config.toml</code>"]
 

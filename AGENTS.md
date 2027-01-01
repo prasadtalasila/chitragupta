@@ -169,8 +169,8 @@ re-run with `--remove-stale`, because a short export is more often a
 botched one than an intentional deletion. The row is kept, but the key
 is not citable while the bib file lacks it: the citation gate fails on it
 from that sync on, and a corrected export and another sync make it
-citable again with nothing lost. README.md and docs/IMPORT-CORPUS.md
-have the full semantics.
+citable again with nothing lost. docs/CLI.md has the full
+semantics.
 
 ## 🏗 The four layers
 

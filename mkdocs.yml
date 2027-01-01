@@ -4,9 +4,9 @@
 site_name: chitragupta
 site_url: https://prasad.talasila.in/chitragupta/
 site_description: >-
-  Turns a BibTeX bibliography into grounded survey papers, thesis chapters,
-  textbook chapters and tutorials, with every citation traceable back to a
-  paper the bibliography actually holds.
+  A local workspace for researching, writing, reviewing and assembling
+  scholarly documents from your own library of papers, with every citation
+  traceable to a paper you hold.
 site_author: Prasad Talasila
 
 repo_url: https://github.com/prasadtalasila/chitragupta
