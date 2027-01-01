@@ -64,6 +64,7 @@ OLD_ACTIONS_PATH = CONTENT_DIR / "actions.json"
 STYLE_NOTES_DIR = STYLE_DIR / "citekeys"
 OLD_STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 PREFERENCES_PATH = STYLE_DIR / "preferences.json"
+SPELLING_WORDS_PATH = STYLE_DIR / "spelling.txt"
 READER_CARDS_DIR = CONTENT_DIR / "profiles" / "readers" / "cards"
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 
