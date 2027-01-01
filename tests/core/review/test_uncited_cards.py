@@ -84,7 +84,7 @@ def test_report_states(isolated_config):
     later = draft.stat().st_mtime + 10
     os.utime(filed, (later, later))
     assert uncited_cards.build_uncited_cards(draft)["report"] == "current"
-    os.utime(draft, (later + 10, later + 10))
+    draft.write_text(draft.read_text(encoding="utf-8") + "\nMore.\n", encoding="utf-8")
     assert uncited_cards.build_uncited_cards(draft)["report"] == "stale"
 
 

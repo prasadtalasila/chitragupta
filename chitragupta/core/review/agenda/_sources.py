@@ -11,6 +11,7 @@ from chitragupta.core.draft.style import check as style_check
 from chitragupta.core import review
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.core.draft.dossier._drift import Drift
+from chitragupta.core.review._filed_reports import older_than_draft
 from chitragupta.core.review import _reader_filed
 from chitragupta.core.review._reader_report import ReaderFinding
 from chitragupta.core.review.agenda import _accept
@@ -132,7 +133,7 @@ def _read_aid_json(draft: Path, aid: str) -> AidSource:
     if problem is not None:
         return AidSource(reason=f"{path}: {problem}")
     age = _reader_filed.age(draft, data) if aid == "reader" else None
-    stale = age.stale if age else path.stat().st_mtime < draft.stat().st_mtime
+    stale = age.stale if age else older_than_draft(draft, data, path)
     return AidSource(available=True, stale=stale, data=data)
 
 

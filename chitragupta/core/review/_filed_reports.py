@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core import review
+from chitragupta.core.text_digest import file_digest
 
 ReportState = Literal["missing", "current", "stale"]
 
@@ -19,6 +20,14 @@ def filed(draft: Path, aid: str) -> dict | None:
     return data if isinstance(data, dict) and review.filed_for(draft, data) else None
 
 
+def older_than_draft(draft: Path, data: object, path: Path) -> bool:
+    """By the digest the report recorded of the draft it read; by file time where it has none."""
+    recorded = data.get("draft_digest") if isinstance(data, dict) else None
+    if isinstance(recorded, str):
+        return recorded != file_digest(draft)
+    return path.stat().st_mtime_ns < draft.stat().st_mtime_ns
+
+
 def report_state(
     draft: Path, aid: str, filed_report: dict | None, ids: set[str] | None = None
 ) -> ReportState:
@@ -30,7 +39,7 @@ def report_state(
     if ids is not None and not ids <= by_id(filed_report.get("findings")).keys():
         return "stale"
     path = review.report_path(draft, aid, "json")
-    return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
+    return "stale" if older_than_draft(draft, filed_report, path) else "current"
 
 
 def by_id(findings: object) -> dict[str, list[dict]]:

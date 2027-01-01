@@ -144,7 +144,7 @@ class TestTheFiledReport:
         filed(draft, "uncited")
         aged(draft, "uncited", 10)
         assert checks(draft)["uncited"]["stale"] is False
-        aged(draft, "uncited", -10)
+        draft.write_text(f"# B\n\n{MIRROR}\n", encoding="utf-8")
         check = checks(draft)["uncited"]
         assert check["stale"] is True
         assert check["modified"].endswith("Z")
@@ -227,7 +227,7 @@ class TestTheFiledReport:
         filed(draft, "provenance")
         aged(draft, "provenance", 10)
         assert found(draft, "provenance")[0]["section"] == "A"
-        aged(draft, "provenance", -10)
+        draft.write_text(draft.read_text(encoding="utf-8") + "\nMore.\n", encoding="utf-8")
         assert found(draft, "provenance")[0]["section"] is None
         assert found(draft, "provenance")[0]["line"] == 3
 

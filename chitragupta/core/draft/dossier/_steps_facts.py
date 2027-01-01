@@ -5,6 +5,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+from chitragupta.core.review import _filed_reports
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
@@ -83,7 +84,7 @@ def read_agenda(draft: Path) -> AgendaEntry | None:
     return AgendaEntry(
         path=draft_relpath(path),
         filed_at=local_time(filed),
-        older_than_draft=draft.is_file() and draft.stat().st_mtime > filed,
+        older_than_draft=draft.is_file() and _filed_reports.older_than_draft(draft, document, path),
         items=items,
     )
 
