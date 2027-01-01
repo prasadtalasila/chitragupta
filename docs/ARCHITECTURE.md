@@ -379,7 +379,12 @@ flowchart TB
   once. Slow ones take at most `[checks].slow_workers`, so a quick check
   does not wait behind them (`_queue.py`). A person's call starts before
   an automatic one. A fixed number more wait; an identical request is
-  dropped with `503`, and one past the bound is refused with `409`.
+  dropped with `503`, and one past the bound is refused with `409`. A
+  check can be stopped (`POST /api/review/stop`): a waiting one is
+  withdrawn, and a running one has its process's input closed, which ends
+  the process and the programs it started. The process first closes the
+  filing step (`core/report_staging.py`), so nothing is moved into place
+  afterwards; if its report is already filed it answers as usual.
 - **Slow confirmations** (those of `declare-author`, `dossier restore` and
   measuring a style's papers) run in the same kind of process, in two slots
   of their own, so a dialog never waits behind a slow verb. One asked for

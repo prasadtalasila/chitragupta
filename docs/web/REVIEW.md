@@ -61,12 +61,14 @@ never a verdict.
 - **Show in draft** goes to the finding's line in Read. Your browser's
   Back returns to the check.
 - **Run**, or **Run again**, runs the check with its usual options and
-  replaces its report. It goes on if you leave the page.
+  replaces its report. It files no PDF, which is most of the wait. It goes
+  on if you leave the page.
+- **Stop**, beside a running check, ends it. The last report stays as it
+  was.
 - **Run…**, on Reader, asks an agent for a reading instead ([Reader
   cards](PROFILES.md#-step-3-ask-for-a-reading)).
-- **Run all but slow** runs the others one after another. Press **Stop** to
-  end it after the check that is running. It files no PDF, which is most of
-  the wait.
+- **Run all but slow** runs the others one after another, with no PDF.
+  Press **Stop** to end the one running and start no other.
 - **Read the report** opens the whole report on the page.
 - **Download ▾** offers the files the report has: PDF, Markdown, LaTeX and
   JSON. **Make the PDF** is there when the PDF is missing or older than the
