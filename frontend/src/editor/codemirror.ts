@@ -3,7 +3,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { StreamLanguage } from "@codemirror/language";
 import { stex } from "@codemirror/legacy-modes/mode/stex";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
-import { EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
+import { Compartment, EditorState, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, gutter, GutterMarker, keymap, lineNumbers } from "@codemirror/view";
 
 import type { LedgerKeys } from "@/outline/folds";
@@ -21,6 +21,10 @@ export interface Editor extends CiteApi, ParagraphApi {
   show(findings: readonly Finding[]): void;
   goto(line: number): void;
   mark(findings: readonly StyleFinding[]): void;
+  // The underlines of `rule` become `findings`; other rules' spans keep their mapped places.
+  replaceRule(rule: string, findings: readonly StyleFinding[]): void;
+  // `on`: the browser's checker underlines too. `lang` is the draft's language, "" where unknown.
+  setSpelling(on: boolean, lang: string): void;
   quiet(id: string, quiet: boolean): void;
   // Whether the text the core's edit replaces still reads as it did: the span as `match`, and its lead and trail.
   fits(id: string, match: string, choice: Choice): boolean;
@@ -101,6 +105,9 @@ const underlines = EditorView.baseTheme({
   ".cm-style-suggestion": { textDecorationColor: "var(--kept-foreground)" },
 });
 
+const attributes = (spellcheck: boolean, lang: string) =>
+  EditorView.contentAttributes.of({ spellcheck: String(spellcheck), tabindex: "0", "aria-label": "Draft text", ...(lang && { lang }) });
+
 export function topLineOf(view: EditorView): number {
   return view.state.doc.lineAt(view.lineBlockAtHeight(view.scrollDOM.scrollTop).from).number;
 }
@@ -125,6 +132,7 @@ export function createEditor(
   marksHeld = false,
 ): Editor {
   let opener: () => void;
+  const checker = new Compartment();
   const cites = citeEditing(mode === "latex");
   const view = new EditorView({
     parent,
@@ -139,7 +147,7 @@ export function createEditor(
         mode === "latex" ? StreamLanguage.define(stex) : markdown(),
         EditorView.lineWrapping,
         EditorView.theme({ "&": { height: "100%" } }),
-        EditorView.contentAttributes.of({ spellcheck: "true", tabindex: "0", "aria-label": "Draft text" }),
+        checker.of(attributes(true, "")),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange();
           if (update.docChanged || update.geometryChanged || update.heightChanged) onLayout();
@@ -169,6 +177,11 @@ export function createEditor(
     const around = slice(span.from - choice.lead.length, span.from) === choice.lead && slice(span.to, span.to + choice.trail.length) === choice.trail;
     return !span.quiet && around && slice(span.from, span.to) === match;
   };
+  const spanFor = (found: StyleFinding): Span => {
+    const line = found.line < 1 ? { from: 0, to: 0 } : lineAt(found.line);
+    const dismissed = Boolean(found.dismissed);
+    return { from: found.from ?? line.from, to: found.to ?? line.to, level: found.level, quiet: dismissed, rule: found.rule, held: dismissed };
+  };
   return {
     text: () => view.state.doc.toString(),
     replace(text) {
@@ -186,13 +199,13 @@ export function createEditor(
       view.dispatch(setDiagnostics(view.state, diagnostics));
     },
     mark(findings) {
-      const spans = new Map<string, Span>();
-      for (const found of findings) {
-        const line = found.line < 1 ? { from: 0, to: 0 } : lineAt(found.line);
-        spans.set(found.id, { from: found.from ?? line.from, to: found.to ?? line.to, level: found.level, quiet: Boolean(found.dismissed) });
-      }
-      view.dispatch({ effects: setSpans.of(spans) });
+      view.dispatch({ effects: setSpans.of(new Map(findings.map((found) => [found.id, spanFor(found)]))) });
     },
+    replaceRule(rule, findings) {
+      const kept = [...view.state.field(spansField)].filter(([, span]) => span.rule !== rule || span.held);
+      view.dispatch({ effects: setSpans.of(new Map([...kept, ...findings.map((found) => [found.id, spanFor(found)] as const)])) });
+    },
+    setSpelling: (on, lang) => view.dispatch({ effects: checker.reconfigure(attributes(on, lang)) }),
     quiet: (id, quiet) => view.dispatch({ effects: quietSpan.of({ id, quiet }) }),
     fits,
     applyFix(id, match, choice) {

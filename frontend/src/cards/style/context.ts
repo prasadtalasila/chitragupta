@@ -1,7 +1,7 @@
 import { computed, type InjectionKey, reactive, ref, watch } from "vue";
 
 import type { Editor } from "@/editor/codemirror";
-import type { Choice, StyleFinding } from "@/editor/findings";
+import { type Choice, SPELLING, type StyleFinding } from "@/editor/findings";
 
 import { FIXED, settledBy } from "@/cards/settled";
 import type { CardRow } from "@/cards/types";
@@ -19,7 +19,9 @@ export interface StyleRow extends CardRow {
 // `revision` moves on every change to the text or the editor's geometry; the editor's own state is not reactive.
 export interface StyleSource {
   draft: string;
+  // The rows; `checked` are those of the last full run alone, whose sentences are tracked.
   findings: StyleFinding[];
+  checked: StyleFinding[];
   editor: Editor | null;
   revision: number;
   // A dossier's own file has no style findings.
@@ -34,6 +36,8 @@ export interface StyleSource {
   silenced: number;
   running: boolean;
   restyle?(): Promise<void>;
+  // A typing run now, without the pause.
+  recheck?(): Promise<void>;
 }
 
 export function styleContext(source: StyleSource) {
@@ -49,7 +53,7 @@ export function styleContext(source: StyleSource) {
   const { dismissalOf } = dismissals;
 
   watch(
-    () => source.findings,
+    () => source.checked,
     (findings) => {
       source.editor?.track(STYLE_NAME, findings.flatMap(({ id, line, sentence }) => (sentence ? [{ id, line, span: sentence }] : [])));
       done.value = new Set();
@@ -62,8 +66,11 @@ export function styleContext(source: StyleSource) {
     void source.revision;
     return source.editor !== null && (source.editor.unsaved(STYLE_NAME, id) || source.editor.saved(STYLE_NAME, id));
   };
-  // An undone fix is none.
-  const fixed = computed(() => new Set([...done.value].filter(edited)));
+  // An undone fix is none; nor is one whose words a typing run has found again.
+  const fixed = computed(() => {
+    const again = new Set(source.findings.filter((one) => one.live).map((one) => one.id));
+    return new Set([...done.value].filter((id) => edited(id) && !again.has(id)));
+  });
 
   // Another finding's fix changed the sentence, and this one's own words still stand: its fix still applies.
   const besideFix = (card: StyleFinding) =>
@@ -71,7 +78,7 @@ export function styleContext(source: StyleSource) {
     source.editor!.fits(card.id, card.match, { label: "", text: "", lead: "", trail: "", replacement: "" });
   const settledOf = (card: StyleFinding): string | null => {
     if (fixed.value.has(card.id)) return FIXED;
-    if (dismissalOf(card) || !edited(card.id) || besideFix(card)) return null;
+    if (dismissalOf(card) || card.live || !edited(card.id) || besideFix(card)) return null;
     return settledBy(source.editor!.unsaved(STYLE_NAME, card.id), true);
   };
   const preferences = usePreferences(source, (card) => !dismissalOf(card) && !fixed.value.has(card.id));
@@ -91,10 +98,16 @@ export function styleContext(source: StyleSource) {
   function fix(card: StyleFinding, choice: Choice): void {
     source.editor!.applyFix(card.id, card.match, choice);
     done.value = new Set(done.value).add(card.id);
-    keepFix(source.draft, { id: card.id, rule: card.rule, match: card.match, replacement: choice.replacement });
+    // A corrected word teaches no preference.
+    if (card.rule !== SPELLING) keepFix(source.draft, { id: card.id, rule: card.rule, match: card.match, replacement: choice.replacement });
   }
 
-  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, settledOf, fitting, fix, ...dismissals });
+  // A dismissal reads the saved file, which may not hold a spelling finding of unsaved text.
+  const waits = (card: StyleFinding): boolean => card.rule === SPELLING && source.dirty;
+  const draft = computed(() => source.draft);
+  const recheck = () => source.recheck!();
+
+  return reactive({ select: (card: StyleFinding) => source.editor!.select(card.id), preferences, fixed, settledOf, fitting, fix, waits, draft, recheck, ...dismissals });
 }
 
 export type StyleContext = ReturnType<typeof styleContext>;

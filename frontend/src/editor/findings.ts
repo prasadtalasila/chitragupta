@@ -1,3 +1,4 @@
+import type { LivePayload } from "@/api/generated/api/draft-style-live";
 import type { DraftSaved } from "@/api/generated/api/draft-saved";
 import type { Dismissal, Occurrence, StylePayload } from "@/api/generated/draft/style";
 
@@ -34,6 +35,8 @@ export function gateFindings(saved: DraftSaved): Finding[] {
 
 export type Level = "error" | "warning" | "suggestion";
 
+export const SPELLING = "chitragupta.Spelling";
+
 // One of a fix's edits, as the core built it: `text` replaces the finding's span widened by `lead` before it and
 // `trail` after it, so the edit holds only while the text around the span still reads so.
 export interface Choice {
@@ -59,6 +62,8 @@ export interface StyleFinding extends Finding {
   // The sentence it is in; none for a finding about the whole draft.
   sentence?: ClaimSpan;
   dismissed?: Dismissal;
+  // From a typing run, so current with the text in the editor and never "edited".
+  live?: boolean;
 }
 
 const LEVELS: Record<string, Level> = { error: "error", warning: "warning" };
@@ -96,4 +101,14 @@ export function styleFindings(style: StylePayload, text: string): StyleFinding[]
       }),
     ),
   );
+}
+
+export function liveFindings(payload: LivePayload, text: string): StyleFinding[] {
+  const starts = lineStarts(text);
+  return payload.findings.map((found) => {
+    const level = LEVELS[found.severity] ?? "suggestion";
+    const { line = 0, column, end_column: end } = found;
+    const span = column && end ? columnSpan(text, starts, line, column, end) : null;
+    return { id: found.id, rule: found.rule, match: found.match, message: found.message, line, level, severity: SEVERITIES[level], source: "draft style" as const, live: true, ...span };
+  });
 }

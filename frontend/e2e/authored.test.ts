@@ -257,12 +257,12 @@ describe("authored content, on a copy of the sample project", () => {
     expect(app.problems).toEqual([]);
   });
 
-  it("edits the draft in CodeMirror with no CSP refusal (E1), spell checking on (E4), and shows a failing gate's citekey at its line", async () => {
+  it("edits the draft in CodeMirror with no CSP refusal (E1), spelling checked (E4), and shows a failing gate's citekey at its line", async () => {
     await page.evaluate((draft) => (location.hash = `#/drafts/${draft}?step=content`), "dt-overview/survey");
     await page.waitForSelector('[role="toolbar"] [data-mode="edit"]');
     await page.click('[role="toolbar"] [data-mode="edit"]');
     await page.waitForSelector(".cm-content");
-    expect(await page.$eval(".cm-content", (found) => found.getAttribute("spellcheck"))).toBe("true");
+    await page.waitForSelector(`.cm-content[spellcheck="false"]`);
     expect(await page.evaluate(() => [...document.querySelectorAll("style")].some((style) => style.nonce && style.textContent?.includes(".cm-")))).toBe(true);
     await page.click(".cm-content");
     await page.keyboard.down("Control");

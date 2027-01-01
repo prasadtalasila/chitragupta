@@ -22,6 +22,8 @@ const NEW_DRAFT: readonly Run[] = [
 ];
 const EXCLUDED: Readonly<Record<Run, string>> = {
   "GET /api/draft/dossier/list": "The webapp reads it for its own lists of drafts.",
+  "GET /api/draft/style/words": "The webapp has no screen for the word list: a spelling card adds to it.",
+  "POST /api/draft/style/remove-word": "The webapp has no screen for the word list: a word is taken off in a terminal or in the file.",
   "GET /api/draft/figures": "The paper reader shows a paper's figures among its passages.",
   "GET /api/draft/tldr/show": "The Corpus screen shows a paper's summary beside its row.",
   "POST /api/draft/dossier/mark-revision": "Nothing posts it: the snapshot dialog's tick starts a revision pass with the snapshot, in one write.",

@@ -10,6 +10,9 @@ export interface Span {
   level: Level;
   // Not underlined: dismissed, or fixed and waiting for the save's style run.
   quiet: boolean;
+  rule?: string;
+  // A dismissed finding keeps its row, and so its span, when its rule's underlines are replaced.
+  held?: boolean;
 }
 
 interface PutBack {
