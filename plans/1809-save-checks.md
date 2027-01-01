@@ -75,7 +75,7 @@ benchmark.
 | `uncited` | on | quick | 0.2 s |
 | `provenance` (the recheck) | on | quick | 1.3 s, full run |
 | `quotation` | on | quick | 2.3 s |
-| `verbatim`, exact and skip-gram only | on | quick | 10 s, command line |
+| `verbatim`, exact and skip-gram only | off | quick | 10 s, new worker |
 | `synthesis` | off | quick | 0.1 s |
 | `authorship` | off | quick | 0.3 s |
 | `coverage` | off | slow | 26 s to 34 s |
@@ -84,6 +84,11 @@ These came from long-lived workers. The pool starts a new process for
 each call, so measure that way before fixing the defaults. The
 live-checks design counts a check as a save check at 5 s or less:
 `verbatim` stays on only if it measures within that.
+
+Measured in a new worker while building #1807, filing Markdown and JSON
+only: `uncited` 0.4 s, the recheck 1.5 s, `quotation` 2.7 s, `verbatim`
+10 s, so `verbatim` is off by default. A filed PDF changes this: the
+recheck keeps it current and then takes about 43 s.
 
 `style` runs after every save today, and when the editor opens, with no
 way to turn it off. Taking it out of the list stops the run after a save
@@ -169,13 +174,14 @@ screen, with environment overrides. `[webapp]` is for display only.
 ```toml
 [checks]
 on_save = true
-on_save_run = ["style", "uncited", "provenance", "quotation", "verbatim"]
+on_save_run = ["style", "uncited", "provenance", "quotation"]
 on_save_filed_only = true # only refresh reports already filed
 workers = 3
 slow_workers = 2          # must be less than workers
 ```
 
-`synthesis`, `authorship` and `coverage` may be added to the list. As
+`verbatim`, `synthesis`, `authorship` and `coverage` may be added to the
+list. As
 with other settings, a running webapp refuses its core calls once
 `config.toml` changes, until it is restarted.
 
