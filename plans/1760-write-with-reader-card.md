@@ -309,4 +309,15 @@ the Read as tests.
 - [ ] **Step 3: Bump** the MINOR version and run `bash scripts/check_local.sh`
   and, for the frontend, `npm run e2e:firefox`. Expected: PASS.
 - [ ] **Step 4: Check the issue's success criteria** one by one in the PR body,
-  with the trial's table. Open the PR; merge once CI is green.
+  with the trial's table. Open the PR; merge only when the
+  owner approves.
+
+### Later decisions of the owner, 2027-01-01
+
+- The skills' rules for a card stay in one shared file, `writing-for-a-card.md`.
+  Skill-bench is not run.
+- **Language** is a list of the three languages the style check knows, in the
+  new-draft window and on Scope, where it shares a line with the card. Another
+  tag is set with `draft dossier set-language`.
+- The new-draft window's step tabs fit a phone.
+- The docs pictures of older screens are retaken, and two are added.

@@ -99,7 +99,7 @@ draft, and a draft starts with the guided ones:
 
 | Step | What you do there |
 | --- | --- |
-| Scope | read and edit `scope.md`, and set the draft's language |
+| Scope | read and edit `scope.md`, and set the draft's language and its reader card |
 | Outline | plan the sections, and [find passages for them](OUTLINE-AND-RETRIEVAL.md) |
 | Skeleton | cut and reorder [the points before the prose](WRITING-A-DRAFT.md#-if-you-asked-for-a-skeleton-first) |
 | Content | read and edit the draft |
