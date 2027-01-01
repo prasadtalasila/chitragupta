@@ -30,6 +30,7 @@ class NewScopeBody(Body):
     covers: Free | None = None
     does_not_cover: Free | None = None
     language: Free | None = None
+    card: Free | None = None
     condition: Free | None = None
     consequence: Free | None = None
     question: Free | None = None

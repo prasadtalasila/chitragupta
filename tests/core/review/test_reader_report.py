@@ -18,11 +18,14 @@ from tests.core.review.reader_kit import (
     DRAFT,
     KEY,
     correction,
+    filed_ids,
+    made_card,
     read_as,
     report_json,
     shown,
     wording,
 )
+from tests.document_schemas import assert_matches_schema
 
 FILED = datetime(2026, 12, 1, 10, 5, tzinfo=UTC)
 
@@ -60,6 +63,28 @@ def test_a_damaged_row_is_left_out(draft, damage):
     assert held({**whole, "findings": [{**whole["findings"][0], "kind": "odd"}]}).findings == []
 
 
+@pytest.mark.parametrize("alone", [False, True])
+def test_a_report_filed_with_the_old_field_still_opens(draft, alone):
+    made_card("other")
+    found = read_as(draft, [wording(), correction()])
+    whole = raw(draft)
+    old = {**whole, "parts": [{**part, "alone": alone} for part in whole["parts"]]}
+    assert held(old) == held(whole)
+    report_json(draft).write_text(json.dumps(old), encoding="utf-8")
+    opened = shown(draft)
+    assert opened["findings"] == found["findings"] and len(opened["findings"]) == 2
+    assert opened["parts"] == found["parts"] and opened["settled"] == {}
+    assert_matches_schema(json.loads(json.dumps(opened)))
+    section = read_as(draft, [wording("cheap", term=None)], section="Cost")
+    assert [(part["card"], part["section"]) for part in section["parts"]] == [
+        ("mine", None),
+        ("mine", "Cost"),
+    ]
+    assert [finding["quote"] for finding in section["findings"]] == ["cheap"]
+    assert filed_ids(read_as(draft, [], card="other")) == filed_ids(section)
+    assert all("alone" not in part for part in raw(draft)["parts"])
+
+
 def test_of_two_places_that_read_the_same_the_nearest_is_shown(draft):
     read_as(draft, [wording("A second one", term=None)])
     draft.write_text(DRAFT.replace("## Cost", "A second one here.\n\n## Cost"), encoding="utf-8")
@@ -91,9 +116,9 @@ def test_the_markdown_groups_a_card_and_marks_what_is_settled(draft):
     assert "Stale: the draft changed since." in text
 
 
-def test_a_part_read_of_one_section_and_alone_says_so(draft):
-    found = read_as(draft, [], section="Cost", alone=True)
-    assert "Read: the section `Cost`, read alone. 0 wording, 0 corrections." in render_markdown(
+def test_a_part_read_of_one_section_says_so(draft):
+    found = read_as(draft, [], section="Cost")
+    assert "Read: the section `Cost`. 0 wording, 0 corrections." in render_markdown(
         found, found, FILED
     )
 

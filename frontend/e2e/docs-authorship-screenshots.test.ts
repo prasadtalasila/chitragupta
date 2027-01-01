@@ -14,7 +14,8 @@ import sqlite3
 import sys
 from pathlib import Path
 from chitragupta.core.draft.dossier._runs import finish_skill, mark_run
-from chitragupta.core.draft.dossier._versions import MANUAL, MARK_REVISION, take
+from chitragupta.core.draft.dossier._versions import take
+from chitragupta.core.draft.snapshots import MANUAL, MARK_REVISION
 AGENT = ("claude-code", "docs")
 # The seed gives one paper a failed parse, whose citekeys Read would mark as unknown.
 with sqlite3.connect("content/ledger.sqlite") as ledger:
@@ -72,7 +73,7 @@ describe.skipIf(!SHOTS)("the docs' Versions and agent-text screenshots, on a cop
     await clickTool(page, "tint");
     await page.waitForSelector(`${READ} mark.agent-tint`);
     await page.evaluate((read) => document.querySelector(`${read} mark.agent-tint`)!.scrollIntoView({ block: "start" }), READ);
-    await shot(page, WEB, "authorship-tint-desktop");
+    await shot(page, WEB, "authorship-tint-desktop", "[data-pane]:has([data-read-side])", -400);
   });
 });
 
@@ -94,6 +95,6 @@ describe.skipIf(!SHOTS)("the docs' authors screenshot, on a copy of the sample p
     for (const name of ["ana", "ben"]) await page.locator(`[data-author="${name}"]`).click();
     await page.waitForSelector(`${READ} mark[title="Written by ben"]`);
     await page.evaluate((read) => document.querySelector(`${read} mark[title="Written by ben"]`)!.scrollIntoView({ block: "center" }), READ);
-    await shot(page, WEB, "authorship-authors-desktop");
+    await shot(page, WEB, "authorship-authors-desktop", "[data-pane]:has([data-read-side])", -200);
   });
 });

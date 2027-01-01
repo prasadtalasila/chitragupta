@@ -1,0 +1,5 @@
+[
+  { "tag": "en-GB", "label": "British English (en-GB)" },
+  { "tag": "en-US", "label": "American English (en-US)" },
+  { "tag": "en-IN", "label": "Indian English (en-IN)" }
+]

@@ -90,9 +90,9 @@ def hand_over(draft, findings, section=None, **more):
     handoff(draft).write_text(json.dumps(raw), encoding="utf-8")
 
 
-def read_as(draft, findings, card="mine", section=None, alone=False, hand=None, **more):
+def read_as(draft, findings, card="mine", section=None, hand=None, **more):
     hand_over(draft, findings, section, **more, **(hand or {}))
-    return build_reader(draft, card=card, alone=alone, formats=("md",))
+    return build_reader(draft, card=card, formats=("md",))
 
 
 def uses_freely(word, card="mine"):

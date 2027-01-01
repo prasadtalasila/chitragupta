@@ -27,6 +27,10 @@ self-contained section of the final report from pre-vetted source material.
   must cover
 - The "Write" and "Leave out" lines, if any -- wording the author prefers.
   The writing standards win over them, and none of them supports a claim.
+- `CARD`, if given -- the path of the `scope.md` that names the reader's
+  card. Read `.claude/skills-common/references/writing-for-a-card.md` and
+  follow it before you write. "First use in the draft" means the first in
+  your section.
 - **A command that prints your evidence**, rather than the evidence
   itself:
 

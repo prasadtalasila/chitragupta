@@ -50,10 +50,7 @@ Every other class is a judgement call, surfaced for a person: report it
 and do not touch it. `recorded-but-uncited` is the person's to clear with
 `dossier prune` or `dossier sections --citekeys --write`; no re-run
 settles `unsupported-claim`, `claim-support`, `uncited-claim`,
-`misquoted`, `reader-correction` or `reader-wording`. A long run's choice
-is authorial:
-paraphrasing a sentence the field states one way makes the prose worse,
-and quoting a passage never meant to be quoted pads the draft.
+`misquoted`, `reader-correction` or `reader-wording`.
 
 ## The loop
 
@@ -90,7 +87,9 @@ dropped (`dt-for-engineers/survey`); `python -m chitragupta.draft dossier
 list` prints the names it matches. The export is the way back if the
 pass as a whole turns out wrong. Then read `scope.md` and `steering.md`:
 a rewrite is still a rewrite, and the reader and the terminology are
-already fixed.
+already fixed. If `scope.md` has a `- card:` line, read
+`.claude/skills-common/references/writing-for-a-card.md` now, and keep to it
+in every repair.
 
 Done when the export exists, the revision is marked, and both files are
 read.

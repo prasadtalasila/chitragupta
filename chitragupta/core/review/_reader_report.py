@@ -39,8 +39,6 @@ class Part(TypedDict):
     section: str | None
     # Which of the headings with that title, from 1.
     nth: int | None
-    # Read as if it stood by itself, with nothing taught by earlier chapters.
-    alone: bool
     # The draft's fingerprint when it was read.
     draft: str
     basis: Basis
@@ -85,7 +83,6 @@ _PART = {
     "card": str,
     "section": _TEXT,
     "nth": _NTH,
-    "alone": bool,
     "draft": str,
     "basis": dict,
     "taught": dict,
@@ -124,7 +121,12 @@ def section_key(row: Part | ReaderFinding) -> tuple[str, str | None, int | None]
 
 def held(raw: Mapping) -> Held:
     return Held(
-        [part for part in _rows(raw, "parts", _PART) if _based(part)],
+        # The schema allows no other field, and an older report may hold one.
+        [
+            Part(**{name: part[name] for name in _PART})
+            for part in _rows(raw, "parts", _PART)
+            if _based(part)
+        ],
         [
             {**found, "sense": "other" if found.get("sense") == "other" else None}
             for found in _rows(raw, "findings", _FINDING)
@@ -158,14 +160,14 @@ class Now:
         return taught_by(self.before)
 
     @cached_property
-    def _known(self) -> dict[tuple[str, bool], Known]:
+    def _known(self) -> dict[str, Known]:
         return {}
 
-    def known(self, card: str, alone: bool) -> Known:
+    def known(self, card: str) -> Known:
         """What the reader on `card` knows, worked out once for each card."""
-        if (card, alone) not in self._known:
-            self._known[card, alone] = known(self.draft, card, self.before, alone)
-        return self._known[card, alone]
+        if card not in self._known:
+            self._known[card] = known(self.draft, card, self.before)
+        return self._known[card]
 
 
 def now(draft: Path) -> Now:
@@ -241,7 +243,6 @@ def _why(part: Part, card: Card | Why, at: Now) -> Why | None:
         return "draft"
     if changed(part["basis"], basis(card)):
         return "reader" if part["card"] == DRAFT_READER else "card"
-    # What was read alone took nothing from the earlier chapters.
     if part["taught"] and moved(part["taught"], fingerprints(at.earlier)):
         return "earlier chapters"
     return None

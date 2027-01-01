@@ -8,6 +8,7 @@ from pathlib import Path
 from chitragupta.core.draft.citation_gate import is_latex
 from chitragupta.core.draft.latex_escape import escape_latex
 from chitragupta.core.draft.dossier_files import STEERING_MD, STYLE_MD, DossierError, dossier_dir
+from chitragupta.core.draft.dossier import set_card
 from chitragupta.core.draft.dossier._create import init
 from chitragupta.core.draft.dossier._figure_conventions import check_genre, switch_on
 from chitragupta.core.draft.new_draft._styled import init_styled
@@ -102,6 +103,16 @@ def _validated(
     return title, spec, checked_outline(sections) if sections else None, learnt
 
 
+def _record_choices(draft: Path, scope: NewScope) -> str | None:
+    """Returns the language given, if any."""
+    if scope.get("card", "").strip():
+        set_card(draft, scope["card"])
+    if not scope.get("language", "").strip():
+        return None
+    set_language(draft, scope["language"])
+    return scope["language"]
+
+
 def _note_topic(dossier: Path, topic: str) -> None:
     steering = dossier / STEERING_MD
     entry = f"- Topic: {' '.join(topic.split())} ({date.today().isoformat()})\n"
@@ -160,9 +171,7 @@ def create(
         fill_scope(draft, scope)
         if outline_body is not None:
             (dossier / "outline.md").write_text(outline_body, encoding="utf-8")
-        if scope.get("language", "").strip():
-            set_language(draft, scope["language"])
-            dialect = scope["language"]
+        dialect = _record_choices(draft, scope) or dialect
         if figure_conventions:
             written.extend(switch_on(draft, genre))
         _note_intent(dossier, topic, skeleton)

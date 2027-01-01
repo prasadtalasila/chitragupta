@@ -25,7 +25,7 @@ export const WRONG = finding("cccc", { kind: "correction", place: "of forty depl
 export const FINDINGS = [TERM, LOOSE, WRONG];
 
 export const state = (card: string, fields: Partial<ReaderState> = {}): ReaderState => ({ card, stale: false, why: null, read: hoursAgo(2), latest: fields.read === undefined ? hoursAgo(2) : fields.read, ...fields });
-export const part = (card: string, fields: Partial<ReaderPayload["parts"][number]> = {}): ReaderPayload["parts"][number] => ({ card, section: null, nth: null, alone: false, draft: "0123456789ab", basis: { text: "t", free: [], remind: [], explain: ["synchronisation"] }, taught: {}, ...fields });
+export const part = (card: string, fields: Partial<ReaderPayload["parts"][number]> = {}): ReaderPayload["parts"][number] => ({ card, section: null, nth: null, draft: "0123456789ab", basis: { text: "t", free: [], remind: [], explain: ["synchronisation"] }, taught: {}, ...fields });
 
 export function reading(fields: Partial<ReaderPayload> = {}): ReaderPayload {
   return {
@@ -66,4 +66,5 @@ export const readAs = (card: string, fields: Partial<ReaderPayload> = {}): Reade
 export const LINE = { term: "event log", definition: "a record of each change, in order", unit: "ch-data", title: "Data", sentence: "An event log keeps each change." };
 
 export const cardRow = (name: string, title: string, fields: Partial<CardRow> = {}): CardRow => ({ name, title, reader: "An engineer.", sample: false, hides_sample: false, problems: 0, ...fields });
+export const cardList = (cards: readonly CardRow[]) => ({ verb: "profile card list", command: "c", version: "1", cards, notes: [] });
 export const CARD_ROWS = [cardRow("ece", "ECE", { sample: true }), cardRow("mine", "ECE + ME"), cardRow("broken", "Broken", { problems: 2 })];

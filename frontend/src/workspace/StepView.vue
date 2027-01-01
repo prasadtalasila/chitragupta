@@ -12,9 +12,11 @@ import AgendaView from "./AgendaView.vue";
 import { type Step, unwritten } from "./catalogue";
 import DraftDocument from "./DraftDocument.vue";
 import DraftNext from "./DraftNext.vue";
+import DraftReader from "./DraftReader.vue";
 import DraftToolbar from "./DraftToolbar.vue";
 import type { Mode } from "./modes";
 import type { DraftNextEntry } from "./next";
+import ScopeCard from "./ScopeCard.vue";
 import ScopeLanguage from "./ScopeLanguage.vue";
 
 const NotWritten = defineAsyncComponent(() => import("@/skeleton/NotWritten.vue"));
@@ -36,7 +38,8 @@ function moved(): void {
   emit("changed");
 }
 
-defineExpose({ reload: () => shown.value?.reload() });
+// Another step may be open by now, one with no document of its own.
+defineExpose({ reload: () => shown.value?.reload(), refresh: () => shown.value?.refresh?.() });
 </script>
 
 <template>
@@ -58,7 +61,12 @@ defineExpose({ reload: () => shown.value?.reload() });
     <DraftDocument v-else :key="step.file ?? 'draft'" ref="shown" :draft="draft" :name="step.file ?? null" :mode="mode" :focus="step.file ? null : focus" :quiet-gate="next?.rule === 'gate'" class="min-h-0 flex-1" @mode="emit('mode', $event)" @saved="emit('changed')">
       <template #toolbar="{ fits, carry, carryBlocked, dirty, expect, reading, editInView }">
         <DraftToolbar :draft="draft" :name="step.file" :mode="mode" :fits="fits" :entry="entry" :expect="expect" :reading="reading" :edit-in-view="editInView" :carry="carry" :carry-blocked="carryBlocked" :dirty="dirty" :references="step.id === 'content'" @mode="emit('mode', $event)" @changed="emit('changed')" @moved="moved" />
-        <ScopeLanguage v-if="step.id === 'scope' && entry" :draft="draft" :language="entry.language" :dirty="dirty" @moved="moved" />
+        <!-- A line under either list takes no width of its own, so that it never moves the other list to the next line. -->
+        <div v-if="step.id === 'scope' && entry" class="mt-1 flex flex-wrap items-start gap-x-4 gap-y-1">
+          <ScopeLanguage :draft="draft" :entry="entry" :dirty="dirty" />
+          <ScopeCard :draft="draft" :entry="entry" :dirty="dirty" />
+        </div>
+        <DraftReader v-if="step.id === 'content' && entry?.card" :card="entry.card" />
       </template>
       <template #next="{ showMissing }">
         <DraftNext v-if="next" :draft="draft" :next="next" :current="step.id" @select="emit('select', $event)" @missing="showMissing" />

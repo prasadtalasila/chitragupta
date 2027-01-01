@@ -72,11 +72,6 @@ def build_parser(parser=None) -> argparse.ArgumentParser:
         help="The reader card, as `profile card list` prints it, or draft-reader: whom the "
         "draft's own scope.md describes under `## Reader`",
     )
-    parser.add_argument(
-        "--alone",
-        action="store_true",
-        help="Read a chapter as if it stood by itself, with nothing taught by earlier ones",
-    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--brief",
@@ -105,7 +100,7 @@ def main(argv: list[str]) -> int:
 
 def run(args: argparse.Namespace) -> int:
     if args.brief:
-        build = partial(build_reader_brief, args.draft, card=args.card, alone=args.alone)
+        build = partial(build_reader_brief, args.draft, card=args.card)
         return _run.run("review reader", build, _brief, as_json=args.json)
     render = render_text
     if args.knows is not None or args.forgets is not None:
@@ -116,7 +111,6 @@ def run(args: argparse.Namespace) -> int:
             card=args.card,
             knows=args.knows,
             forgets=args.forgets,
-            alone=args.alone,
             formats=_emit.formats(args),
         )
     else:
@@ -124,7 +118,6 @@ def run(args: argparse.Namespace) -> int:
             build_reader,
             args.draft,
             card=args.card,
-            alone=args.alone,
             formats=_emit.formats(args),
         )
     return _run.run("review reader", build, render, as_json=args.json)

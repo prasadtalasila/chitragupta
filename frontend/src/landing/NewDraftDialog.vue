@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { draftLocation } from "@/lib/draftUrls";
+import { useProfileStore } from "@/stores/profile";
 
 import type { Genre } from "./genres";
 import ArgumentStep from "./new/ArgumentStep.vue";
@@ -22,6 +23,7 @@ const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{ genre: Genre }>();
 
 const router = useRouter();
+const profile = useProfileStore();
 const form = reactive(blankForm());
 provide(FORM, form);
 const step = ref<1 | 2 | 3 | 4>(1);
@@ -29,8 +31,11 @@ const edited = ref(false);
 const problem = ref("");
 const creating = ref(false);
 
+// On a phone each tab keeps the width of its words, and those that do not fit go to the next row.
+const ROOMY = "max-sm:h-auto max-sm:flex-auto max-sm:px-3 max-sm:whitespace-normal";
 const STEPS = ["1 Basics", "2 Reader & scope", "3 Argument", "4 Outline"] as const;
-const reasons = computed(() => (step.value === 4 || !form.advanced ? allBlockers(form, props.genre) : blockers(form, props.genre, step.value)));
+const lost = computed(() => profile.problem === null && profile.lost(form.card));
+const reasons = computed(() => (step.value === 4 || !form.advanced ? allBlockers(form, props.genre, lost.value) : blockers(form, props.genre, step.value, lost.value)));
 const ready = computed(() => reasons.value.length === 0 && !creating.value);
 const last = computed(() => !form.advanced || step.value === 4);
 
@@ -68,20 +73,20 @@ async function create(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-2xl">
+    <DialogContent class="max-h-[calc(100dvh-1rem)] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>New {{ genre.label.toLowerCase() }}</DialogTitle>
         <DialogDescription>Nothing goes to the agent until you hand it over.</DialogDescription>
       </DialogHeader>
       <Tabs activation-mode="manual" :model-value="form.advanced ? 'advanced' : 'simple'" @update:model-value="form.advanced = $event === 'advanced'">
-        <TabsList aria-label="How much to fill in">
-          <TabsTrigger value="simple">Simple</TabsTrigger>
-          <TabsTrigger value="advanced">Advanced</TabsTrigger>
+        <TabsList aria-label="How much to fill in" class="max-sm:h-auto max-sm:max-w-full max-sm:flex-wrap">
+          <TabsTrigger value="simple" :class="ROOMY">Simple</TabsTrigger>
+          <TabsTrigger value="advanced" :class="ROOMY">Advanced</TabsTrigger>
         </TabsList>
       </Tabs>
       <Tabs v-if="form.advanced" activation-mode="manual" :model-value="String(step)" @update:model-value="step = Number($event) as 1 | 2 | 3 | 4">
         <TabsList aria-label="Steps" class="h-auto w-full flex-wrap justify-start">
-          <TabsTrigger v-for="(label, index) in STEPS" :key="label" :value="String(index + 1)">{{ label }}</TabsTrigger>
+          <TabsTrigger v-for="(label, index) in STEPS" :key="label" :value="String(index + 1)" :class="ROOMY">{{ label }}</TabsTrigger>
         </TabsList>
       </Tabs>
       <form class="flex flex-col gap-3" @submit.prevent="last && ready && create()">

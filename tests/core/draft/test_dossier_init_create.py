@@ -1,3 +1,4 @@
+import json
 import shutil
 
 import pytest
@@ -7,6 +8,7 @@ from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.new_draft._styled import init_styled
 from chitragupta.core.draft.dossier import DossierError
+from chitragupta.core.draft.scope_md import recorded_card
 from chitragupta.core.draft.new_draft import _create, _styled
 from chitragupta.core.draft.style import learnt
 from chitragupta.core.draft.dossier._argument import ArgumentFields, Objection, argument_fields
@@ -16,6 +18,7 @@ from chitragupta.core.draft.style.learnt import StyleError
 from chitragupta.core.refusals import Conflict, Refusal, UsageRefused
 from tests.core.draft import test_dossier_style as styles
 from tests.fixed_day import fix_every_day
+from tests.kits.cards import CARD
 
 KEYS = styles.KEYS
 SPEC = styles.SPEC
@@ -306,6 +309,60 @@ def test_language_given_wins_over_style_dialect(target, init_fake):
 def test_language_alone_is_recorded(target):
     build_dossier_init(str(target), "survey", title="T", scope={"language": "en-IN"})
     assert "- language: en-IN" in scope_text(target)
+
+
+@pytest.fixture
+def new(target):
+    config.READER_CARDS_DIR.mkdir(parents=True)
+    (config.READER_CARDS_DIR / "ece-me.md").write_text(CARD, encoding="utf-8")
+    (config.READER_CARDS_DIR / "broken.md").write_text("# Broken\n", encoding="utf-8")
+
+    def start(**given):
+        build_dossier_init(str(target), "survey", title="T", **given)
+        return target
+
+    return start
+
+
+@pytest.fixture
+def prepare_file(tmp_path):
+    def write(scope):
+        path = tmp_path / "prepare.json"
+        path.write_text(json.dumps({"scope": scope}), encoding="utf-8")
+        return str(path)
+
+    return write
+
+
+def test_a_new_draft_records_the_card_it_was_given(new):
+    path = new(scope={"language": "en-GB", "card": "ece-me", "reader": "An engineer."})
+    assert "- language: en-GB\n- card: ece-me\n" in scope_text(path)
+    assert recorded_card(dossier.dossier_dir(path)) == "ece-me"
+    assert "\n\nAn engineer.\n\n## Covers" in scope_text(path)
+
+
+@pytest.mark.parametrize("scope", [{}, {"card": ""}, {"card": "  "}])
+def test_a_new_draft_with_an_empty_card_has_no_card_line(new, scope):
+    assert "- card:" not in scope_text(new(scope=scope))
+
+
+@pytest.mark.parametrize("name", ["gone", "broken", "Not A Name"])
+def test_a_card_that_cannot_be_used_leaves_no_draft_and_no_dossier(new, target, name):
+    with pytest.raises(DossierError, match=name):
+        new(scope={"card": name})
+    assert not target.parent.exists()
+    assert not dossier.dossier_dir(target).exists()
+
+
+def test_prepare_takes_the_card_from_its_scope(new, prepare_file):
+    path = new(prepare=prepare_file({"card": "ece-me"}))
+    assert recorded_card(dossier.dossier_dir(path)) == "ece-me"
+
+
+def test_prepare_refuses_a_card_that_cannot_be_used(new, target, prepare_file):
+    with pytest.raises(UsageRefused, match="--prepare: There is no card named `gone`"):
+        new(prepare=prepare_file({"card": "gone"}))
+    assert not target.parent.exists()
 
 
 def test_plain_init_after_create_changes_nothing(target, init_fake):

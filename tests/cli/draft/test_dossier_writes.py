@@ -53,6 +53,8 @@ def _payloads(draft, tmp_path):
         dossier_payload(["mark-revision", str(draft)]),
         dossier_payload(["stamp", str(draft)]),
         dossier_payload(["set-language", str(draft), "en-GB"]),
+        dossier_payload(["set-card", str(draft), "ece-me"]),
+        dossier_payload(["set-card", str(draft), "--none"]),
     ]
     prune_fixture(draft)
     found += [
@@ -107,6 +109,8 @@ class TestStdoutIsWhatThePayloadRenders:
             ["stamp", "{d}"],
             ["prune", "{d}"],
             ["set-language", "{d}", "en-IN"],
+            ["set-card", "{d}", "ece-me"],
+            ["set-card", "{d}", "--none"],
             ["list"],
         ],
         ids=" ".join,
@@ -199,6 +203,10 @@ class TestRefusals:
             (["set-language", "{d}", "en-GB"], "err", "  No scope.md for "),
             (["set-language", "{d}", "nonsense!"], "err", "  'nonsense!' is not a BCP-47"),
             (["set-language", "{s}", "en-GB"], "err", "[error] "),
+            (["set-card", "{d}", "ece-me"], "err", "  No scope.md for "),
+            (["set-card", "{d}", "--none"], "err", "  No scope.md for "),
+            (["set-card", "{d}", "gone"], "err", "  There is no card named `gone`."),
+            (["set-card", "{s}", "ece-me"], "err", "[error] "),
             (
                 ["export", "nothing", "--out", "{t}"],
                 "err",
@@ -308,3 +316,20 @@ def test_the_retrieval_template_names_every_origin_the_flag_takes(draft):
     )
     (origins,) = (a.choices for a in search._actions if "--origin" in a.option_strings)
     assert [name for name in origins if f"`{name}`" not in written] == []
+
+
+@pytest.mark.parametrize("given", [[], ["ece-me", "--none"]])
+def test_set_card_takes_a_name_or_none_but_exactly_one(draft, capsys, given):
+    dossier.init(draft, "survey")
+    with pytest.raises(SystemExit) as left:
+        dossier_cli.main(["set-card", str(draft), *given])
+    assert left.value.code == 2
+    assert "--none" in capsys.readouterr().err
+
+
+def test_set_card_says_which_card_or_that_there_is_none(draft, capsys):
+    dossier.init(draft, "survey")
+    for given, said in (("ece-me", "  card: ece-me  ->  "), ("--none", "  no reader card  ->  ")):
+        capsys.readouterr()
+        assert dossier_cli.main(["set-card", str(draft), given]) == 0
+        assert capsys.readouterr().out.startswith(said)

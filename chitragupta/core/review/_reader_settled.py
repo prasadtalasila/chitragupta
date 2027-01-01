@@ -10,13 +10,11 @@ from chitragupta.core.profile import Card, term_key
 from chitragupta.core.review._reader_checks import ReaderFinding
 from chitragupta.core.review._reader_report import (
     Cards,
-    Held,
     Now,
     Why,
     cards_of,
     held,
     named_in_ledger,
-    section_key,
     standing,
 )
 from chitragupta.core.review.handoff import read_draft
@@ -36,13 +34,13 @@ class Settled(TypedDict):
 _DISMISSED = Settled(how="dismissed", by=None, title=None, draft=None)
 
 
-def _by(finding: ReaderFinding, card: Card | Why, at: Now, alone: bool) -> Settled | None:
+def _by(finding: ReaderFinding, card: Card | Why, at: Now) -> Settled | None:
     """The whole term, never a part of one. A correction is right or wrong for every reader, so
     what one of them knows settles none.
     """
     if finding["kind"] != "wording" or not finding["term"]:
         return None
-    told = at.known(finding["card"], alone)
+    told = at.known(finding["card"])
     if told.here(finding):
         return Settled(how="known", by="draft", title=None, draft=None)
     if since := told.since(finding):
@@ -55,16 +53,12 @@ def _by(finding: ReaderFinding, card: Card | Why, at: Now, alone: bool) -> Settl
 
 
 def settled(
-    rows: Held, findings: Iterable[ReaderFinding], cards: Cards, at: Now, accepted: set[str]
+    findings: Iterable[ReaderFinding], cards: Cards, at: Now, accepted: set[str]
 ) -> dict[str, Settled]:
-    """`findings`: those of `rows` that still have a place."""
-    alone = {section_key(part): part["alone"] for part in rows.parts}
+    """`findings`: those that still have a place."""
     found = {}
     for each in findings:
-        by_itself = alone.get(section_key(each), False)
-        why = (
-            _DISMISSED if each["id"] in accepted else _by(each, cards[each["card"]], at, by_itself)
-        )
+        why = _DISMISSED if each["id"] in accepted else _by(each, cards[each["card"]], at)
         if why:
             found[each["id"]] = why
     return found
@@ -74,8 +68,8 @@ def open_findings(draft: Path, report: Mapping, citable: set[str]) -> list[Reade
     """Neither gone nor known to its reader. A dismissed one is still among them: the agenda sets
     those aside itself.
     """
-    at, rows = Now(Path(draft), read_draft(Path(draft))[1], citable), held(report)
-    shown, gone = standing(named_in_ledger(rows.findings, at), at)
+    at = Now(Path(draft), read_draft(Path(draft))[1], citable)
+    shown, gone = standing(named_in_ledger(held(report).findings, at), at)
     here = [found for found in shown if found["id"] not in gone]
-    known_ = settled(rows, here, cards_of(here, at.draft), at, set())
+    known_ = settled(here, cards_of(here, at.draft), at, set())
     return [found for found in here if found["id"] not in known_]

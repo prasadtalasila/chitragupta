@@ -116,7 +116,7 @@ def test_the_command_that_starts_a_reading_shows_it_with_its_draft_card_and_time
     "line",
     [
         f"{READS} --bri",
-        f"{BRIEF} --alone",
+        f"{BRIEF} --json",
         f"{BRIEF} 2>&1",
         f"ls content; {BRIEF}",
         "python -P -m chitragupta.review reader ./content/drafts/dt/survey.md --brief --card=mine",

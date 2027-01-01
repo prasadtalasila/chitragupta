@@ -267,6 +267,21 @@ class TestDossier:
         assert document["command"].endswith(f"set-language {_q(dossier_draft)} en-GB --json")
         assert [name.rsplit("/", 1)[-1] for name in changed] == ["scope.md"]
 
+    @pytest.mark.parametrize("asked, card", [("ece-me", "ece-me"), ("--none", None)])
+    def test_set_card_records_it_or_takes_it_off(self, dossier_draft, capsys, written, asked, card):
+        dossier.init(dossier_draft, "survey")
+        if card is None:
+            dossier_cli.main(["set-card", str(dossier_draft), "cs"])
+            capsys.readouterr()
+        record = _record(capsys, written)
+        document = assert_same_dict(
+            "draft dossier set-card", [str(dossier_draft), asked], capsys, between=record.between
+        )
+        _keys(document, "card", "scope")
+        assert document["card"] == card
+        assert document["command"].endswith(f"set-card {_q(dossier_draft)} {asked} --json")
+        assert [name.rsplit("/", 1)[-1] for name in record.changed()] == ["scope.md"]
+
     def test_style_prints_the_rows_it_wrote(self, dossier_draft, capsys, written, monkeypatch):
         add_item("sample_dt_sync_2023")
         monkeypatch.setattr(style_profile, "paper_blocks", lambda con, key: [])
@@ -432,6 +447,8 @@ class TestDossier:
             (["set-language", "{d}", "en-GB"], "draft dossier set-language", "not_found"),
             (["set-language", "{d}", "nonsense!"], "draft dossier set-language", "refused"),
             (["set-language", "{s}", "en-GB"], "draft dossier set-language", "refused"),
+            (["set-card", "{d}", "ece-me"], "draft dossier set-card", "not_found"),
+            (["set-card", "{s}", "ece-me"], "draft dossier set-card", "refused"),
             (["style", "{d}"], "draft dossier style", "refused"),
             (["style", "{d}", "--check"], "draft dossier style", "not_found"),
             (

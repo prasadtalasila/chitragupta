@@ -54,6 +54,7 @@ ARGV = {
     "draft dossier declare-author": [DRAFT, "--author", "agents"],
     "draft dossier prune": [DRAFT],
     "draft dossier set-language": [DRAFT, "en-GB"],
+    "draft dossier set-card": [DRAFT, "ece-me"],
     "draft dossier style": [DRAFT, "--from", "k"],
     "draft dossier restore": ["a.tar.gz"],
     "draft dossier rollback": [DRAFT, "1"],

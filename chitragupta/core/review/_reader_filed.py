@@ -39,7 +39,7 @@ class Age(NamedTuple):
 
 
 def _answers(parts: list[Part], cards: Cards, at: Now) -> str:
-    known = [at.known(part["card"], part["alone"]).words for part in parts]
+    known = [at.known(part["card"]).words for part in parts]
     free = [[term.term for term in card.free] for card in cards.values() if isinstance(card, Card)]
     return digest(json.dumps([known, free]))
 

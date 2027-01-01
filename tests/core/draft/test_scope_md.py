@@ -4,6 +4,7 @@ import pytest
 
 from chitragupta.core.draft import dossier, scope_md, scope_sections
 from chitragupta.core.draft.dossier import (
+    _card,
     _draft_fingerprint,
     _figure_conventions,
     _language,
@@ -33,6 +34,7 @@ VALUES = {
     "stage": ("revised", "soon"),
     "draft digest": ("`0123456789ab`", "not recorded"),
     "figure-conventions": ("off", "maybe"),
+    "card": ("cs", ""),
 }
 SHAPES = {
     "absent": "",
@@ -63,6 +65,10 @@ SETTERS = {
     "stage": (
         lambda draft: _stage.set_stage(dossier.dossier_dir(draft), "draft"),
         lambda draft: _stage.stage_of(dossier.dossier_dir(draft)) == "draft",
+    ),
+    "card": (
+        lambda draft: _card.set_card(draft, "ece-me"),
+        lambda draft: scope_md.recorded_card(dossier.dossier_dir(draft)) == "ece-me",
     ),
     "draft digest": (
         _draft_fingerprint.stamp,

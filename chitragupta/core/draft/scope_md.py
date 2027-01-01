@@ -55,6 +55,7 @@ _READ = {
     ),
     "draft digest": _at_margin(rf"-{_GAP}*draft digest:"),
     "figure-conventions": _at_margin("- figure-conventions:"),
+    "card": _at_margin("- card:"),
 }
 
 # The bullet a change of each key replaces.
@@ -64,10 +65,13 @@ _CHANGED = {
     "figure-conventions": _READ["figure-conventions"],
     "stage": _READ["stage"],
     "draft digest": _READ["draft digest"],
+    "card": _READ["card"],
 }
 
 _CORPUS = re.compile(r"(\d+)\s+citekeys?,\s*digest\s*`?([0-9a-f]+)`?")
 _DIGEST = re.compile(r"`([0-9a-f]{12})`")
+_ENDING = r"(?:\r\n|\r|\n)"
+_CONTINUED = re.compile(rf"(?:{_ENDING}[ \t]+\S[^\r\n]*)*")
 
 
 def header_end(text: str) -> int:
@@ -86,6 +90,12 @@ def value_in(text: str, key: str) -> str | None:
     """`""` for an empty bullet, None for no bullet."""
     found = _READ[key].search(text, 0, _end_for(text, key))
     return found.group("value").strip() if found else None
+
+
+def bullet_end(text: str, key: str) -> int | None:
+    """Where the key's bullet ends, its indented lines included; None for no bullet."""
+    found = _CHANGED[key].search(text, 0, _end_for(text, key))
+    return _CONTINUED.match(text, found.end()).end() if found else None
 
 
 def in_header(text: str, line: str) -> str:
@@ -110,6 +120,15 @@ def with_line(text: str, key: str, line: str, place: Callable[[str, str], str]) 
     if read:
         return text[: read.start("bullet")] + line + text[read.end("bullet") :]
     return in_header(text, line)
+
+
+def without_line(text: str, key: str) -> str:
+    """Every bullet of the key goes: a second one left behind would be read as its value."""
+    while found := _CHANGED[key].search(text, 0, _end_for(text, key)):
+        before, after = text[: found.start()], text[found.end() :]
+        rest = re.sub(rf"\A{_ENDING}", "", after)
+        text = before + rest if after else re.sub(rf"{_ENDING}\Z", "", before)
+    return text
 
 
 class Held(NamedTuple):
@@ -168,6 +187,10 @@ def recorded_genre(dossier: Path) -> str | None:
 
 def recorded_style(dossier: Path) -> str | None:
     return recorded(dossier, "style")
+
+
+def recorded_card(dossier: Path) -> str | None:
+    return recorded(dossier, "card")
 
 
 def recorded_collection(dossier: Path) -> str:

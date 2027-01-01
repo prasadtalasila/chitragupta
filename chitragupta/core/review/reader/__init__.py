@@ -21,7 +21,7 @@ from chitragupta.core.review._paths import report_dir
 from chitragupta.core.review.reader_of import reader_of
 from chitragupta.core.review._reader_report import Held
 from chitragupta.core.review._reader_settled import open_findings
-from chitragupta.core.review._taught import Taught, before, nothing_taught, taught_by
+from chitragupta.core.review._taught import Taught, before, taught_by
 from chitragupta.core.review.agenda import _accept
 from chitragupta.core.review.handoff import read_draft, taken, waiting
 from chitragupta.core.review.reader import _handover, _merge, _render
@@ -79,7 +79,7 @@ def _locked(draft: Path) -> Iterator[None]:
         ) from busy
 
 
-def _take_in(card: str, alone: bool, filing: Filing) -> Done | None:
+def _take_in(card: str, filing: Filing) -> Done | None:
     draft = filing.draft
     with _locked(draft):
         if not waiting(draft, READER_JSON):
@@ -91,7 +91,7 @@ def _take_in(card: str, alone: bool, filing: Filing) -> Done | None:
         held = held_report(draft) or Held([], [], [])
         meant = partial(_handover.meant_for, card)
         asked = _handover.asked_of(taken(draft, READER_JSON, MAX_FILE, meant))
-        reading = _handover.reading(asked, at, card, found, alone)
+        reading = _handover.reading(asked, at, card, found)
         mine = _reader_report.section_key(reading.part)
         read = {**_reader_run.last(draft), mine: utc_instant()}
 
@@ -120,7 +120,6 @@ def build_reader(
     draft: Path,
     *,
     card: str | None = None,
-    alone: bool = False,
     formats: Sequence[str] = review.FORMATS,
     envelope: Envelope,
     notes: list[str],
@@ -128,7 +127,7 @@ def build_reader(
     path = review.reviewable(Path(draft))
     filing = Filing(path, envelope, notes, formats)
     takes = card is not None and guard.files() and waiting(path, READER_JSON)
-    done = (_take_in(card, alone, filing) if takes else None) or _as_filed(path, card)
+    done = (_take_in(card, filing) if takes else None) or _as_filed(path, card)
     return payload_of(filing, done)
 
 
@@ -137,7 +136,6 @@ def build_reader_brief(
     draft: Path,
     *,
     card: str | None,
-    alone: bool = False,
     brief: bool = True,  # pylint: disable=unused-argument
 ) -> BriefPayload:
     """The card with what earlier chapters taught and what its reader is known to know: what a
@@ -148,14 +146,14 @@ def build_reader_brief(
     path = review.reviewable(Path(draft))
     given = reader_of(card, path).text
     earlier = before(path)
-    told = nothing_taught() if alone else taught_by(earlier)
-    knows = known(path, card, earlier, alone)
+    told = taught_by(earlier)
+    knows = known(path, card, earlier)
     for note in dict.fromkeys([*told["notes"], *knows.notes]):
         events.note(note)
     return BriefPayload(
         view="brief",
         card=card,
-        text=_render.brief(given, told, knows, alone, digest(read_draft(path)[1])),
+        text=_render.brief(given, told, knows, digest(read_draft(path)[1])),
         taught=told,
         known=knows.words,
     )

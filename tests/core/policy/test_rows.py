@@ -22,6 +22,7 @@ ALWAYS_DENIED = numbers(
 )
 EVERY_TIME = numbers(
     "draft dossier set-language",
+    "draft dossier set-card",
     "draft dossier acronyms-suggest --apply",
     "draft dossier export",
     "draft dossier restore --force",

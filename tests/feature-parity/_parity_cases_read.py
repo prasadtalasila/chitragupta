@@ -895,7 +895,6 @@ READER_CASES = (
         status=404,
     ),
     _brief({"draft": SURVEY, "card": "ece"}, "--card", "ece"),
-    _brief({"draft": SURVEY, "card": "cs", "alone": "true"}, "--card", "cs", "--alone"),
     _brief({"draft": SURVEY, "card": "draft-reader"}, "--card", "draft-reader"),
     _brief({"draft": SURVEY, "card": "nope"}, "--card", "nope", status=404),
 )

@@ -180,7 +180,16 @@ class NextEntry(TypedDict):
     evidence: str
 
 
-class StepsEntry(TypedDict):
+class ReaderFacts(TypedDict):
+    # The first line of what scope.md says of the draft's reader; null when it says nothing.
+    reader: str | None
+    # The card as recorded, which may be gone or broken since.
+    card: str | None
+    # How many words are marked as known under that card.
+    known_words: int
+
+
+class StepsEntry(ReaderFacts):
     draft: str | None
     title: str | None
     dossier: str
@@ -198,8 +207,6 @@ class StepsEntry(TypedDict):
     # Whether the skeleton the author approved is kept, to read or to roll back to.
     skeleton: bool
     language: str | None
-    # The first line of what scope.md says of the draft's reader; null when it says nothing.
-    reader: str | None
     # What the draft calls its reference section, number and all: the heading a rewrite keeps.
     references_heading: str | None
     # None while the steps are not known.

@@ -35,6 +35,7 @@ import StepsSide from "@/workspace/StepsSide.vue";
 import StepView from "@/workspace/StepView.vue";
 import { useTicks } from "@/workspace/ticks";
 import { PLACING } from "@/workspace/usePlaced";
+import { REREAD } from "@/workspace/useScopeChoice";
 import UsageBack from "@/usage/UsageBack.vue";
 
 const route = useRoute();
@@ -103,12 +104,16 @@ async function loadText(found: string): Promise<void> {
   }
 }
 
-function refresh(found: string): void {
+function refresh(found: string): Promise<void> {
   void loadText(found);
-  void steps.refresh(found);
   void rendered.refresh(found);
   if (tokensShown.value) void tokens.refresh("session", found);
+  return steps.refresh(found);
 }
+provide(REREAD, (found) => {
+  if (found === draft.value) void shown.value?.refresh();
+  return refresh(found);
+});
 
 // The address asked for while the page is still on its way there: a second change builds on the first.
 let going: LocationQueryRaw | null = null;
@@ -132,7 +137,7 @@ watch(
 );
 watch(draft, (found) => {
   [text.value, textTitle.value, textStage.value, textFailed.value] = [null, null, null, false];
-  refresh(found);
+  void refresh(found);
   writeItem(storageOf(window, "localStorage"), LAST_DRAFT_KEY, found);
 });
 // Each answer of the steps follows a change on disk, so the points are read again with it.
@@ -147,7 +152,7 @@ watch(entry, (found) => {
 });
 // A bound draft follows the agent's edits and a rollback: each gate the agent runs on it, and each rollback, is a refresh.
 watch(written, () => {
-  refresh(draft.value);
+  void refresh(draft.value);
   void shown.value?.reload();
 });
 watch(tokensShown, (shown) => {

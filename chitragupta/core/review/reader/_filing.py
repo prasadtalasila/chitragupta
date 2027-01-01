@@ -20,7 +20,6 @@ INVOCATION = Invocation(
     "review reader",
     Positional("draft", kind="path"),
     Option("card", "--card"),
-    Flag("alone", "--alone"),
     Flag("brief", "--brief"),
     Option("knows", "--knows"),
     Option("forgets", "--forgets"),

@@ -1,14 +1,15 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page } from "puppeteer-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, launch, seriousViolations } from "./harness";
+import { type App, atWidth, launch, seriousViolations } from "./harness";
 
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SURVEY = "content/drafts/dt-overview/survey.md";
 const DIALOG = "[data-confirm-write]";
+const PICK = "[data-scope-language-pick]";
 
 async function go(page: Page, hash: string, ready: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
@@ -29,16 +30,38 @@ describe("the language on Scope and the references on Content, on a copy of the 
   });
 
   it("sets the draft's language above Scope, whose file shows it at once", async () => {
-    await go(page, "#/drafts/dt-overview/survey?step=language", "[data-change-language]");
+    await go(page, "#/drafts/dt-overview/survey?step=language", PICK);
     await page.waitForFunction(() => location.hash.includes("step=scope"));
-    await page.click("[data-change-language]");
-    await page.waitForSelector(`${DIALOG} [data-suggest]`);
-    await page.locator(`${DIALOG} [data-suggest]::-p-text(en-IN)`).click();
+    await page.select(PICK, "en-IN");
     await page.waitForFunction((dialog) => document.querySelector(dialog)?.textContent?.includes("This records en-IN"), {}, DIALOG);
     expect(await seriousViolations(page)).toEqual([]);
     await page.click(`${DIALOG} [data-confirm-go]:not([disabled])`);
-    await page.waitForFunction(() => document.querySelector("[data-language]")?.textContent === "Language: en-IN");
     await page.waitForFunction(() => document.querySelector("[data-read-side]")?.textContent?.includes("language: en-IN"));
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "en-IN", {}, PICK);
+    expect(app.problems).toEqual([]);
+  });
+
+  it("keeps a tag set on the command line in the list, and goes back to it on Cancel", async () => {
+    const file = join(app.project, "content/dossiers/dt-overview/survey/scope.md");
+    writeFileSync(file, readFileSync(file, "utf-8").replace("- language: en-IN", "- language: de-DE"));
+    await page.reload();
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "de-DE", {}, PICK);
+    await page.select(PICK, "en-GB");
+    await page.waitForSelector(DIALOG);
+    await page.click(`${DIALOG} [data-confirm-cancel]`);
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "de-DE", {}, PICK);
+    expect(readFileSync(file, "utf-8")).toContain("- language: de-DE\n");
+    expect(app.problems).toEqual([]);
+  });
+
+  it("shows a language confirmed after the window crossed to a phone's width", async () => {
+    await page.select(PICK, "en-US");
+    await page.waitForSelector(`${DIALOG} [data-confirm-go]:not([disabled])`);
+    await atWidth(page, 390, "narrow");
+    await page.click(`${DIALOG} [data-confirm-go]`);
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "en-US", {}, PICK);
+    await page.waitForFunction(() => document.querySelector("[data-read-side]")?.textContent?.includes("language: en-US"));
+    await atWidth(page, 1440, "wide");
     expect(app.problems).toEqual([]);
   });
 

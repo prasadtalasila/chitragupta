@@ -141,7 +141,7 @@ def test_opencodes_write_is_judged_the_same(project):
 CHAINED = f"ls content; {PY}.draft gate {DRAFT} && {READS}"
 
 
-@pytest.mark.parametrize("line", [READS, f"{READS} --alone", f"{READS} 2>&1", CHAINED])
+@pytest.mark.parametrize("line", [READS, f"{READS} 2>&1", CHAINED])
 def test_the_command_that_files_a_followed_reading_is_allowed(project, line):
     assert decide_all([Command(line)], FOLLOWED, project).verdict == "allow"
     assert decide_all([Command(line)], READ, project).verdict == "ask"
@@ -162,13 +162,13 @@ def test_filing_a_reading_nobody_follows_asks_naming_the_draft_and_the_card(proj
     assert (OTHER if OTHER in line else DRAFT) in decided.card and f"`{card}`" in decided.card
 
 
-@pytest.mark.parametrize("rest", ["notes.md --card ece", f"{DRAFT} --card ece --what", "--card"])
+@pytest.mark.parametrize("rest", ["notes.md --card ece", f"{DRAFT} --card ece --alone", "--card"])
 def test_a_filing_command_that_cannot_be_read_asks(project, rest):
     decided = decide(Command(f"{PY}.review reader {rest}"), FOLLOWED, project)
     assert shape(decided) == ("ask", "reading")
 
 
-@pytest.mark.parametrize("rest", ["", "--card ece --brief", "--alone --card=mine --bri", "--json"])
+@pytest.mark.parametrize("rest", ["", "--card ece --brief", "--card=mine --bri", "--json"])
 def test_what_only_prints_is_allowed_with_no_reading(project, rest):
     line = f"{PY}.review reader {DRAFT} {rest}"
     assert decide(Command(line), READ, project).verdict == "allow"

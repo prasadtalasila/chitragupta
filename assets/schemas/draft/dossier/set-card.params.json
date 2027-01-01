@@ -1,0 +1,39 @@
+{
+  "leaf": "draft dossier set-card",
+  "help": "Record the reader card the draft is written for, or that it has none",
+  "parameters": [
+    {
+      "dest": "draft",
+      "flag": null,
+      "kind": "path",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "Path to the draft under content/drafts/"
+    },
+    {
+      "dest": "card",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "a card's name, as `chitragupta.profile card list` shows it"
+    },
+    {
+      "dest": "none",
+      "flag": "--none",
+      "kind": "bool",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": false,
+      "default_from": null,
+      "help": "Take the card off"
+    }
+  ]
+}

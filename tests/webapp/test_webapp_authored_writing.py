@@ -45,6 +45,7 @@ WRITES_ITS_FILES = {
     "/api/draft/dossier/stamp",
     "/api/draft/dossier/skeleton",
     "/api/draft/dossier/set-language",
+    "/api/draft/dossier/set-card",
     "/api/draft/dossier/points/settle",
     "/api/draft/dossier/stage",
     "/api/draft/dossier/rename-heading/apply",
@@ -97,6 +98,7 @@ ITS_FILES = {
     "/api/draft/dossier/stamp": ({"draft": SURVEY}, SURVEY),
     "/api/draft/dossier/skeleton": ({"draft": SURVEY}, SURVEY),
     "/api/draft/dossier/set-language": ({"draft": SURVEY, "language": "en-GB"}, SURVEY),
+    "/api/draft/dossier/set-card": ({"draft": SURVEY, "card": "ece-me"}, SURVEY),
     "/api/draft/dossier/points/settle": (
         {"draft": SURVEY, "settle": [["0123abcd", "same"]]},
         SURVEY,

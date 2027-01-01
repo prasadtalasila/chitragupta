@@ -230,11 +230,11 @@ describe("what the page keeps of a reading", () => {
 });
 
 describe("whether a request asks for one reading alone", () => {
-  const reading = { draft: DRAFT, card: "ece", part: "Results, line 84", alone: true };
+  const reading = { draft: DRAFT, card: "ece", part: "Results, line 84" };
   beforeEach(() => void setActivePinia(createPinia()));
 
   it("does for what the form writes", () => {
-    for (const words of [readAsk(reading), `\n${readAsk({ ...reading, alone: false })}\n`, readHere(reading, "content/dossiers/x"), readHere(reading, null)]) {
+    for (const words of [`\n${readAsk(reading)}\n`, readHere(reading, "content/dossiers/x"), readHere(reading, null)]) {
       expect(onlyReading(words, reading), words).toBe(true);
       expect(onlyReading(words, { ...reading, card: "mine" }), words).toBe(false);
     }

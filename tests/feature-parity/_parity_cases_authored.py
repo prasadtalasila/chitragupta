@@ -103,6 +103,8 @@ CASES = (
     _dossier(
         25, "set-language", {"draft": SURVEY, "language": "en-GB"}, "set-language", SURVEY, "en-GB"
     ),
+    _dossier(177, "set-card", {"draft": SURVEY, "card": "ece-me"}, "set-card", SURVEY, "ece-me"),
+    _dossier(177, "set-card", {"draft": SURVEY, "card": None}, "set-card", SURVEY, "--none"),
     _dossier(
         27, "acronyms-suggest/apply", {"draft": SURVEY}, "acronyms-suggest", SURVEY, "--apply"
     ),

@@ -91,7 +91,7 @@ def test_a_fresh_subagent_reads_and_is_given_a_fixed_message(harness):
     (message,) = fences(said, "text")
     assert message.splitlines()[0].startswith(f"Read `{READING.relative_to(REPO_ROOT).as_posix()}`")
     labels = [line.split(":")[0] for line in message.splitlines() if re.match(r"[A-Z]\w+: ", line)]
-    assert labels == ["Draft", "Scope", "Card", "Part", "Alone"]
+    assert labels == ["Draft", "Scope", "Card", "Part"]
 
 
 @harnesses
@@ -128,7 +128,7 @@ def test_neither_skill_edits_a_draft_and_a_fix_goes_to_the_reviser(harness):
 def test_the_reader_is_told_to_ask_for_no_agent_and_to_brief_first():
     said = collapsed(READING.read_text(encoding="utf-8"))
     assert "start no other agent" in said
-    assert "--brief" in said and "--alone" in said
+    assert "--brief" in said and "alone" not in said.lower()
     assert f"at most {MAX_WORDING} items" in said
     assert f"at most {MAX_TEXT} characters each" in said
 
@@ -142,7 +142,7 @@ def test_the_reader_is_told_what_a_known_word_is_and_when_it_means_something_els
 @harnesses
 def test_with_no_card_named_the_drafts_own_reader_reads_it(harness):
     said = collapsed(text(harness, READER))
-    assert f"Otherwise `{DRAFT_READER}`, whom `scope.md` describes under `## Reader`" in said
+    assert f"`{DRAFT_READER}`, whom `scope.md` describes under `## Reader`" in said
     assert f"`Card: {DRAFT_READER}`" in collapsed(READING.read_text(encoding="utf-8"))
 
 

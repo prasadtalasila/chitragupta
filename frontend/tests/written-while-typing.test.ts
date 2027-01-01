@@ -8,6 +8,7 @@ import { useOutcomeStore } from "@/stores/outcome";
 import { answer } from "./corpus-data";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
+import { change } from "./reader-dom";
 import { DRAFT, GATE, stepsAnswer, stepsEntry } from "./steps-data";
 import { stepsAt } from "./steps-dom";
 
@@ -33,7 +34,7 @@ const WRITES = {
     query: "?step=scope&mode=edit",
     route: "/api/draft/dossier/set-language",
     read: "/api/draft/dossier/file?",
-    press: "[data-change-language]",
+    press: "[data-scope-language-pick]",
     result: { payload: { ...ENVELOPE, verb: "draft dossier set-language", language: "en-US", scope: "s" }, snapshot: null, gate: null },
   },
 } as const;
@@ -89,8 +90,8 @@ async function opened(what: keyof typeof WRITES, refused = false): Promise<void>
   if (what === "references") {
     find("[data-more]")!.click();
     await settle();
-  }
-  find(WRITES[what].press)!.click();
+    find(WRITES[what].press)!.click();
+  } else await change(find(WRITES[what].press) as HTMLSelectElement, "en-US");
   await vi.waitFor(() => expect(useConfirmStore().confirmation).not.toBeNull(), { timeout: 5000 });
   await vi.waitFor(() => expect(find("[data-confirm-go]:not([disabled])")).not.toBeNull());
   find("[data-confirm-go]")!.click();

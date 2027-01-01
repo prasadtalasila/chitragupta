@@ -235,7 +235,8 @@ For `standard`/`deep`, dispatch `deep-research-writer` subagents **in
 parallel** (one per section), each given `TOPIC`, `READER`, `GLOSSARY`,
 its section outline fragment, any `objections:` entry naming its
 section, the "Write" and "Leave out" lines, which the writing standards
-win over, and the one line that stands in for the evidence:
+win over, the path of `scope.md` as `CARD` if it has a `- card:` line,
+and the one line that stands in for the evidence:
 
 ```bash
 Your evidence: python -m chitragupta.draft dossier brief content/drafts/deep-research-<slug>.md --section "<heading>"

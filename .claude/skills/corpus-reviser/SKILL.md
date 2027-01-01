@@ -76,7 +76,9 @@ Follow `.claude/skills/draft-reviser/SKILL.md`'s `## The loop`, steps 1
 through 7, unchanged except for the two steps below. That includes
 step 1's `style.md` line, which applies to this pass too: follow
 `docs/writing-standards/styles/learnt-style.md` when the dossier has
-one. Read that file; do not reconstruct it from memory. Then run this
+one. Read that file; do not reconstruct it from memory. If `scope.md`
+has a `- card:` line, follow
+`.claude/skills-common/references/writing-for-a-card.md` too. Then run this
 skill's own three closing steps, which follow.
 
 **Step 3 becomes a whole-draft read.** `python -m chitragupta.draft dossier sections

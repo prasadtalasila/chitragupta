@@ -638,15 +638,6 @@ def test_each_change_makes_the_part_stale_and_says_why(chapter, change):
     assert (state["stale"], state["why"]) == (True, change)
 
 
-def test_a_part_read_alone_takes_nothing_from_the_earlier_chapters(chapter):
-    found = read_as(chapter, [], alone=True)
-    assert (found["parts"][0]["alone"], found["parts"][0]["taught"]) == (True, {})
-    redefined(chapter)
-    assert shown(chapter)["states"][0]["stale"] is False
-    chapter.parent.joinpath("ch-one.md").unlink()
-    assert build_reader(chapter)["notes"] == []
-
-
 def test_a_chapter_without_a_glossary_is_named(chapter):
     chapter.with_name("ch-one.md").write_text(ONE, encoding="utf-8")
     dossier_dir(chapter.with_name("ch-one.md")).joinpath("scope.md").unlink(missing_ok=True)
@@ -889,9 +880,6 @@ def test_the_brief_holds_the_card_and_what_was_taught(chapter):
     assert [row["term"] for row in found["taught"]["terms"]] == ["REST API"]
     assert "--card mine --brief" in found["command"]
     assert_matches_schema(json.loads(json.dumps(found)))
-    alone = build_reader_brief(chapter, card="mine", alone=True)
-    assert alone["taught"] == {**found["taught"], "terms": [], "drafts": [], "book": None}
-    assert "REST API" not in alone["text"] and "by itself" in alone["text"]
     assert not report_json(chapter).exists()
 
 
@@ -948,7 +936,7 @@ def test_a_glossary_line_goes_once_the_glossary_has_the_term(chapter):
 
 
 def test_a_glossary_line_needs_the_chapters_the_reader_read(chapter):
-    found = read_as(chapter, [], alone=True, glossary=[LINE] * 51)
+    found = read_as(chapter, [], glossary=[{**LINE, "unit": "ch-nine"}] * 51)
     assert found["glossary"] == []
     assert found["dropped"][-1] == "1 more glossary line left out: a read takes its first 50."
 

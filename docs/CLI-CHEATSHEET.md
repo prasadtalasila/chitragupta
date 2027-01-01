@@ -147,6 +147,8 @@ An agent does the reading: ask it to "read `<draft>` as my-ece-me"
 | Check one for problems | `chitragupta profile card check my-ece-me` |
 | Make a sample your own | `chitragupta profile card copy ece-me my-ece-me` |
 | Delete a card of yours | `chitragupta profile card delete my-ece-me` |
+| Write a draft for a card | `chitragupta draft dossier set-card <draft> my-ece-me` |
+| Take the card off again | `chitragupta draft dossier set-card <draft> --none` |
 | See what the readers found | `chitragupta review reader <draft>` |
 | See what earlier chapters teach | `chitragupta review reader <draft> --card my-ece-me --brief` |
 | Say the reader knows a finding's term | `chitragupta review reader <draft> --card my-ece-me --knows <id>` |

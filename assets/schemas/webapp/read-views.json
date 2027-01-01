@@ -608,8 +608,7 @@
     "leaf": "review reader",
     "fields": {
       "draft": "draft",
-      "card": "card",
-      "alone": "alone"
+      "card": "card"
     },
     "only": {},
     "single": [],

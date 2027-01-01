@@ -154,6 +154,19 @@ def _add_set_language_parser(sub) -> None:
     p_set_language.add_argument("--json", action="store_true", help=_JSON_HELP)
 
 
+def _add_set_card_parser(sub) -> None:
+    p_set_card = sub.add_parser(
+        "set-card", help="Record the reader card the draft is written for, or that it has none"
+    )
+    p_set_card.add_argument("draft", help=_DRAFT_PATH_HELP)
+    chosen = p_set_card.add_mutually_exclusive_group(required=True)
+    chosen.add_argument(
+        "card", nargs="?", help="a card's name, as `chitragupta.profile card list` shows it"
+    )
+    chosen.add_argument("--none", action="store_true", help="Take the card off")
+    p_set_card.add_argument("--json", action="store_true", help=_JSON_HELP)
+
+
 def _add_style_parser(sub) -> None:
     p_style = sub.add_parser(
         "style",
@@ -243,6 +256,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_declare_author_parser(sub)
     add_outline_edit_parsers(sub)
     _add_set_language_parser(sub)
+    _add_set_card_parser(sub)
     _add_acronyms_suggest_parser(sub)
     _add_look_parsers(sub)
     add_backup_parsers(sub)

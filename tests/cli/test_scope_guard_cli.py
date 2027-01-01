@@ -118,6 +118,8 @@ def _argv(registry, row, draft):
     }
     if row.verb == "draft dossier stage":
         values["stage"] = "skeleton"
+    if row.verb == "draft dossier set-card":
+        values["card"] = "ece-me"
     words = [w for w in shlex.split(results.INVOCATIONS[row.verb].command(values)) if w != "--json"]
     layer = words[2].removeprefix("chitragupta").removeprefix(".")
     extra = [

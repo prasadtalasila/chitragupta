@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "chitragupta"
 OWNER = "core/draft/scope_md.py"
 KEYS = (
-    "genre|language|style|stage|draft|collection|corpus|draft digest|figure-conventions"
+    "genre|language|style|stage|draft|collection|corpus|draft digest|figure-conventions|card"
     r"|problem\\?\.\w+|question|key_terms|objections"
 )
 BULLET = re.compile(rf"(?<![\w-])-(?: |\\s\*|\[[^\]]*\]\*)?(?:{KEYS}):")
@@ -28,6 +28,7 @@ EXCEPTIONS = {
     "core/draft/carry/glossary.py": "adds glossary bullets to the text a carry's journal writes",
     "core/draft/carry/record_checks.py": NAMES,
     "core/draft/dossier/__init__.py": NAMES,
+    "core/draft/dossier/_card.py": f"{EXISTS}; {PLACE}",
     "core/draft/dossier/_create.py": "the template of a new dossier",
     "core/draft/dossier/_draft_fingerprint.py": f"{EXISTS}; {PLACE}",
     "core/draft/dossier/_figure_conventions.py": f"{EXISTS}; {PLACE}",

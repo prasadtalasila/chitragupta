@@ -15,6 +15,8 @@ draft, ask which section comes first. Then read:
 
 - `scope.md` in the draft's dossier: the reader, what it covers and its
   glossary;
+- `.claude/skills-common/references/writing-for-a-card.md`, if `scope.md`
+  has a `- card:` line;
 - `steering.md` there: what the user has already ruled on;
 - the section, and enough around it to know what the reader has met.
 
@@ -90,5 +92,5 @@ click. In a terminal:
 2. Hand over one `rewrite`, as in step 3. For "Add citation", cite a paper
    `evidence.md` keeps and add `--ground`; if none supports the claim, say
    so and write nothing.
-3. Show it. A follow-up is a new `rewrite`; an accepted one goes to
-   `draft-reviser-opencode`, word for word.
+3. Show it, and hand over an accepted one as step 4 says. A follow-up is
+   a new `rewrite`.

@@ -19,8 +19,6 @@ export interface ConfirmField {
   multiline?: boolean;
   // Offered when nothing was typed or remembered, as the person's own start.
   start?: string;
-  // Values offered as buttons under the box.
-  suggest?: readonly string[];
 }
 
 export interface ConfirmFlag {

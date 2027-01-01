@@ -203,7 +203,7 @@ Asking in ordinary words selects one ([GENRE.md](GENRE.md)).
 | `ai-images` | one PNG from a text prompt, and optionally reference images, made on your GPU with FLUX.2 klein 4B (Apache-2.0); the PNG records its settings, so any run can be repeated | someone who wants a picture, such as a cover; no draft, no citekey |
 | `dossier-explorer` | nothing: it answers questions from the dossiers | someone asking which drafts cite a paper, or why it was rejected |
 | `section-feedback` | nothing: it comments on one section's sentences, or suggests new words for one passage | an author who wants critique, or a rewrite to look at, before revising |
-| `reader-card-writer` | a reader card: who a draft is written for, and which terms that reader knows | an author who wants a draft read as someone in particular ([PROFILES.md](PROFILES.md)) |
+| `reader-card-writer` | a reader card: who a draft is written for, and which terms that reader knows | an author who wants a draft written for someone in particular, or read as them ([PROFILES.md](PROFILES.md)) |
 | `reader-read-through` | a review report: what the reader on a card cannot follow, and what looks wrong. A separate agent reads | the same author, before giving the draft to that reader |
 
 Never re-run a genre skill to change a draft that exists; it is the most
@@ -528,7 +528,7 @@ carries the evidence for the topic stages, and
 | `chitragupta figure check` | reports every rule one figure file breaks, by rule id, including WCAG 2 contrast | [CLI.md](CLI.md#-chitragupta-figure-check) |
 | `chitragupta figure new` | starts a figure from a layout's scaffold | [CLI.md](CLI.md#-chitragupta-figure-new) |
 | `chitragupta figure look` | shows one figure as it will print, as a PDF and a PNG, or with `--draft` on its page | [CLI.md](CLI.md#-chitragupta-figure-look) |
-| `chitragupta profile card` | lists, copies and checks the reader cards a draft can be read with; six samples come with the package | [PROFILES.md](PROFILES.md) |
+| `chitragupta profile card` | lists, copies and checks the reader cards a draft can be written for and read with; six samples come with the package | [PROFILES.md](PROFILES.md) |
 | Config in one file | `config.toml`, every key overridable by environment variable | [CONFIG.md](CONFIG.md) |
 | `chitragupta webapp --setup` | a browser form that edits `config.toml` and does nothing else | [web/SETUP.md](web/SETUP.md) |
 | `chitragupta config` | lists, reads and changes settings from a terminal | [CLI.md](CLI.md#-chitragupta-config) |

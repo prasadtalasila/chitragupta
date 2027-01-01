@@ -28,7 +28,6 @@ export interface Reading {
   draft: string;
   card: string;
   part: string;
-  alone: boolean;
 }
 
 const opening = (card: string) => `Read this draft as ${card === DRAFT_READER ? "its own reader" : "the reader on a card"} with the ${skillFor("reader-read-through")} skill.`;
@@ -38,23 +37,21 @@ const OPENING_HERE = "Read `.claude/skills/reader-read-through/references/readin
 export function onlyReading(request: string, { draft, card }: Pick<Reading, "draft" | "card">): boolean {
   const [first, ...lines] = request.trim().split("\n");
   const rest = lines.filter((line) => line !== `Draft: ${draft}` && line !== `Card: ${card}`);
-  return (first === opening(card) || first === OPENING_HERE) && rest.length === lines.length - 2 && rest.every((line) => /^(Scope|Part|Alone): /.test(line));
+  return (first === opening(card) || first === OPENING_HERE) && rest.length === lines.length - 2 && rest.every((line) => /^(Scope|Part): /.test(line));
 }
 
-export function readAsk({ draft, card, part, alone }: Reading): string {
-  const asked = [opening(card), `Draft: ${draft}`, `Card: ${card}`, `Part: ${part}`];
-  return [...asked, ...(alone ? ["Alone: yes"] : [])].join("\n");
+export function readAsk({ draft, card, part }: Reading): string {
+  return [opening(card), `Draft: ${draft}`, `Card: ${card}`, `Part: ${part}`].join("\n");
 }
 
 // What the skill has a separate agent do, for a conversation that has done nothing else: the skill itself would start
 // that agent, which OpenCode in the webapp may not. Kept as reader-read-through's SKILL.md words it.
-export function readHere({ draft, card, part, alone }: Reading, dossier: string | null): string {
+export function readHere({ draft, card, part }: Reading, dossier: string | null): string {
   return [
     OPENING_HERE,
     `Draft: ${draft}`,
     ...(dossier ? [`Scope: ${dossier}/scope.md`] : []),
     `Card: ${card}`,
     `Part: ${part}`,
-    `Alone: ${alone ? "yes" : "no"}`,
   ].join("\n");
 }

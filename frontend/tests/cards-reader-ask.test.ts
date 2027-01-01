@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getSections } from "@/api/feedback";
 import { listCards } from "@/api/profile";
-import { getReading, getTaught } from "@/api/reader";
+import { getReading } from "@/api/reader";
 import { onlyReading } from "@/cards/reader/ask";
 import { useAgentStore } from "@/stores/agent";
 import { useLayoutStore } from "@/stores/layout";
@@ -15,12 +15,12 @@ import { useStepsStore } from "@/stores/steps";
 import { SESSION } from "./agent-dom";
 import { settle } from "./landing-dom";
 import { hoursAgo, reading, state } from "./reader-data";
-import { change, NONE_YET, prompt, refused, setUpReader, TAUGHT } from "./reader-dom";
+import { change, NONE_YET, prompt, refused, setUpReader } from "./reader-dom";
 import { DRAFT } from "./sources-data";
 import { button, buttons, click, opened as shownInEdit, tearDown, text, view } from "./sources-dom";
 
 vi.mock("@/api/sources", () => ({ getSources: vi.fn(), recheckSources: vi.fn(), runSupport: vi.fn(), acceptSources: vi.fn(), unacceptSources: vi.fn() }));
-vi.mock("@/api/reader", () => ({ getReading: vi.fn(), getTaught: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
+vi.mock("@/api/reader", () => ({ getReading: vi.fn(), markKnown: vi.fn(), forgetKnown: vi.fn(), fileAgenda: vi.fn() }));
 vi.mock("@/api/profile", () => ({ COPY: "/api/profile/card/copy", listCards: vi.fn(), getCard: vi.fn(), saveCard: vi.fn() }));
 vi.mock("@/api/feedback", () => ({ placeFeedback: vi.fn(), getSections: vi.fn() }));
 
@@ -55,7 +55,6 @@ describe("Read as…", () => {
     expect(names("card")).toEqual([["ECE (sample)", false], ["ECE + ME (yours)", false], ["Broken (has problems)", true]]);
     expect(field("card").value).toBe("mine");
     expect(names("part").map(([name]) => name)).toEqual(["The whole draft", "Method", "Results (line 6)", "Results (line 84)"]);
-    expect(field("alone")).toBeNull();
     await add();
     expect(prompt()).toBe([HEAD, `Draft: ${DRAFT}`, "Card: mine", "Part: the whole draft"].join("\n"));
     expect(form()).toBeNull();
@@ -77,7 +76,6 @@ describe("Read as…", () => {
     await ask();
     expect(names("card")[0]).toEqual(["This draft's reader: A plant engineer.", false]);
     expect(field("card").value).toBe("draft-reader");
-    expect(getTaught).toHaveBeenCalledWith(DRAFT, "draft-reader");
     await add();
     expect(prompt()).toBe(["Read this draft as its own reader with the reader-read-through skill.", `Draft: ${DRAFT}`, "Card: draft-reader", "Part: the whole draft"].join("\n"));
     expect([onlyReading(prompt(), { draft: DRAFT, card: "draft-reader" }), onlyReading(prompt(), { draft: DRAFT, card: "ece" })]).toEqual([true, false]);
@@ -87,6 +85,28 @@ describe("Read as…", () => {
     await opened();
     useStepsStore().drafts[DRAFT] = { state: "ready", entry: { reader: "A plant engineer." } as never, problem: null };
     await ask();
+    expect(field("card").value).toBe("mine");
+  });
+
+  it("starts on the draft's own card, before the last reader used, and keeps another pick", async () => {
+    await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { reader: "A plant engineer.", card: "ece" } as never, problem: null };
+    await ask();
+    expect(names("card")).toEqual([["This draft's reader: A plant engineer.", false], ["ECE (this draft's card)", false], ["ECE + ME (yours)", false], ["Broken (has problems)", true]]);
+    expect(field("card").value).toBe("ece");
+    await change(field("card"), "mine");
+    await change(field("part"), "0");
+    expect(field("card").value).toBe("mine");
+    await add();
+    expect(prompt()).toContain("Card: mine");
+  });
+
+  it.each(["gone", "broken"])("names the draft's card that cannot be used, and starts on the last reader: %s", async (card) => {
+    await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { card } as never, problem: null };
+    await ask();
+    expect(names("card").filter(([name]) => String(name).includes("cannot be used"))).toEqual([[`${card} (cannot be used)`, true]]);
+    expect(names("card").map(([name]) => name)).not.toContain("Broken (this draft's card)");
     expect(field("card").value).toBe("mine");
   });
 
@@ -105,19 +125,14 @@ describe("Read as…", () => {
     expect(prompt()).toContain("Part: Results, line 84");
   });
 
-  it("offers a chapter of a book to be read by itself, unticked", async () => {
-    vi.mocked(getTaught).mockResolvedValue({ ...TAUGHT, book: "content/drafts/book" });
+  it("offers no box to leave the earlier chapters out", async () => {
     await opened();
+    useStepsStore().drafts[DRAFT] = { state: "ready", entry: { title: "Chapter two" } as never, problem: null };
     await ask();
-    const tick = field<HTMLInputElement>("alone");
-    expect([tick.checked, text(tick.closest("label"))]).toEqual([false, "Read it by itself, without the earlier chapters"]);
-    await click(tick);
+    expect(form().querySelectorAll("input")).toHaveLength(0);
+    expect(text(form())).not.toMatch(/by itself|earlier chapters/);
     await add();
-    expect(prompt().split("\n").at(-1)).toBe("Alone: yes");
-    expect(prompt()).not.toContain("trustworthy");
-    useAgentStore().draftText = "";
-    await ask();
-    expect(field<HTMLInputElement>("alone").checked).toBe(false);
+    expect(prompt()).not.toContain("Alone");
   });
 
   it("is off with unsaved changes, and says to save first, once", async () => {
@@ -139,17 +154,12 @@ describe("Read as…", () => {
     expect(prompt()).toContain("with the reader-read-through skill.");
   });
 
-  it("says why the cards, the sections or the book could not be read", async () => {
+  it("says why the sections could not be read", async () => {
     vi.mocked(getSections).mockRejectedValueOnce(refused("No outline."));
     await opened();
     await ask();
     expect(text(form().querySelector("[role=alert]"))).toBe("No outline.");
     expect(button(form(), "Add to prompt").disabled).toBe(true);
-    await click(button(form(), "Cancel"));
-    vi.mocked(getTaught).mockRejectedValueOnce(refused("The outline cannot be read."));
-    await ask();
-    expect(text(form().querySelector("[role=alert]"))).toBe("The outline cannot be read.");
-    expect(button(form(), "Add to prompt").disabled).toBe(false);
   });
 
   it("says why there is no card to choose", async () => {
@@ -159,7 +169,6 @@ describe("Read as…", () => {
     await ask();
     expect(text(form().querySelector("[role=alert]"))).toBe("The folder cannot be read.");
     expect(button(form(), "Add to prompt").disabled).toBe(true);
-    expect(getTaught).not.toHaveBeenCalled();
   });
 });
 
@@ -199,20 +208,17 @@ describe("Read as… with OpenCode, which starts no other agent", () => {
     expect(text(form().querySelector("[data-read-as-harness]"))).toBe("OpenCode starts no separate agent here, so this new conversation does the reading: send the request as its first message.");
     await add();
     expect(prompt()).toBe(
-      ["Read `.claude/skills/reader-read-through/references/reading.md` and do what it says.", `Draft: ${DRAFT}`, "Scope: content/dossiers/dt-overview/survey/scope.md", "Card: mine", "Part: the whole draft", "Alone: no"].join("\n"),
+      ["Read `.claude/skills/reader-read-through/references/reading.md` and do what it says.", `Draft: ${DRAFT}`, "Scope: content/dossiers/dt-overview/survey/scope.md", "Card: mine", "Part: the whole draft"].join("\n"),
     );
     const skill = readFileSync(path.resolve(__dirname, "../../.claude/skills/reader-read-through/SKILL.md"), "utf8");
     expect(/```text\n(.*?)```/s.exec(skill)![1]!.split("\n").map((line) => line.split(":")[0]!).filter(Boolean)).toEqual(prompt().split("\n").map((line) => line.split(":")[0]!));
   });
 
   it("leaves the scope out while the dossier's place is not known", async () => {
-    vi.mocked(getTaught).mockResolvedValue({ ...TAUGHT, book: "b" });
     await opened();
     session({ harness: "opencode" });
     await ask();
-    await click(field<HTMLInputElement>("alone"));
     await add();
     expect(prompt()).not.toContain("Scope:");
-    expect(prompt()).toContain("Alone: yes");
   });
 });

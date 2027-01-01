@@ -94,7 +94,8 @@ you first meet them.
   finished draft. Every aid is **advisory**: it reports and never blocks
   ([REVIEW.md](REVIEW.md)).
 - **Reader card**: a one-page file that describes one kind of reader: the
-  terms they use freely, need a reminder of, or need explained
+  terms they use freely, need a reminder of, or need explained. A
+  draft can be written for a card, and read as its reader
   ([PROFILES.md](PROFILES.md)). It is no *card* in the sense below.
 - **Known word**: a term that a draft's reader knows, marked by a person on a
   finding and kept in the draft's `scope.md`. In a book it is known from that

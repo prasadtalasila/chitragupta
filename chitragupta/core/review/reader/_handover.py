@@ -20,7 +20,7 @@ from chitragupta.core.review._reader_checks import (
     same,
 )
 from chitragupta.core.review._reader_report import Now, Part
-from chitragupta.core.review._taught import fingerprints, nothing_taught
+from chitragupta.core.review._taught import fingerprints
 from chitragupta.core.review.feedback import lines_of
 from chitragupta.core.wording import counted, one_line
 
@@ -113,12 +113,11 @@ def _findings(entries: list, at: Place) -> tuple[list[ReaderFinding], list[str]]
     ]
 
 
-def _glossary(entries: list, alone: bool, at: Now) -> tuple[list[GlossaryLine], list[str]]:
-    earlier = nothing_taught() if alone else at.earlier
+def _glossary(entries: list, at: Now) -> tuple[list[GlossaryLine], list[str]]:
     kept, dropped = [], []
     for number, said in enumerate(entries[:MAX_GLOSSARY], 1):
         try:
-            kept.append(glossary_line(said, earlier, at.citable))
+            kept.append(glossary_line(said, at.earlier, at.citable))
         except LeftOut as why:
             dropped.append(f"Glossary line {number} of those given was left out: {why}")
     over = len(entries) - MAX_GLOSSARY
@@ -146,7 +145,7 @@ def _none_kept(dropped: list[str], lines_lost: int) -> UsageRefused:
     )
 
 
-def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Reading:
+def reading(asked: Asked, at: Now, name: str, card: Card) -> Reading:
     section, nth, lines = None, None, None
     place = Place(at.draft, at.text, name, at.citable)
     if asked.section is not None:
@@ -156,7 +155,7 @@ def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Readin
         nth = sum(cut.title == section for cut in above)
         place = Place(at.draft, at.text, name, at.citable, section, *lines, nth)
     findings, dropped = _findings(asked.findings, place)
-    glossary, more = _glossary(asked.glossary, alone, at)
+    glossary, more = _glossary(asked.glossary, at)
     if asked.findings and not findings:
         # Filed, it would take the place of the last reading and pass for a clean one.
         raise _none_kept(dropped + more, len(asked.glossary))
@@ -164,10 +163,9 @@ def reading(asked: Asked, at: Now, name: str, card: Card, alone: bool) -> Readin
         card=name,
         section=section,
         nth=nth,
-        alone=alone,
         # Edited while it was read, the draft is not the text these findings are about.
         draft=asked.as_read or at.digest,
         basis=basis(card),
-        taught={} if alone else fingerprints(at.earlier),
+        taught=fingerprints(at.earlier),
     )
     return Reading(part, lines, findings, glossary, dropped + more)

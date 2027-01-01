@@ -487,7 +487,7 @@ among the named draft's paths, or the line asks.
 **These ask every time, under any scope:** `review agenda --accept` and
 `--unaccept`, `review reader --knows` and `--forgets` (what the draft's
 reader knows is yours to say), `review coverage --reject` and `--unreject`,
-`draft dossier set-language`, `acronyms-suggest --apply`,
+`draft dossier set-language` and `set-card`, `acronyms-suggest --apply`,
 `restore --force`, `export`, `init --style-from` and `pick --apply`
 (refused outright while the draft has no outline: only a person starts
 one); `draft query run --save`, `query summary`, `query delete` and
@@ -524,10 +524,10 @@ unasked, and only while the webapp follows a reading of that draft:
 files. Where the call gives the file's text, a card it names must be the one
 followed too; Codex's patch does not, and its command is held to the card.
 `feedback.json` still asks there, since `review feedback` runs only for a
-bound draft. In the webapp `scope.md` asks, as `set-language` and `stamp`
-write it; in the terminal a file tool may write it like the others (owner's
-decision). Only commands write `outline.md` (the person's picks) and
-`versions/` (what a rollback trusts). Any other write asks.
+bound draft. In the webapp `scope.md` asks, as `set-language`, `set-card`
+and `stamp` write it; in the terminal a file tool may write it like the
+others (owner's decision). Only commands write `outline.md` (the person's
+picks) and `versions/` (what a rollback trusts). Any other write asks.
 
 You may edit `outline.md` yourself in Prepare › Outline, while the draft
 is not handed over. Its save goes

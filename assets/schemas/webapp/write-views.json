@@ -378,6 +378,22 @@
     "confirm": false
   },
   {
+    "path": "/api/draft/dossier/set-card",
+    "leaf": "draft dossier set-card",
+    "label": "Set the card",
+    "fields": {
+      "draft": "draft",
+      "card": "card"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/dossier/set-language",
     "leaf": "draft dossier set-language",
     "label": "Set the language",

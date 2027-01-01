@@ -144,6 +144,12 @@ expansion at an acronym's first use rather than inventing one.
 **Creating the dossier stamps the corpus fingerprint**, which is what
 lets a later revision tell whether the ledger has moved since.
 
+**Once the dossier is open, look for a `- card:` line in `scope.md`'s
+header.** If there is one, read
+`.claude/skills-common/references/writing-for-a-card.md` now, and follow it
+while you plan and write. If there is none, go on without that file. A verbatim
+digest keeps its papers' words, so it does not use the card.
+
 ## 4. Following an `outline.md`
 
 Read this when the dossier has an `outline.md` and it passes its check.

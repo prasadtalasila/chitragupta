@@ -1,6 +1,7 @@
 import pytest
 
 from chitragupta.core.draft.dossier import dossier_dir, recorded_genre
+from chitragupta.core.draft.scope_md import recorded_card
 from chitragupta.webapp._guards import MAX_BODY
 from chitragupta.webapp._routes._reads import MAX_ITEMS
 from chitragupta.webapp._routes.style_authored import MAX_NOTE
@@ -112,6 +113,21 @@ def test_init_draft_route_refuses_a_malformed_language(project, client):
     answer = confirmed(client, INIT, body)
     assert 400 <= answer.status_code < 500, answer.text
     assert "BCP-47" in answer.json()["refusal"]["message"]
+    assert not (project / NEW).exists()
+
+
+def test_init_draft_route_records_the_card_it_was_given(project, client):
+    body = {"draft": NEW, "genre": "survey", "title": "T", "scope": {"card": "ece-me"}}
+    answer = confirmed(client, INIT, body)
+    assert answer.status_code == 200, answer.text
+    assert recorded_card(dossier_dir(project / NEW)) == "ece-me"
+
+
+def test_init_draft_route_refuses_a_card_that_is_not_there(project, client):
+    body = {"draft": NEW, "genre": "survey", "title": "T", "scope": {"card": "gone"}}
+    answer = confirmed(client, INIT, body)
+    assert answer.status_code == 422, answer.text
+    assert "no card named `gone`" in answer.json()["refusal"]["message"]
     assert not (project / NEW).exists()
 
 

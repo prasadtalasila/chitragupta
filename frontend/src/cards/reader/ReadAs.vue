@@ -2,10 +2,8 @@
 import { computed, ref, watch } from "vue";
 
 import { writeProblem } from "@/api/problems";
-import { getTaught } from "@/api/reader";
 import AskForm from "@/cards/AskForm.vue";
 import { type Part, partsOf } from "@/cards/parts";
-import { patiently } from "@/cards/runs";
 import { Button } from "@/components/ui/button";
 import { useFillPrompt } from "@/composables/useFillPrompt";
 import { useShowPane } from "@/composables/useShowPane";
@@ -15,7 +13,6 @@ import { useShellStore } from "@/stores/shell";
 import { useStepsStore } from "@/stores/steps";
 
 import { readAsk, readHere } from "./ask";
-import { WAITED } from "./reads";
 
 const WHOLE = -1;
 
@@ -27,14 +24,15 @@ const open = ref(false);
 const picked = ref<string | null>(null);
 const parts = ref<Part[] | null>(null);
 const part = ref(WHOLE);
-const inBook = ref(false);
-const alone = ref(false);
 const problem = ref<string | null>(null);
 
-// Whom scope.md says the draft is for.
+// The card scope.md names, and whom it says the draft is for.
+const recorded = computed(() => steps.drafts[props.draft]?.entry?.card ?? null);
+const lost = computed(() => recorded.value !== null && profile.lost(recorded.value));
 const own = computed(() => steps.drafts[props.draft]?.entry?.reader ?? null);
+const rows = computed(() => (profile.cards ?? []).filter((one) => !(lost.value && one.name === recorded.value)));
 const usable = computed(() => [...(own.value === null ? [] : [DRAFT_READER]), ...(profile.cards ?? []).filter((one) => !one.problems).map((one) => one.name)]);
-const card = computed(() => [picked.value, ...props.last].find((name) => name !== null && usable.value.includes(name)) ?? usable.value[0] ?? null);
+const card = computed(() => [picked.value, recorded.value, ...props.last].find((name) => name !== null && usable.value.includes(name)) ?? usable.value[0] ?? null);
 // There no other agent can be started (docs/HARNESS.md), and one that wrote the draft must not read it.
 const lone = computed(() => agent.session?.harness === "opencode");
 const holds = computed(() => agent.holding === props.draft);
@@ -45,12 +43,11 @@ const begun = computed(() => Boolean(agent.session?.resumed) || agent.items.some
 watch(open, async (now) => {
   if (!now) return;
   problem.value = null;
-  [picked.value, parts.value, part.value, inBook.value, alone.value] = [null, null, WHOLE, false, false];
+  [picked.value, parts.value, part.value] = [null, null, WHOLE];
   try {
     const [found] = await Promise.all([partsOf(props.draft), profile.load()]);
     parts.value = found;
-    if (card.value === null) return void (problem.value = profile.problem);
-    inBook.value = (await patiently(() => getTaught(props.draft, card.value!), () => open.value, WAITED))?.book != null;
+    if (card.value === null) problem.value = profile.problem;
   } catch (error) {
     problem.value = writeProblem(error);
   }
@@ -60,7 +57,7 @@ const named = ({ title, start, repeated }: Part, wrap: (line: string) => string)
 
 function add(): void {
   const chosen = parts.value![part.value];
-  const reading = { draft: props.draft, card: card.value!, part: chosen ? named(chosen, (line) => `, ${line}`) : "the whole draft", alone: alone.value };
+  const reading = { draft: props.draft, card: card.value!, part: chosen ? named(chosen, (line) => `, ${line}`) : "the whole draft" };
   open.value = false;
   void fill(lone.value ? readHere(reading, steps.drafts[props.draft]?.entry?.dossier ?? null) : readAsk(reading), "Request added to the prompt");
 }
@@ -80,7 +77,8 @@ async function startNew(): Promise<void> {
       <span class="text-xs font-medium">Reader</span>
       <select data-read-as-card :value="card" :disabled="card === null" class="border-input bg-background w-full rounded-md border p-1.5" @change="picked = ($event.target as HTMLSelectElement).value">
         <option v-if="own" :value="DRAFT_READER">This draft's reader: {{ own }}</option>
-        <option v-for="one in profile.cards" :key="one.name" :value="one.name" :disabled="one.problems > 0">{{ profile.labelOf(one.name) }} ({{ one.problems ? "has problems" : one.sample ? "sample" : "yours" }})</option>
+        <option v-if="lost" :value="recorded" disabled>{{ profile.recorded(recorded!) }}</option>
+        <option v-for="one in rows" :key="one.name" :value="one.name" :disabled="one.problems > 0">{{ one.name === recorded ? `${profile.labelOf(one.name)} (this draft's card)` : profile.choiceOf(one) }}</option>
       </select>
     </label>
     <label class="flex flex-col gap-1">
@@ -89,10 +87,6 @@ async function startNew(): Promise<void> {
         <option :value="WHOLE">The whole draft</option>
         <option v-for="(one, index) in parts" :key="one.start" :value="index">{{ named(one, (line) => ` (${line})`) }}</option>
       </select>
-    </label>
-    <label v-if="inBook" class="flex items-center gap-2">
-      <input v-model="alone" type="checkbox" data-read-as-alone />
-      Read it by itself, without the earlier chapters
     </label>
     <p v-if="lone" data-read-as-harness class="bg-accent rounded px-2 py-1 text-xs">
       {{

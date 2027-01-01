@@ -4,10 +4,10 @@
 
 Status: **how-to.**
 
-Describe a kind of reader on a card, have an agent read a draft as that
-reader, and answer what it found. The terminal twin says [what a card
-holds](../PROFILES.md#-what-a-card-is) and [what earlier chapters
-teach](../PROFILES.md#-what-earlier-chapters-teach). This page assumes a
+Describe a kind of reader on a card, have an agent write a draft for that
+reader or read one as them, and answer what it found. The terminal twin says
+[what a card holds](../PROFILES.md#-what-a-card-is) and [what earlier chapters
+teach](../PROFILES.md#-what-earlier-chapters-teach). A reading needs a
 finished draft ([Write a draft](WRITING-A-DRAFT.md)).
 
 A card is optional: a draft can be read as the reader its own Scope describes.
@@ -50,6 +50,30 @@ press **Discard mine** or **Keep mine**. So you may edit the file in your
 own editor too. **Ask agent to revise…** fills the agent's box, once the
 card is saved, and **Delete…** asks first.
 
+## 🖊 Write a draft for a card
+
+**In a new draft**, choose **Advanced**, then **Reader card** under **2 Reader
+& scope**. **Who is the reader?** below it takes text of your own. The card says
+which terms the reader knows; your text adds what is special to this draft.
+Simple asks for the text alone.
+
+**In a draft you have**, open **Prepare › Scope**. The **Reader card** list is
+above the text:
+
+- Choose a card, or **No card** to take it off. The webapp shows the change to
+  the file and asks first. Save your own edits before you choose.
+- **Open the card ▸** goes to it, and a count says how many words you have
+  marked as known for it.
+- A card that was deleted or has problems reads **(cannot be used)**. Choose
+  another, or No card.
+
+**Draft › Content** then names the reader above the text, as in
+**Reader: ECE + ME ▸ Scope**, which opens Scope.
+
+The card changes no text by itself: the agent follows it from its next request
+on. What it does with the card, and what it does without one, is in [the
+terminal twin](../PROFILES.md#-write-a-draft-for-a-card).
+
 ## 📖 Step 3: ask for a reading
 
 1. Open the draft in Edit, save it, and press **Read as…**. **Run…** opens
@@ -60,11 +84,12 @@ card is saved, and **Delete…** asks first.
     editing meanwhile, and the Add to prompt
     button](../images/web/read-as-desktop.png)
 
-2. Choose the reader, and the whole draft or one section. **This draft's
+2. Choose the reader, and the whole draft or one section. The list starts on
+   the card the draft is written for, marked **(this draft's card)**. With no
+   such card, it starts on the reader of the last reading. **This draft's
    reader** is whom **Prepare › Scope** describes under `## Reader`; it is the
-   choice until the draft was read with a card, and is missing when Scope
-   describes nobody. The other entries are cards. For a chapter of a
-   book you can tick **Read it by itself, without the earlier chapters**.
+   first choice when there is neither, and is missing when Scope describes
+   nobody.
 3. Press **Add to prompt**, read the request, and press Send.
 
 **A separate agent does the reading**, since the one you talk to may have

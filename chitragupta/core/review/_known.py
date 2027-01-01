@@ -68,12 +68,12 @@ def _listed(path: Path, title: str | None, card: str, notes: list[str]) -> list[
     ]
 
 
-def known(draft: Path, card: str, before: Before, alone: bool) -> Known:
-    """`alone`: as if the draft stood by itself."""
+def known(draft: Path, card: str, before: Before) -> Known:
     notes: list[str] = []
-    chapters = [] if alone else before.chapters
-    earlier = [word for each in chapters for word in _listed(each.path, each.title, card, notes)]
-    own = _listed(draft, None if alone else before.title, card, notes)
+    earlier = [
+        word for each in before.chapters for word in _listed(each.path, each.title, card, notes)
+    ]
+    own = _listed(draft, before.title, card, notes)
     return Known(
         {word_key(word["term"]): word for word in own if not word["sense"]},
         {word_key(word["term"]): word for word in reversed(earlier) if not word["sense"]},

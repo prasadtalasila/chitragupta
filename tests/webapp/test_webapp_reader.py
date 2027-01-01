@@ -84,8 +84,7 @@ def test_the_brief_is_the_builders_payload(read, client):
     answer = _get(client, "/brief", card="mine")
     assert answer.status_code == 200, answer.text
     assert answer.json() == _as_sent(build_reader_brief(Path(SURVEY), card="mine"))
-    alone = _get(client, "/brief", card="mine", alone="true")
-    assert alone.json() == _as_sent(build_reader_brief(Path(SURVEY), card="mine", alone=True))
+    assert _get(client, "/brief", card="mine", alone="true").status_code == 422
 
 
 def test_the_brief_needs_a_card_that_is_there_and_clean(read, client):

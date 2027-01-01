@@ -84,6 +84,7 @@ the acronym checks, `draft style`, a book's `registry`, and `render`.
 
 - genre: survey
 - language: en-GB
+- card: my-engineers
 - corpus: 5 citekeys, digest `ded95cf5e89c`
 - draft digest: `02a5914a9d6e`
 
@@ -116,6 +117,7 @@ The header's lines:
 | `genre:`, `draft:`, `created:` | written by `init` |
 | `stage:` | where the draft is, from a planned skeleton to a revised draft ([below](#-the-stage-of-a-draft)); absent until `init --skeleton` or the first `stamp` |
 | `language:` | a BCP-47 tag, so an en-GB draft stays en-GB through a later revision; `not settled` until someone chooses. `dossier set-language` writes it |
+| `card:` | the [reader card](PROFILES.md#-write-a-draft-for-a-card) the draft is written for; absent for none. `dossier set-card` writes it, and no skill does |
 | `corpus:` | the [corpus fingerprint](#-the-corpus-fingerprint) |
 | `draft digest:` | the [draft fingerprint](#-the-draft-fingerprint-feature-roadmapmds-e3), written by `dossier stamp` |
 | `collection:` | the Zotero collection every search is scoped to; absent or `(whole corpus)` means none |

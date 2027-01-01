@@ -78,7 +78,9 @@ out: step 1 comes first.
    cuts, `evidence.md`, `rejected.md` and the draft. If there is an
    `outline.md`, read `.claude/skills-common/references/genre-steps.md` §4,
    then the outline for its `brief:` lines and its `picks:`. Do not run
-   its queries again. If there is a `style.md`, follow
+   its queries again. If `scope.md` has a `- card:` line, follow
+   `.claude/skills-common/references/writing-for-a-card.md`.
+   If there is a `style.md`, follow
    `docs/writing-standards/styles/learnt-style.md`. Then run
    `python -m chitragupta.draft preferences list` and follow each "Write"
    and "Leave out" line it prints under `Preferences`. The writing standards
@@ -166,8 +168,7 @@ out: step 1 comes first.
    list in priority order up to five places where the prose claims more
    than its `claim:` supports, omits a kept `claim:` that a remaining
    point uses, or drifts from its wording. A claim whose point the author
-   cut is not an omission. One inline judgement call: not a subagent
-   dispatch and not a deterministic check.
+   cut is not an omission.
 
    Read `.claude/skills-common/references/critique.md` now, before listing
    anything, and follow it with `content/drafts/<path>` as `<draft>`; make
