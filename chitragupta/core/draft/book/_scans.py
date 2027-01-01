@@ -7,13 +7,16 @@ from pathlib import Path
 from chitragupta.core.draft import unit as units
 from chitragupta.core.draft.book._context import Context, Outcome
 from chitragupta.core.draft.dossier._sections import build_dossier_sections
+from chitragupta.core.draft.style.spelling.words import RULE as SPELLING_RULE
 from chitragupta.core.draft.style.check import StyleReport, build_style
 from chitragupta.core.draft.style.report import not_shown
 from chitragupta.core.refusals import Refusal
 
 
 def _counted(report: StyleReport) -> str:
-    found = sum(1 for finding in report["findings"] if finding["count"])
+    found = sum(
+        1 for finding in report["findings"] if finding["count"] and finding["rule"] != SPELLING_RULE
+    )
     hidden = not_shown(report["silenced"])
     return (
         f"Style: {Path(report['draft']).stem}: {found} finding(s){f', {hidden}' if hidden else ''}"

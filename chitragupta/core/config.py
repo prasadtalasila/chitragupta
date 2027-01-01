@@ -204,6 +204,7 @@ CSL_STYLE_PATH = (PROJECT_ROOT / _CSL_STYLE) if _CSL_STYLE else shipped("assets"
 # Vendored: a check whose rules differ per clone is not a check.
 _VALE_CONFIG = _get("VALE_CONFIG", "style", "vale_config", default="")
 SHIPPED_VALE_CONFIG_PATH = shipped("assets", "vale", "vale.ini")
+SPELLING_CONFIG_PATH = shipped("assets", "vale", "spelling.ini")
 VALE_CONFIG_PATH = (PROJECT_ROOT / _VALE_CONFIG) if _VALE_CONFIG else SHIPPED_VALE_CONFIG_PATH
 
 # A fallback, never an override: the dossier's scope.md wins.

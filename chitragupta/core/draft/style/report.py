@@ -87,9 +87,11 @@ def report(draft: Path, payload: dict, view: str = "live") -> list[str]:
     if payload.get("vale_error"):
         # An unexplained short report reads as a clean draft, so say why findings are missing.
         lines.append(
-            "  prose rules: not checked -- vale is not installed. The "
+            "  prose rules and spelling: not checked -- vale is not installed. The "
             "glossary and table findings below still ran."
         )
+    if payload.get("spelling_error"):
+        lines.append("  spelling: not checked -- vale failed.")
     lines += [f"  profile: {warning}" for warning in payload.get("profile_warnings", [])]
     if view == "dismissed":
         findings = [f for f in payload["findings"] if f["dismissed"]]

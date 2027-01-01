@@ -5,7 +5,7 @@ import pytest
 from chitragupta.core import config
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
-from chitragupta.core.draft.spelling import words
+from chitragupta.core.draft.style.spelling import words
 from chitragupta.core.refusals import Conflict, UsageRefused
 from tests.conftest import content_draft
 

@@ -655,6 +655,11 @@ class TestProseItems:
         )
         assert _items_findings.prose_items(source, [])[0].unattended is True
 
+    def test_a_spelling_finding_is_never_an_item(self):
+        finding = {"rule": "chitragupta.Spelling", "match": "teh", "line": 3, "count": 1}
+        source = _sources.StyleSource(available=True, data={"findings": [finding]})
+        assert _items_findings.prose_items(source, []) == []
+
     def test_a_review_mode_finding_is_surfaced_not_unattended(self):
         finding = {"rule": "r", "match": "x", "line": 3, "count": 1, "repair": "review"}
         source = _sources.StyleSource(available=True, data={"findings": [finding]})

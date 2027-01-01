@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict
 
 from chitragupta.core.draft import citation_gate
+from chitragupta.core.draft.style.spelling import check as spelling
 from chitragupta.core.draft.style import (
     _dismissed,
     _preference_store,
@@ -86,7 +87,7 @@ def _vale_findings(
     vale = programs.resolve_program("vale")
     if vale is None:
         raise MissingBinary(
-            "vale is not on PATH, so no prose check ran. Install it with "
+            "vale is not on PATH, so no prose or spelling check ran. Install it with "
             f"{install.remedy('os-deps')}, or see "
             "assets/vale/README.md for the pinned version. The draft is "
             "unaffected -- this check is advisory."
@@ -176,11 +177,24 @@ class StyleReport(TypedDict):
     findings: list[StyleFinding]
     proposed_language: LanguageProposal | None
     vale_error: str | None
+    # Set where Vale ran for the prose rules and failed for spelling.
+    spelling_error: str | None
     profile_warnings: list[str]
     # Dismissals whose sentence changed, so the occurrence id no longer occurs.
     lapsed: list[_dismissed.DismissedRow]
     # Live occurrences the preferences left out of `findings`.
     silenced: int
+
+
+def _spelled(text: str, draft: Path) -> tuple[list[dict], str | None]:
+    try:
+        return spelling.findings(text, draft), None
+    except spelling.SpellingUnavailable as exc:
+        return [], str(exc)
+
+
+def _not_run(language: str | None, spelling_error: str | None) -> list[str]:
+    return rules_left_out(language) + ([spelling.SPELLING_RULE] if spelling_error else [])
 
 
 def check(draft: Path, override: str | None = None, propose: bool = True) -> StyleReport:
@@ -190,7 +204,7 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
     language, source = resolve_language(draft, override)
     text = Path(draft).read_text(encoding="utf-8")
     findings = group([found for rule in PYTHON_CHECKS for found in rule(draft)], text)
-    vale_error, proposal, profile_warnings = None, None, []
+    vale_error, proposal, profile_warnings, spelling_error = None, None, [], None
     try:
         findings = with_repair(group(run_vale(draft, language), text), source) + findings
     except MissingBinary as exc:
@@ -202,6 +216,9 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
             profile_warnings = [str(exc)]
         else:
             findings += group(profiled, text)
+        misspelt, spelling_error = _spelled(text, draft)
+        # A name or a term is not a mistake, and only its author knows which: never unattended.
+        findings += [{**found, "repair": "review"} for found in group(misspelt, text)]
     # Not attempted without Vale: the proposal is measured by running it.
     proposed = (
         propose_language(draft) if propose and language is None and vale_error is None else None
@@ -217,9 +234,12 @@ def check(draft: Path, override: str | None = None, propose: bool = True) -> Sty
         "findings": shown,
         "proposed_language": proposal,
         "vale_error": vale_error,
+        "spelling_error": spelling_error,
         "profile_warnings": profile_warnings,
         # Without Vale every Vale dismissal would read as lapsed.
-        "lapsed": [] if vale_error else _dismissed.lapsed(findings, rows, rules_left_out(language)),
+        "lapsed": []
+        if vale_error
+        else _dismissed.lapsed(findings, rows, _not_run(language, spelling_error)),
         "silenced": silenced,
     }
 
@@ -259,7 +279,8 @@ def build_style(
             raise
         except ValueError as exc:
             raise UsageRefused(str(exc)) from exc
-    warnings += sorted({payload["vale_error"] for payload in payloads} - {None})
+    for error in ("vale_error", "spelling_error"):
+        warnings += sorted({payload[error] for payload in payloads} - {None})
     return StylePayload(
         notice="Review aid, not a gate.",
         view="dismissed" if dismissed else "live",
