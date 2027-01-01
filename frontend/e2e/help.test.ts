@@ -50,7 +50,7 @@ describe("the webapp's Help sheet and shortcut list", () => {
     await page.locator(`${SHEET} button::-p-text(All help)`).click();
     await page.waitForSelector(`${SHEET} nav a`);
     const titles = await page.$$eval(`${SHEET} nav a`, (links) => links.map((link) => link.textContent));
-    expect(await page.$eval(`${SHEET} nav > ul > li:first-child > span`, (span) => span.textContent)).toBe("In the webapp");
+    expect(await page.$eval(`${SHEET} nav > ul > li:first-child > span`, (span) => span.textContent)).toBe("Webapp");
     expect(titles[0]).toBe("Overview");
     expect(titles).toContain("Home");
     expect(titles).toContain("Harnesses");

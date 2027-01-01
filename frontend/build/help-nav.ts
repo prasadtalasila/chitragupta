@@ -45,7 +45,7 @@ export function readNav(yamlText: string): { entries: HelpEntry[]; pages: NavPag
   return { entries: walk(nav), pages };
 }
 
-export const WEBAPP_SECTION = "In the webapp";
+export const WEBAPP_SECTION = "Webapp";
 
 // Help opens on the webapp's own pages; the docs site keeps its nav order.
 export function webappFirst(entries: readonly HelpEntry[]): HelpEntry[] {

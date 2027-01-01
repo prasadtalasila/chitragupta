@@ -95,6 +95,7 @@ exclude_docs: |
   /config.toml.example
   /uv.lock
   /pyproject.toml
+  /docs/DEMO.md
   /docs/DIAGRAMS.md
   /docs/SECURITY.md
   /docs/TOPIC-MODELLING.md
@@ -130,90 +131,90 @@ nav:
   - Home: README.md
   - Getting started:
       - What it does: docs/FEATURES.md
-      - The name: docs/NAME.md
-      - Demo recording: docs/DEMO.md
-      - Glossary: docs/GLOSSARY.md
-      - Installing and the CLI surface: docs/PACKAGING.md
+      - Import library: docs/IMPORT-CORPUS.md
       - LLMs and coding agents: docs/LLM-AGENTS.md
-      - How the prompts are layered: docs/PROMPTS.md
       - Docker install: DOCKER.md
       - Windows and WSL2: docs/WINDOWS.md
-      - Import library: docs/IMPORT-CORPUS.md
-      - Backing up and moving a project: docs/MIGRATION.md
-      - CLI cheat sheet: docs/CLI-CHEATSHEET.md
-      - Commands: docs/CLI.md
       - Example artefacts: docs/examples/README.md
-      - Configuration: docs/CONFIG.md
-  - Writing:
-      - Which genre skill: docs/GENRE.md
-      - The writing process, start to finish: docs/WRITING-PROCESS.md
-      - "Tutorial: write a survey": docs/WRITE-A-SURVEY.md
-      - "Tutorial: write a thesis chapter": docs/WRITE-A-THESIS-CHAPTER.md
-      - "Tutorial: write a textbook chapter": docs/WRITE-A-TEXTBOOK-CHAPTER.md
-      - "Tutorial: write a tutorial": docs/WRITE-A-TUTORIAL.md
-      - "Tutorial: write a deep-research report": docs/WRITE-A-DEEP-RESEARCH-REPORT.md
-      - "Tutorial: verbatim digest": docs/VERBATIM-DIGEST.md
-      - "Tutorial: write a book":
-          - Overview: docs/WRITE-A-BOOK.md
-          - "1. Plan the outline": docs/book/OUTLINE.md
-          - "2. Sign the outline off": docs/book/SIGN-OFF.md
-          - "3. Write and accept the chapters": docs/book/CHAPTERS.md
-          - "4. Build the registries": docs/book/REGISTRIES.md
-          - "5. Assemble, build and sign off": docs/book/ASSEMBLE.md
-          - Workflows:
-              - "Front matter: preface and copyright": docs/book/FRONT-MATTER.md
-              - Appendices: docs/book/APPENDICES.md
-              - Back matter: docs/book/BACK-MATTER.md
-              - Exercises and solutions: docs/book/SOLUTIONS.md
-              - The index: docs/book/BOOK-INDEX.md
-              - Changing the outline after sign-off: docs/book/CHANGING-THE-OUTLINE.md
-              - Retrofitting an existing book: docs/book/RETROFIT.md
-          - Design notes: docs/book/DESIGN-NOTES.md
-      - Drawing a Figure:
-          - Figure skill: docs/FIGURE-DRAWER.md
-          - Hand drawn figures: docs/MANUAL-FIGURE.md
-          - Artwork: docs/ARTWORK.md
-      - Iterating on a draft: docs/DRAFT-ITERATION.md
-      - Hand-editing a draft: docs/USER-EDITS.md
-      - Carrying a section to another draft: docs/CARRY-TEXT.md
-      - Reviewer copy: docs/REVIEWER-COPY.md
-      - The dossier (machine-facing): docs/DOSSIER.md
-      - TLDR on papers: docs/TLDR.md
-  - Review drafts:
-      - The review layer: docs/REVIEW.md
-      - Agenda: docs/AGENDA.md
-      - Reader cards: docs/PROFILES.md
-      - Citation provenance: docs/CITATION-PROVENANCE.md
-      - Plagiarism / verbatim reuse: docs/PLAGIARISM.md
-      - Writing standards:
-          - The core and its index: docs/WRITING-STANDARDS.md
-          - Figures: docs/writing-standards/figures.md
-          - Mathematics: docs/writing-standards/mathematics.md
-          - Tables: docs/writing-standards/tables.md
-          - What has to fit the page: docs/writing-standards/page.md
-          - Genre files: docs/writing-standards/genres/README.md
-          - "Genre: survey": docs/writing-standards/genres/survey.md
-          - "Genre: deep research": docs/writing-standards/genres/deep-research.md
-          - "Genre: digest": docs/writing-standards/genres/digest.md
-          - "Genre: tutorial": docs/writing-standards/genres/tutorial.md
-          - "Genre: textbook chapter": docs/writing-standards/genres/textbook-chapter.md
-          - "Genre: thesis chapter": docs/writing-standards/genres/thesis-chapter.md
-          - House styles: docs/writing-standards/styles/README.md
-          - Following a learnt style: docs/writing-standards/styles/learnt-style.md
-      - TikZ figure style: docs/TIKZ-STYLE.md
-      - Figure checks:
-          - Reading a report: docs/figure-checks/README.md
-          - Build and coverage: docs/figure-checks/BUILD.md
-          - Size: docs/figure-checks/SIZE.md
-          - Nodes: docs/figure-checks/NODES.md
-          - Connectors: docs/figure-checks/CONNECTORS.md
-          - Colour and type: docs/figure-checks/COLOUR-AND-TYPE.md
-          - Wording: docs/figure-checks/WORDING.md
-          - The ASCII twin: docs/figure-checks/TWIN.md
-  - Discovery:
-      - Topic discovery: docs/TOPIC-DISCOVERY.md
-      - Explore the graph, CLI: docs/EXPLORE-CLI.md
-  - In the webapp:
+  - CLI:
+      - Overview: docs/CLI-OVERVIEW.md
+      - Getting started:
+          - Quickstart: docs/CLI-QUICKSTART.md
+          - Installing and the CLI surface: docs/PACKAGING.md
+      - Writing:
+          - Which genre skill: docs/GENRE.md
+          - The writing process, start to finish: docs/WRITING-PROCESS.md
+          - "Tutorial: write a survey": docs/WRITE-A-SURVEY.md
+          - "Tutorial: write a thesis chapter": docs/WRITE-A-THESIS-CHAPTER.md
+          - "Tutorial: write a textbook chapter": docs/WRITE-A-TEXTBOOK-CHAPTER.md
+          - "Tutorial: write a tutorial": docs/WRITE-A-TUTORIAL.md
+          - "Tutorial: write a deep-research report": docs/WRITE-A-DEEP-RESEARCH-REPORT.md
+          - "Tutorial: verbatim digest": docs/VERBATIM-DIGEST.md
+          - "Tutorial: write a book":
+              - Overview: docs/WRITE-A-BOOK.md
+              - "1. Plan the outline": docs/book/OUTLINE.md
+              - "2. Sign the outline off": docs/book/SIGN-OFF.md
+              - "3. Write and accept the chapters": docs/book/CHAPTERS.md
+              - "4. Build the registries": docs/book/REGISTRIES.md
+              - "5. Assemble, build and sign off": docs/book/ASSEMBLE.md
+              - Workflows:
+                  - "Front matter: preface and copyright": docs/book/FRONT-MATTER.md
+                  - Appendices: docs/book/APPENDICES.md
+                  - Back matter: docs/book/BACK-MATTER.md
+                  - Exercises and solutions: docs/book/SOLUTIONS.md
+                  - The index: docs/book/BOOK-INDEX.md
+                  - Changing the outline after sign-off: docs/book/CHANGING-THE-OUTLINE.md
+                  - Retrofitting an existing book: docs/book/RETROFIT.md
+              - Design notes: docs/book/DESIGN-NOTES.md
+          - Drawing a Figure:
+              - Figure skill: docs/FIGURE-DRAWER.md
+              - Hand drawn figures: docs/MANUAL-FIGURE.md
+              - Artwork: docs/ARTWORK.md
+          - Iterating on a draft: docs/DRAFT-ITERATION.md
+          - Hand-editing a draft: docs/USER-EDITS.md
+          - Carrying a section to another draft: docs/CARRY-TEXT.md
+          - Reviewer copy: docs/REVIEWER-COPY.md
+          - Backing up and moving a project: docs/MIGRATION.md
+          - The dossier (machine-facing): docs/DOSSIER.md
+          - TLDR on papers: docs/TLDR.md
+      - Review:
+          - The review layer: docs/REVIEW.md
+          - Agenda: docs/AGENDA.md
+          - Reader cards: docs/PROFILES.md
+          - Citation provenance: docs/CITATION-PROVENANCE.md
+          - Plagiarism / verbatim reuse: docs/PLAGIARISM.md
+          - Writing standards:
+              - The core and its index: docs/WRITING-STANDARDS.md
+              - Figures: docs/writing-standards/figures.md
+              - Mathematics: docs/writing-standards/mathematics.md
+              - Tables: docs/writing-standards/tables.md
+              - What has to fit the page: docs/writing-standards/page.md
+              - Genre files: docs/writing-standards/genres/README.md
+              - "Genre: survey": docs/writing-standards/genres/survey.md
+              - "Genre: deep research": docs/writing-standards/genres/deep-research.md
+              - "Genre: digest": docs/writing-standards/genres/digest.md
+              - "Genre: tutorial": docs/writing-standards/genres/tutorial.md
+              - "Genre: textbook chapter": docs/writing-standards/genres/textbook-chapter.md
+              - "Genre: thesis chapter": docs/writing-standards/genres/thesis-chapter.md
+              - House styles: docs/writing-standards/styles/README.md
+              - Following a learnt style: docs/writing-standards/styles/learnt-style.md
+          - TikZ figure style: docs/TIKZ-STYLE.md
+          - Figure checks:
+              - Reading a report: docs/figure-checks/README.md
+              - Build and coverage: docs/figure-checks/BUILD.md
+              - Size: docs/figure-checks/SIZE.md
+              - Nodes: docs/figure-checks/NODES.md
+              - Connectors: docs/figure-checks/CONNECTORS.md
+              - Colour and type: docs/figure-checks/COLOUR-AND-TYPE.md
+              - Wording: docs/figure-checks/WORDING.md
+              - The ASCII twin: docs/figure-checks/TWIN.md
+      - Discovery:
+          - Topic discovery: docs/TOPIC-DISCOVERY.md
+          - Explore the graph, CLI: docs/EXPLORE-CLI.md
+      - Look up:
+          - CLI cheat sheet: docs/CLI-CHEATSHEET.md
+          - Commands: docs/CLI.md
+  - Webapp:
       - Overview: docs/web/README.md
       - Getting started:
           - "Beginner's tutorial": docs/web/TUTORIAL.md
@@ -238,15 +239,19 @@ nav:
           - Webapp cheat sheet: docs/web/CHEATSHEET.md
           - Keyboard shortcuts: docs/web/KEYBOARD-SHORTCUTS.md
   - Understanding the system:
+      - Glossary: docs/GLOSSARY.md
       - Why this exists: SOUL.md
+      - The name: docs/NAME.md
       - Which guide applies: CLAUDE.md
       - Architecture: docs/ARCHITECTURE.md
+      - How the prompts are layered: docs/PROMPTS.md
       - Skill structure: docs/SKILL-STRUCTURE.md
       - Local models: docs/LOCAL-MODELS.md
       - Ladders and fallbacks: docs/LADDERS.md
       - Retrieval: docs/RETRIEVAL.md
       - Corpus search, stage by stage: docs/CORPUS-SEARCH.md
   - Choosing settings:
+      - Configuration: docs/CONFIG.md
       - Performance: docs/PERFORMANCE.md
       - PDF parser: docs/PDF-PARSER.md
   - Working on it:
@@ -261,3 +266,4 @@ nav:
       - Changing this repo: DEVELOPER-AGENTS.md
       - Hooks: docs/HOOKS.md
       - Harnesses: docs/HARNESS.md
+      - Commands and webapp routes: docs/ROUTE-MAP.md

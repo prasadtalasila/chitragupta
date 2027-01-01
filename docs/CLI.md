@@ -663,6 +663,36 @@ changed also loses its enrichment sidecar,
 `content/docling/<citekey>.passages.json`, until `enrich` runs again;
 an unchanged one keeps it, under `--reparse` too.
 
+### 🏷 Citekeys have to work as filenames
+
+A citekey is also the stem of every file the pipeline writes for that
+paper (`content/parsed/<citekey>.txt`, `content/docling/<citekey>.md`).
+So a citekey containing `/` or `\`, one of `: * ? " < > |`, or a name
+Windows reserves (`CON`, `NUL`, `COM1`...) is **skipped**, with a
+warning naming it. So are a key whose accents are stored decomposed (not
+Unicode NFC), and every key that differs from another only in letter case
+(`sample_dt_sync_2023` and `Sample_dt_sync_2023`): both work on Linux, but
+on Windows or macOS one paper's files would overwrite the other's.
+
+```text
+  WARNING skipping citekey 'smith/2024': it contains '/', which cannot
+  appear in a filename. ...  Rename it in your reference manager,
+  re-export, and re-run sync.
+```
+
+You are most likely to hit this with a custom Better BibTeX key pattern.
+This project never rewrites a citekey, so rename it in the reference
+manager and re-export. Accented characters (`naïve_2024`) are fine; the
+key is read exactly as written, so a LaTeX escape in it (`na\"ive_2024`,
+`sample\_dt\_sync\_2023`) is a backslash, and is skipped.
+
+Earlier versions decoded such a key and stored it under the decoded
+spelling (`naïve_2024`), which matches no key in the `.bib`. That row is
+kept, so drafts and the citation gate see no change, and the warning
+names it. Rename the key in your reference manager, re-export,
+run `sync`, then `chitragupta draft dossier apply-renames <draft>` for
+each draft that cites the old spelling.
+
 ### 🗄 `chitragupta corpus ledger`
 
 Read-only view of the corpus layer. **Takes no lock**, so it works while
@@ -696,6 +726,22 @@ holding the whole query, then an author's name holding it. Collections
 come from a bib written by chitragupta-importer
 ([CLI.md](CLI.md#-chitragupta-corpus-ledger)); without
 them `--collections` says so.
+
+`--collection` takes either form. A slug path is read only in lower case,
+as slugs are written; anything else is compared, whole and ignoring case
+and the spacing around `/`, with every display path, so a name holding
+`/` still matches. A parent selects everything beneath it. A value that
+names no collection, or names two (the two `Medical`s above), **exits 2**
+with the choices rather than returning nothing:
+
+```text
+'Digital Twin/Use Cases/Medical' names 2 collections; pass one slug path:
+  digital-twin.use-cases.medical
+  digital-twin.use-cases.medical-1
+```
+
+A genre skill offers the list once, records the collection you choose in
+the draft's `scope.md`, and passes it on every search.
 
 Exits `0` with no ledger yet, or one that needs a sync to migrate it,
 printing the instruction (under `--json`, the `no_ledger` view).
