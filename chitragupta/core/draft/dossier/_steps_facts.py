@@ -5,7 +5,6 @@ import sqlite3
 import time
 from pathlib import Path
 
-from chitragupta.core.review import _filed_reports
 from chitragupta.core import config, events
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import citation_gate
@@ -27,7 +26,7 @@ from chitragupta.core.draft.snapshots import VersionError
 from chitragupta.core.ledger_citable import citability
 from chitragupta.core.draft.references_section import own_heading
 from chitragupta.core.markup.structure import is_reference_title
-from chitragupta.core.report_kinds import filed_for
+from chitragupta.core.report_kinds import filed_for, older_than_draft
 
 
 def agenda_path(draft: Path) -> Path:
@@ -84,7 +83,7 @@ def read_agenda(draft: Path) -> AgendaEntry | None:
     return AgendaEntry(
         path=draft_relpath(path),
         filed_at=local_time(filed),
-        older_than_draft=draft.is_file() and _filed_reports.older_than_draft(draft, document, path),
+        older_than_draft=draft.is_file() and older_than_draft(draft, document, path),
         items=items,
     )
 

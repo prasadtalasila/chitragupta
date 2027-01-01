@@ -4,15 +4,15 @@ call time (#854): a module-level binding would freeze the first project imported
 
 import re
 
-# This module's one patch point for external launches (#854): patching the global `subprocess.run`
-# reaches every launch in the process.
 from subprocess import CalledProcessError, TimeoutExpired
-from subprocess import run as _run
 from pathlib import Path
 
 from chitragupta.core.draft import citation_gate
 from chitragupta.core import config
-from chitragupta.core import ledger_paths, programs
+from chitragupta.core import ledger_paths
+
+# This module's one patch point for external launches (#854).
+from chitragupta.core.tex_engine import run as _run
 from chitragupta.core.overlap import doc_index
 from chitragupta.core.corpus import ledger
 from chitragupta.core.citekey_safety import citekey_path, citekey_problem
@@ -53,13 +53,12 @@ def pages(citekey: str) -> list[str]:
         return _parsed_pages(citekey)
     try:  # pragma: no cover-windows
         out = _run(
-            [programs.require_program("pdftotext"), "-layout", str(p), "-"],
-            capture_output=True,
-            text=True,
-            check=True,
+            "pdftotext",
+            ["-layout", str(p), "-"],
             # A PDF that hangs poppler must not wedge `locate` (#824).
             timeout=config.PARSER_DOCUMENT_TIMEOUT,
         )
+        out.check_returncode()
     except (  # pragma: no cover-windows
         OSError,
         CalledProcessError,

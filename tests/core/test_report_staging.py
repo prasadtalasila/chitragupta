@@ -6,11 +6,12 @@ import pytest
 from chitragupta.core import config, report_staging, review, text_digest
 from chitragupta.core.review import _run_record
 from tests.conftest import content_draft
+from tests.substitutes import fresh_filing_gate
 
 
 @pytest.fixture(autouse=True)
 def gate(monkeypatch):
-    monkeypatch.setattr(report_staging, "_STATE", report_staging._State())
+    fresh_filing_gate(monkeypatch)
 
 
 @pytest.fixture

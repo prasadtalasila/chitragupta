@@ -10,6 +10,7 @@ from typing import TypedDict
 from chitragupta.core import review
 from chitragupta.core.draft.dossier import draft_relpath
 from chitragupta.core.mtime import iso_modified
+from chitragupta.core.report_kinds import older_than_draft
 from chitragupta.core.review import _filed_reports, _reader_filed
 from chitragupta.core.review._paths import report_dir, report_name
 
@@ -58,7 +59,7 @@ def _report(folder: Path, draft: Path, kind: str) -> ReportFile:
         answers=age.answers if age else None,
         stale=age.stale
         if age
-        else newest is not None and _filed_reports.older_than_draft(draft, raw, newest),
+        else newest is not None and older_than_draft(draft, raw, newest),
     )
 
 

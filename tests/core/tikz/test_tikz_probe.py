@@ -177,9 +177,9 @@ class TestMaxPrintLineEnv:
     def test_the_subprocess_env_sets_a_generous_max_print_line(self, tmp_path, monkeypatch):
         calls = []
 
-        def fake_run(cmd, **kwargs):
+        def fake_run(program, args, **kwargs):
             calls.append(kwargs)
-            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            return subprocess.CompletedProcess([program, *args], 0, stdout="", stderr="")
 
         monkeypatch.setattr(_probe, "_run", fake_run)
         figure = tmp_path / "fig.tex"
@@ -198,9 +198,9 @@ class TestMaxPrintLineEnv:
         monkeypatch.setenv("A_MARKER_ONLY_THE_HOST_SETS", "yes")
         calls = []
 
-        def fake_run(cmd, **kwargs):
+        def fake_run(program, args, **kwargs):
             calls.append(kwargs)
-            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            return subprocess.CompletedProcess([program, *args], 0, stdout="", stderr="")
 
         monkeypatch.setattr(_probe, "_run", fake_run)
         figure = tmp_path / "fig.tex"
@@ -218,9 +218,9 @@ class TestProbeTexHardening:
     def _run(self, tmp_path, monkeypatch):
         calls = []
 
-        def fake_run(cmd, **kwargs):
-            calls.append((cmd, kwargs))
-            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+        def fake_run(program, args, **kwargs):
+            calls.append(([program, *args], kwargs))
+            return subprocess.CompletedProcess([program, *args], 0, stdout="", stderr="")
 
         monkeypatch.setattr(_probe, "_run", fake_run)
         figure = tmp_path / "fig.tex"
@@ -255,8 +255,8 @@ class TestProbeTexHardening:
     def test_a_figure_that_does_not_finish_compiling_is_reported_as_failed(
         self, tmp_path, monkeypatch
     ):
-        def fake_run(cmd, **kwargs):
-            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+        def fake_run(program, args, **kwargs):
+            raise subprocess.TimeoutExpired(program, kwargs["timeout"])
 
         monkeypatch.setattr(_probe, "_run", fake_run)
         figure = tmp_path / "fig.tex"

@@ -446,7 +446,10 @@ class TestPdfFallback:
         class FakeRun:
             stdout = "page one hysteresis\fpage two relay"
 
-        monkeypatch.setattr(passages.subprocess, "run", lambda *a, **k: FakeRun())
+            def check_returncode(self):
+                pass
+
+        monkeypatch.setattr(passages.tex_engine, "run", lambda *a, **k: FakeRun())
         con = ledger.connect()
         try:
             found, reason = passages.source_passages(con, "a_2024")
@@ -464,7 +467,7 @@ class TestPdfFallback:
         def boom(*a, **k):
             raise OSError("pdftotext not on PATH")
 
-        monkeypatch.setattr(passages.subprocess, "run", boom)
+        monkeypatch.setattr(passages.tex_engine, "run", boom)
         con = ledger.connect()
         try:
             found, reason = passages.source_passages(con, "a_2024")
@@ -488,7 +491,7 @@ class TestPdfFallback:
             seen.update(k)
             raise subprocess.TimeoutExpired(a[0], k["timeout"])
 
-        monkeypatch.setattr(passages.subprocess, "run", hang)
+        monkeypatch.setattr(passages.tex_engine, "run", hang)
         con = ledger.connect()
         try:
             found, reason = passages.source_passages(con, "a_2024")
@@ -509,7 +512,7 @@ class TestPdfFallback:
         def boom(*a, **k):
             raise OSError("pdftotext not on PATH")
 
-        monkeypatch.setattr(passages.subprocess, "run", boom)
+        monkeypatch.setattr(passages.tex_engine, "run", boom)
         con = ledger.connect()
         try:
             found, reason = passages.source_passages(con, "a_2024")
@@ -524,9 +527,9 @@ class TestPdfFallback:
         pdf.write_bytes(b"%PDF-1.4")
         add_item("a_2024", parsed_text=None, pdf_path=str(pdf))
         monkeypatch.setattr(
-            passages.subprocess,
+            passages.tex_engine,
             "run",
-            lambda *a, **k: types.SimpleNamespace(stdout="", returncode=0),
+            lambda *a, **k: types.SimpleNamespace(stdout="", check_returncode=lambda: None),
         )
         con = ledger.connect()
         try:
@@ -543,9 +546,9 @@ class TestPdfFallback:
         pdf.write_bytes(b"%PDF-1.4")
         add_item("a_2024", parsed_text="no form feeds here", pdf_path=str(pdf))
         monkeypatch.setattr(
-            passages.subprocess,
+            passages.tex_engine,
             "run",
-            lambda *a, **k: types.SimpleNamespace(stdout="", returncode=0),
+            lambda *a, **k: types.SimpleNamespace(stdout="", check_returncode=lambda: None),
         )
         con = ledger.connect()
         try:
@@ -572,13 +575,11 @@ class TestPdfFallback:
         pdf.write_bytes(b"%PDF-1.4")
         add_item("a_2024", parsed_text="no form feeds here", pdf_path=str(pdf))
 
-        real_run = subprocess.run
-        emit = r"import sys; sys.stdout.buffer.write(b'first \xff\xfe page\fsecond page')"
+        def fake_run(program, args, **kwargs):
+            text = b"first \xff\xfe page\x0csecond page".decode(kwargs["encoding"], kwargs["errors"])
+            return subprocess.CompletedProcess([program, *args], 0, stdout=text)
 
-        def fake_run(cmd, **kwargs):
-            return real_run([sys.executable, "-c", emit], **kwargs)
-
-        monkeypatch.setattr(passages.subprocess, "run", fake_run)
+        monkeypatch.setattr(passages.tex_engine, "run", fake_run)
         con = ledger.connect()
         try:
             found, reason = passages.source_passages(con, "a_2024")
@@ -602,7 +603,10 @@ class TestPdfFallback:
         class FakeRun:
             stdout = "from the pdf\fsecond page"
 
-        monkeypatch.setattr(passages.subprocess, "run", lambda *a, **k: FakeRun())
+            def check_returncode(self):
+                pass
+
+        monkeypatch.setattr(passages.tex_engine, "run", lambda *a, **k: FakeRun())
         con = ledger.connect()
         try:
             found, reason = passages.source_passages(con, "a_2024")
@@ -642,7 +646,10 @@ class TestPageText:
         class FakeRun:
             stdout = "left column   right column\fpage two"
 
-        monkeypatch.setattr(passages.subprocess, "run", lambda *a, **k: FakeRun())
+            def check_returncode(self):
+                pass
+
+        monkeypatch.setattr(passages.tex_engine, "run", lambda *a, **k: FakeRun())
         found, _ = _ladder("sample_ml_anomaly_2023")
         assert [(p.text, p.page_text, p.quotable, p.source) for p in found] == [
             (None, "left column   right column", False, "pages"),

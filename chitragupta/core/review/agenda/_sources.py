@@ -11,7 +11,7 @@ from chitragupta.core.draft.style import check as style_check
 from chitragupta.core import review
 from chitragupta.core.draft.dossier._draft_fingerprint import recorded_but_uncited
 from chitragupta.core.draft.dossier._drift import Drift
-from chitragupta.core.review._filed_reports import older_than_draft
+from chitragupta.core.report_kinds import older_than_draft
 from chitragupta.core.review import _reader_filed
 from chitragupta.core.review._reader_report import ReaderFinding
 from chitragupta.core.review.agenda import _accept
