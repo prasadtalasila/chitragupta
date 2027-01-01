@@ -18,7 +18,9 @@ def _rendered() -> str:
 
 def test_the_route_map_is_the_census_rendered():
     found = _section(ROUTE_MAP.read_text(encoding="utf-8"))
-    assert found == _rendered(), f"paste this over the section in docs/ROUTE-MAP.md:\n\n{_rendered()}"
+    assert found == _rendered(), (
+        f"paste this over the section in docs/ROUTE-MAP.md:\n\n{_rendered()}"
+    )
 
 
 def test_a_changed_cell_is_caught():
