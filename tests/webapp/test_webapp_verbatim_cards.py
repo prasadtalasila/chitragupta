@@ -10,7 +10,8 @@ from chitragupta.core import config, results, review
 from chitragupta.core.corpus import ledger
 from chitragupta.webapp import _spare
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _writes, review_reads, review_writes
+from chitragupta.webapp import _runs
+from chitragupta.webapp._routes import review_reads, review_writes
 from tests.conftest import add_parsed_item
 from tests.webapp import _spare_builders as builders
 from tests.webapp.authored import confirmed
@@ -156,7 +157,7 @@ def test_a_refile_and_a_full_run_of_one_draft_never_run_together(
 
     refused, held, apart = asyncio.run(run())
     assert refused.status_code == 503
-    assert refused.json()["refusal"]["message"] == _writes.BUSY
+    assert refused.json()["refusal"]["message"] == _runs.BUSY
     assert (held.status_code, apart.status_code) == (200, 200)
 
 

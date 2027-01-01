@@ -14,6 +14,7 @@ from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.core.refusals import OutsideProject
 from chitragupta.webapp import _executor
 from chitragupta.webapp._app import build_app
+from chitragupta.webapp import _runs
 from chitragupta.webapp._routes import _writes, draft_writes, project_writes, review_writes
 from tests.fixed_day import DAY, fix_day
 from tests.webapp.agent.agent_app import eventually
@@ -89,7 +90,7 @@ def test_a_second_request_for_an_output_in_flight_is_503_and_the_first_answers(a
     first, second = asyncio.run(body())
     assert first.status_code == 200 and first.json() == {"output": DRAFT}
     assert second.status_code == 503
-    assert second.json() == {"refusal": {"reason": "busy", "message": _writes.BUSY, "exit_code": 1}}
+    assert second.json() == {"refusal": {"reason": "busy", "message": _runs.BUSY, "exit_code": 1}}
     assert len(held.calls) == 1
 
 
@@ -98,7 +99,7 @@ def test_the_output_is_free_again_once_its_call_returns(app, held):
     with TestClient(app, base_url=BASE, headers=HEADERS) as client:
         answers = [client.post(RENDER, json={"input_path": DRAFT}) for _ in range(2)]
     assert [answer.status_code for answer in answers] == [200, 200]
-    assert app.app.state.writing == set()
+    assert len(app.app.state.writing) == 0
 
 
 def test_a_client_that_leaves_holds_the_output_until_its_call_ends(app, held):
@@ -194,7 +195,7 @@ def test_a_path_outside_the_project_is_403_before_the_core(app, held, field):
         response = client.post(RENDER, json=body)
     assert response.status_code == 403
     assert response.json()["refusal"]["message"] == f"`{field}` resolves outside the project."
-    assert held.calls == [] and app.app.state.writing == set()
+    assert held.calls == [] and len(app.app.state.writing) == 0
 
 
 @pytest.mark.parametrize("field", ["csl", "index_terms"])
@@ -231,19 +232,19 @@ def test_a_changed_config_file_is_409_and_claims_no_output(app, held, tmp_path, 
     with TestClient(app, base_url=BASE, headers=HEADERS) as client:
         response = client.post(RENDER, json={"input_path": DRAFT})
     assert response.json()["refusal"]["message"] == _executor.CONFIG_CHANGED
-    assert held.calls == [] and app.app.state.writing == set()
+    assert held.calls == [] and len(app.app.state.writing) == 0
 
 
 def test_a_cancelled_call_frees_its_output_too():
     async def body():
-        writing = {"key"}
+        writing = _runs.InFlight()
         future = asyncio.get_running_loop().create_future()
-        future.add_done_callback(_writes._released(writing, "key"))
+        future.add_done_callback(_writes._released(writing.claim("key", DRAFT, RENDER, ())))
         future.cancel()
         await asyncio.sleep(0)
-        return writing
+        return list(writing)
 
-    assert asyncio.run(body()) == set()
+    assert asyncio.run(body()) == []
 
 
 def _diff_route():

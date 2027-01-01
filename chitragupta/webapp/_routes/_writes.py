@@ -20,11 +20,6 @@ from chitragupta.core.policy.scope import UNRESTRICTED
 from chitragupta.webapp import _executor, _spare
 from chitragupta.webapp._routes._reads import Text
 
-BUSY = (
-    "This output is already being produced, so this request was dropped and did not run; "
-    "the result will be on disk when the first one finishes."
-)
-
 
 class Body(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -93,39 +88,37 @@ def body_key(route: WriteRoute, arguments: Mapping[str, Any]) -> str:
 
 def in_flight(request: Request, path: str, draft: Any) -> bool:
     """Whether `written` would refuse an identical write now: a page asks before sending."""
-    named = str(draft)
-    return any(
-        key.startswith(path + "{") and json.loads(key[len(path) :]).get("draft") == named
-        for key in request.app.state.writing
-    )
+    return request.app.state.writing.holds(path, str(draft))
 
 
 # From the core's own future, not the route's `finally`: a client that leaves cancels the route's
 # await while the call runs on, and a second click must still meet the 409 until the call ends.
-def _released(writing: set[str], key: str) -> Callable[[asyncio.Future], None]:
-    def release(future: asyncio.Future) -> None:
-        writing.discard(key)
+def _released(release: Callable[[], None]) -> Callable[[asyncio.Future], None]:
+    def done(future: asyncio.Future) -> None:
+        release()
         if not future.cancelled():
             future.exception()
 
-    return release
+    return done
 
 
 async def written(
     request: Request, route: WriteRoute, arguments: Mapping[str, Any], fn: Callable, /, **kwargs
 ) -> Any:
     """Refused while the same write is in flight."""
-    key = body_key(route, arguments)
-    writing = request.app.state.writing
-    if key in writing or any(in_flight(request, p, arguments["draft"]) for p in route.excludes):
-        raise _spare.Dropped(BUSY)
-    queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
-    if queued is None:
-        future = _executor.begin(request.app.state.core, fn, **kwargs)
-    else:
-        future = asyncio.wrap_future(queued)
-    writing.add(key)
-    future.add_done_callback(_released(writing, key))
+    release = request.app.state.writing.claim(
+        body_key(route, arguments), str(arguments.get("draft")), route.path, route.excludes
+    )
+    try:
+        queued = _spare.begin(request, route.mode, fn, **kwargs) if route.slow else None
+        if queued is None:
+            future = _executor.begin(request.app.state.core, fn, **kwargs)
+        else:
+            future = asyncio.wrap_future(queued)
+    except BaseException:
+        release()
+        raise
+    future.add_done_callback(_released(release))
     if queued is None:
         return await asyncio.shield(future)
     return await _spare.waited(request, queued, future)

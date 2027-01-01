@@ -9,7 +9,8 @@ from chitragupta.core.review import _uncited_cards
 from chitragupta.core.review.uncited_prose import build_uncited
 from chitragupta.webapp._paths import MAX_PATH
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _writes, review_reads, review_writes
+from chitragupta.webapp import _runs
+from chitragupta.webapp._routes import review_reads, review_writes
 from tests.webapp import _spare_builders as builders
 from tests.webapp.conftest import AUTH, in_flight, PORT, posting_client, TOKEN
 
@@ -109,7 +110,7 @@ def test_a_refile_reports_running_drops_a_duplicate_and_shares_the_lane_with_a_r
     before, (during, other), again, both, done, after = asyncio.run(run())
     assert (before, during, other, after) == (False, True, False, False)
     assert again.status_code == 503
-    assert again.json()["refusal"]["message"] == _writes.BUSY
+    assert again.json()["refusal"]["message"] == _runs.BUSY
     assert both
     assert [r.status_code for r in done] == [200, 200]
 

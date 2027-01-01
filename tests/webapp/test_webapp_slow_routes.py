@@ -17,7 +17,8 @@ from chitragupta.core.draft.render import build_render
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _executor, _routes, _spare, drafts
 from chitragupta.webapp._app import build_app
-from chitragupta.webapp._routes import _authored, _writes, review_reads, review_writes
+from chitragupta.webapp import _runs
+from chitragupta.webapp._routes import _authored, review_reads, review_writes
 from tests.webapp import _spare_builders as builders
 from tests.webapp.conftest import AUTH, PORT, TOKEN, posting_client
 
@@ -120,10 +121,10 @@ def test_a_slow_write_runs_in_a_child_drops_a_duplicate_and_frees_the_core(slow_
     first, again, quick = asyncio.run(body())
     assert first.status_code == 200 and first.json()["pid"] != os.getpid()
     assert again.status_code == 503
-    assert again.json()["refusal"]["message"] == _writes.BUSY
-    assert "dropped and did not run" in _writes.BUSY
+    assert again.json()["refusal"]["message"] == _runs.BUSY
+    assert "dropped and did not run" in _runs.BUSY
     assert quick.name == f"{_executor.THREAD_NAME}_0"
-    assert slow_app.app.state.writing == set()
+    assert list(slow_app.app.state.writing) == []
 
 
 def test_every_dossiers_drift_runs_in_a_child_and_a_quick_read_answers_meanwhile(
@@ -256,6 +257,20 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
     refusal = past.json()["refusal"]
     said = _spare.FULL.format(count=3)
     assert (refusal["reason"], refusal["message"]) == ("queue_full", said)
+
+
+def test_a_write_the_lane_refuses_is_not_left_in_flight(slow_app, monkeypatch):
+    def full(*_args, **_options):
+        raise _spare.Full("full")
+
+    monkeypatch.setattr(slow_app.app.state.spares, "submit", full)
+
+    async def body():
+        async with posting_client(slow_app) as client:
+            return await client.post(SCAN_WRITE, json={"draft": "content/drafts/x.md"})
+
+    assert asyncio.run(body()).status_code == 409
+    assert list(slow_app.app.state.writing) == []
 
 
 def _confirmed(client, draft):

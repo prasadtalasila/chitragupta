@@ -5,7 +5,7 @@ routes.
 from fastapi import FastAPI
 
 from chitragupta.core.draft.authorship import drain
-from chitragupta.webapp import _spare
+from chitragupta.webapp import _runs, _spare
 from chitragupta.webapp._routes import (
     actions,
     _authored,
@@ -109,7 +109,7 @@ def add(app: FastAPI) -> None:
     # Read at registration, not at import: the parity recorder swaps each tuple.
     for module in READS:
         _reads.add(app, module.ROUTES)
-    app.state.writing = set()
+    app.state.writing = _runs.InFlight()
     for module in WRITES:
         _writes.add(app, module.ROUTES)
     _authored.add_confirm(app)
