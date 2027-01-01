@@ -73,7 +73,8 @@ const hold = useHold(() => draft.value);
 useHoldWatch(() => draft.value, false);
 const mode = computed(() => hold.mode(asked.value));
 const focus = computed(() => placeOf(route.query));
-const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value)).length);
+// A turn can end on a change to the dossier alone, such as a new stage, which no gate reports.
+const written = computed(() => agent.items.filter((item) => (item.kind === "gate" && item.gate.draft === draft.value) || (item.kind === "rollback" && item.rollback.draft === draft.value) || (item.kind === "end" && agent.holding === draft.value)).length);
 const ticks = useTicks(draft);
 const stage = computed(() => (entry.value ? entry.value.stage : textStage.value));
 const bare = computed(() => text.value !== null && titleOnly(text.value));
@@ -150,7 +151,7 @@ watch(entry, (found) => {
   shell.landingNotice = notADraft(draft.value);
   void router.replace("/");
 });
-// A bound draft follows the agent's edits and a rollback: each gate the agent runs on it, and each rollback, is a refresh.
+// A bound draft follows the agent: each gate on it, each rollback and each turn's end is a refresh.
 watch(written, () => {
   void refresh(draft.value);
   void shown.value?.reload();
