@@ -221,8 +221,9 @@ OpenCode copies. Test `tests/test_skill_reader_card.py`,
   only with its reason in `test_skill_size.py`.
 - [ ] **Step 3: The default reader.** `reader-read-through` §1 reads: the card
   the user named; else the draft's `- card:`; else `draft-reader`.
-- [ ] **Step 4: Write the test**: every skill above reaches `writing-for-a-card.md`, each
-  heading it names is one `_card.py` reads, and the three harness copies agree.
+- [ ] **Step 4: Write the test**: every skill above reaches
+  `writing-for-a-card.md`, each heading it names is one `_card.py` reads, and
+  the three harness copies agree.
 - [ ] **Step 5: Run** `pytest tests -q -k skill`. Expected: PASS.
 - [ ] **Step 6: Ask the owner** whether to run skill-bench on the changed skills
   before the merge.
@@ -277,7 +278,8 @@ the Read as tests.
     left out.
   - The list waits while Scope has unsaved text, as the language does.
   - A card that is gone reads `ece-me (cannot be used)`.
-  - Content shows `Reader: ECE + ME`, a link to Scope. With no card the line is absent.
+  - Content shows `Reader: ECE + ME`, a link to Scope. With no card the line is
+    absent.
   - Neither line names a book or a chapter.
   - Read as starts with the draft's card, marked `(this draft's card)`, before
     the last reader used; another pick is kept.
@@ -285,7 +287,8 @@ the Read as tests.
 - [ ] **Step 5: Run** `npm test`, `npm run lint`, `npm run build`,
   `npm run size` in `frontend/`. Expected: PASS, under 170,000 bytes.
 - [ ] **Step 6: Try it in the browser** on a copy of the sample project, at
-  desktop and phone width: create a draft with a card, change it in Scope, Read as.
+  desktop and phone width: create a draft with a card, change it in Scope, Read
+  as.
 - [ ] **Step 7: Commit** "Show and set a draft's reader card in the webapp".
 
 ---
@@ -301,7 +304,8 @@ the Read as tests.
   and loses reading a chapter alone. `DOSSIER.md` gets the `card:` line of
   `scope.md`. Leave the
   WRITE-A-* guides alone.
-- [ ] **Step 2: Retake** the screenshots of the wizard, Scope, Content and Read as.
+- [ ] **Step 2: Retake** the screenshots of the wizard, Scope, Content and Read
+  as.
 - [ ] **Step 3: Bump** the MINOR version and run `bash scripts/check_local.sh`
   and, for the frontend, `npm run e2e:firefox`. Expected: PASS.
 - [ ] **Step 4: Check the issue's success criteria** one by one in the PR body,

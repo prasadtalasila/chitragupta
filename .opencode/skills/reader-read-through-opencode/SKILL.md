@@ -16,7 +16,8 @@ Paths are from the project root. Never edits the draft.
   on the `- card:` line of `scope.md`. With no such line, or if that card is
   not in the list or has problems there, `draft-reader`, whom `scope.md`
   describes under `## Reader`. Say which, and why. If it describes nobody,
-  show the cards that fit and ask. Offer `reader-card-writer-opencode` only when asked.
+  show the cards that fit and ask. Offer `reader-card-writer-opencode` only when
+  asked.
 - **The part**: the whole draft, unless the user named a section.
 
 Several cards or sections mean one reading each, in turn: all

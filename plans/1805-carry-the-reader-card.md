@@ -18,19 +18,18 @@ old ones, and #1805 waits for evidence and the owner's word.
 
 ## Review focus
 
-3. **A definition that holds `<!--`, a line break or starts `draft digest:`.**
+1. **A definition that holds `<!--`, a line break or starts `draft digest:`.**
    Expected: one bullet, and nothing after it is hidden or read as a baseline.
    Task 2.
-4. **A chapter's `scope.md` saved between the preview and the write.** Expected:
+2. **A chapter's `scope.md` saved between the preview and the write.** Expected:
    that chapter is skipped and named, and the others are written.
 
 ## The section in `scope.md`
 
-  - `explained.HEADING = "Already explained"`
-  - `explained.bullet(term: str, definition: str | None) -> str`
-  - `explained.bullets_in(text: str) -> list[str]`
-  - `explained.with_bullets(text: str, bullets: list[str]) -> str`
-
+- `explained.HEADING = "Already explained"`
+- `explained.bullet(term: str, definition: str | None) -> str`
+- `explained.bullets_in(text: str) -> list[str]`
+- `explained.with_bullets(text: str, bullets: list[str]) -> str`
 
 - [ ] **Step 2: Write the failing tests** for the section
 

@@ -4,14 +4,15 @@
 
 Status: **how-to.**
 
-A **reader card** describes one kind of reader. A **read-through** has an
-agent read a draft as that reader, and report what they could not follow
-and what looks wrong. It never changes the draft, and no finding blocks
-anything.
+A **reader card** describes one kind of reader. An agent can write a draft
+for that reader. In a **read-through**, a separate agent reads a draft as
+that reader, and reports what they could not follow and what looks wrong. It
+never changes the draft, and no finding blocks anything.
 
-You need a draft ([WRITING-PROCESS.md](WRITING-PROCESS.md)). The
-[sample project](examples/README.md) has a card, `my-engineers`, and the
-report of one real reading made with it. The outputs below come from there.
+For a read-through you need a draft
+([WRITING-PROCESS.md](WRITING-PROCESS.md)). The [sample
+project](examples/README.md) has a card, `my-engineers`, and the report of one
+real reading made with it. The outputs below come from there.
 
 ## 🧾 What a card is
 
@@ -82,15 +83,42 @@ A file whose name no card can have, such as `Civil_Engineers.md`, is not a
 card: `profile card list` names it, for you to rename.
 
 A problem is printed with its line. A card with problems can still be
-shown and mended, but no draft is read with it until `check` passes. The
-title is what the webapp shows, so change it in a copy.
+shown and mended, but no draft is written for it or read with it until
+`check` passes. The title is what the webapp shows, so change it in a copy.
+
+## 🖊 Write a draft for a card
+
+A draft can name the card it is written for, in one line at the top of its
+[`scope.md`](DOSSIER.md#scopemd-the-boundary), such as `- card: my-ece-me`. The
+skills that write, revise or comment on the draft then follow that card: they
+use the terms the reader knows freely, remind or explain the others, and put
+the reader's wrong beliefs right.
+
+| To | Do this |
+| --- | --- |
+| name a card in a new draft | add `"card": "my-ece-me"` to the `scope` of [`dossier init --prepare`](CLI.md#-chitragupta-draft-dossier) |
+| name or change it in a draft you have | `chitragupta draft dossier set-card <draft> my-ece-me` |
+| take it off | `chitragupta draft dossier set-card <draft> --none` |
+
+- **The card and the text under `## Reader` both count.** The card says which
+  terms are known; the text adds what is special to this draft.
+- **With no `- card:` line, nothing changes**: the agent writes for the reader
+  that `## Reader` describes. No card is ever chosen for you.
+- **A card changes no text by itself.** After you name one for a draft that is
+  already written, ask for a reading (Step 3) and have the findings fixed.
+- **Each chapter of a book names its own card**, as any draft does.
+- A card with problems, or one that does not exist, is refused. If the card is
+  deleted or broken later, the agent says so in one line and goes on with
+  `## Reader`.
+- A [verbatim digest](VERBATIM-DIGEST.md) keeps its papers' words, so it does
+  not use the card.
 
 ## 📄 Read a draft with no card
 
 A card is optional. The text under `## Reader` in the draft's
 [`scope.md`](DOSSIER.md#scopemd-the-boundary), your own `###` headings
-included, can stand in for one, and you
-then need neither step above. Ask for a reading and name no card: the skill
+included, can stand in for one, and you then need neither step above. Ask for
+a reading and name no card: when `scope.md` has no `- card:` line, the skill
 reads the draft as this draft's own reader. In a command, that reader is
 called `draft-reader`:
 
@@ -106,9 +134,10 @@ draft whose `scope.md` describes no reader is refused, with what to do.
 ## 📖 Step 3: ask for a reading
 
 Ask your agent, and name the draft and the card: "read
-content/drafts/dt-overview/staleness-chapter.md as my-engineers". You can
-name one section only. No command starts a reading by itself: an agent has
-to do it.
+content/drafts/dt-overview/staleness-chapter.md as my-engineers". You can name
+one section only. With no card named, the reading uses the card the draft is
+written for, or else the draft's own reader. No command starts a reading by
+itself: an agent has to do it.
 
 **A separate agent does the reading.** The conversation you ask may have
 written the draft, so the `reader-read-through` skill starts a new agent and
@@ -166,9 +195,6 @@ chapters. When one of them explains the term, the report suggests a line for
 that chapter's glossary, and nothing writes it unasked. When they only use
 the term, it is reported.
 
-To read a chapter as if it stood by itself, for people who dip into a book,
-ask the agent to read it alone. With `--brief`, add `--alone`.
-
 The reader also knows the words you marked as known, here and in the earlier
 chapters ([below](#-what-the-reader-knows-and-where)). `--brief` prints them
 after the terms taught, each with its chapter and its sentence. When a word
@@ -218,8 +244,7 @@ one there yourself.
   settle it. Mark that finding too, and its sentence is kept apart from the
   usual sense.
 - A finding you marked stays in the report when a later reading does not find it
-  again, as a dismissed one does. Take the word off and it is open again. A
-  chapter read alone keeps only what it or the card settles.
+  again, as a dismissed one does. Take the word off and it is open again.
 - A term that the reader knows in every draft belongs on the card: move it to
   *Use freely* there.
 
@@ -250,7 +275,7 @@ new reading to bring the report up to date.
 | File | Holds |
 | --- | --- |
 | `content/profiles/readers/cards/<name>.md` | your cards |
-| `content/dossiers/<topic>/<stem>/scope.md` | the draft's own reader, and the words marked as known |
+| `content/dossiers/<topic>/<stem>/scope.md` | the card the draft is written for, its own reader, and the words marked as known |
 | `content/review/<topic>/<stem>.reader.md` | the report, with `.json`, `.tex` and `.pdf` beside it |
 
 An upgrade never touches your cards. If it brings a sample with the name of
@@ -282,6 +307,11 @@ draft's dossier.
 - **A second reading shows partly other terms.** Every whole chapter of the
   book reached the limit of 20 wordings, so a term the report does not name
   may still need an explanation.
+- **We have tried writing for a card on a few texts only**, judged by a model.
+  In two sections late in a book, a card did no better than one paragraph
+  about the same reader. In short chapters that stand alone, the judges
+  preferred the text written for a card, mostly for the wrong beliefs it put
+  right.
 - **A report with no findings is no proof** that this reader can follow the
   draft. No real reader has checked the cards or the findings.
 - **Let one reading of a draft finish before you start the next.** Each hands

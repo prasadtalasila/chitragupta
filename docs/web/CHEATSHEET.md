@@ -124,6 +124,7 @@ Every review is advice. Only the gate can stop a draft.
 | See the cards | **Profiles**, in the top bar |
 | Make a sample your own | **Copy to edit** |
 | Have the agent write one | **New card…** |
+| Write a draft for a card | **Reader card**, on **Prepare › Scope** or in a new draft's **Advanced** |
 | Say the reader knows a term | **Reader knows this**, on a Reader card beside the draft |
 | Take a word off again | **Undo**, or **Remove it there** when an earlier chapter marked it |
 

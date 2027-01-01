@@ -223,9 +223,9 @@ before a start line, and what came after the turn of the last mark.
 
 **Profiles**, `#/profiles/readers/cards`, lists the reader cards, the
 samples that come with chitragupta and yours. A card describes one kind of
-reader, and an agent can read a draft as that reader. Your own card opens in
-an editor with two views of one text, **Sections** and **Markdown**. [Reader
-cards](PROFILES.md) goes through all of it.
+reader. An agent can write a draft for that reader, or read one as them. Your
+own card opens in an editor with two views of one text, **Sections** and
+**Markdown**. [Reader cards](PROFILES.md) goes through all of it.
 
 ## 🗓 Activity
 

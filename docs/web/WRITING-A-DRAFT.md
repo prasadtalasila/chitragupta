@@ -48,6 +48,8 @@ window under about 1340px, press **+ New draft** first). Its dialog has two tabs
 
 - **Title**: the draft's heading.
 - **What is it about?** The topic, in your words. It may stay empty.
+- **Who is the reader?** In your own words: what they know, and what they want.
+  The text goes under `## Reader` in the draft's Scope. It may stay empty.
 - **File**: the draft's path, suggested from the title and the genre's
   suffix. A draft that may gain figures is best in its own directory,
   such as `content/drafts/topic/survey.md`.
@@ -61,10 +63,13 @@ optional:
 
 | Step | What it holds |
 | --- | --- |
-| 1 Basics | the same title, topic, file and question |
-| 2 Reader & scope | the reader, what the draft covers and does not cover, and its language, as a tag such as `en-GB` |
+| 1 Basics | the title, the topic, the file, and what the agent writes first |
+| 2 Reader & scope | the **Reader card** the draft is written for, **No card** at first; the same box, **Who is the reader?**; what the draft covers and does not cover; and its language, as a tag such as `en-GB` |
 | 3 Argument | the condition, consequence and question, the key terms, and the objections, one per line as `objection \| section` |
 | 4 Outline | the sections, each with a brief, claims and queries; and, where the genre has them, **Learn the style from example papers** and **Figure conventions** |
+
+The [reader card](PROFILES.md) says which terms the reader knows. Your text
+adds what is special to this draft.
 
 The example papers are any mix of collections and single papers, chosen
 from one search box under **Papers**, or the ones another draft learnt from
@@ -77,10 +82,11 @@ Create draft](../images/web/new-draft-outline-desktop.png)
 ![The same dialog on a narrow window, the step tabs spread across the
 full width](../images/web/new-draft-outline-narrow.png)
 
-While **Next** or **Create draft** is disabled, a line under the form
-says why: an empty title or file, a language that is not a tag, a
-section with a heading but nothing in it, or a style with no source
-picked. A section left wholly empty is ignored.
+While **Next** or **Create draft** is disabled, a line under the form says
+why: an empty title or file, a line that starts with `#` in a box where it
+would read as a heading, a language that is not a tag, a card that can no
+longer be used, a section with a heading but nothing in it, or a style with no
+source picked. A section left wholly empty is ignored.
 
 ## 🗂 Step 2: create it, and the dossier comes with it
 
@@ -109,10 +115,10 @@ button](../images/web/draft-strip-desktop.png)
 to its step, and **Pick evidence** opens the outline with Retrieval. The
 strip goes away when the draft gains prose or the agent is handed it.
 
-You can complete the scope later in **Prepare › Scope**. The draft's
-language is the line above the text there, with **Change…**. The figure
-conventions are on **Draft › Figures**, and the example papers on **Review
-› Style**.
+You can complete the scope later in **Prepare › Scope**. Above the text there
+are the draft's language, with **Change…**, and its **Reader card**. The
+figure conventions are on **Draft › Figures**, and the example papers on
+**Review › Style**.
 
 ## 🗺 Step 3: an outline (optional)
 

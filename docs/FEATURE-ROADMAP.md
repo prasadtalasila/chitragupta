@@ -66,7 +66,7 @@ one from it, when the item is picked up.
 | Reader and subject graphs: what each kind of reader knows, kept as a graph with shared ids, and combined by code ([#1757](https://github.com/prasadtalasila/chitragupta/issues/1757)) | Reader cards | Not costed | None |
 | Chapter graphs: the ideas in a chapter, proposed by a model and accepted by the author region by region ([#1758](https://github.com/prasadtalasila/chitragupta/issues/1758)) | Reader cards | Not costed | [#1757](https://github.com/prasadtalasila/chitragupta/issues/1757), for the graphs and their ids |
 | Reader cards worked out from the graphs, so that no term is missed ([#1759](https://github.com/prasadtalasila/chitragupta/issues/1759)) | Reader cards | Not costed | [#1757](https://github.com/prasadtalasila/chitragupta/issues/1757) and [#1758](https://github.com/prasadtalasila/chitragupta/issues/1758) |
-| A draft planned and written for the reader on its card, rather than only read with it ([#1760](https://github.com/prasadtalasila/chitragupta/issues/1760)) | Reader cards | Not costed | None |
+| One reader card, and the terms already explained, carried across a book's chapters ([#1805](https://github.com/prasadtalasila/chitragupta/issues/1805)) | Reader cards | Not costed | Evidence that authors need it, and the owner's word |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
 | Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
 | A count of the carries into a draft beside its **Draft › Carries** step, as the Tokens step shows a total; the step model has marks, not counts | Carry | One PR | `draft carry` (shipped) |
@@ -87,9 +87,11 @@ for later; `plans/carry-between-drafts.md` has the reasoning behind each.
 
 The Reader cards rows are what remains open of
 [#1746](https://github.com/prasadtalasila/chitragupta/issues/1746), which
-holds their design. Its first part is built: reader cards, and a
-read-through of a draft as the reader on one
-([PROFILES.md](PROFILES.md)). A card is still written by a person or a
+holds their design. Two parts are built: reader cards, with a read-through
+of a draft as the reader on one, and a draft planned and written for the
+reader on its card
+([#1760](https://github.com/prasadtalasila/chitragupta/issues/1760), shipped;
+[PROFILES.md](PROFILES.md)). A card is still written by a person or a
 model, so it can miss terms.
 
 No row is left open of the co-writing support epic,

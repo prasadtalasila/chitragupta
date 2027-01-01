@@ -1305,6 +1305,7 @@ read-only.
 | `declare-author <draft> --author WHO` | Say who wrote the text that nothing recorded. Writes to the dossier's `authorship/` folder and never to the draft. Only a person can run it ([Declaring an author](#-declaring-an-author)) |
 | `stamp <draft>` | Record the draft's text digest in `scope.md`, so `status` reports `CHANGED since last stamp` after a hand edit. Run after `gate` passes, never before. Also sets the draft's [stage](DOSSIER.md#-the-stage-of-a-draft) to `draft`, or `revised` after a revision. **Exits 1** at `skeleton-planned`, `skeleton` or `expanding` while a skeleton marker is left or the draft holds only a title and headings |
 | `set-language <draft> <language>` | Record the draft's dialect (a BCP-47 tag: `en-GB`, `en-US`, `en-IN`) in `scope.md` for `draft style` |
+| `set-card <draft> <card>`, `set-card <draft> --none` | Record in `scope.md` the [reader card](PROFILES.md#-write-a-draft-for-a-card) the draft is written for, or take it off. An agent is asked first, every time. **Exits 1** for a card that does not exist, or a draft with no `scope.md`; **2** for a card with problems |
 | `acronyms-suggest <draft> [--apply]` | Acronyms this draft defines that aren't in `[style].acronyms` yet. `--apply` writes them to your acronyms file, and is refused if `[style].acronyms` is unset, rather than writing into the vendored `assets/style/acronyms.toml`, or if the file would not then parse as TOML. A definition wrapped over two lines is written on one. A draft path that names no file exits 2 |
 | `brief <draft> [citekey ...]` | The kept-evidence blocks for a section or citekeys, for a subagent to read ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-dispatching-from-the-dossier)). **Exits 1 if nothing resolves** |
 | `check-evidence <draft>` | Advisory: a citekey with **more than one block** (readers get only the first), a block that repeats `claim:`, `relevance:` or `support:` (only the first is read), and a `claim:` that reads like one of its block's `quote:` lines with the words moved |
@@ -1336,7 +1337,7 @@ used is named before anything is measured, and an unknown collection exits
 | `--figure-conventions` | `init` | Opt in to figure conventions, safe on an existing dossier: writes `figure-conventions.md` unless one exists and a line in `scope.md`. Only for `survey`, `thesis-chapter` and `textbook-chapter`, as `scope.md` or else `--genre` names it ([FIGURE-DRAWER.md](FIGURE-DRAWER.md)) |
 | `--title TITLE` | `init` | Also write the draft file, headed by this title, and the dossier, all or nothing: an existing draft or dossier is refused. An empty title exits 2 |
 | `--topic TOPIC` | `init` | With `--title`, else exit 2: record the topic in `steering.md` |
-| `--prepare FILE.json` | `init` | With `--title`, else exit 2: `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. An unknown key, or a value `init` would refuse, exits 2; `"language": ""` means settle it later |
+| `--prepare FILE.json` | `init` | With `--title`, else exit 2: `{"scope": {...}, "sections": [...]}` that fills `scope.md` (`reader`, `covers`, `does_not_cover`, `language`, `card`, a [reader card](PROFILES.md)'s name, `condition`, `consequence`, `question`, `key_terms`, `objections` as `[objection, section]` pairs) and writes `outline.md` from sections of `heading`, `brief`, `claims`, `queries`. An unknown key, or a value `init` would refuse, exits 2; `"language": ""` means settle it later |
 | `--skeleton` | `init` | Plan a [skeleton](#-a-skeleton-of-points-first): records `- stage: skeleton-planned`. Only for `survey`, `thesis-chapter` and `textbook-chapter`, as `scope.md` or else `--genre` names it. Works on an existing dossier while its draft is missing or holds only a title and headings; otherwise exits 1 |
 | `--settle ID same`, `--settle ID cut` | `points` | Record the author's answer about one possible rewording, in `skeleton-settled.json`: the same point, or the old one was cut. Repeatable. Only at stage `skeleton` |
 | `--label TEXT` | `mark-revision`, `snapshot` | A name. Optional on `mark-revision`, which otherwise numbers it (`revision 1`, ...). Required on `snapshot`: holding a Latin letter, accented or not, or two groups of digits such as `2026-12`, and unique within the draft. A number alone is refused |
@@ -1408,7 +1409,7 @@ same way.
 **A file you edit by hand while a command rewrites it** is not
 overwritten. The commands that read a dossier file, change it and write
 it back (`pick --apply`, `drop-pick --apply`, `rename-heading --apply`,
-`draft query send --apply`, `set-language`, `stage`, `stamp`,
+`draft query send --apply`, `set-language`, `set-card`, `stage`, `stamp`,
 `prune --apply`, `apply-renames`, and the revision log a webapp Save
 writes) compare the file just before they replace it. When it changed
 in the meantime, nothing is written, and the command exits 1, or answers
@@ -2763,7 +2764,6 @@ hands over, files it, and shows how the filed report stands now. The
 | --- | --- | --- |
 | `<draft>` | required | The draft |
 | `--card NAME` | unset | The reader card, as `profile card list` prints it, or `draft-reader` for the reader that the draft's own `scope.md` describes under `## Reader`. With a `reader.json` waiting in the draft's dossier, the file is checked, filed and deleted; with none, the filed report is printed |
-| `--alone` | off | Read a chapter as if it stood by itself, with nothing taught by earlier ones |
 | `--brief` | off | Print the card with the terms the book's earlier chapters define in their glossaries, the words marked as known and the mark of the draft's text, and file nothing |
 | `--knows FINDING_ID` | unset | Keep the finding's term in the draft's `scope.md` as one that `--card`'s reader knows |
 | `--forgets WORD` | unset | Take a word off that list again, written as `scope.md` has it: `"broker (in another sense)"` for that bullet. Given a finding's id, take back what was marked on that finding |
@@ -2813,14 +2813,14 @@ sentence does.
 ([the format](DOSSIER.md#what-the-reader-knows)) and answer with the report
 as it stands. They are a person's to run: an agent is asked first, every time.
 They are refused when `scope.md` is missing, is a symlink, has no `## Reader`
-heading, or changes while the command runs, and with `--alone` or
-`--formats`, which belong to a reading. A wording finding is settled when
+heading, or changes while the command runs, and with `--formats`,
+which belongs to a reading. A wording finding is settled when
 its whole term is on the draft's list for that card, or on the list of a
 chapter before it in the book's outline, which is read each time. One with
 `"sense": "other"` is settled only when the draft's own list holds its
 sentence as another sense, never by the card's *Use freely*. A finding settled
 in any of these ways stays in the report when a later reading does not find it
-again; one read with `--alone` keeps none that an earlier chapter settles.
+again.
 
 In `--json`, `settled` gives for each settled finding `how` (`known` or
 `dismissed`) and, for a known one, `by`: `draft`, `chapter`, with that
