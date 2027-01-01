@@ -28,7 +28,7 @@ catalogue"
   `core/review`, `cli` or `webapp`.
 - A citekey is never generated, guessed or rewritten.
 - No command, skill or webapp screen changes in this phase.
-- The version is 9.62.0. Commits name no AI co-author.
+- The version is 9.64.0. Commits name no AI co-author.
 
 ## Review focus
 

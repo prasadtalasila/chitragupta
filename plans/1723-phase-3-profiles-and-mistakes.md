@@ -29,7 +29,7 @@ profile", "The card", "Starter profiles", "Commands" and "The careful editor"
   `core/draft` or `core/review`.
 - A citekey is never generated, guessed or rewritten. No check becomes a gate.
 - With no profile chosen, every command and skill behaves as today.
-- The version is 9.62.0. Commits name no AI co-author.
+- The version is 9.64.0. Commits name no AI co-author.
 
 ## Review focus
 
