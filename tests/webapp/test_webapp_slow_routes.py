@@ -234,7 +234,7 @@ def test_a_queued_read_whose_client_left_never_starts(slow_app, gates):
     answers = asyncio.run(body())
     assert [answer.status_code for answer in answers] == [200, 200]
     assert sorted(ran) == ["a", "b"]
-    assert spares._keys == set()
+    assert spares._keys == {}
 
 
 def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gates, monkeypatch):
@@ -242,10 +242,11 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
 
     async def body():
         async with posting_client(slow_app) as client:
-            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
-            await _started(slow_app.app.state.spares, 2)
-            past = await client.get(SCAN, params={"draft": "c"})
-            for name in "ab":
+            busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "abc"]
+            while len(slow_app.app.state.spares._keys) < 3:
+                await asyncio.sleep(0.02)
+            past = await client.get(SCAN, params={"draft": "d"})
+            for name in "abc":
                 (gates / name).write_text("go", encoding="utf-8")
             await asyncio.gather(*busy)
             return past
@@ -253,7 +254,7 @@ def test_a_read_past_the_bound_is_refused_saying_the_queue_is_full(slow_app, gat
     past = asyncio.run(body())
     assert past.status_code == 409
     refusal = past.json()["refusal"]
-    said = _spare.FULL.format(count=_spare.SLOTS)
+    said = _spare.FULL.format(count=3)
     assert (refusal["reason"], refusal["message"]) == ("queue_full", said)
 
 
@@ -459,7 +460,7 @@ def test_a_confirmation_does_not_wait_for_slow_commands_that_hold_every_slot(
     async def body():
         async with posting_client(slow_app) as client:
             busy = [asyncio.create_task(client.get(SCAN, params={"draft": d})) for d in "ab"]
-            await _started(slow_app.app.state.spares, _spare.SLOTS)
+            await _started(slow_app.app.state.spares, 2)
             said = await _ponder(client, draft)
             waiting = not any(one.done() for one in busy)
             for name in "ab":

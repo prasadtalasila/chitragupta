@@ -5,10 +5,13 @@ import pytest
 
 from chitragupta.core.refusals import Conflict
 from chitragupta.webapp import _spare
+from chitragupta.webapp._queue import Asked, Cost
 from tests.webapp import _spare_builders as builders
 
 WAIT = 30
 WARM = ("tests.webapp._spare_builders",)
+SLOW = 2
+WORKERS = 3
 
 
 class Gated:
@@ -55,36 +58,36 @@ def test_an_identical_call_running_is_dropped_and_never_runs(gated):
 
 def test_an_identical_call_still_queued_is_dropped_and_another_is_not(gated):
     spares, run = gated
-    for slot in range(_spare.SLOTS):
+    for slot in range(SLOW):
         spares.submit(("read", slot), builders.where, {"slot": slot})
-    _running(run, _spare.SLOTS)
+    _running(run, SLOW)
     queued = spares.submit(("read", "q"), builders.where, {"q": 1})
     with pytest.raises(Conflict, match="dropped"):
         spares.submit(("read", "q"), builders.where, {"q": 1})
     other = spares.submit(("write", "q"), builders.where, {"q": 2})
     run.release.set()
     assert queued.result(WAIT) == {"q": 1} and other.result(WAIT) == {"q": 2}
-    assert len(run.ran) == _spare.SLOTS + 2
+    assert len(run.ran) == SLOW + 2
 
 
 def test_a_call_past_the_bound_is_refused_saying_the_queue_is_full(gated, monkeypatch):
     spares, run = gated
-    monkeypatch.setattr(_spare, "QUEUED", 1)
-    taken = [spares.submit(key, builders.where, {}) for key in range(_spare.SLOTS + 1)]
+    monkeypatch.setattr(_spare, "QUEUED", 0)
+    taken = [spares.submit(key, builders.where, {}) for key in range(WORKERS)]
     with pytest.raises(_spare.Full, match="queue") as full:
         spares.submit("past", builders.where, {})
-    assert str(full.value) == _spare.FULL.format(count=_spare.SLOTS + 1)
+    assert str(full.value) == _spare.FULL.format(count=WORKERS)
     assert (full.value.http_status, full.value.REASON) == (409, "queue_full")
     run.release.set()
-    assert [future.result(WAIT) for future in taken] == [{}] * (_spare.SLOTS + 1)
+    assert [future.result(WAIT) for future in taken] == [{}] * WORKERS
     assert spares.submit("past", builders.where, {}).result(WAIT) == {}
 
 
 def test_a_queued_call_cancelled_never_runs_and_frees_its_key(gated):
     spares, run = gated
-    for slot in range(_spare.SLOTS):
+    for slot in range(SLOW):
         spares.submit(slot, builders.where, {"slot": slot})
-    _running(run, _spare.SLOTS)
+    _running(run, SLOW)
     queued = spares.submit("q", builders.where, {"q": 1})
     assert queued.cancel()
     again = spares.submit("q", builders.where, {"q": 2})
@@ -98,6 +101,39 @@ def test_a_closed_lane_refuses_a_submitted_call(gated):
     spares.close()
     with pytest.raises(Conflict, match="stopping"):
         spares.submit("k", builders.where, {})
+
+
+def test_a_quick_call_runs_beside_two_slow_ones(gated):
+    spares, run = gated
+    for slot in range(SLOW + 1):
+        spares.submit(slot, builders.where, {"slot": slot})
+    _running(run, SLOW)
+    quick = spares.submit("quick", builders.where, {"q": 1}, cost=Cost.QUICK)
+    _running(run, 1)
+    assert run.ran == [{"slot": 0}, {"slot": 1}, {"q": 1}]
+    run.release.set()
+    assert quick.result(WAIT) == {"q": 1}
+
+
+def test_automatic_calls_never_fill_the_room_a_person_needs(gated):
+    spares, run = gated
+    for slot in range(_spare.AUTOMATIC_QUEUED):
+        spares.submit(slot, builders.where, {}, asked=Asked.AUTOMATIC)
+    with pytest.raises(_spare.Full):
+        spares.submit("past", builders.where, {}, asked=Asked.AUTOMATIC)
+    person = spares.submit("person", builders.where, {"p": 1})
+    run.release.set()
+    assert person.result(WAIT) == {"p": 1}
+
+
+def test_closing_cancels_the_waiting_calls(gated):
+    spares, run = gated
+    for slot in range(SLOW):
+        spares.submit(slot, builders.where, {})
+    _running(run, SLOW)
+    waiting = spares.submit("w", builders.where, {})
+    spares.close()
+    assert waiting.cancelled()
 
 
 def test_the_key_names_the_mode_the_builder_and_the_arguments():

@@ -75,7 +75,11 @@ def build_app(*, port: int, token: str, static_dir, sessions: Sessions) -> Guard
         docs_url=None, redoc_url=None, openapi_url=None, debug=False, lifespan=_executor.lifespan
     )
     app.state.core = _executor.new()
-    app.state.spares = _spare.Spares(_routes.spare_modules())
+    app.state.spares = _spare.Spares(
+        _routes.spare_modules(),
+        workers=config.CHECK_WORKERS,
+        slow_workers=config.SLOW_CHECK_WORKERS,
+    )
     app.state.searcher = _searcher.Searcher()
     app.state.sessions = sessions
     sessions.run = functools.partial(_executor.submit, app.state.core)
