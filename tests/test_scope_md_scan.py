@@ -40,6 +40,7 @@ EXCEPTIONS = {
     "core/draft/new_draft/_styled.py": PLACE,
     "core/draft/style/_rules.py": SAID,
     "core/draft/style/check.py": SAID,
+    "core/draft/style/spelling/words.py": "its modification time, which keys the cached glossary",
     "core/draft/style/language.py": SAID,
     "core/draft/style/learnt.py": f"{EXISTS}; {PLACE}",
     "core/draft/style/style_line.py": PLACE,

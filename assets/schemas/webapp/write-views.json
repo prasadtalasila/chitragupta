@@ -694,6 +694,21 @@
     "confirm": true
   },
   {
+    "path": "/api/draft/style/add-word",
+    "leaf": "draft style add-word",
+    "label": "Add to dictionary",
+    "fields": {
+      "word": "word"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
     "path": "/api/draft/style/dismiss",
     "leaf": "draft style dismiss",
     "label": "Dismiss",
@@ -719,6 +734,21 @@
       "draft": "draft",
       "id": "id",
       "with_": "with_"
+    },
+    "only": {},
+    "single": [],
+    "optional": [],
+    "files": [],
+    "unprinted": [],
+    "beside": false,
+    "confirm": true
+  },
+  {
+    "path": "/api/draft/style/remove-word",
+    "leaf": "draft style remove-word",
+    "label": "Remove from dictionary",
+    "fields": {
+      "word": "word"
     },
     "only": {},
     "single": [],

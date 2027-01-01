@@ -3,56 +3,9 @@ the command writes.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import Literal
 
-Tier = Literal[1, 2, 3, 4, "X"]
-
-DRAFT = "{draft}"
-FIGURES = "{figures}"
-
-
-@dataclass(frozen=True)
-class Row:
-    number: int
-    verb: str
-    tier: Tier
-    # The builder's argument -> state: a bool means truthy or falsy, a
-    # string means equal. The verb's base row has none and always applies.
-    when: Mapping[str, object] = field(default_factory=lambda: MappingProxyType({}))
-    when_any: tuple[str, ...] = ()
-    read: bool = False
-    draft: bool = False
-    draft_arg: str | None = None
-    unfiled_under_read: bool = False
-    # A conversation that may only read files this one, for a reading the webapp follows.
-    filed_under_read: bool = False
-    every_time: bool = False
-    sign_off: bool = False
-    # Denied to the agent whatever its tier: a person's click runs it.
-    refused: bool = False
-    flags: tuple[str, ...] = ()
-
-    @property
-    def base(self) -> bool:
-        return not self.when and not self.when_any
-
-    @property
-    def always_denied(self) -> bool:
-        return self.tier in (3, "X") or self.refused
-
-    @property
-    def entry(self) -> str | None:
-        if self.always_denied:
-            return None
-        layer, _, rest = self.verb.partition(" ")
-        return f"python -m chitragupta.{layer} {rest}".rstrip()
-
-
-def _when(**state: object) -> Mapping[str, object]:
-    return MappingProxyType(state)
-
+from chitragupta.core.policy.row_type import DRAFT, FIGURES, Row, when as _when
 
 _RD = {"read": True, "draft": True}
 _D = {"draft": True}
@@ -272,6 +225,11 @@ ROWS = (
     # What the draft's reader knows is the person's to say.
     Row(176, "review reader", 4, when_any=_MARKS, flags=_MARK_FLAGS, **_HUMAN),
     Row(177, "draft dossier set-card", 4, **_HUMAN),
+    Row(178, "draft style suggest", 1, **_RD),
+    Row(179, "draft style words", 1, **_RD),
+    # The word list is the project's, so a person decides each change.
+    Row(180, "draft style add-word", 4, **_HUMAN),
+    Row(181, "draft style remove-word", 4, **_HUMAN),
 )
 
 # Rows 8 and 9 were removed; the numbers are not reused.

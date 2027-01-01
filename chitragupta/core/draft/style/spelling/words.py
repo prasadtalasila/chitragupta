@@ -22,7 +22,7 @@ RULE = "chitragupta.Spelling"
 BUSY = "Another change to the word list is under way. Try again in a moment."
 _POSSESSIVE = re.compile(r"['’]s\Z", re.IGNORECASE)
 _WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
-_ONE = re.compile(r"[^\s#\x00-\x1f\x7f][^\s\x00-\x1f\x7f]{0,99}")
+_ONE = re.compile(r"[^\s\x00-\x1f\x7f]{1,100}")
 
 
 def fold(word: str) -> str:
@@ -55,10 +55,14 @@ def read_words() -> list[str]:
     return [word for word in map(_word_of, _lines()) if word]
 
 
-def _checked(word: str) -> str:
-    if not _ONE.fullmatch(word):
+def one_word(word: str) -> str:
+    if not _ONE.fullmatch(word) or word[0] == "#":
         raise UsageRefused(f"{word!r} is not one word: it is empty, holds a space or starts `#`.")
-    return _POSSESSIVE.sub("", word) or word
+    return word
+
+
+def _listed(word: str) -> str:
+    return _POSSESSIVE.sub("", one_word(word)) or word
 
 
 def _locked() -> AbstractContextManager[None]:
@@ -71,7 +75,7 @@ def _save(lines: list[str]) -> None:
 
 def add_word(word: str) -> bool:
     """False when the list holds it already, in any case."""
-    word = _checked(word)
+    word = _listed(word)
     with _locked():
         lines = _lines()
         if fold(word) in {fold(_word_of(line)) for line in lines}:
@@ -85,7 +89,7 @@ def add_word(word: str) -> bool:
 
 def remove_word(word: str) -> bool:
     """False when the list does not hold it."""
-    word = _checked(word)
+    word = _listed(word)
     with _locked():
         lines = _lines()
         kept = [line for line in lines if fold(_word_of(line)) != fold(word)]

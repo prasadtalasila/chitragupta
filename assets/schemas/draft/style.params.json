@@ -1,6 +1,6 @@
 {
   "leaf": "draft style",
-  "help": "Check a draft's prose against docs/WRITING-STANDARDS.md. A review aid: it exits 0 whatever it finds. `fix`, `dismiss` and `restore` act on one finding by its id.",
+  "help": "Check a draft's prose against docs/WRITING-STANDARDS.md. A review aid: it exits 0 whatever it finds. `fix`, `dismiss` and `restore` act on one finding by its id; `suggest`, `words`, `add-word` and `remove-word` serve the spelling check.",
   "parameters": [
     {
       "dest": "draft",

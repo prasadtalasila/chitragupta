@@ -45,6 +45,7 @@ from chitragupta.webapp._routes import (
     skeleton_authored,
     skeleton_keep,
     style_authored,
+    style_live,
     topic_graph,
     topic_reads,
 )
@@ -85,6 +86,7 @@ PLAIN = (
     topic_graph,
     profile_cards,
     draft_text,
+    style_live,
     feedback,
     dossier_file,
     review_files,

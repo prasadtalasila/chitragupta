@@ -10,6 +10,7 @@ from chitragupta.core import config_path, refusals, results, runlock
 from chitragupta.core.corpus import ledger, ledger_refusals, seed_topics
 from chitragupta.core.corpus.discover import _data
 from chitragupta.core.draft import dossier, draft_figures, spec, tldr, unit
+from chitragupta.core.draft.style.spelling import check as spelling_check
 from chitragupta.core.draft.style import (
     check as style_check,
     notes as style_notes,
@@ -46,6 +47,7 @@ CODES = {
     "chitragupta.core.draft.render_output._errors.MissingBinary": (1, 503),
     "chitragupta.core.draft.render_output._errors.ConversionError": (1, 422),
     "chitragupta.core.draft.style.check.MissingBinary": (1, 503),
+    "chitragupta.core.draft.style.spelling.check.SpellingUnavailable": (1, 503),
     "chitragupta.core.draft.style.profile.ProfileValeMissing": (1, 503),
     "chitragupta.core.draft.dossier_files.DossierError": (1, 422),
     "chitragupta.core.draft.dossier._renames.RenamesRefused": (1, 422),
@@ -120,6 +122,7 @@ REASONS = {
     "chitragupta.core.refusals.ToolMissing": "tool_missing",
     "chitragupta.core.draft.render_output._errors.MissingBinary": "tool_missing",
     "chitragupta.core.draft.style.check.MissingBinary": "tool_missing",
+    "chitragupta.core.draft.style.spelling.check.SpellingUnavailable": "tool_missing",
     "chitragupta.core.draft.style.profile.ProfileValeMissing": "tool_missing",
     "chitragupta.core.figure._commands.FigureToolMissing": "tool_missing",
     "chitragupta.core.refusals.WriterBusy": "writer_busy",
@@ -164,6 +167,7 @@ BASES = {
     _errors.MissingBinary: (refusals.ToolMissing, RuntimeError),
     _errors.ConversionError: (refusals.Refusal, RuntimeError),
     style_check.MissingBinary: (refusals.ToolMissing, RuntimeError),
+    spelling_check.SpellingUnavailable: (refusals.ToolMissing, RuntimeError),
     style_profile.ProfileValeMissing: (refusals.ToolMissing, RuntimeError),
     dossier.DossierError: (refusals.Refusal,),
     _renames.RenamesRefused: (dossier.DossierError,),
@@ -193,6 +197,7 @@ BEFORE = {
     _errors.MissingBinary: RuntimeError,
     _errors.ConversionError: RuntimeError,
     style_check.MissingBinary: RuntimeError,
+    spelling_check.SpellingUnavailable: RuntimeError,
     style_profile.ProfileValeMissing: RuntimeError,
     dossier.DossierError: Exception,
     _renames.RenamesRefused: dossier.DossierError,

@@ -687,6 +687,10 @@ Book screen).
 | `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
 | `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
 | `draft dossier set-card` | authored content, after a confirmation | `POST /api/draft/dossier/set-card` |
+| `draft style suggest` | nothing | `GET /api/draft/style/suggest` |
+| `draft style words` | nothing | `GET /api/draft/style/words` |
+| `draft style add-word` | authored content, after a confirmation | `POST /api/draft/style/add-word` |
+| `draft style remove-word` | authored content, after a confirmation | `POST /api/draft/style/remove-word` |
 
 ## ⌨ Every command and flag
 

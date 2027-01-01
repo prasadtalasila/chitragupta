@@ -86,7 +86,7 @@ version of the code that runs: in a checkout, the checkout's own.
 | `chitragupta draft ...` | Subcommands |
 | --- | --- |
 | `gate`, `references`, `evidence`, `render`, `figures`, `paper`, `diff`, `carry` | none; `gate` is the hard gate |
-| `style` | none, to check a draft; `fix`, `dismiss` and `restore` act on one finding |
+| `style` | none, to check a draft; `fix`, `dismiss` and `restore` act on one finding; `suggest`, `words`, `add-word` and `remove-word` serve the spelling check |
 | `retrieve` | `search`, `evidence` |
 | `dossier` | `init`, `status`, `mark-revision`, `apply-renames`, `snapshot`, `versions`, `stamp`, `sections`, `prune`, `outline`, `brief`, `skeleton`, `points`, `stage`, `rename-heading`, `drop-pick`, `declare-author`, `set-language`, `set-card`, `acronyms-suggest`, `check-evidence`, `upkeep`, `discover`, `list`, `export`, `backups`, `restore`, `rollback`, `style`, `pick` |
 | `spec` | `init`, `show`, `sign`, `status`, `align`, `seed`, `write` |

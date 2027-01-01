@@ -7,15 +7,9 @@ from chitragupta.core import config, programs
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.style.spelling import check, words
 from tests.conftest import content_draft
+from tests.substitutes import spelling_run
 
 real_vale = pytest.mark.skipif(shutil.which("vale") is None, reason="vale is not installed")
-
-
-@pytest.fixture
-def draft(isolated_config):
-    path = content_draft(isolated_config, "drafts/topic/survey.md")
-    path.write_text("x\n", encoding="utf-8")
-    return path
 
 
 def matches(text, draft):
@@ -110,9 +104,8 @@ class TestFindings:
 
 def answering(monkeypatch, stdout, code=0):
     monkeypatch.setattr(programs, "resolve_program", lambda name: name)
-    monkeypatch.setattr(
-        check,
-        "_run",
+    spelling_run(
+        monkeypatch,
         lambda argv, **kwargs: subprocess.CompletedProcess(argv, code, stdout, "broken"),
     )
 

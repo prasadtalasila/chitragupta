@@ -106,6 +106,10 @@ show 2 draft dossier sections "$DRAFT"
 
 say "18. style -- dialect and prose-style findings"
 show 1.5 draft style "$DRAFT"
+show 1.5 draft style suggest recieve
+show 1.5 draft style add-word cosimulation
+show 1.5 draft style words
+show 1.5 draft style remove-word cosimulation
 
 say "19. render -- a numbered Markdown copy, no pandoc needed"
 show 1.5 draft render "$DRAFT" --format md

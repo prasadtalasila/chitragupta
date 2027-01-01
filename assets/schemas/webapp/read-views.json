@@ -395,6 +395,25 @@
     "optional": []
   },
   {
+    "path": "/api/draft/style/suggest",
+    "leaf": "draft style suggest",
+    "fields": {
+      "word": "word",
+      "draft": "draft"
+    },
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
+    "path": "/api/draft/style/words",
+    "leaf": "draft style words",
+    "fields": {},
+    "only": {},
+    "single": [],
+    "optional": []
+  },
+  {
     "path": "/api/draft/tldr/show",
     "leaf": "draft tldr show",
     "fields": {

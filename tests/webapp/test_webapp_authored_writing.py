@@ -75,6 +75,8 @@ LEAVES_THE_DRAFT_ALONE = {
     "/api/draft/retrieve/search/log",
     "/api/draft/retrieve/evidence/log",
     "/api/draft/style-notes/write",
+    "/api/draft/style/add-word",
+    "/api/draft/style/remove-word",
 }
 FIGURES = "content/drafts/dt-overview/figures"
 ZERO = "0" * 64

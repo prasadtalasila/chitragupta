@@ -88,6 +88,7 @@ PATHLESS = {
     "/api/review/activity",
     "/api/doctor",
     "/api/draft/style-notes/show",
+    "/api/draft/style/words",
     "/api/draft/tokens/show",
     "/api/profile/card/list",
     "/api/profile/card/show",

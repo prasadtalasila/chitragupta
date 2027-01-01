@@ -1,0 +1,17 @@
+{
+  "leaf": "draft style add-word",
+  "help": "Add a word to the project's word list.",
+  "parameters": [
+    {
+      "dest": "word",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "one word"
+    }
+  ]
+}

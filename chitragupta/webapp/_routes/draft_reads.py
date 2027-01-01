@@ -24,6 +24,7 @@ from chitragupta.core.draft.retrieve import build_retrieve_evidence
 from chitragupta.core.draft.spec._align import build_spec_align
 from chitragupta.core.draft.style.check import build_style
 from chitragupta.core.draft.style.notes import build_style_notes_show
+from chitragupta.core.draft.style.spelling.actions import build_style_suggest, build_style_words
 from chitragupta.core.draft.unit._commands import build_unit_contract
 from chitragupta.core.tokens._show import build_tokens_show
 from chitragupta.webapp._paths import confined
@@ -45,6 +46,11 @@ MAX_CHARS = 20_000
 
 
 class Backups(Query):
+    draft: Text | None = None
+
+
+class Suggest(Query):
+    word: Text
     draft: Text | None = None
 
 
@@ -197,6 +203,13 @@ ROUTES = (
         lambda q: {"drafts": [confined(d, "drafts") for d in q.drafts], "language": q.language},
         renamed={"drafts": "draft"},
     ),
+    ReadRoute(
+        "/api/draft/style/suggest",
+        Suggest,
+        build_style_suggest,
+        lambda q: {"word": q.word, "draft": confined(q.draft, "draft") if q.draft else None},
+    ),
+    ReadRoute("/api/draft/style/words", Query, build_style_words, lambda q: {}),
     ReadRoute(
         "/api/draft/dossier/style",
         Draft,

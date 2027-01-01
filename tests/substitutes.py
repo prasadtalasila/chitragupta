@@ -29,7 +29,11 @@ def discover_models(monkeypatch, *, embedder=None, cross_encoder=None):
 def vale_run(monkeypatch, run):
     monkeypatch.setattr(style_check, "_run", run)
     monkeypatch.setattr(style_profile, "_run", run)
-    monkeypatch.setattr(spelling_check, "_run", _nothing_found)
+    spelling_run(monkeypatch, _nothing_found)
+
+
+def spelling_run(monkeypatch, run):
+    monkeypatch.setattr(spelling_check, "_run", run)
 
 
 def _nothing_found(argv, **kwargs):  # pylint: disable=unused-argument

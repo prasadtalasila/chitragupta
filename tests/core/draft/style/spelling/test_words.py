@@ -10,13 +10,6 @@ from chitragupta.core.refusals import Conflict, UsageRefused
 from tests.conftest import content_draft
 
 
-@pytest.fixture
-def draft(isolated_config):
-    path = content_draft(isolated_config, "drafts/topic/survey.md")
-    path.write_text("x\n", encoding="utf-8")
-    return path
-
-
 def ledger_row(title, fields):
     with ledger.connection() as con:
         con.execute(

@@ -18,7 +18,7 @@ FIXED = {
     "core/draft/spec/_template.py": "written into the outline",
     "core/draft/evidence_appendix.py": "written into the evidence sidecar",
     "core/policy/cards.py": "names the form the policy reads",
-    "core/policy/rows.py": "the form the policy reads",
+    "core/policy/row_type.py": "the form the policy reads",
     "core/progname.py": "chooses the name",
     "core/review/verbatim_check/_embed_scope.py": "filed in a verbatim report",
     "core/review/verbatim_check/_embed.py": "filed in a verbatim report",
