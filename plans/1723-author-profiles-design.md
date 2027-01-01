@@ -125,6 +125,31 @@ reads them yet.
 
 **Decided from it by the owner, 2026-12-30:** decisions 10 to 12 above.
 
+### Fourth round, 2027-01-01: stop
+
+One card was generated from the `build-and-repair` profile, then improved: the
+genre's own opening shown in the order, the genre's demands left out, amounts for
+the length, and two core checks loosened. Two new writers each wrote about 2,000
+words on applications of digital twins for the same first-year reader, one with
+the skill alone (P) and one with the skill and the card (Q). The owner read them
+without being told which was which and kept **P, the one with no card**: "better
+and coherent", where Q was "choppy". The Background and the introduction decided
+it.
+
+**Likely cause, not proven.** The card gives seven steps for every section and
+asks for a limit beside each definition, and nothing on it asks for flow. It says
+how to write, which the skill already does well.
+
+A card of 156 words was then drafted from the owner's own judgements, with no
+order on it. It was not tried: the owner did not find it promising and stopped
+the work. The branch is kept and not merged. Worth trying in the textbook skill
+instead: a Background that develops one idea with one example, an introduction
+that follows one case with its numbers until the reader needs the new idea, and
+paragraphs that each pick up from the one before.
+
+**Over the three blind comparisons** the owner kept no card, the card, and no
+card. Each had one chapter a side.
+
 ## The catalogue
 
 `assets/profiles/writing/catalogue/`, one TOML file for each family, and
