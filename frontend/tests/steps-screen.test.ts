@@ -159,6 +159,16 @@ describe("the workspace", () => {
     await settle();
     expect(calls(fetcher, "steps=true")).toBe(2);
   });
+  it("reads the steps again when a turn on the held draft ends, which a change to its dossier alone does not gate", async () => {
+    const { fetcher } = await stepsAt(observer);
+    const agent = useAgentStore();
+    agent.$patch({ session: { ...SESSION, binding: { draft: DRAFT, new: false, snapshot: null, gate: "pass" } } });
+    await settle();
+    const before = calls(fetcher, "steps=true");
+    agent.items.push({ kind: "end", key: 6, agent: null, stop: "end_turn" } as never);
+    await settle();
+    expect(calls(fetcher, "steps=true")).toBe(before + 1);
+  });
 });
 
 describe("the draft steps' states", () => {
