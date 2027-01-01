@@ -20,8 +20,8 @@ read-only:
 
 ```console
 $ chitragupta profile author list
-build-and-repair  sample  Build and repair: Start with the plainest version, break it, and mend it.  [textbook-chapter, thesis-chapter]
-claim-and-rival  sample  Claim and rival: Defend a claim, and hear its rivals fairly.  [textbook-chapter, thesis-chapter, deep-research]
+build-and-repair  sample  Build and repair: Start with the plainest version, see what it cannot do, and add only that.  [textbook-chapter]
+claim-and-rival  sample  Claim and rival: Defend a claim, and hear its strongest rival fairly.  [textbook-chapter, thesis-chapter, deep-research]
 plain-guide  sample  Plain guide: Everyday comparisons, numbers one can picture, and gentle pacing.  [textbook-chapter, survey, thesis-chapter, deep-research]
 principle-then-product  sample  Principle, then product: The idea first, with no product in it, then the real systems.  [textbook-chapter, thesis-chapter]
 rule-and-practice  sample  Rule and practice: A case, the rule it shows, a worked example, then a task.  [textbook-chapter]

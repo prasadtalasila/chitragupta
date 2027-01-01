@@ -270,7 +270,7 @@ deep-research report can use.
 
 | Profile | Idea | Genres |
 | --- | --- | --- |
-| `build-and-repair` | start simple, break it, mend it | textbook, thesis chapter |
+| `build-and-repair` | start simple, see what it cannot do, add that | textbook |
 | `rule-and-practice` | case, rule, worked example, task | textbook |
 | `try-and-see` | do a step, look, then name it | tutorial |
 | `principle-then-product` | the idea, then real systems | textbook, thesis chapter |

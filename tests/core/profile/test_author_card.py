@@ -83,6 +83,14 @@ def test_a_genre_that_fixes_its_ends_keeps_them(shipped, shape):
     assert said.endswith("> An answer to the opening's problem, and a concrete next question.")
 
 
+def test_what_the_fixed_ends_already_do_is_not_required_again(shipped):
+    said = part(text(shipped, genre="thesis-chapter"), "Required by the genre")
+    for name in ("Raise the need", "Answer the opening question", "Hand over to the next chapter"):
+        assert name not in said
+    assert "Admit what is left out" in said
+    assert "Raise the need" in part(text(shipped), "Required by the genre")
+
+
 def test_two_orders_of_a_section_say_when_each_is_used(shipped):
     said = part(text(shipped, **orders(sections=["SS1", "SS2"])), "Order inside a section")
     assert "Use it when a skill has to be trained." in said

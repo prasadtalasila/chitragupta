@@ -1,77 +1,63 @@
 title = "Claim and rival"
-summary = "Defend a claim, and hear its rivals fairly."
+summary = "Defend a claim, and hear its strongest rival fairly."
 genres = ["textbook-chapter", "thesis-chapter", "deep-research"]
-basis = "Selected from the catalogue. Not tried on a chapter yet."
-never_say = ["claim", "rival"]
+basis = "Combined from the catalogue. Not tried on a chapter yet."
+never_say = ["claim", "rival", "verdict"]
 
 [shape.textbook-chapter]
-chapter = "CS6"
-sections = ["SS6"]
+chapter_order = ["CA2", "CA3", "sections", "NA12", "CA7", "CA8", "CA9"]
+section_order = ["WE4", "SA6", "PF1", "WE2"]
 
 [shape.thesis-chapter]
-chapter = "CS6"
-sections = ["SS6"]
+chapter_order = ["CA3", "sections", "NA12", "CA7"]
+section_order = ["WE4", "SA6", "PF1", "WE2"]
 
 [shape.deep-research]
-chapter = "CS6"
-sections = ["SS6"]
-
-[[prefers]]
-id = "CA7"
-where = "chapter"
-core = true
+chapter_order = ["CA3", "sections", "NA12", "CA7"]
+section_order = ["WE4", "SA6", "PF1", "WE2"]
 
 [[prefers]]
 id = "NA12"
 where = "chapter"
 core = true
-note = "Give it room and a fair tone."
+note = "Use terms that its supporters would accept, and let it come before your own position."
+
+[[prefers]]
+id = "CA7"
+where = "chapter"
+core = true
+note = "Say what evidence would change your mind."
 
 [[prefers]]
 id = "PF1"
 where = "section"
 core = true
+note = "Take the strongest objection, and grant what is right in it."
 
 [[prefers]]
-id = "WE4"
-where = "section"
-core = true
-
-[[prefers]]
-id = "WE18"
+id = "CA3"
+note = "State the position in one sentence."
 
 [[prefers]]
 id = "WE2"
+note = "Say where the argument stops holding."
 
 [[prefers]]
-id = "WE11"
+id = "WE18"
+note = "Where more than two positions stand."
 
 [[prefers]]
-id = "PF3"
-
-[[prefers]]
-id = "NA2"
+id = "WE19"
 
 [[prefers]]
 id = "NA3"
 
 [[prefers]]
-id = "NA10"
-
-[[prefers]]
-id = "CA3"
-
-[[prefers]]
-id = "CA4"
-
-[[prefers]]
-id = "CA10"
+id = "PF3"
 
 [[prefers]]
 id = "TH2"
 
-[[prefers]]
-id = "TH5"
-
-[[prefers]]
-id = "SA1"
+[[avoids]]
+id = "NA11"
+note = "Weigh the arguments and not the people."

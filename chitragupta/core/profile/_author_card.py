@@ -22,6 +22,8 @@ WORDS = {
 FRAMED = frozenset({"survey", "thesis-chapter", "deep-research"})
 OPENING = "The genre's four opening moves"
 ENDING = "An answer to the opening's problem, and a concrete next question"
+# What those two already do.
+FRAME = frozenset({"CA2", "TH5", "CA10"})
 CHECKS = "Each check is for you, before you finish a section. Do not write it in the text."
 INVENTED = "An invented case must be plainly invented, and no evidence rests on it."
 
@@ -141,7 +143,7 @@ class _Card:
         )
 
     def required(self) -> str:
-        named = {each.id for each in self.chosen}
+        named = {each.id for each in self.chosen} | (FRAME if self.genre in FRAMED else set())
         return _bullets(
             _ended(each.name)
             for each in self.catalogue.techniques.values()

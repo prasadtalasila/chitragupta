@@ -1,80 +1,51 @@
 title = "Build and repair"
-summary = "Start with the plainest version, break it, and mend it."
-genres = ["textbook-chapter", "thesis-chapter"]
-basis = "Selected from the catalogue, and mended after a trial on one chapter."
+summary = "Start with the plainest version, see what it cannot do, and add only that."
+genres = ["textbook-chapter"]
+basis = "Combined from the catalogue to follow a card that was tried on one chapter."
 never_say = ["repair", "mend", "fault", "price"]
 
 [shape.textbook-chapter]
-chapter = "CS1"
-sections = ["SS1"]
+chapter_order = ["CA2", "CA3", "CA4", "WE18", "CA8", "CA9"]
+section_order = ["SA2", "WE19", "EG1", "SA5", "WE2"]
 
-[shape.thesis-chapter]
-sections = ["SS1"]
+[[prefers]]
+id = "WE19"
+where = "anywhere"
+core = true
+note = "Do it before the story starts, not in the middle of it."
 
 [[prefers]]
 id = "WE1"
 where = "section"
 core = true
-note = "Say first, in plain words, what each thing is."
-
-[[prefers]]
-id = "WE12"
-where = "section"
-core = true
-
-[[prefers]]
-id = "WE2"
-where = "section"
-core = true
-
-[[prefers]]
-id = "CA4"
-where = "chapter"
-core = true
-
-[[prefers]]
-id = "TH1"
-where = "chapter"
-core = true
-note = "Each return adds a new idea."
-
-[[prefers]]
-id = "WE19"
-note = "Before the first attempt, not in the middle of it."
+note = "Do so in one section only, and put the failed attempt's numbers on the page."
 
 [[prefers]]
 id = "WE18"
-note = "Where the reader has to choose."
+where = "chapter"
+core = true
+note = "Say what each gives, costs and cannot do, before any case is decided."
+
+[[prefers]]
+id = "CA4"
+note = "Say what each version cannot do, and add only that."
+
+[[prefers]]
+id = "TH1"
+note = "Change one thing."
 
 [[prefers]]
 id = "WE4"
 
 [[prefers]]
-id = "EG3"
-
-[[prefers]]
-id = "CA2"
-
-[[prefers]]
-id = "CA3"
-
-[[prefers]]
-id = "CA8"
-
-[[prefers]]
-id = "SA2"
-
-[[prefers]]
-id = "SA6"
-
-[[prefers]]
-id = "SA10"
+id = "NA1"
 
 [[prefers]]
 id = "PF7"
 
 [[prefers]]
-id = "RH1"
+id = "EX3"
 
-[[prefers]]
-id = "NA1"
+[[avoids]]
+id = "WE12"
+note = "Do not go round after round; stop when the result is good enough."
