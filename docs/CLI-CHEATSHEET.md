@@ -97,6 +97,7 @@ Every review is advice. Only `draft gate` can stop a draft.
 | To | Type |
 | --- | --- |
 | Check the prose | `chitragupta draft style <draft>` |
+| Accept a word the spelling check flags | `chitragupta draft style add-word <word>` |
 | See what supports each citation | `chitragupta review provenance <draft>` |
 | Check that quotations are exact | `chitragupta review quotation <draft>` |
 | Find copied wording | `chitragupta review verbatim scan <draft>` |

@@ -139,7 +139,7 @@ each finding with its sentence:
 
 When the draft changes, the fixes wait until you check again. **More** has
 **Check in another language**, for this page's checks only. The Style cards
-in Edit show the same findings while you type
+in Edit show the same findings, and check spelling while you type
 ([Style](DRAFT-ITERATION.md#style)).
 
 **Papers to write like** is the style learnt from example papers

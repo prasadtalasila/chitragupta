@@ -445,6 +445,16 @@ checkable at all.
 `\n{2,}` has to be written `\n\n+`; the first form fails to parse and
 Vale refuses to run.
 
+## Spelling has its own config
+
+`spelling.ini` runs `Vale.Spelling` alone, for `draft style` and the
+webapp's typing checks. It is apart from `vale.ini` so that a project's
+`vale_config` cannot make a saved run and a typing run disagree. Its
+`TokenIgnores` and `BlockIgnores` are `vale.ini`'s, plus a bare
+`@citekey`. Accepted words are filtered out afterwards, by
+`chitragupta/core/draft/style/spelling/`, so no vocabulary file is
+vendored.
+
 ## Re-fetching or upgrading Vale
 
 ```bash
