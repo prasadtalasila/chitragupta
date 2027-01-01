@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from "vue";
+import { computed, inject, useId } from "vue";
 
 import { Button } from "@/components/ui/button";
 
@@ -9,6 +9,7 @@ const props = defineProps<{ row: StyleRow }>();
 const emit = defineEmits<{ open: [] }>();
 const style = inject(STYLE)!;
 const card = computed(() => props.row.finding);
+const waiting = useId();
 
 function dismiss(): void {
   style.startDismiss(card.value);
@@ -26,5 +27,8 @@ function restore(): void {
   <Button v-else-if="card.choices?.length === 1" size="xs" :disabled="!style.fitting(card).length" @click="style.fix(card, card.choices[0]!)">
     {{ card.choices[0]!.label }}
   </Button>
-  <Button v-else size="xs" variant="outline" @click="dismiss">Dismiss</Button>
+  <span v-else class="inline-flex items-center gap-1">
+    <span v-if="style.waits(card)" :id="waiting" class="text-muted-foreground">save first</span>
+    <Button size="xs" variant="outline" :disabled="style.waits(card)" :aria-describedby="style.waits(card) ? waiting : undefined" @click="dismiss">Dismiss</Button>
+  </span>
 </template>

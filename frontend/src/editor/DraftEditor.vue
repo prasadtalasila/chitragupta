@@ -58,7 +58,7 @@ const revision = ref(0);
 const saves = ref(0);
 const reads = ref(0);
 const view = shallowRef<Editor | null>(null);
-const style = useStyleRun(() => props.draft, view);
+const style = useStyleRun(() => props.draft, view, !props.name);
 const busy = ref(false);
 const agentBound = ref(false);
 const dirty = ref(false);
@@ -74,7 +74,7 @@ const { problem, theirs, moved } = useDisk({ read, loaded: () => loaded, text: (
 const mine = computed(() => ({ at: revision.value, text: editor!.text() }).text);
 // Fixed at mount: an unsaved buffer belongs to the file this editor opened.
 const key = bufferKey(props.draft, props.name);
-const source = reactive({ draft: computed(() => props.draft), findings: style.findings, silenced: style.silenced, running: style.running, restyle: () => restyle(editor!.text()), editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
+const source = reactive({ draft: computed(() => props.draft), findings: style.findings, checked: style.checked, recheck: () => style.recheck(), silenced: style.silenced, running: style.running, restyle: () => restyle(editor!.text()), editor: view, revision, saves, reads, enabled: computed(() => !props.name), expect, dirty,
   claim: computed(() => props.claim ?? null), claimed: () => emit("claimed"), eager: computed(() => props.shown) });
 const dossier = computed(() => Boolean(props.name));
 const { type: sourcesType, sources } = useSourcesType(source);
@@ -103,7 +103,7 @@ async function load(): Promise<void> {
     const mode = modeOf(props.name ?? props.draft);
     // Taken down while it loaded: the text stays kept.
     if (!host.value) return;
-    editor = createEditor(host.value, found.text, mode, cspNonce(document), () => setDirty(true), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
+    editor = createEditor(host.value, found.text, mode, cspNonce(document), () => (setDirty(true), style.typed()), () => revision.value++, () => emit("selected", editor!.selected() !== null), outline, !props.name);
     buffers.delete(key);
     view.value = editor;
     editor.scroller.addEventListener("scroll", () => emit("scrolled"));
@@ -112,8 +112,10 @@ async function load(): Promise<void> {
     editor.markBase(kept ? (kept.base ?? true) : false);
     reads.value++;
     // Only text that is the file on disk: the style run reads the file, and its columns are that text's.
-    if (kept) void moved();
-    else await restyle(found.text);
+    if (kept) {
+      style.typed();
+      void moved();
+    } else await restyle(found.text);
   } catch (error) {
     problem.value = loadProblem(error, "list") ?? OFFLINE;
   }
@@ -274,7 +276,7 @@ defineExpose({
         <Button variant="link" size="sm" @click="tell">Tell the agent</Button>
       </p>
     </div>
-    <p v-if="style.problem.value" class="text-muted-foreground text-xs">{{ style.problem.value }}</p>
+    <p v-for="said in [style.problem.value, style.unchecked.value].filter(Boolean)" :key="said!" role="status" class="text-muted-foreground text-xs">{{ said }}</p>
     <GateFindings :findings="findings" @go="goto" />
   </section>
 </template>

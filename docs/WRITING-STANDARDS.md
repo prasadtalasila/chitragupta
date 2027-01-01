@@ -284,7 +284,9 @@ caption form) beside the dialect, rather than re-deciding it section by
 section.
 
 `draft style` has dialect rules for en-GB, en-US and en-IN. Under any
-other tag it checks no spelling, and says so.
+other tag no dialect rule runs, and it says so. Misspelt words are a
+separate check, against an English dictionary
+([CLI.md](CLI.md#-chitragupta-draft-style)).
 
 §2's defect markers and §4's voice rules are English conventions; a
 draft in another language needs them adapted, not transliterated.

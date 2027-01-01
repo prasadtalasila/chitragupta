@@ -403,6 +403,7 @@ ATOMIC = {
     "corpus/retrieval/_json_cache.py::MemoisedJson.save": "cache",
     "draft/_versioned_json.py::write": "style and query stores",
     "draft/style/notes.py::write": "style store",
+    "draft/style/spelling/words.py::_save": "style store",
     "draft/authorship/_record.py::saved.work": "authorship",
     "draft/authorship/_shared.py::write_git_files": "authorship",
     "draft/authorship/_shared.py::join_lines": "authorship",

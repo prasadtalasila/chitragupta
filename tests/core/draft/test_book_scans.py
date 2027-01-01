@@ -11,7 +11,7 @@ BOOK_SPEC = book_kit.OUTLINE
 
 
 def styled(drafts, *counts, silenced=0, warnings=()):
-    findings = [{"count": count} for count in counts]
+    findings = [{"rule": "chitragupta.Just", "count": count} for count in counts]
     return {
         "drafts": [{"draft": d, "findings": findings, "silenced": silenced} for d in drafts],
         "warnings": list(warnings),
@@ -43,6 +43,18 @@ def test_the_style_check_reports_each_chapters_findings_and_its_warnings(ctx, mo
     assert outcome.lines[0] == "Style: preface: 2 finding(s)"
     assert outcome.lines[-1] == "Style: Vale is not installed"
     assert outcome.summary == "6 line(s)"
+
+
+def test_spelling_findings_are_left_out_of_a_chapters_count(ctx, monkeypatch):
+    ctx.status.doc["options"]["style"] = True
+
+    def style(drafts):
+        found = styled(drafts, 1)
+        found["drafts"][0]["findings"].append({"rule": "chitragupta.Spelling", "count": 4})
+        return found
+
+    monkeypatch.setattr(_scans, "build_style", style)
+    assert _scans.scan(ctx).lines[0] == "Style: preface: 1 finding(s)"
 
 
 def test_a_chapter_says_how_many_findings_the_preferences_hid(ctx, monkeypatch):

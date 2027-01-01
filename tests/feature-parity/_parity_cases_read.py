@@ -359,6 +359,14 @@ DRAFTING_CASES = (
         40, STYLE, {"drafts": [TRUST], "language": "en-US"}, "style", TRUST, "--language", "en-US"
     ),
     _draft(40, STYLE, {"drafts": [MISSING]}, "style", MISSING),
+    _draft(178, f"{STYLE}/suggest", {"word": "recieve"}, "style", "suggest", "recieve"),
+    _draft(
+        178,
+        f"{STYLE}/suggest",
+        {"word": "contoller", "draft": SURVEY},
+        *("style", "suggest", "contoller", "--draft", SURVEY),
+    ),
+    _draft(179, f"{STYLE}/words", {}, "style", "words"),
     *(_draft(45, ALIGN, {"book": b}, "spec", "align", b) for b in (BOOK, UNSIGNED, NO_BOOK)),
     _draft(
         48,

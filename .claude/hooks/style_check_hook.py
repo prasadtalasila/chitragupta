@@ -124,7 +124,12 @@ def _entry_lines(entry) -> list[str]:
     """
     if not isinstance(entry, dict):
         return []
-    findings = [f for f in (entry.get("findings") or []) if isinstance(f, dict)]
+    findings = [
+        f
+        for f in (entry.get("findings") or [])
+        # Never spelling: names and terms would bury the rest, and an agent could "correct" them.
+        if isinstance(f, dict) and f.get("rule") != "chitragupta.Spelling"
+    ]
     if not findings:
         return []
     lines = []

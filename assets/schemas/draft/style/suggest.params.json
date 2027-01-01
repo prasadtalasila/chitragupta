@@ -1,0 +1,28 @@
+{
+  "leaf": "draft style suggest",
+  "help": "Offer corrections for a misspelt word.",
+  "parameters": [
+    {
+      "dest": "word",
+      "flag": null,
+      "kind": "str",
+      "many": false,
+      "required": true,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "one word"
+    },
+    {
+      "dest": "draft",
+      "flag": "--draft",
+      "kind": "path",
+      "many": false,
+      "required": false,
+      "choices": null,
+      "default": null,
+      "default_from": null,
+      "help": "a draft whose glossary and dialect the corrections follow"
+    }
+  ]
+}

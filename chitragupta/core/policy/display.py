@@ -62,6 +62,7 @@ DISPLAY: dict[str, frozenset[str]] = {
         "draft spec sign": "by",
         "draft style": "language dismissed",
         "draft style fix": "with_",
+        "draft style suggest": "draft",
         "draft style dismiss": "reason language",
         "draft tokens mark": "skill",
         "draft tokens show": "draft by",

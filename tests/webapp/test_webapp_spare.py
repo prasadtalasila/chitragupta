@@ -477,6 +477,8 @@ def test_the_warmed_modules_are_the_pooled_routes_builders_modules():
         "chitragupta.core.draft.authorship._record",
         "chitragupta.core.draft.dossier.archive.backups",
         "chitragupta.core.draft.render",
+        "chitragupta.core.draft.style.live",
+        "chitragupta.core.draft.style.spelling.actions",
         "chitragupta.core.review.agenda",
         "chitragupta.core.review.authorship",
         "chitragupta.core.review.citation_coverage",

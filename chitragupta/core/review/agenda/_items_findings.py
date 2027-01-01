@@ -3,6 +3,7 @@
 """
 
 from chitragupta.core.draft.dossier._sections import Section
+from chitragupta.core.draft.style.spelling.words import RULE as SPELLING_RULE
 from chitragupta.core.review._quotation_render import which
 from chitragupta.core.review._report_parts import inert
 from chitragupta.core.review.agenda._identity import item_id, section_anchor
@@ -88,7 +89,8 @@ def prose_items(source: StyleSource, sections: list[Section]) -> list[Item]:
     items = []
     for finding in source.data.get("findings", []):
         live = _live_occurrences(finding)
-        if live == []:
+        # Never an item: names and terms would bury the rest, and an agent could "correct" them.
+        if live == [] or finding.get("rule") == SPELLING_RULE:
             continue
         section = section_anchor(sections, finding.get("line") or None)
         line = (live[0]["line"] if live else finding.get("line")) or None

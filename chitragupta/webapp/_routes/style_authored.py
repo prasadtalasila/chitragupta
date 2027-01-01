@@ -16,10 +16,15 @@ from chitragupta.core.draft.style.actions import (
     build_style_restore,
     plan_style_fix,
 )
+from chitragupta.core import config
 from chitragupta.core.draft.style.edits import applied
 from chitragupta.core.draft.style.fix import Edit
 from chitragupta.core.draft.style.notes import build_style_notes_write, note_places
 from chitragupta.core.draft.style.occurrences import sentence_at
+from chitragupta.core.draft.style.spelling.actions import (
+    build_style_add_word,
+    build_style_remove_word,
+)
 from chitragupta.webapp._routes._authored import AuthoredRoute, Confirmation
 from chitragupta.webapp._routes._reads import Some, Text
 from chitragupta.webapp._routes._writes import Body
@@ -57,6 +62,10 @@ class Fix(Finding):
 class Dismissal(Finding):
     language: Text | None = None
     reason: Text | None = None
+
+
+class Word(Body):
+    word: Text
 
 
 class Note(Body):
@@ -189,5 +198,32 @@ ROUTES = (
         watched,
         writes=the_draft,
         label="Restore",
+    ),
+    AuthoredRoute(
+        "/api/draft/style/add-word",
+        180,
+        Word,
+        build_style_add_word,
+        lambda b: {"word": b.word},
+        said(
+            "Add to the dictionary?",
+            "This adds “{word}” to content/style/spelling.txt, so no draft of this project "
+            "reports it as misspelt.",
+        ),
+        lambda arguments: [config.SPELLING_WORDS_PATH],
+        label="Add to dictionary",
+    ),
+    AuthoredRoute(
+        "/api/draft/style/remove-word",
+        181,
+        Word,
+        build_style_remove_word,
+        lambda b: {"word": b.word},
+        said(
+            "Remove from the dictionary?",
+            "This takes “{word}” off content/style/spelling.txt, so it is checked again.",
+        ),
+        lambda arguments: [config.SPELLING_WORDS_PATH],
+        label="Remove from dictionary",
     ),
 )

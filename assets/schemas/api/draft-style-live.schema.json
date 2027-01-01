@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:chitragupta:schema:api/draft-style-live",
+  "title": "LivePayload",
+  "type": "object",
+  "properties": {
+    "draft": {
+      "type": "string"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LiveFinding"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "draft",
+    "findings",
+    "warnings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Fix": {
+      "title": "Fix",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "replace",
+            "remove"
+          ],
+          "type": "string"
+        },
+        "replacements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "edits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FixEdit"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "edits"
+      ],
+      "additionalProperties": false
+    },
+    "FixEdit": {
+      "title": "FixEdit",
+      "type": "object",
+      "description": "Replace columns `column` to `end_column` of `line` with `text`: one line, 1-based, inclusive, in code points as Vale's span, and never empty (`end_column` >= `column`). `label` names the choice.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "end_column": {
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "line",
+        "column",
+        "end_column",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "LiveFinding": {
+      "title": "LiveFinding",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "check": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "match": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer"
+        },
+        "column": {
+          "type": "integer"
+        },
+        "end_line": {
+          "type": "integer"
+        },
+        "end_column": {
+          "type": "integer"
+        },
+        "fix": {
+          "$ref": "#/$defs/Fix"
+        }
+      },
+      "required": [
+        "id",
+        "check",
+        "rule",
+        "severity",
+        "message",
+        "match"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

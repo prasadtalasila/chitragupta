@@ -310,6 +310,18 @@ CASES = (
         vale=True,
     ),
     _post(
+        180,
+        "draft/style/add-word",
+        {"word": "cosimulation"},
+        *("draft", "style", "add-word", "cosimulation"),
+    ),
+    _post(
+        181,
+        "draft/style/remove-word",
+        {"word": "cosimulation"},
+        *("draft", "style", "remove-word", "cosimulation"),
+    ),
+    _post(
         83,
         "review/agenda/accept",
         {"draft": SURVEY, "accept": ["{finding}"]},

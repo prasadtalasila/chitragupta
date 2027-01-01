@@ -368,7 +368,8 @@ flowchart TB
 ```
 
 - **Checks and slow verbs** (every `review` report the webapp files, the
-  `review verbatim-cards` read, `review verbatim scan`, `review agenda`,
+  editor's typing checks and spelling suggestions, the `review
+  verbatim-cards` read, `review verbatim scan`, `review agenda`,
   `review support`, `draft render`, `draft dossier declare-author`, `draft
   dossier backups`, and `dossier status` over every draft) each run in a
   process that serves one call (`_spare.py`), and ends itself, with the

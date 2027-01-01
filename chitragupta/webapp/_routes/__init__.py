@@ -45,6 +45,7 @@ from chitragupta.webapp._routes import (
     skeleton_authored,
     skeleton_keep,
     style_authored,
+    style_live,
     topic_graph,
     topic_reads,
 )
@@ -85,6 +86,7 @@ PLAIN = (
     topic_graph,
     profile_cards,
     draft_text,
+    style_live,
     feedback,
     dossier_file,
     review_files,
@@ -102,7 +104,9 @@ def spare_modules() -> tuple[str, ...]:
     """
     builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.pooled]
     homes = {module.__name__ for module in AUTHORED if any(r.pooled for r in module.ROUTES)}
-    return tuple(sorted({*_spare.modules_of([*builders, drain]), *homes}))
+    return tuple(
+        sorted({*_spare.modules_of([*builders, drain, style_live.build_style_live]), *homes})
+    )
 
 
 def add(app: FastAPI) -> None:

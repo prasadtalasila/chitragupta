@@ -375,6 +375,16 @@
             }
           ]
         },
+        "spelling_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "profile_warnings": {
           "type": "array",
           "items": {
@@ -398,6 +408,7 @@
         "findings",
         "proposed_language",
         "vale_error",
+        "spelling_error",
         "profile_warnings",
         "lapsed",
         "silenced"

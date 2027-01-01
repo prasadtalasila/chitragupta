@@ -64,6 +64,7 @@ OLD_ACTIONS_PATH = CONTENT_DIR / "actions.json"
 STYLE_NOTES_DIR = STYLE_DIR / "citekeys"
 OLD_STYLE_NOTES_DIR = CONTENT_DIR / "style-notes"
 PREFERENCES_PATH = STYLE_DIR / "preferences.json"
+SPELLING_WORDS_PATH = STYLE_DIR / "spelling.txt"
 READER_CARDS_DIR = CONTENT_DIR / "profiles" / "readers" / "cards"
 RETRIEVAL_INDEX_PATH = CONTENT_DIR / "retrieval_index.json"
 
@@ -203,6 +204,7 @@ CSL_STYLE_PATH = (PROJECT_ROOT / _CSL_STYLE) if _CSL_STYLE else shipped("assets"
 # Vendored: a check whose rules differ per clone is not a check.
 _VALE_CONFIG = _get("VALE_CONFIG", "style", "vale_config", default="")
 SHIPPED_VALE_CONFIG_PATH = shipped("assets", "vale", "vale.ini")
+SPELLING_CONFIG_PATH = shipped("assets", "vale", "spelling.ini")
 VALE_CONFIG_PATH = (PROJECT_ROOT / _VALE_CONFIG) if _VALE_CONFIG else SHIPPED_VALE_CONFIG_PATH
 
 # A fallback, never an override: the dossier's scope.md wins.

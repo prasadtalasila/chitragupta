@@ -94,8 +94,9 @@ def _findings(
         finding["id"] == ident or any(o["id"] == ident for o in finding["occurrences"])
         for finding in report["findings"]
     )
-    if not found and (report["vale_error"] or report["silenced"]):
-        why = f" {report['vale_error']}" if report["vale_error"] else _hiding()
+    failed = report["vale_error"] or report["spelling_error"]
+    if not found and (failed or report["silenced"]):
+        why = f" {failed}" if failed else _hiding()
         raise UsageRefused(f"No style finding has the id {ident}.{why}")
     return report["findings"]
 

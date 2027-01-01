@@ -1,11 +1,13 @@
-"""`draft style` and its verbs `fix|dismiss|restore`. A verb is told from a draft by the first word:
+"""`draft style` and its verbs. A verb is told from a draft by the first word:
 no draft path under `content/` is one.
 """
 
 import argparse
 import sys
+from collections.abc import Mapping
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 from chitragupta.cli.help_format import ClickParser
 from chitragupta.core.draft.style.actions import (
@@ -18,17 +20,24 @@ from chitragupta.core.draft.style.actions import (
 )
 from chitragupta.core.draft.style.check import StylePayload, build_style
 from chitragupta.core.draft.style.report import report
+from chitragupta.cli.draft import _style_words
 from chitragupta.core.progname import prog_for
-from chitragupta.core.refusals import NotFound, UsageRefused
+from chitragupta.core.refusals import NotFound, ToolMissing, UsageRefused
 
 BUILD = build_style  # pylint: disable=invalid-name
-BUILDS = {"fix": build_style_fix, "dismiss": build_style_dismiss, "restore": build_style_restore}  # pylint: disable=invalid-name
+BUILDS = {  # pylint: disable=invalid-name
+    "fix": build_style_fix,
+    "dismiss": build_style_dismiss,
+    "restore": build_style_restore,
+    **_style_words.BUILDS,
+}
 
 VERB_HELP = {
     "fix": "Apply the fix a finding offers: a group id fixes each live occurrence, "
     "after a snapshot, then gates the draft",
     "dismiss": "Set one occurrence aside in the dossier, so the listing leaves it out",
     "restore": "Bring a dismissed occurrence back",
+    **_style_words.VERB_HELP,
 }
 
 
@@ -37,7 +46,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog=f"{prog_for('draft')} style",
         description="Check a draft's prose against docs/WRITING-STANDARDS.md. "
         "A review aid: it exits 0 whatever it finds. "
-        "`fix`, `dismiss` and `restore` act on one finding by its id.",
+        "`fix`, `dismiss` and `restore` act on one finding by its id; "
+        "`suggest`, `words`, `add-word` and `remove-word` serve the spelling check.",
     )
     parser.add_argument("draft", nargs="+", help="draft(s) under content/")
     parser.add_argument(
@@ -62,6 +72,10 @@ def build_verb_parser(verb: str) -> argparse.ArgumentParser:
     parser = ClickParser(
         prog=f"{prog_for('draft')} style {verb}", description=VERB_HELP[verb] + "."
     )
+    if verb in _style_words.BUILDS:
+        _style_words.add_arguments(parser, verb)
+        parser.add_argument("--json", action="store_true", help="Machine-readable output")
+        return parser
     parser.add_argument("draft", help="the draft under content/")
     what = "a group id or an occurrence id" if verb == "fix" else "an occurrence id"
     parser.add_argument("id", help=f"{what}, as `draft style` prints it")
@@ -92,7 +106,7 @@ def main(argv=None) -> int:
             partial(_build, verb, args),
             RENDERS[verb],
             as_json=args.json,
-            catch=(UsageRefused,),
+            catch=(UsageRefused, ToolMissing),
             progress={"gate_checked": lambda _event: None},
         )
     args = build_parser().parse_args(words)
@@ -105,9 +119,9 @@ def main(argv=None) -> int:
     )
 
 
-def _build(
-    verb: str, args: argparse.Namespace
-) -> StyleFixPayload | StyleDismissPayload | StyleRestorePayload:
+def _build(verb: str, args: argparse.Namespace) -> Mapping[str, Any]:
+    if verb in _style_words.BUILDS:
+        return _style_words.build(verb, args)
     if verb == "fix":
         return build_style_fix(args.draft, args.id, args.with_)
     if verb == "dismiss":
@@ -157,4 +171,9 @@ def render_restore(payload: StyleRestorePayload) -> str:
     return f"restored {row['id']} ({row['rule']} '{row['match']}') in {payload['draft']}\n"
 
 
-RENDERS = {"fix": render_fix, "dismiss": render_dismiss, "restore": render_restore}  # pylint: disable=invalid-name
+RENDERS = {  # pylint: disable=invalid-name
+    "fix": render_fix,
+    "dismiss": render_dismiss,
+    "restore": render_restore,
+    **_style_words.RENDERS,
+}

@@ -90,6 +90,7 @@ def test_every_check_and_every_slow_verb_takes_the_lane():
         "/api/review/agenda",
         "/api/review/verbatim-cards",
         "/api/draft/dossier/backups",
+        "/api/draft/style/suggest",
         "/api/review/reader",
         "/api/review/reader/brief",
     }

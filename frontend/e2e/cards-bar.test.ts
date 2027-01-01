@@ -127,7 +127,11 @@ describe("the selection bar's one row, and cards that close", () => {
   it("hides a card, writing nothing, and Show brings it back", async () => {
     await scrollToAndSelect(page, "obviously slow");
     const sent: string[] = [];
-    const heard = (request: HTTPRequest) => void (request.method() !== "GET" && sent.push(new URL(request.url()).pathname));
+    const heard = (request: HTTPRequest) => {
+      const { pathname } = new URL(request.url());
+      // The typing checks' POST reads only, and follows the typing of the test before.
+      if (request.method() !== "GET" && pathname !== "/api/draft/style/live") sent.push(pathname);
+    };
     const before = await page.$$eval(CARD, (all) => all.length);
     page.on("request", heard);
     await page.$$eval(CARD, (all) => all.find((found) => found.textContent!.includes("DefectMarkers"))!.querySelector<HTMLElement>('[aria-label="Hide for now"]')!.click());

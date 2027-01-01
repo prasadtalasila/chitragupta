@@ -21,6 +21,8 @@ ALWAYS_DENIED = numbers(
     "config wizard",
 )
 EVERY_TIME = numbers(
+    "draft style add-word",
+    "draft style remove-word",
     "draft dossier set-language",
     "draft dossier set-card",
     "draft dossier acronyms-suggest --apply",

@@ -117,6 +117,9 @@ export const CATALOGUE: readonly Step[] = [
       "POST /api/draft/style/fix",
       "POST /api/draft/style/dismiss",
       "POST /api/draft/style/restore",
+      // A spelling card's, in Edit view.
+      "GET /api/draft/style/suggest",
+      "POST /api/draft/style/add-word",
       "GET /api/draft/dossier/style",
       "POST /api/draft/dossier/style/from",
       "GET /api/draft/style-notes/show",

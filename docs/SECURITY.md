@@ -587,7 +587,11 @@ printed for them:
   reach a builder that would write. It bounds every value (a string 1 to
   512 characters, a list at most 64 items, a number within a ceiling) and
   calls the command's builder on the one core thread, under the
-  read-only scope. A read of a verb marked slow on its `Invocation`
+  read-only scope. The editor's spelling check is a `POST`,
+  `/api/draft/style/live`, because it carries the unsaved text: it takes
+  a draft under `content/drafts/` and at most a save's length of text,
+  writes nothing, and runs in a child of its own, as below, as do its
+  suggestions. A read of a verb marked slow on its `Invocation`
   (`review verbatim scan`, `review agenda`, `review support`), and the
   verbatim cards' read, runs instead in a child of its own that runs
   `chitragupta/webapp/_spare_worker.py`'s `main` with the server's

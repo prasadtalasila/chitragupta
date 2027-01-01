@@ -98,6 +98,14 @@ class TestTheProcessContract:
         if out.strip():
             json.loads(out)  # raises if anything else reached stdout
 
+    @pytest.mark.skipif(shutil.which("vale") is None, reason="vale is not installed")
+    def test_a_spelling_finding_is_never_reported(self, style_hook):
+        draft = style_hook.draft("s.md", "We recieve teh data.\n")
+        assert "Spelling" not in style_hook.run(draft).stdout
+        draft = style_hook.draft("t.md", "This is simply teh data.\n")
+        out = style_hook.run(draft).stdout
+        assert "DefectMarkers" in out and "Spelling" not in out
+
     def test_it_never_blocks_whatever_the_draft_says(self, style_hook):
         draft = style_hook.draft("d.md", "This is obviously simple and clearly easy.\n")
         result = style_hook.run(draft)

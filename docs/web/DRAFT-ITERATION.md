@@ -243,7 +243,23 @@ own](REVIEW.md#-style-the-prose-and-the-papers-to-write-like).
 
 `draft style` runs when Edit opens a draft and after each save. Each
 finding's words are underlined in its severity's colour. The filters are
-All, Errors, Warns, Hints and Done. An open finding offers:
+All, Errors, Warns, Hints and Done.
+
+**Spelling is also checked while you type**, a second after you stop, on
+the text in the editor, saved or not. Nothing is written. Once it has
+checked, the browser's own spell checker is turned off, so a word is not
+underlined twice; where the check cannot run, a line under the text says
+why and the browser's checker stays on. An open spelling finding offers:
+
+- **up to five corrections**, fetched when you open the finding; one that
+  is already open, alone on its line, has **Suggest corrections**. A
+  correction replaces only that word, and `Ctrl+Z` takes it back.
+- **Add to dictionary**, which adds the word to
+  `content/style/spelling.txt` for every draft of the project, as `draft
+  style add-word` does, and checks the text again.
+- **Dismiss here**, once the text is saved.
+
+Any other open finding offers:
 
 - **Delete "…"** or **Replace with "…"**, where `draft style` has a fix.
   It changes the text in the editor only. The other findings in that

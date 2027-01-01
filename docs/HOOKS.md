@@ -83,8 +83,9 @@ is a JSON decision on stdout.
 - **`style_check_hook.py`** runs `python -m chitragupta.draft style` on
   the same drafts and hands the findings back. It is silent when there
   are none, and when `vale` is missing the findings that need it are
-  missing too. A draft whose `scope.md` records no `language:` has no
-  dialect rule run; the report says so only above other findings.
+  missing too. It never reports spelling. A draft whose `scope.md`
+  records no `language:` has no dialect rule run; the report says so
+  only above other findings.
 - **`code_standards_hook.py`** is the one hook that is not about a draft:
   it runs `scripts/code_standards.py` on a written `.py` file under
   `chitragupta/` or `scripts/`, and reports a function or module over its

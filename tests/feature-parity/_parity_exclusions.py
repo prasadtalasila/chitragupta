@@ -141,6 +141,10 @@ WEBAPP_ONLY: dict[tuple[str, str], Only] = {
     ("POST", "/api/review/feedback/place"): Only(
         "SUPPORT", "where the comments a page holds now are; a terminal holds none"
     ),
+    ("POST", "/api/draft/style/live"): Only(
+        "EDITOR",
+        "text not saved yet, checked as it is typed; `draft style` checks the saved file",
+    ),
     ("GET", "/api/draft/dossier/file"): Only(
         "EDITOR",
         "a dossier file the human writes, which a terminal opens in an editor",

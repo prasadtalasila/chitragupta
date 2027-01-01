@@ -1,3 +1,4 @@
+import subprocess
 from dataclasses import replace
 
 from chitragupta.core import config_load
@@ -5,6 +6,7 @@ from chitragupta.core.journal import _steps, _transaction
 from chitragupta.core.overlap import doc_index, skipgram
 from chitragupta.core.corpus import pdf_text, reranker, sync_pool
 from chitragupta.core.corpus.discover import _resolve
+from chitragupta.core.draft.style.spelling import check as spelling_check
 from chitragupta.core.draft.style import check as style_check, profile as style_profile
 
 
@@ -27,6 +29,15 @@ def discover_models(monkeypatch, *, embedder=None, cross_encoder=None):
 def vale_run(monkeypatch, run):
     monkeypatch.setattr(style_check, "_run", run)
     monkeypatch.setattr(style_profile, "_run", run)
+    spelling_run(monkeypatch, _nothing_found)
+
+
+def spelling_run(monkeypatch, run):
+    monkeypatch.setattr(spelling_check, "_run", run)
+
+
+def _nothing_found(argv, **kwargs):  # pylint: disable=unused-argument
+    return subprocess.CompletedProcess(argv, 0, stdout="{}", stderr="")
 
 
 def look_run(monkeypatch, run):

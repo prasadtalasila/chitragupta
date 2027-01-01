@@ -687,6 +687,10 @@ Book screen).
 | `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
 | `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
 | `draft dossier set-card` | authored content, after a confirmation | `POST /api/draft/dossier/set-card` |
+| `draft style suggest` | nothing | `GET /api/draft/style/suggest` |
+| `draft style words` | nothing | `GET /api/draft/style/words` |
+| `draft style add-word` | authored content, after a confirmation | `POST /api/draft/style/add-word` |
+| `draft style remove-word` | authored content, after a confirmation | `POST /api/draft/style/remove-word` |
 
 ## ⌨ Every command and flag
 
@@ -1794,6 +1798,26 @@ verbs act on an id, named as the first word; a refusal exits 2:
 | `--dismissed` | off | List only the dismissed occurrences, with their reason and date, and mark one whose sentence has since changed as "no longer in the draft". `--json` carries every occurrence and dismissal either way |
 | `--language TAG` | see below | Check against this dialect for this run only |
 
+**Spelling** is `chitragupta.Spelling`, Vale's English dictionary, which
+accepts British and American forms; the dialect rules tell them apart.
+Code, math, citekeys, URLs, quoted material and the reference list are
+not checked. A word is also accepted when it is in the project's word
+list, the draft's glossary, or an author's surname or a title in your
+ledger. It is a `review` finding, and is left out of `review agenda`,
+the style hook and `draft book assemble`'s style step.
+
+The word list is `content/style/spelling.txt`, one word a line, `#` for
+a comment, matched in any case. `--draft` makes `suggest` follow that
+draft's glossary and dialect. `add-word` and `remove-word` change your
+file, so the approval policy asks an agent first.
+
+| Verb | What it does |
+| --- | --- |
+| `suggest <word> [--draft PATH]` | Prints up to five corrections, or says there is none |
+| `words` | Lists the word list |
+| `add-word <word>` | Adds a word, without a trailing `'s` |
+| `remove-word <word>` | Takes it off |
+
 It cannot be made a gate, not even behind a flag: it measures against
 a `language:` line someone typed, which can be wrong
 ([ARCHITECTURE.md](ARCHITECTURE.md)'s "Layer 4"). The dialect is
@@ -1810,9 +1834,9 @@ it reads as en-GB (en-GB: 0, en-US: 13). To record that:
 ```
 
 **Vale's findings need the `vale` binary on `PATH`** (`chitragupta
-install os-deps`); without it the header says so and the Python checks
-still run. `assets/vale/README.md` lists what the vendored rules
-deliberately leave out.
+install os-deps`); without it the header says so, spelling included,
+and the Python checks still run. `assets/vale/README.md` lists what the
+vendored rules deliberately leave out.
 
 ### 🎯 `chitragupta draft spec`
 

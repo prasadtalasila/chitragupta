@@ -321,7 +321,7 @@ which and why). A sidecar is never committed.
 | `draft retrieve` | BM25 search and evidence windows over the parsed corpus | [RETRIEVAL.md](RETRIEVAL.md) |
 | `draft references` | an IEEE reference list built only from citekeys the draft already cites | [CLI.md](CLI.md) |
 | `draft render` | `.md`, `.tex`, `.pdf`, `.docx` via Pandoc, numbered IEEE-style | [CLI.md](CLI.md) |
-| `draft style` | prose checked against the house writing standards, with a one-step fix where a rule has one; a review aid, never a gate | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) |
+| `draft style` | prose checked against the house writing standards and for spelling, with a one-step fix where a rule has one; a review aid, never a gate | [WRITING-STANDARDS.md](WRITING-STANDARDS.md) |
 | TikZ figures | figures drawn to a documented style from a scaffold per layout; one corrected with a pen is revised from a photo ([MANUAL-FIGURE.md](MANUAL-FIGURE.md)) | [TIKZ-STYLE.md](TIKZ-STYLE.md) |
 
 ### 📕 Book-scale drafting

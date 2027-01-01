@@ -42,6 +42,7 @@ EXCEPTIONS = {
     "draft/scope_md.py": OURS,
     "draft/scope_sections.py": OURS,
     "draft/style/latex.py": VALE,
+    "draft/style/spelling/words.py": "a comment line of the word list, not a draft",
     "draft/style/profile.py": VALE,
     "draft/style/_tables.py": "what in a sentence holds no number",
     "draft/style/_typeset.py": "closed comments only: a broken one still hides its URL",
