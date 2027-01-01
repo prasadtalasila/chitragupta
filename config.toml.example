@@ -862,3 +862,13 @@ min_similarity = 0.35
 # every passage.
 #                                                             Default: 60
 min_passage_chars = 60
+
+[checks]
+# The webapp runs its checks in worker processes it keeps started (33 MB
+# each). Restart the webapp after changing either.
+
+# How many there are; at least 2.                             Default: 3
+workers = 3
+# How many of them slow checks may take at once. Less than workers, so a
+# quick check never waits behind slow ones.                   Default: 2
+slow_workers = 2

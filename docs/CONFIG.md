@@ -438,6 +438,17 @@ many passages it hid and has a control to show them all, and a search
 match inside a hidden passage still counts and shows that passage. `0`
 shows every passage. Nothing but the webapp reads it.
 
+### ⚙ `[checks]` -- the webapp's workers
+
+| Key | Env var | Accepts | Default |
+| --- | --- | --- | --- |
+| `workers` | `CHECKS_WORKERS` | whole number >= 2 | `3` |
+| `slow_workers` | `CHECKS_SLOW_WORKERS` | whole number >= 1, below `workers` | `2` |
+
+The webapp keeps `workers` processes started to run checks, about 33 MB
+each. Slow checks take at most `slow_workers` of them, so a quick check
+never waits behind slow ones.
+
 ## 🔤 How values are parsed
 
 A value a setting does not accept is refused when the command starts:

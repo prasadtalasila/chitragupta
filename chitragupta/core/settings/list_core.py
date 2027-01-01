@@ -246,6 +246,24 @@ def _reports() -> tuple[S, ...]:
             "Shortest passage the webapp shows",
             minimum=0,
         ),
+        S(
+            "checks",
+            "workers",
+            "CHECKS_WORKERS",
+            "int",
+            3,
+            "Processes the webapp runs its checks in",
+            minimum=2,
+        ),
+        S(
+            "checks",
+            "slow_workers",
+            "CHECKS_SLOW_WORKERS",
+            "int",
+            2,
+            "How many of those a slow check may take",
+            minimum=1,
+        ),
     )
 
 

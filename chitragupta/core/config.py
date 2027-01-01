@@ -249,6 +249,20 @@ if WEBAPP_MIN_PASSAGE_CHARS < 0:
     )
 
 
+# The webapp's worker processes; slow calls are capped below that, so a quick one always has room.
+CHECK_WORKERS = _get_positive_int("CHECKS_WORKERS", "checks", "workers", default=3)
+SLOW_CHECK_WORKERS = _get_positive_int("CHECKS_SLOW_WORKERS", "checks", "slow_workers", default=2)
+if CHECK_WORKERS < 2:
+    raise config_load.ConfigValueError(
+        f"checks/workers (or CHECKS_WORKERS) must be at least 2, not {CHECK_WORKERS!r}."
+    )
+if SLOW_CHECK_WORKERS >= CHECK_WORKERS:
+    raise config_load.ConfigValueError(
+        "checks/slow_workers (or CHECKS_SLOW_WORKERS) must be less than checks/workers"
+        f" ({CHECK_WORKERS}), not {SLOW_CHECK_WORKERS!r}."
+    )
+
+
 def content_paths() -> dict[str, Path]:
     """Each path constant under `CONTENT_DIR`, by name, as its place there. The tests' sandbox moves
     every one of these, so a new constant needs no line of its own there.
