@@ -33,6 +33,9 @@ class FakeEmbedder:
         self.encoded.append(list(texts))
         return list(texts)
 
+    def encode_source(self, citekey, texts):
+        return self.encode(texts)
+
     def encode_lists(self, texts):
         return [[float(len(t))] for t in texts]
 
