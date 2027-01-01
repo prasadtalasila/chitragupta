@@ -9,7 +9,7 @@ how the text is built.
 
 - Raise the need
 - Announce the route and keep to it
-- Climb by repair (each version adds only what the last one could not do)
+- Let a plausible attempt fail, then repair it
 - Set the options side by side, in the same terms
 - Close with a summary
 - Hand the work to the reader

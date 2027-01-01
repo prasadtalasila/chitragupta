@@ -5,7 +5,7 @@ basis = "Combined from the catalogue to follow a card that was tried on one chap
 never_say = ["repair", "mend", "fault", "price"]
 
 [shape.textbook-chapter]
-chapter_order = ["CA2", "CA3", "CA4", "WE18", "CA8", "CA9"]
+chapter_order = ["CA2", "CA3", "WE1", "WE18", "CA8", "CA9"]
 section_order = ["SA2", "EG1", "WE19", "SA5", "SA6", "WE2", "EX2"]
 
 [[prefers]]
@@ -35,10 +35,6 @@ core = true
 id = "WE20"
 where = "anywhere"
 core = true
-
-[[prefers]]
-id = "CA4"
-note = "Each version adds only what the last one could not do."
 
 [[prefers]]
 id = "EG1"
