@@ -1,6 +1,6 @@
 # Stop a waiting or running check (#1808)
 
-Status: **design, waiting for approval.** Adds to
+Status: **approved 2027-01-01** (Opus review, changes folded in). Adds to
 [1809-save-checks.md](1809-save-checks.md), which stays the design for
 stopping, the queue and what is never stoppable.
 
@@ -19,38 +19,43 @@ text it never read.
 
 ## Design
 
-**One filing step in the core.** A builder that files a report does it
-inside one context. On entry it takes the draft's digest, before the
-draft is read. Every file (`.md`, renders, `.json`, `.run.json`) is
-written to a staging folder. On success the files are moved into place.
-The moves are one by one, so a stop during them is the only partial case,
-and it lasts milliseconds. The CLI uses the same builders, so Ctrl-C
-there leaves the previous report too.
+**One filing step in the core.** Every review builder that files a report
+(all but `reader`, which an agent runs and the webapp never queues) runs
+inside one context. On entry it takes the draft's digest, before the draft
+is read. Every file (renders, `.md`, `.json`, `.run.json`) is written to a
+hidden folder of this run's own beside the reports, and on success moved into
+place, in that order. Nothing deletes an older render: the page already hides
+one that is older than the `.md`. A builder called by another (`agenda`'s
+refresh) commits on its own.
 
-A check that runs other checks (`agenda`) keeps each one that finished.
+**A stop against a commit.** The worker closes a commit gate before it stops.
+A closed gate discards the staged files. Once the outermost moves have
+started, the stop leaves the call to answer normally.
 
-**Digest.** The JSON records the digest of the draft's bytes. A report is
-stale when it differs from the draft on disk; a report with no digest is
-judged by file time. A later rewrite of a filed report (`agenda
---accept`, reader marking) keeps the recorded digest.
+**Digest.** The filed JSON records the digest of the draft the run started
+from. A report is stale when it differs from the draft on disk (report list,
+cards, agenda sources, the agenda step); a report with no digest is judged by
+file time. Reader reports keep their own digest per part.
 
-**Stop.** One route takes a draft and a check. A waiting run is removed.
-A running one has its worker's input closed. The original request is
-answered as **stopped**, which the page does not show as a failure. The
-drain, backups and reads cannot be stopped.
+**Stop.** One route takes a draft and a check, finds the write claimed in
+flight for them, and stops its call. A waiting call is withdrawn. A running
+one has its worker's input closed. The original request is refused with the
+reason `stopped` only when no answer arrived. Reads, confirmations, the drain
+and backups cannot be stopped.
 
-**Child programs.** `pdftotext` and the `pandoc` fragment call are started
-the same way as the TeX engine's programs, so a stop ends them too.
+**Child programs.** `pdftotext` (both calls), the `pandoc` fragment call and
+the figure check's `lualatex` are started like the TeX engine's programs, so
+a stop ends them. The probes that take milliseconds are left as they are.
 
-**Where Stop shows.** The Checks page (the running check, and "Run all"),
-the Source cards' `support` run and the Verbatim cards' full run. It is
-webapp only: the CLI has Ctrl-C.
+**Where Stop shows.** The Checks page (the running check, and "Run all"), the
+Source cards' `support` run and the Verbatim cards' full run. It is webapp
+only: the CLI has Ctrl-C.
 
 ## Also in this PR
 
 - A single **Run** files Markdown and JSON only. **Make the PDF** and the
   options form still render. An older PDF stays on disk and is no longer
-  offered.
+  offered. A later automatic re-file renders only what is still current.
 - The full-queue refusal no longer says "slow commands".
 - A finished call frees only its own duplicate guard, so a resubmitted
   read keeps its guard.
@@ -60,7 +65,9 @@ webapp only: the CLI has Ctrl-C.
 ## Done when
 
 - Stop ends the running check and the programs it started.
-- A stopped run leaves the previous report unchanged.
+- A stopped run leaves the previous report unchanged, and is shown as
+  stopped, not failed.
+- Every report records its digest, and staleness is judged by it.
 - Line and branch coverage stays at 100%.
 - No citekey is generated, guessed or rewritten.
 
