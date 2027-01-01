@@ -1,4 +1,5 @@
 import shutil
+import threading
 
 import pytest
 
@@ -31,3 +32,14 @@ def test_a_draft_outside_the_drafts_is_refused(project, client, draft):
 
 def test_text_over_the_bound_is_refused(project, client):
     assert _check(client, text="a" * 1_000_001).status_code in (413, 422)
+
+
+@pytest.mark.skipif(shutil.which("vale") is None, reason="vale is not installed")
+def test_a_typing_run_does_not_wait_for_the_core_thread(project, client):
+    release = threading.Event()
+    held = client.app.app.state.core.submit(release.wait, 60)
+    try:
+        assert _check(client).status_code == 200
+        assert not held.done()
+    finally:
+        release.set()

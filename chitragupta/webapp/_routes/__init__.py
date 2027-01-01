@@ -104,7 +104,7 @@ def spare_modules() -> tuple[str, ...]:
     """
     builders = [r.builder for module in READS + WRITES for r in module.ROUTES if r.pooled]
     homes = {module.__name__ for module in AUTHORED if any(r.pooled for r in module.ROUTES)}
-    return tuple(sorted({*_spare.modules_of([*builders, drain]), *homes}))
+    return tuple(sorted({*_spare.modules_of([*builders, drain, style_live.build_style_live]), *homes}))
 
 
 def add(app: FastAPI) -> None:
