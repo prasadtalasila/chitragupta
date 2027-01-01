@@ -88,7 +88,7 @@ class ProfileFault(NamedTuple):
 def parsed(raw: Mapping[str, object]) -> tuple[AuthorProfile | None, list[ProfileFault]]
 ```
 
-- [ ] **Step 1: Write the failing tests.** The design's `build-and-repair`
+- [x] **Step 1: Write the failing tests.** The design's `build-and-repair`
   example gives every field. One fault each, naming the key, for: a missing
   `title`, `summary`, `genres` or `prefers`; an empty `prefers`; an unknown key
   at the top, in `[[prefers]]`, in `[[avoids]]` and in `[shape.<genre>]`;
@@ -97,10 +97,10 @@ def parsed(raw: Mapping[str, object]) -> tuple[AuthorProfile | None, list[Profil
   words; genre `research-paper`, whose text says that the catalogue has no
   column for it; a `[shape.survey]` when `genres` does not list `survey`; an empty
   `[shape.survey]`.
-- [ ] **Step 2: Run them.** Expected: an import error.
-- [ ] **Step 3: Implement** with `table`, `every`, `one_of` and `line` of
+- [x] **Step 2: Run them.** Expected: an import error.
+- [x] **Step 3: Implement** with `table`, `every`, `one_of` and `line` of
   `_fields.py`.
-- [ ] **Step 4: Run them.** Expected: pass. **Step 5: Commit** "Read an author
+- [x] **Step 4: Run them.** Expected: pass. **Step 5: Commit** "Read an author
   profile from TOML".
 
 ### Task 2: Hold a profile against the catalogue
@@ -112,7 +112,7 @@ def parsed(raw: Mapping[str, object]) -> tuple[AuthorProfile | None, list[Profil
 `def against(profile: AuthorProfile, catalogue: Catalogue) -> list[ProfileFault]`.
 It reports every fault, in the order of the file.
 
-- [ ] **Step 1: Write the failing tests.** Each names the id, and a genre fault
+- [x] **Step 1: Write the failing tests.** Each names the id, and a genre fault
   gives the catalogue's reason:
   - an unknown id in `prefers`, `avoids` and a shape; `PF20` says that a mistake
     is a check on a draft and cannot be chosen; `WS1` says that shapes of a whole
@@ -126,9 +126,9 @@ It reports every fault, in the order of the file.
   - a shape that does not suit its genre, with every reason of `unsuited`;
   - a shape with a step that the profile avoids;
   - a sound profile gives `[]`.
-- [ ] **Step 2: Mend `unsuited`** in `catalogue.py` so that it gives each reason
+- [x] **Step 2: Mend `unsuited`** in `catalogue.py` so that it gives each reason
   once. First a failing test: for CS4 in a survey, EX1 is named once.
-- [ ] **Step 3: Implement, run, commit** "Check an author profile against the
+- [x] **Step 3: Implement, run, commit** "Check an author profile against the
   catalogue".
 
 ### Task 3: The store, shared with the reader cards
@@ -153,20 +153,20 @@ def build_author_delete(name: str) -> AuthorWritten
 def author_check_verdict(payload) -> int
 ```
 
-- [ ] **Step 1: Move,** with no change of behaviour, what `cards.py` does about
+- [x] **Step 1: Move,** with no change of behaviour, what `cards.py` does about
   names, places, symlinks, bytes, hiding, copying and deleting into a `Store`
   that is given its two folders, its suffix, its noun and its reserved names. Run
   `tests/core/profile/test_cards.py`, `tests/cli/profile` and
   `tests/webapp/test_profile_cards_routes.py`. Expected: they pass unchanged.
   Commit "Share the store of reader cards".
-- [ ] **Step 2: Write the failing tests of `authors.py`:** list, show, check,
+- [x] **Step 2: Write the failing tests of `authors.py`:** list, show, check,
   copy and delete for a sample, for one's own, and for one that hides a sample;
   a copy to a name in use and a delete of a sample are refused; `techniques` is
   refused as a name, because the file of the author's own techniques stands in
   that folder and is never listed as a profile; bad TOML, bytes that are not
   UTF-8 and a symlink each leave the others listed; a broken `techniques.toml`
   gives one note, and a profile that names a broken `X-` id is told so.
-- [ ] **Step 3: Implement, run, commit** "Keep author profiles beside their
+- [x] **Step 3: Implement, run, commit** "Keep author profiles beside their
   samples".
 
 ### Task 4: The card
@@ -195,12 +195,12 @@ The card is Markdown, in this order. A part with nothing in it is left out.
 | `## Take care` | for each strained rule: the technique's name, the rule's text and its `when` |
 | `## Ask the author, never invent` | each choice that needs true material or standing. For open fiction: "an invented case must be plainly invented, and no evidence rests on it" |
 
-- [ ] **Step 1: Write the failing tests:** one for each part, on a small
+- [x] **Step 1: Write the failing tests:** one for each part, on a small
   catalogue; an unlisted genre is refused, and the message names the genres that
   the profile suits; no id such as `WE1` and no rule number appears in a card;
   the same inputs give the same text; `rules.toml` equals the lines of
   `rule-numbers.md` and holds exactly the rules that the catalogue strains.
-- [ ] **Step 2: Implement, run, commit** "Compute an author card from a profile
+- [x] **Step 2: Implement, run, commit** "Compute an author card from a profile
   and a genre".
 
 ### Task 5: The five samples, and the commands
@@ -235,23 +235,23 @@ list`, `show`, `check` and `card` read (tier 1, `_RD`); `profile author copy` an
 `delete` ask a person (tier 4, `_HUMAN`). Until the webapp phase they stand in
 `NO_ROUTE`, which that phase empties again.
 
-- [ ] **Step 1: Write the failing tests:** each sample passes its check; every
+- [x] **Step 1: Write the failing tests:** each sample passes its check; every
   sample has a card for each of its genres, and no card holds the name of a
   technique that its genre forbids; each command's text and `--json`; `technique
   list` filters by `--family` and `--genre`; `technique show` of a technique, an
   alias, a shape, a mistake and an unknown id; `author check` exits 1 on a fault.
-- [ ] **Step 2: Implement** the samples and commands; run `python -m
+- [x] **Step 2: Implement** the samples and commands; run `python -m
   scripts.gen_schemas`.
-- [ ] **Step 3: Show the owner** the generated textbook cards of
+- [x] **Step 3: Show the owner** the generated textbook cards of
   `rule-and-practice` and `plain-guide` beside the two hand-made ones, and wait.
   The trial was made with the hand-made ones, so the owner decides whether the
   generated ones say the same.
 - [ ] **Step 4: Replace the two hand-made cards** with the generated text, and
   add a test that fails when either is out of date.
-- [ ] **Step 5: Write the pages.** `docs/AUTHOR-PROFILES.md` is a how-to: choose,
+- [x] **Step 5: Write the pages.** `docs/AUTHOR-PROFILES.md` is a how-to: choose,
   copy, edit, check, print a card, add a technique of your own. The communication
   model takes the one meaning of *author profile*: a named way of writing a book.
-- [ ] **Step 6: Run** the command, policy, parity, schema and docs tests, and
+- [x] **Step 6: Run** the command, policy, parity, schema and docs tests, and
   commit "Add author profiles, their cards and their commands".
 
 ## Part B: a check for eight mistakes

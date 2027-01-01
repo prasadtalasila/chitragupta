@@ -511,7 +511,8 @@ for a command is drawn from that command's own parser.
 Each module of `core/policy/`, by what it decides:
 
 - **The table and the verdict.** `rows.py`: the tier table, one row per
-  command and per mode a flag selects; `_row.py`: the form of a row. `display.py`: each verb's options
+  command and per mode a flag selects; `_row.py`: the form of a row.
+  `display.py`: each verb's options
   that select no row. `actions.py`: the action, the project layout and
   the decision. `decide.py`: `decide`, for one tool call. `several.py`:
   `decide_all`, one answer for a request that makes several calls, and

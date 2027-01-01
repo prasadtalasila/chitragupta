@@ -61,6 +61,7 @@ class _Card:
             for shape in [*shapes, *self.sections]
             for step in entries.steps(catalogue, shape)
         ]
+        self.ordered = frozenset(steps)
         self.chosen = [self._technique(key) for key in dict.fromkeys([*self.preferred, *steps])]
 
     def _technique(self, key: str) -> Technique:
@@ -118,9 +119,11 @@ class _Card:
         return f"{_fill(CHECKS)}\n\n{_bullets(lines)}" if lines else ""
 
     def others(self) -> str:
+        """A step that the order already names is left out, unless the profile says more of it."""
         return _bullets(
             f"{_ended(found.does)}{' ' + _ended(each.note) if each.note else ''}"
             for found, each in self._choices(False)
+            if each.note or found.id not in self.ordered
         )
 
     def avoid(self) -> str:

@@ -106,6 +106,14 @@ def test_the_other_choices_are_used_only_where_needed(shipped):
     )
 
 
+def test_a_step_already_in_the_order_is_not_asked_for_twice(shipped):
+    plain, noted = Prefers("CA8", "chapter", False, ""), Prefers("CA2", "chapter", False, "Early.")
+    said = part(
+        text(shipped, plain, noted, **orders("CS1")), "Use one only where the passage needs it"
+    )
+    assert said == "- Raise the need, difficulty or question that the chapter will meet. Early."
+
+
 def test_a_part_with_nothing_in_it_is_left_out(shipped):
     said = text(shipped)
     for title in ("Avoid", "Take care", "Ask the author, never invent", "Order inside a section"):
