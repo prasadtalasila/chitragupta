@@ -7,6 +7,7 @@ reader is not told how the text is built.
 
 ## Chapter order
 
+- The genre's own opening: Background, then Learning Objectives
 - Open on a scene, a voice or history
 - Announce the route and keep to it
 - Say which hard parts can wait (say where the main line resumes)
@@ -42,24 +43,6 @@ Each check is for you, before you finish a section. Do not write it in the text.
 
 - Derive once, then hand over the tool. Give a formula, say what it means, and
   use it.
-
-## Required by the genre
-
-- Raise the need.
-- Open on a need, a scene or a question.
-- Gather the case into a rule.
-- Work one case through.
-- A concrete case before the rule.
-- Give the reason for each step.
-- State aims and serve each one.
-- Something to try while reading.
-- Fade the support.
-- Answer at once, with the reason.
-- Give hints or solutions, and say which.
-- Label each exercise.
-- Admit what is left out.
-- Weight without exclamation marks.
-- Build only on what has been taught.
 
 ## Take care
 

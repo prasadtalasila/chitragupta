@@ -39,9 +39,9 @@ chitragupta profile author card rule-and-practice --genre textbook-chapter
 
 The card gives the order of the chapter and of a section, about three core
 choices with a check for each, choices to use only where a passage needs them,
-and what to avoid. It names what the genre demands, which standards a choice can
-strain, and what only you can supply, such as an opinion. A profile gives no card
-for a genre it does not list.
+and what to avoid. It names which standards a choice can strain, and what only
+you can supply, such as an opinion. What the genre itself demands is left to the
+genre's own rules. A profile gives no card for a genre it does not list.
 
 The card is nothing but the combination that the profile makes, so another
 combination gives another card. In the order, a note of yours stands in brackets
@@ -62,7 +62,7 @@ genres = ["textbook-chapter"]
 never_say = ["case", "rule"]
 
 [shape.textbook-chapter]
-chapter_order = ["CA2", "EX1", "sections", "CA8", "CA9"]
+chapter_order = ["CA2", "sections", "CA8", "CA9"]
 section_order = ["EG1", "SA5", "EX14"]
 
 [[prefers]]

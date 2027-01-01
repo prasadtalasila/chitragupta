@@ -7,8 +7,8 @@ text is built.
 
 ## Chapter order
 
+- The genre's own opening: Background, then Learning Objectives
 - Raise the need (a question the reader cannot answer yet)
-- State aims and serve each one
 - Its sections
 - Answer the opening question
 - Close with a summary
@@ -48,20 +48,6 @@ Each check is for you, before you finish a section. Do not write it in the text.
 
 - Explain by something ordinary. Stay with the chapter's own example and its
   numbers.
-
-## Required by the genre
-
-- Open on a need, a scene or a question.
-- Give the reason for each step.
-- Something to try while reading.
-- Fade the support.
-- Answer at once, with the reason.
-- Give hints or solutions, and say which.
-- Label each exercise.
-- Admit what is left out.
-- Voice the reader's question or objection.
-- Weight without exclamation marks.
-- Build only on what has been taught.
 
 ## Ask the author, never invent
 

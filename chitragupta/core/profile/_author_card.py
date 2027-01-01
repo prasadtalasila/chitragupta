@@ -21,9 +21,8 @@ WORDS = {
 # These fix how the text opens and ends, whatever the shape between.
 FRAMED = frozenset({"survey", "thesis-chapter", "deep-research"})
 OPENING = "The genre's four opening moves"
+TEXTBOOK_OPENING = "The genre's own opening: Background, then Learning Objectives"
 ENDING = "An answer to the opening's problem, and a concrete next question"
-# What those two already do.
-FRAME = frozenset({"CA2", "TH5", "CA10"})
 CHECKS = "Each check is for you, before you finish a section. Do not write it in the text."
 INVENTED = "An invented case must be plainly invented, and no evidence rests on it."
 
@@ -103,7 +102,10 @@ class _Card:
         )
 
     def chapter_order(self) -> str:
-        names = self._names(self.chapter) or ["Keep the genre's own order"]
+        names = self._names(self.chapter)
+        if names and self.genre == "textbook-chapter":
+            names = [TEXTBOOK_OPENING, *names]
+        names = names or ["Keep the genre's own order"]
         if self.genre in FRAMED:
             names = [OPENING, *names, ENDING]
         return _bullets(names)
@@ -142,14 +144,6 @@ class _Card:
             for each in self.profile.avoids
         )
 
-    def required(self) -> str:
-        named = {each.id for each in self.chosen} | (FRAME if self.genre in FRAMED else set())
-        return _bullets(
-            _ended(each.name)
-            for each in self.catalogue.techniques.values()
-            if each.fit[self.genre] == "must" and each.id not in named
-        )
-
     def _strained(self, each: Technique, strain: Strain) -> str:
         when = f", if {strain.when}" if strain.when else ""
         rule = self.catalogue.rules.get(strain.rule, f"{strain.rule} of the writing standards")
@@ -184,7 +178,6 @@ def card(profile: AuthorProfile, genre: str, catalogue: Catalogue) -> str:
         "Core": made.core(),
         "Use one only where the passage needs it": made.others(),
         "Avoid": made.avoid(),
-        "Required by the genre": made.required(),
         "Take care": made.care(),
         "Ask the author, never invent": made.ask(),
     }

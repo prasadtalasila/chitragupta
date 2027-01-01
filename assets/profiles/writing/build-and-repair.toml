@@ -24,7 +24,7 @@ note = "Tell this story once, in one section, as its worked case."
 id = "WE18"
 where = "chapter"
 core = true
-note = "Say what each gives, costs and cannot do."
+note = "Use one table in the chapter: what each gives, costs and cannot do."
 
 [[prefers]]
 id = "WE7"
@@ -39,6 +39,10 @@ core = true
 [[prefers]]
 id = "EG1"
 note = "In everyday words."
+
+[[prefers]]
+id = "SA6"
+note = "About one for each 1,000 words of the chapter, not one in every section."
 
 [[prefers]]
 id = "EX2"

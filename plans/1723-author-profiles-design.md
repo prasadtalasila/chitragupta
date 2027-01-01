@@ -240,15 +240,14 @@ fails when one of those is out of date.
    fixes the opening or the ending, that stands**, and the shape orders what lies
    between. A survey, a thesis chapter and a deep-research report open in four
    moves and end on the opening's problem and a next question. The card prints
-   those first and last, so there is one order and not two.
+   those first and last, so there is one order and not two. For a textbook chapter
+   it prints Background and Learning Objectives first.
 2. **Core choices**, about three, by place: what to do, the note, and the check.
 3. **Where they fit**: the other choices, with the line "use one only where the
    passage needs it".
 4. **Avoid.**
-5. **Required by the genre**: what it demands and the profile does not name, in
-   one line each.
-6. **Take care**: the standard beside each technique that strains one.
-7. **Ask the author, never invent**: each choice that needs true material or
+5. **Take care**: the standard beside each technique that strains one.
+6. **Ask the author, never invent**: each choice that needs true material or
    standing.
 
 It opens with the order of precedence: standards and genre, then the reader,
@@ -295,7 +294,8 @@ A selection must drop what its listed genres forbid before it ships:
 | `rule-and-practice` | EX6, EG7 (tutorial) |
 | `principle-then-product` | CA9, EX8 (thesis chapter) |
 
-What a textbook needs comes back through *Required by the genre*.
+What a genre demands is not on the card (owner, 2027-01-01): the drafting skill
+asks for it already.
 
 The draft selections, before those changes:
 

@@ -42,7 +42,7 @@ def part(said, title):
 
 def test_each_step_of_an_order_is_a_line_of_a_list(shipped):
     said = text(shipped, **orders("CS1"))
-    assert "## Chapter order\n\n- Raise the need\n- Announce the route and keep to it\n" in said
+    assert "\n- Raise the need\n- Announce the route and keep to it\n" in said
 
 
 def orders(chapter="", sections=(), genre="textbook-chapter"):
@@ -72,6 +72,7 @@ def test_with_no_shape_the_order_is_the_genres(shipped):
 
 def test_a_shape_gives_the_order_in_words(shipped):
     assert part(text(shipped, **orders("CS1")), "Chapter order") == (
+        "The genre's own opening: Background, then Learning Objectives > "
         "Raise the need > Announce the route and keep to it > Climb by repair > "
         "Show the fault that the repair creates > Close with a summary > "
         "Hand the work to the reader"
@@ -92,12 +93,11 @@ def test_a_genre_that_fixes_its_ends_keeps_them(shipped, shape):
     assert said.endswith("> An answer to the opening's problem, and a concrete next question")
 
 
-def test_what_the_fixed_ends_already_do_is_not_required_again(shipped):
-    said = part(text(shipped, genre="thesis-chapter"), "Required by the genre")
-    for name in ("Raise the need", "Answer the opening question", "Hand over to the next chapter"):
-        assert name not in said
-    assert "Admit what is left out" in said
-    assert "Raise the need" in part(text(shipped), "Required by the genre")
+def test_what_the_genre_demands_is_left_to_the_genre(shipped):
+    for genre in ("textbook-chapter", "thesis-chapter"):
+        said = text(shipped, genre=genre)
+        assert "## Required by the genre" not in said
+        assert "Admit what is left out" not in said
 
 
 def test_two_orders_of_a_section_say_when_each_is_used(shipped):
@@ -156,8 +156,8 @@ def test_an_order_of_ones_own_is_told_in_its_order(shipped):
     own = Order("", (), ("CA2", "EX1", "sections", "TH5"), ("SA3", "SA5"))
     said = text(shipped, shapes={"textbook-chapter": own})
     assert part(said, "Chapter order") == (
-        "Raise the need > State aims and serve each one > Its sections > Answer the opening "
-        "question"
+        "The genre's own opening: Background, then Learning Objectives > Raise the need > "
+        "State aims and serve each one > Its sections > Answer the opening question"
     )
     assert part(said, "Order inside a section") == (
         "A concrete case before the rule > Gather the case into a rule"
@@ -170,17 +170,11 @@ def test_a_note_on_a_step_stands_beside_it(shipped):
     own = Order("", (), ("CA5", "CA4"), ())
     said = text(shipped, noted, core, shapes={"textbook-chapter": own})
     assert part(said, "Chapter order") == (
+        "The genre's own opening: Background, then Learning Objectives > "
         "Principle, then the real system (with numbers) > Climb by repair"
     )
     assert "Slowly." in part(said, "Core")
     assert part(said, "Use one only where the passage needs it") is None
-
-
-def test_the_genres_demands_that_the_profile_does_not_name(shipped):
-    said = part(text(shipped, **orders("CS1")), "Required by the genre")
-    assert "State aims and serve each one" in said
-    assert "Hand the work to the reader" not in said
-    assert "Admit what is left out" in said
 
 
 def test_a_strained_standard_is_given_in_words(shipped):

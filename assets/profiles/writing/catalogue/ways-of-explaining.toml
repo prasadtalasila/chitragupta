@@ -196,7 +196,7 @@ tutorial = "must not"
 [WE19]
 name = "Define a term in plain words, with its limit, before you use it"
 does = "Say what the new term means in everyday words, and what it does not cover, before the text relies on it"
-check = "The first use comes after the definition, and the definition says where it stops"
+check = "The first use comes after the definition, titles and learning objectives apart, and the definition says where it stops"
 tier = "sensor"
 reader = "new to them"
 needs = "nothing"
@@ -205,7 +205,7 @@ rules = ["§2.2"]
 [WE20]
 name = "Keep sums and set questions out of the running text"
 does = "Put each calculation in a worked example, and each question that the reader is to answer in a block of its own"
-check = "No paragraph of the running text asks the reader to work something out"
+check = "No paragraph of the running text asks the reader to work something out; a last step left to the reader stands in a block of its own"
 tier = "sensor"
 reader = "new to them"
 needs = "nothing"

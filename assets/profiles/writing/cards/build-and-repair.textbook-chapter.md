@@ -7,6 +7,7 @@ how the text is built.
 
 ## Chapter order
 
+- The genre's own opening: Background, then Learning Objectives
 - Raise the need
 - Announce the route and keep to it
 - Let a plausible attempt fail, then repair it
@@ -20,7 +21,8 @@ how the text is built.
 - A concrete case before the rule (in everyday words)
 - Define a term in plain words, with its limit, before you use it
 - Gather the case into a rule
-- Work one case through
+- Work one case through (about one for each 1,000 words of the chapter, not one
+  in every section)
 - State the cost and the limit
 - Something to try while reading (in a Check yourself block)
 
@@ -31,21 +33,23 @@ Each check is for you, before you finish a section. Do not write it in the text.
 - Section: say what the new term means in everyday words, and what it does not
   cover, before the text relies on it. It follows the first case, and comes
   before any story of a failed attempt. Check: the first use comes after the
-  definition, and the definition says where it stops.
+  definition, titles and learning objectives apart, and the definition says
+  where it stops.
 - Chapter: show the first idea a sensible person would have, the case that
   breaks it, and the smallest repair. Tell this story once, in one section, as
   its worked case. Check: the failed attempt is on the page, and the repair
   changes only what failed.
 - Chapter: describe each option by the same few questions, in the same order,
-  before you choose. Say what each gives, costs and cannot do. Check: every
-  option answers the same questions, and none has a point that the others leave
-  out.
+  before you choose. Use one table in the chapter: what each gives, costs and
+  cannot do. Check: every option answers the same questions, and none has a
+  point that the others leave out.
 - Anywhere: order the parts so that each uses only what earlier parts gave.
   Check: list what each part needs; every item was taught earlier, or the text
   says where it comes.
 - Anywhere: put each calculation in a worked example, and each question that the
   reader is to answer in a block of its own. Check: no paragraph of the running
-  text asks the reader to work something out.
+  text asks the reader to work something out; a last step left to the reader
+  stands in a block of its own.
 
 ## Use one only where the passage needs it
 
@@ -56,17 +60,6 @@ Each check is for you, before you finish a section. Do not write it in the text.
 - Say what goes wrong, why, and what to do in its place.
 - Ask what happens when one thing in a studied example changes. Among the
   exercises, not in the text.
-
-## Required by the genre
-
-- Give the reason for each step.
-- State aims and serve each one.
-- Fade the support.
-- Answer at once, with the reason.
-- Give hints or solutions, and say which.
-- Label each exercise.
-- Voice the reader's question or objection.
-- Weight without exclamation marks.
 
 ## Take care
 

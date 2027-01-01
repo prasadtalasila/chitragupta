@@ -60,8 +60,8 @@ The marks of the books are kept apart, for
 | <a id="we16"></a>WE16 | **Move side matter out of the main line.** Put history, tools, rival terms and extra theory into boxes, margins or footnotes | The main text reads without the boxes, and no box corrects it |
 | <a id="we17"></a>WE17 | **Follow one premise to its end.** Take a rule or a "suppose", and work out step by step what must follow | Each step follows from the one before, and the end is a result the reader must judge |
 | <a id="we18"></a>WE18 | **Set the options side by side, in the same terms.** Describe each option by the same few questions, in the same order, before you choose | Every option answers the same questions, and none has a point that the others leave out |
-| <a id="we19"></a>WE19 | **Define a term in plain words, with its limit, before you use it.** Say what the new term means in everyday words, and what it does not cover, before the text relies on it | The first use comes after the definition, and the definition says where it stops |
-| <a id="we20"></a>WE20 | **Keep sums and set questions out of the running text.** Put each calculation in a worked example, and each question that the reader is to answer in a block of its own | No paragraph of the running text asks the reader to work something out |
+| <a id="we19"></a>WE19 | **Define a term in plain words, with its limit, before you use it.** Say what the new term means in everyday words, and what it does not cover, before the text relies on it | The first use comes after the definition, titles and learning objectives apart, and the definition says where it stops |
+| <a id="we20"></a>WE20 | **Keep sums and set questions out of the running text.** Put each calculation in a worked example, and each question that the reader is to answer in a block of its own | No paragraph of the running text asks the reader to work something out; a last step left to the reader stands in a block of its own |
 
 <!-- end catalogue -->
 
