@@ -44,8 +44,8 @@ class Before(NamedTuple):
     notes: list[str]
 
 
-def nothing_taught(book: str | None = None, notes: list[str] | None = None) -> Taught:
-    return {"terms": [], "no_glossary": [], "drafts": [], "book": book, "notes": notes or []}
+def nothing_taught(book: str | None, notes: list[str]) -> Taught:
+    return {"terms": [], "no_glossary": [], "drafts": [], "book": book, "notes": notes}
 
 
 UNREADABLE = (DossierError, unit.UnitError, OSError, UnicodeDecodeError)

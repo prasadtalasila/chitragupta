@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bufferKey, buffers } from "@/editor/buffers";
 import { useConfirmStore } from "@/stores/confirm";
 import { useLayoutStore } from "@/stores/layout";
+import { useStepsStore } from "@/stores/steps";
 
 import { answer } from "./corpus-data";
 import { stubResizeObserver, unmountAll } from "./helpers";
@@ -108,6 +109,24 @@ describe("the reader card above Scope", () => {
     await vi.waitFor(() => expect(words()).toContain("2 words marked as known"));
     await vi.waitFor(() => expect(shown()).toContain("card: mine"));
     expect(useLayoutStore().consoleShown).toBe(false);
+  });
+
+  it("goes back on Cancel to the card last written, where the steps could not be read after it", async () => {
+    const { fetcher } = await scope(null);
+    const before = fetcher.getMockImplementation()!;
+    let written = false;
+    fetcher.mockImplementation(((path: string) => {
+      if (path === ROUTE) written = true;
+      return written && path.includes("steps=true") ? answer({}, 500) : before(path);
+    }) as typeof before);
+    await picked("mine");
+    await useConfirmStore().go();
+    await vi.waitFor(() => expect(useStepsStore().drafts[DRAFT]!.state).toBe("error"));
+    expect(chosen()).toBe("ECE + ME (yours)");
+    await picked("ece");
+    useConfirmStore().cancel();
+    await settle();
+    expect(chosen()).toBe("ECE + ME (yours)");
   });
 
   it("sends null for No card, and goes back to the card on Cancel", async () => {

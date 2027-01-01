@@ -154,7 +154,7 @@ describe("Read as…", () => {
     expect(prompt()).toContain("with the reader-read-through skill.");
   });
 
-  it("says why the cards, or the sections could not be read", async () => {
+  it("says why the sections could not be read", async () => {
     vi.mocked(getSections).mockRejectedValueOnce(refused("No outline."));
     await opened();
     await ask();

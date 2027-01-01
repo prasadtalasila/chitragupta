@@ -71,6 +71,7 @@ _CHANGED = {
 _CORPUS = re.compile(r"(\d+)\s+citekeys?,\s*digest\s*`?([0-9a-f]+)`?")
 _DIGEST = re.compile(r"`([0-9a-f]{12})`")
 _ENDING = r"(?:\r\n|\r|\n)"
+_CONTINUED = re.compile(rf"(?:{_ENDING}[ \t]+\S[^\r\n]*)*")
 
 
 def header_end(text: str) -> int:
@@ -89,6 +90,12 @@ def value_in(text: str, key: str) -> str | None:
     """`""` for an empty bullet, None for no bullet."""
     found = _READ[key].search(text, 0, _end_for(text, key))
     return found.group("value").strip() if found else None
+
+
+def bullet_end(text: str, key: str) -> int | None:
+    """Where the key's bullet ends, its indented lines included; None for no bullet."""
+    found = _CHANGED[key].search(text, 0, _end_for(text, key))
+    return _CONTINUED.match(text, found.end()).end() if found else None
 
 
 def in_header(text: str, line: str) -> str:

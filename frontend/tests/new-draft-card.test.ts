@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { useProfileStore } from "@/stores/profile";
+
 import { answer } from "./corpus-data";
 import { unmountAll } from "./helpers";
 import { button, choose, settle, stubLanding, text } from "./landing-dom";
@@ -49,7 +51,7 @@ describe("the reader of a new draft, Simple", () => {
     await dialog(cards);
     await say("Title", "Twin");
     await say(WHO, "# Technicians");
-    expect(reasons()).toEqual(["Reader cannot hold a heading line or an HTML comment"]);
+    expect(reasons()).toEqual(['"Who is the reader?" cannot hold a heading line or an HTML comment']);
     expect(button("Create draft").disabled).toBe(true);
   });
 });
@@ -104,8 +106,9 @@ describe("the reader of a new draft, Advanced", () => {
     expect(sentTo(fetcher, INIT)).toHaveLength(1);
   });
 
-  it("names a picked card that is gone, and lets another be picked", async () => {
+  it("names a picked card that is gone, waits for another in Advanced alone, and lets one be picked", async () => {
     const { fetcher } = await dialog(cards);
+    await say("Title", "Twin");
     await advanced(STEP);
     await change(list(), "mine");
     await choose("Simple");
@@ -116,7 +119,28 @@ describe("the reader of a new draft, Advanced", () => {
     expect(options()).toEqual([["No card", false], ["mine (cannot be used)", true], ["ECE (sample)", false]]);
     expect(list().value).toBe("mine");
     expect(text()).not.toContain(WITH);
+    expect(reasons()).toEqual(["Reader card cannot be used: choose another, or No card"]);
+    expect(button("Next").disabled).toBe(true);
+    await choose("Simple");
+    expect([reasons(), button("Create draft").disabled]).toEqual([[], false]);
+    await choose("Advanced");
     await change(list(), "ece");
     expect(options()).toHaveLength(2);
+    expect([reasons(), button("Next").disabled]).toEqual([[], false]);
+  });
+
+  it("does not wait for a card when the cards could not be read again", async () => {
+    const { fetcher } = await dialog(cards);
+    await say("Title", "Twin");
+    await advanced(STEP);
+    await change(list(), "mine");
+    await choose("Simple");
+    useProfileStore().cards = [];
+    const before = fetcher.getMockImplementation()!;
+    fetcher.mockImplementation(((path: string) => (path === "/api/profile/card/list" ? answer({}, 500) : before(path))) as typeof before);
+    await choose("Advanced");
+    await settle();
+    expect(document.querySelector("[data-card-problem]")).not.toBeNull();
+    expect([reasons(), button("Next").disabled]).toEqual([[], false]);
   });
 });

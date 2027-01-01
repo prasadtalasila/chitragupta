@@ -75,7 +75,13 @@ def test_a_report_filed_with_the_old_field_still_opens(draft, alone):
     assert opened["findings"] == found["findings"] and len(opened["findings"]) == 2
     assert opened["parts"] == found["parts"] and opened["settled"] == {}
     assert_matches_schema(json.loads(json.dumps(opened)))
-    assert filed_ids(read_as(draft, [], card="other")) == filed_ids(found)
+    section = read_as(draft, [wording("cheap", term=None)], section="Cost")
+    assert [(part["card"], part["section"]) for part in section["parts"]] == [
+        ("mine", None),
+        ("mine", "Cost"),
+    ]
+    assert [finding["quote"] for finding in section["findings"]] == ["cheap"]
+    assert filed_ids(read_as(draft, [], card="other")) == filed_ids(section)
     assert all("alone" not in part for part in raw(draft)["parts"])
 
 

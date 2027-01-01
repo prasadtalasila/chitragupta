@@ -36,6 +36,12 @@ def test_the_card_line_goes_under_the_language(scope):
     assert "- language: en-GB\n- card: ece-me\n" in with_card(scope, "ece-me")
 
 
+@pytest.mark.parametrize("more", ["  as the journal asks\n", "  as the\n\t- journal asks\n"])
+def test_the_card_line_goes_below_the_lines_that_continue_the_language(scope, more):
+    text = scope.replace("en-GB\n", f"en-GB\n{more}")
+    assert with_card(text, "ece-me") == text.replace(more, f"{more}- card: ece-me\n")
+
+
 def test_a_second_card_replaces_the_first(scope):
     assert with_card(with_card(scope, "cs"), "ece-me").count("- card:") == 1
 
@@ -56,6 +62,10 @@ def test_with_no_language_line_the_card_ends_the_header(scope):
         "# Scope\n",
         "# Scope",
         "- genre: survey\n- language: en-GB",
+        HEADER.replace("en-GB\n", "en-GB\n  as the journal asks\n\t- and its house rules\n")
+        + SECTIONS,
+        "- language: en-GB\n  as the journal asks",
+        "- language: en-GB\n  \n- draft: survey.md\n",
         "- language: en-GB\n\n## Reader\n",
         "\n## Reader\n\nAn engineer.\n",
         "\n",

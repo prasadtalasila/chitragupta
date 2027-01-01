@@ -13,7 +13,7 @@ from chitragupta.core.profile.cards import DRAFT_READER
 from tests.skill_text import REPO_ROOT, collapsed
 from tests.test_skill_harness_copies import ROOTS, folder
 
-CARD = ".claude/skills-common/references/reader-card.md"
+CARD = ".claude/skills-common/references/writing-for-a-card.md"
 STEPS = ".claude/skills-common/references/genre-steps.md"
 CRITIQUE = ".claude/skills-common/references/critique.md"
 GENRES = (
@@ -96,7 +96,7 @@ def test_a_read_through_takes_the_named_card_then_the_drafts_then_its_own_reader
 @harnesses
 def test_the_read_through_message_does_not_say_how_the_draft_was_made(harness):
     message = skill(harness, "reader-read-through").split("```text", 1)[1].split("```", 1)[0]
-    assert "- card:" not in message and "reader-card.md" not in message
+    assert "- card:" not in message and "writing-for-a-card.md" not in message
 
 
 def test_the_card_file_names_only_headings_a_card_has():

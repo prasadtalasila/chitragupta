@@ -14,20 +14,24 @@ const emit = defineEmits<{ moved: [] }>();
 const profile = useProfileStore();
 void profile.load();
 
-// The choice, from the press until the steps are read again; empty is No card.
+// Empty is No card. The choice from the press until its write ends, then the one written until the steps are read again.
 const picked = ref<string | null>(null);
+const written = ref<string | null>(null);
 const problem = ref<string | null>(null);
-const shown = computed(() => picked.value ?? props.entry.card ?? "");
+const shown = computed(() => picked.value ?? written.value ?? props.entry.card ?? "");
 const known = computed(() => props.entry.known_words);
 const opens = computed(() => profile.cards?.some((one) => one.name === props.entry.card));
 
-watch(() => props.entry, () => (picked.value = null));
+watch(() => props.entry, () => ([picked.value, written.value] = [null, null]));
 
 async function change(event: Event): Promise<void> {
   const name = (event.target as HTMLSelectElement).value;
   [picked.value, problem.value] = [name, null];
   try {
-    if (await confirmThen("/api/draft/dossier/set-card", { draft: props.draft, card: name || null }, { action: "Set the card", open: false })) return emit("moved");
+    if (await confirmThen("/api/draft/dossier/set-card", { draft: props.draft, card: name || null }, { action: "Set the card", open: false })) {
+      written.value = name;
+      emit("moved");
+    }
   } catch (error) {
     problem.value = writeProblem(error);
     if (changedOnDisk(error)) emit("moved");

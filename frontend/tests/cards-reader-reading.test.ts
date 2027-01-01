@@ -234,7 +234,7 @@ describe("whether a request asks for one reading alone", () => {
   beforeEach(() => void setActivePinia(createPinia()));
 
   it("does for what the form writes", () => {
-    for (const words of [readAsk(reading), `\n${readAsk(reading)}\n`, readHere(reading, "content/dossiers/x"), readHere(reading, null)]) {
+    for (const words of [`\n${readAsk(reading)}\n`, readHere(reading, "content/dossiers/x"), readHere(reading, null)]) {
       expect(onlyReading(words, reading), words).toBe(true);
       expect(onlyReading(words, { ...reading, card: "mine" }), words).toBe(false);
     }

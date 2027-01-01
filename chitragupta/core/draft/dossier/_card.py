@@ -5,7 +5,7 @@ from pathlib import Path
 
 from chitragupta.core import results
 from chitragupta.core.draft.dossier_files import SCOPE_MD, dossier_dir
-from chitragupta.core.draft.scope_md import header_end, hold, with_line, without_line
+from chitragupta.core.draft.scope_md import bullet_end, header_end, hold, with_line, without_line
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Positional
 from chitragupta.core.profile.cards import usable
@@ -13,7 +13,6 @@ from chitragupta.core.progname import prog_for
 from chitragupta.core.refusals import NotFound, UsageRefused
 from chitragupta.core.wording import ending_of
 
-_LANGUAGE = re.compile(r"(?:^|(?<=\r))- language:", re.MULTILINE)
 _LINE_END = re.compile(r"\r\n|\r|\n|\Z")
 
 
@@ -22,8 +21,7 @@ def _place(text: str, line: str) -> str:
     head = text[: header_end(text)]
     if not head.strip():
         return line + ending_of(text) + text
-    language = _LANGUAGE.search(head)
-    above = _LINE_END.search(text, language.end() if language else len(head.rstrip()))
+    above = _LINE_END.search(text, bullet_end(text, "language") or len(head.rstrip()))
     if not above.group():
         return text + ending_of(text) + line
     return text[: above.end()] + line + above.group() + text[above.end() :]

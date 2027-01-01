@@ -15,8 +15,8 @@ draft, ask which section comes first. Then read:
 
 - `scope.md` in the draft's dossier: the reader, what it covers and its
   glossary;
-- `.claude/skills-common/references/reader-card.md`, if `scope.md` has
-  a `- card:` line;
+- `.claude/skills-common/references/writing-for-a-card.md`, if `scope.md`
+  has a `- card:` line;
 - `steering.md` there: what the user has already ruled on;
 - the section, and enough around it to know what the reader has met.
 

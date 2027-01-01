@@ -156,17 +156,20 @@ function outlineBlockers(form: NewDraftForm, genre: Genre): string[] {
 
 const LANGUAGE_TAG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
+const WHO = '"Who is the reader?"';
+
 const BREAKS_SCOPE = /^[ \t]{0,3}#{1,6}\s|<!--|-->/m;
 
 function breaking(...texts: [string, string][]): string[] {
   return texts.filter(([, text]) => BREAKS_SCOPE.test(text)).map(([name]) => `${name} cannot hold a heading line or an HTML comment`);
 }
 
-function scopeBlockers(form: NewDraftForm): string[] {
+function scopeBlockers(form: NewDraftForm, lost: boolean): string[] {
   const tag = form.language.trim();
   return [
+    ...(lost && form.card ? ["Reader card cannot be used: choose another, or No card"] : []),
     ...(tag && !LANGUAGE_TAG.test(tag) ? ["Language is not a language tag: use a form like en-GB"] : []),
-    ...breaking(["Reader", form.reader], ["Covers", form.covers], ["Does not cover", form.doesNotCover]),
+    ...breaking([WHO, form.reader], ["Covers", form.covers], ["Does not cover", form.doesNotCover]),
   ];
 }
 
@@ -178,19 +181,19 @@ function argumentBlockers(form: NewDraftForm): string[] {
   return found;
 }
 
-// The plain-language reasons Next, or Create from that step, is disabled.
-export function blockers(form: NewDraftForm, genre: Genre, step: 1 | 2 | 3 | 4): string[] {
+// The plain-language reasons Next, or Create from that step, is disabled; `lost`: the picked card can no longer be used.
+export function blockers(form: NewDraftForm, genre: Genre, step: 1 | 2 | 3 | 4, lost = false): string[] {
   if (step === 1) {
     return [
       ...(form.title.trim() ? [] : ["Title is empty: give the draft a title"]),
       ...(form.file.trim() ? [] : ["File is empty: give the draft a path"]),
     ];
   }
-  if (step === 2) return scopeBlockers(form);
+  if (step === 2) return scopeBlockers(form, lost);
   return step === 3 ? argumentBlockers(form) : outlineBlockers(form, genre);
 }
 
-export function allBlockers(form: NewDraftForm, genre: Genre): string[] {
-  const rest = form.advanced ? [2, 3, 4].flatMap((step) => blockers(form, genre, step as 2 | 3 | 4)) : breaking(["Reader", form.reader]);
+export function allBlockers(form: NewDraftForm, genre: Genre, lost = false): string[] {
+  const rest = form.advanced ? [2, 3, 4].flatMap((step) => blockers(form, genre, step as 2 | 3 | 4, lost)) : breaking([WHO, form.reader]);
   return [...blockers(form, genre, 1), ...rest];
 }

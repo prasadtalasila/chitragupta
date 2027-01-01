@@ -131,6 +131,16 @@ describe("blockers", () => {
     expect(blockers({ ...on, styleMode: "draft" }, DIGEST, 4)).toEqual([]);
   });
 
+  it("names a picked card that can no longer be used, in Advanced alone", () => {
+    const why = "Reader card cannot be used: choose another, or No card";
+    const picked = form({ card: "mine" });
+    expect(blockers(picked, SURVEY, 2, true)).toEqual([why]);
+    expect(blockers(picked, SURVEY, 2)).toEqual([]);
+    expect(blockers(form(), SURVEY, 2, true)).toEqual([]);
+    expect(allBlockers({ ...picked, advanced: true }, SURVEY, true)).toEqual([why]);
+    expect(allBlockers(picked, SURVEY, true)).toEqual([]);
+  });
+
   it("names a malformed language tag on the scope step", () => {
     expect(blockers(form({ language: "British English" }), SURVEY, 2)).toEqual(["Language is not a language tag: use a form like en-GB"]);
     expect(blockers(form({ language: "en-GB" }), SURVEY, 2)).toEqual([]);
@@ -138,7 +148,7 @@ describe("blockers", () => {
   });
 
   it("names a scope text that would break scope.md", () => {
-    expect(blockers(form({ reader: "ok\n## Extra" }), SURVEY, 2)).toEqual(["Reader cannot hold a heading line or an HTML comment"]);
+    expect(blockers(form({ reader: "ok\n## Extra" }), SURVEY, 2)).toEqual(['"Who is the reader?" cannot hold a heading line or an HTML comment']);
     expect(blockers(form({ covers: "a <!-- b" }), SURVEY, 2)).toEqual(["Covers cannot hold a heading line or an HTML comment"]);
     expect(blockers(form({ doesNotCover: "x\n  # h" }), SURVEY, 2)).toEqual(["Does not cover cannot hold a heading line or an HTML comment"]);
     expect(blockers(form({ reader: "C# and #1", covers: "a --> b" }), SURVEY, 2)).toEqual(["Covers cannot hold a heading line or an HTML comment"]);
@@ -155,7 +165,7 @@ describe("blockers", () => {
 
   it.each(["ok\n## Extra", "a <!-- b"])("holds Simple too for a reader that would break scope.md, and for nothing else of Advanced: %s", (reader) => {
     const simple = form({ reader, covers: "# h", language: "x y", objections: "| s" });
-    expect(allBlockers(simple, SURVEY)).toEqual(["Reader cannot hold a heading line or an HTML comment"]);
+    expect(allBlockers(simple, SURVEY)).toEqual(['"Who is the reader?" cannot hold a heading line or an HTML comment']);
     expect(allBlockers({ ...simple, reader: "fine" }, SURVEY)).toEqual([]);
     expect(allBlockers({ ...simple, advanced: true }, SURVEY)).toHaveLength(4);
   });

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { draftLocation } from "@/lib/draftUrls";
+import { useProfileStore } from "@/stores/profile";
 
 import type { Genre } from "./genres";
 import ArgumentStep from "./new/ArgumentStep.vue";
@@ -22,6 +23,7 @@ const open = defineModel<boolean>("open", { required: true });
 const props = defineProps<{ genre: Genre }>();
 
 const router = useRouter();
+const profile = useProfileStore();
 const form = reactive(blankForm());
 provide(FORM, form);
 const step = ref<1 | 2 | 3 | 4>(1);
@@ -30,7 +32,8 @@ const problem = ref("");
 const creating = ref(false);
 
 const STEPS = ["1 Basics", "2 Reader & scope", "3 Argument", "4 Outline"] as const;
-const reasons = computed(() => (step.value === 4 || !form.advanced ? allBlockers(form, props.genre) : blockers(form, props.genre, step.value)));
+const lost = computed(() => profile.problem === null && profile.lost(form.card));
+const reasons = computed(() => (step.value === 4 || !form.advanced ? allBlockers(form, props.genre, lost.value) : blockers(form, props.genre, step.value, lost.value)));
 const ready = computed(() => reasons.value.length === 0 && !creating.value);
 const last = computed(() => !form.advanced || step.value === 4);
 

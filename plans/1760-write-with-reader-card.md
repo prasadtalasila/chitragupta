@@ -63,7 +63,7 @@ The issue leaves this open. Change it here before Task 2.
 | `core/draft/dossier/_card.py` (new) | `dossier set-card` |
 | `cli/draft/_dossier_scope.py`, `core/policy/rows.py` | the verb |
 | `core/review/reader/*`, `_known.py`, `_reader_*.py` | `alone` taken out |
-| `.claude/skills-common/references/reader-card.md` (new) | how a skill writes for a card |
+| `.claude/skills-common/references/writing-for-a-card.md` (new) | how a skill writes for a card |
 | `webapp/_routes/draft_authored.py`, `draft_reads.py` | the routes |
 | `frontend/src/workspace/ScopeCard.vue`, `DraftReader.vue` (new) | the Scope and Content lines |
 
@@ -193,14 +193,14 @@ def test_alone_is_no_option(capsys):
 
 ### Task 4: The skills write for the card
 
-**Files:** Create `.claude/skills-common/references/reader-card.md`. Modify
+**Files:** Create `.claude/skills-common/references/writing-for-a-card.md`. Modify
 `genre-steps.md` §3 and `critique.md` beside it; `draft-reviser`,
 `corpus-reviser`, `skeleton-expander`, `section-feedback` and
 `reader-read-through`; `deep-research`'s brief for its writers; the Codex and
 OpenCode copies. Test `tests/test_skill_reader_card.py`,
 `tests/test_skill_size.py`.
 
-- [ ] **Step 1: Write `reader-card.md`** with these rules and no others:
+- [ ] **Step 1: Write `writing-for-a-card.md`** with these rules and no others:
   1. Read `scope.md`. With no `- card:` line, stop here: write as the skill says.
   2. Run `python -m chitragupta.profile card show <name>`. If it cannot be used,
      say so in one line and go on with `## Reader`.
@@ -221,7 +221,7 @@ OpenCode copies. Test `tests/test_skill_reader_card.py`,
   only with its reason in `test_skill_size.py`.
 - [ ] **Step 3: The default reader.** `reader-read-through` §1 reads: the card
   the user named; else the draft's `- card:`; else `draft-reader`.
-- [ ] **Step 4: Write the test**: every skill above reaches `reader-card.md`, each
+- [ ] **Step 4: Write the test**: every skill above reaches `writing-for-a-card.md`, each
   heading it names is one `_card.py` reads, and the three harness copies agree.
 - [ ] **Step 5: Run** `pytest tests -q -k skill`. Expected: PASS.
 - [ ] **Step 6: Ask the owner** whether to run skill-bench on the changed skills

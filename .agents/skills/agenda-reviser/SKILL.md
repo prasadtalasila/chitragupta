@@ -88,8 +88,8 @@ list` prints the names it matches. The export is the way back if the
 pass as a whole turns out wrong. Then read `scope.md` and `steering.md`:
 a rewrite is still a rewrite, and the reader and the terminology are
 already fixed. If `scope.md` has a `- card:` line, read
-`.claude/skills-common/references/reader-card.md` now, and keep to it in
-every repair.
+`.claude/skills-common/references/writing-for-a-card.md` now, and keep to it
+in every repair.
 
 Done when the export exists, the revision is marked, and both files are
 read.

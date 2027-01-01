@@ -171,8 +171,8 @@ If the dossier has `style.md`, follow
 `## Measured` ranges, `## Observed` and `## Conflicts` are the fields it uses.
 
 If `scope.md` has a `- card:` line, read
-`.claude/skills-common/references/reader-card.md` now, and follow it in what
-you write.
+`.claude/skills-common/references/writing-for-a-card.md` now, and follow it in
+what you write.
 
 Done when both files are read, each drift finding is offered, the
 revision is marked and, with a `style.md`, `dossier style --check` has run,
