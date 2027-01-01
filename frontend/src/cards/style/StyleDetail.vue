@@ -9,7 +9,7 @@ import { dismissalSays } from "./dismissals";
 import DismissForm from "./DismissForm.vue";
 import SpellingChoices from "./SpellingChoices.vue";
 
-const props = defineProps<{ row: StyleRow }>();
+const props = defineProps<{ row: StyleRow; asked?: boolean }>();
 const style = inject(STYLE)!;
 const card = computed(() => props.row.finding);
 const fitting = computed(() => style.fitting(card.value));
@@ -25,7 +25,7 @@ const waiting = useId();
   </template>
   <DismissForm v-else-if="style.dismissing === card.id" v-model="style.reason" :busy="style.busy || style.waits(card)" :waits="waiting" @dismiss="style.dismiss(card)" @cancel="style.dismissing = null" />
   <div v-else class="flex flex-wrap gap-1.5">
-    <SpellingChoices v-if="card.rule === SPELLING" :row="row" />
+    <SpellingChoices v-if="card.rule === SPELLING" :row="row" :asked="asked" />
     <Button v-for="choice in card.choices" :key="choice.label" size="xs" :disabled="!fitting.includes(choice)" @click="style.fix(card, choice)">
       {{ choice.label }}
     </Button>

@@ -39,7 +39,7 @@ const capsules = computed(() => (state.hidden && !wide.value ? props.types.filte
 const shownWidth = computed(() => fittedWidth(state.width, width.value));
 const rows = useCardRows(props, state);
 const { counted, any, missing, shown, count, statuses, groups, dots } = rows;
-const { chosen, isOpen, flip, fold } = useOpenRows(groups);
+const { chosen, isOpen, asked, flip, fold } = useOpenRows(groups);
 const { tops, shift, layout } = useCardLayout(groups, list, () => wide.value && !state.hidden, () => props.scroller, () => headHeight.value);
 const counts = computed(() => shown.value.map((type) => `${type.name} ${counted(type)}`).join(", "));
 const hiddenRows = rows.hidden.count;
@@ -197,7 +197,7 @@ useEventListener(
                   <Button v-if="one.row.hide !== undefined && !one.row.settled" size="icon-xs" variant="ghost" aria-label="Hide for now" title="Hide for now: it comes back when you reload, or press Show" @click="hide(one.type, one.row, $event)"><X aria-hidden="true" /></Button>
                 </div>
                 <div v-if="isOpen(group, one.key)" class="mt-1">
-                  <component :is="one.type.detail" :row="one.row" />
+                  <component :is="one.type.detail" :row="one.row" v-bind="one.type.asks ? { asked: asked(group, one.key) } : {}" />
                 </div>
               </li>
             </ul>

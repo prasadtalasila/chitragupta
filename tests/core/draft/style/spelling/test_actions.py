@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from chitragupta.core.draft.style.spelling import actions, suggest
@@ -18,7 +20,7 @@ def test_suggest_answers_for_one_word(isolated_config, monkeypatch):
     monkeypatch.setattr(suggest, "suggest", lambda word, draft: seen.append(draft) or ["the"])
     assert actions.build_style_suggest("teh")["suggestions"] == ["the"]
     assert actions.build_style_suggest("teh", "content/drafts/x.md")["word"] == "teh"
-    assert [str(d) for d in seen] == ["None", "content/drafts/x.md"]
+    assert seen == [None, Path("content/drafts/x.md")]
     with pytest.raises(UsageRefused):
         actions.build_style_suggest("two words")
 

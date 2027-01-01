@@ -57,6 +57,8 @@ export interface CardType<R extends CardRow = CardRow> {
   report?: Component;
   note?: string;
   messages?: Component;
+  // `detail` also takes `asked`: the person opened the row, so it may fetch what costs a call.
+  asks?: boolean;
   summary: Component;
   quick: Component;
   detail: Component;

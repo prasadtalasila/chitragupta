@@ -38,6 +38,8 @@ describe("spelling in the editor on a copy of the sample project", () => {
     await page.keyboard.type("We recieve the data.\n\n");
     await underlined(page, "recieve");
     await openCard(page, "Spelling");
+    // Open by itself, alone on its line, so nothing was asked for yet.
+    await clickOnCard(page, "Spelling", "Suggest corrections");
     await page.waitForFunction((where) => [...document.querySelectorAll(`${where} button`)].some((each) => each.textContent?.trim() === "receive"), {}, CARD);
     expect(await seriousViolations(page)).toEqual([]);
     await clickOnCard(page, "Spelling", "receive");

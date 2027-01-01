@@ -13,6 +13,8 @@ export function useOpenRows(groups: Ref<Group[]>) {
   const stateOf = (group: Group, key: string) => (settled(group, key) ? SETTLED + key : key);
   const isOpen = (group: Group, key: string) => chosen.value.get(stateOf(group, key)) ?? (group.rows.length === 1 && !settled(group, key));
   const choose = (key: string, open: boolean) => (chosen.value = new Map(chosen.value).set(key, open));
+  // The person opened it, where `isOpen` is also true of a card alone on its line.
+  const asked = (group: Group, key: string) => chosen.value.get(stateOf(group, key)) === true;
   const flip = (group: Group, key: string) => choose(stateOf(group, key), !isOpen(group, key));
   const fold = (group: Group) => group.rows.forEach((one) => choose(stateOf(group, one.key), false));
 
@@ -21,5 +23,5 @@ export function useOpenRows(groups: Ref<Group[]>) {
     if ([...chosen.value.keys()].some((key) => !placed.has(key))) chosen.value = new Map([...chosen.value].filter(([key]) => placed.has(key)));
   });
 
-  return { chosen, isOpen, flip, fold };
+  return { chosen, isOpen, asked, flip, fold };
 }

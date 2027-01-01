@@ -281,6 +281,7 @@ ignored-classes=optparse.Values,thread._local,_thread._local
 # typo'd name happened to exist. Naming the modules keeps import-error
 # live for everything else, including a misspelling of one of these.
 # fastapi, pydantic, starlette and uvicorn are the `webapp` extra's (#1262), for the same reason.
+# symspellpy is a base dependency the lint job does not install.
 ignored-modules=bertopic,
                 chromadb,
                 docling,
@@ -295,6 +296,7 @@ ignored-modules=bertopic,
                 sentence_transformers,
                 sklearn,
                 starlette,
+                symspellpy,
                 torch,
                 umap,
                 uvicorn

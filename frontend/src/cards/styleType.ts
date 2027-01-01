@@ -32,6 +32,7 @@ export function useStyleType(source: StyleSource): CardType<StyleRow> {
     note: "Edit view only",
     attrs: (row) => ({ "data-style-card": row.id, "data-fixed": context.fixed.has(row.id) || undefined }),
     messages: Preferences,
+    asks: true,
     summary: StyleSummary,
     quick: StyleQuick,
     detail: StyleDetail,

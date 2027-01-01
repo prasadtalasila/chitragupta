@@ -6,7 +6,7 @@ import { answer } from "./corpus-data";
 import { settle } from "./landing-dom";
 import { card, idle, live, LIVE, open, opened, server, TEXT, type, typing, underlined } from "./spelling-dom";
 import { button, view } from "./style-dom";
-import { ENVELOPE } from "./style-cards-data";
+import { ENVELOPE, style } from "./style-cards-data";
 
 describe("a spelling finding's card", () => {
   typing();
@@ -26,6 +26,22 @@ describe("a spelling finding's card", () => {
     undo(view());
     await settle();
     expect(view().state.doc.toString()).toBe(TEXT);
+  });
+
+  it("asks for nothing on a card that is open by itself, until the author presses Suggest corrections", async () => {
+    const alone = [live("r.1", "recieve", 2, 4)];
+    const { fetcher } = server({ styled: () => answer(style([])), live: () => answer({ ...LIVE, findings: alone }) });
+    const asked = () => fetcher.mock.calls.filter(([path]) => path.startsWith("/api/draft/style/suggest?"));
+    await opened();
+    await type("\n");
+    await idle();
+    expect(card("r.1").querySelector("[data-row-toggle]")!.getAttribute("aria-expanded")).toBe("true");
+    expect(asked()).toHaveLength(0);
+    expect(card("r.1").textContent).not.toContain("No suggestion.");
+    button(card("r.1"), "Suggest corrections")!.click();
+    await vi.waitFor(() => expect(button(card("r.1"), "receive")).toBeDefined());
+    expect(asked()).toHaveLength(1);
+    expect(button(card("r.1"), "Suggest corrections")).toBeUndefined();
   });
 
   it("asks once for a word two open cards share, as the server drops a second identical call", async () => {
