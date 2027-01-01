@@ -68,7 +68,7 @@ Fill `papers/` outside the webapp first
 | Get the points before the prose | choose **A skeleton** in that dialog |
 | Plan its sections | **Prepare › Outline** |
 | Find passages for a section | **Retrieval**, on that page |
-| Set its language | **Change…**, on **Prepare › Scope** |
+| Set its language | **Language**, on **Prepare › Scope** |
 | Let the agent write it | **Hand to agent**, then `Ctrl+Enter` to send |
 | Stop the agent | `Ctrl+.` |
 | Stop the agent writing to the draft, and edit it again | **Agent writes ▾ › Take back** |

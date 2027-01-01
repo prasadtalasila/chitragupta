@@ -9,6 +9,7 @@ import { type App, launch, seriousViolations } from "./harness";
 const PAPERS = ["sample_dt_overview_2024", "sample_dt_sync_2023", "sample_dt_factory_2022", "sample_ml_anomaly_2023", "sample_std_interop_2021"];
 const SURVEY = "content/drafts/dt-overview/survey.md";
 const DIALOG = "[data-confirm-write]";
+const PICK = "[data-scope-language-pick]";
 
 async function go(page: Page, hash: string, ready: string): Promise<void> {
   await page.evaluate((to) => (location.hash = to), hash);
@@ -29,16 +30,32 @@ describe("the language on Scope and the references on Content, on a copy of the 
   });
 
   it("sets the draft's language above Scope, whose file shows it at once", async () => {
-    await go(page, "#/drafts/dt-overview/survey?step=language", "[data-change-language]");
+    await go(page, "#/drafts/dt-overview/survey?step=language", PICK);
     await page.waitForFunction(() => location.hash.includes("step=scope"));
-    await page.click("[data-change-language]");
-    await page.waitForSelector(`${DIALOG} [data-suggest]`);
-    await page.locator(`${DIALOG} [data-suggest]::-p-text(en-IN)`).click();
+    await page.select(PICK, "en-IN");
     await page.waitForFunction((dialog) => document.querySelector(dialog)?.textContent?.includes("This records en-IN"), {}, DIALOG);
     expect(await seriousViolations(page)).toEqual([]);
     await page.click(`${DIALOG} [data-confirm-go]:not([disabled])`);
-    await page.waitForFunction(() => document.querySelector("[data-language]")?.textContent === "Language: en-IN");
     await page.waitForFunction(() => document.querySelector("[data-read-side]")?.textContent?.includes("language: en-IN"));
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "en-IN", {}, PICK);
+    expect(app.problems).toEqual([]);
+  });
+
+  it("takes another language through Other…, and puts the list back on Cancel", async () => {
+    const typed = async (tag: string) => {
+      await page.select(PICK, "Other…");
+      await page.waitForSelector(`${DIALOG} input[name="language"]`);
+      await page.click(`${DIALOG} input[name="language"]`, { count: 3 });
+      await page.type(`${DIALOG} input[name="language"]`, tag);
+      await page.waitForFunction((dialog, words) => document.querySelector(dialog)?.textContent?.includes(`This records ${words}`), {}, DIALOG, tag);
+    };
+    await typed("de-DE");
+    await page.click(`${DIALOG} [data-confirm-go]:not([disabled])`);
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "de-DE", {}, PICK);
+    await typed("fr-FR");
+    await page.click(`${DIALOG} [data-confirm-cancel]`);
+    await page.waitForFunction((pick) => document.querySelector<HTMLSelectElement>(pick)?.value === "de-DE", {}, PICK);
+    expect(readFileSync(join(app.project, "content/dossiers/dt-overview/survey/scope.md"), "utf-8")).toContain("- language: de-DE\n");
     expect(app.problems).toEqual([]);
   });
 

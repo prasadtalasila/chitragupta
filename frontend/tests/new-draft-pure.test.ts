@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { GENRES } from "@/landing/genres";
 import { OVERVIEW, SYNC } from "./landing-data";
 import { allBlockers, blankForm, blankRow, blockers, type NewDraftForm, requestBody } from "@/landing/new/newDraft";
+import { OTHER } from "@/lib/languages";
 
 const SURVEY = GENRES[0]!;
 const DIGEST = GENRES[5]!;
@@ -21,7 +22,7 @@ describe("genre flags", () => {
 
 describe("requestBody", () => {
   it("sends only the basics for Simple", () => {
-    const simple = form({ topic: " Sync ", reader: " ", card: "ece-me", covers: "ignored", language: "x y", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePicks: [{ kind: "paper", citekey: OVERVIEW }], figures: true });
+    const simple = form({ topic: " Sync ", reader: " ", card: "ece-me", covers: "ignored", language: OTHER, otherLanguage: "x y", sections: [{ heading: "A", brief: "b", claims: "", queries: "" }], styleOn: true, stylePicks: [{ kind: "paper", citekey: OVERVIEW }], figures: true });
     expect(requestBody(simple, SURVEY)).toEqual({ draft: "content/drafts/twins.md", genre: "survey", title: "Twins", topic: "Sync" });
   });
 
@@ -141,10 +142,11 @@ describe("blockers", () => {
     expect(allBlockers(picked, SURVEY, true)).toEqual([]);
   });
 
-  it("names a malformed language tag on the scope step", () => {
-    expect(blockers(form({ language: "British English" }), SURVEY, 2)).toEqual(["Language is not a language tag: use a form like en-GB"]);
-    expect(blockers(form({ language: "en-GB" }), SURVEY, 2)).toEqual([]);
-    expect(blockers(form({ language: " " }), SURVEY, 2)).toEqual([]);
+  it("names a malformed language tag on the scope step, and only while it is the choice", () => {
+    const typed = (otherLanguage: string, language = OTHER) => blockers(form({ language, otherLanguage }), SURVEY, 2);
+    expect(typed("British English")).toEqual(["Language is not a language tag: use a form like en-GB"]);
+    for (const fine of ["en-GB", "de-DE", " "]) expect(typed(fine)).toEqual([]);
+    expect(typed("British English", "en-GB")).toEqual([]);
   });
 
   it("names a scope text that would break scope.md", () => {
@@ -164,7 +166,7 @@ describe("blockers", () => {
   });
 
   it.each(["ok\n## Extra", "a <!-- b"])("holds Simple too for a reader that would break scope.md, and for nothing else of Advanced: %s", (reader) => {
-    const simple = form({ reader, covers: "# h", language: "x y", objections: "| s" });
+    const simple = form({ reader, covers: "# h", language: OTHER, otherLanguage: "x y", objections: "| s" });
     expect(allBlockers(simple, SURVEY)).toEqual(['"Who is the reader?" cannot hold a heading line or an HTML comment']);
     expect(allBlockers({ ...simple, reader: "fine" }, SURVEY)).toEqual([]);
     expect(allBlockers({ ...simple, advanced: true }, SURVEY)).toHaveLength(4);
@@ -174,7 +176,7 @@ describe("blockers", () => {
     expect(allBlockers(blankForm(), SURVEY)).toEqual(blockers(blankForm(), SURVEY, 1));
     const advanced = { ...blankForm(), advanced: true, sections: [{ heading: "A", brief: "", claims: "", queries: "" }] };
     expect(allBlockers(advanced, SURVEY)).toHaveLength(3);
-    const scoped = { ...blankForm(), title: "T", file: "f.md", advanced: true, language: "x y", objections: "| s", sections: [blankRow()] };
+    const scoped = { ...blankForm(), title: "T", file: "f.md", advanced: true, language: OTHER, otherLanguage: "x y", objections: "| s", sections: [blankRow()] };
     expect(allBlockers(scoped, SURVEY)).toHaveLength(2);
   });
 });

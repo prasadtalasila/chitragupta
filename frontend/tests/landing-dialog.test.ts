@@ -7,6 +7,7 @@ import { GENRES } from "@/landing/genres";
 import { button, choose, expectNoNumberedReference, settle, stubLanding, text } from "./landing-dom";
 import { mountWithApp, unmountAll } from "./helpers";
 import { advanced, alert, create, dialog, field, INIT, labelled, reasons, say, sentTo, tick, type, watching } from "./new-draft-dom";
+import { change } from "./reader-dom";
 
 const SURVEY = GENRES[0]!;
 
@@ -168,7 +169,8 @@ describe("the new draft dialog, Advanced", () => {
     const { fetcher } = await dialog();
     await say("Title", "Twin");
     await advanced("2 Reader & scope");
-    for (const [label, value] of [["Who is the reader?", "Engineers"], ["Covers", "Sync"], ["Does not cover", "Security"], ["Language", "en-GB"]] as const) await say(label, value);
+    for (const [label, value] of [["Who is the reader?", "Engineers"], ["Covers", "Sync"], ["Does not cover", "Security"]] as const) await say(label, value);
+    await change(document.querySelector<HTMLSelectElement>("[data-new-draft-language]")!, "en-GB");
     await choose("3 Argument");
     for (const [label, value] of [["Condition", "c"], ["Consequence", "d"], ["Question", "q"], ["Key terms", "twin\nshadow"], ["Objections", "Too broad | Model types"]] as const) await say(label, value);
     await choose("4 Outline");

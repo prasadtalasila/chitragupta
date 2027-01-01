@@ -64,7 +64,7 @@ optional:
 | Step | What it holds |
 | --- | --- |
 | 1 Basics | the title, the topic, the file, and what the agent writes first |
-| 2 Reader & scope | the **Reader card** the draft is written for, **No card** at first; the same box, **Who is the reader?**; what the draft covers and does not cover; and its language, as a tag such as `en-GB` |
+| 2 Reader & scope | the **Reader card** the draft is written for, **No card** at first; the same box, **Who is the reader?**; what the draft covers and does not cover; and its **Language**: British, American or Indian English, **Other…** for a tag such as `de-DE`, or **Settle later**, as it is at first |
 | 3 Argument | the condition, consequence and question, the key terms, and the objections, one per line as `objection \| section` |
 | 4 Outline | the sections, each with a brief, claims and queries; and, where the genre has them, **Learn the style from example papers** and **Figure conventions** |
 
@@ -116,9 +116,10 @@ to its step, and **Pick evidence** opens the outline with Retrieval. The
 strip goes away when the draft gains prose or the agent is handed it.
 
 You can complete the scope later in **Prepare › Scope**. Above the text there
-are the draft's language, with **Change…**, and its **Reader card**. The
-figure conventions are on **Draft › Figures**, and the example papers on
-**Review › Style**.
+are two lists, the draft's **Language** and its **Reader card**. A choice in
+either asks before it changes the file. **Other…** takes any other language, by
+its tag. The figure conventions are on **Draft › Figures**, and the example
+papers on **Review › Style**.
 
 ## 🗺 Step 3: an outline (optional)
 

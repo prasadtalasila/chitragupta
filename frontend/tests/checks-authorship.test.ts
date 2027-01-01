@@ -7,6 +7,7 @@ import { stepOf } from "@/workspace/catalogue";
 import { all, authorOf, authorshipCheck, type ChecksPlan, checksAt, checksOf, find, held, open, press, row, shown, unfold, words } from "./checks-dom";
 import { stubResizeObserver, unmountAll } from "./helpers";
 import { settle, stubLanding } from "./landing-dom";
+import { change } from "./reader-dom";
 import { DRAFT, stepsAnswer } from "./steps-data";
 import { calls, stepsAt } from "./steps-dom";
 import { agentRun, versionEntry } from "./versions-data";
@@ -244,12 +245,10 @@ describe("the Contributors tint", () => {
 
   it("stays on after another step's write", async () => {
     const { fetcher } = await stepsAt(observer, 1440, { steps: stepsAnswer() }, "?step=scope");
-    await vi.waitFor(() => expect(find("[data-change-language]:not([disabled])")).not.toBeNull());
+    await vi.waitFor(() => expect(find("[data-scope-language-pick]:not([disabled])")).not.toBeNull());
     tintOf(DRAFT).on = true;
     const before = calls(fetcher, "steps=true");
-    find("[data-change-language]").click();
-    await vi.waitFor(() => expect(find("[data-suggest]")).not.toBeNull());
-    find("[data-suggest]").click();
+    await change(find("[data-scope-language-pick]") as unknown as HTMLSelectElement, "en-US");
     await vi.waitFor(() => expect(go()).not.toBeNull(), { timeout: 2000 });
     go().click();
     await vi.waitFor(() => expect(calls(fetcher, "steps=true")).toBe(before + 1));

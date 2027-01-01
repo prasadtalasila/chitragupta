@@ -1,34 +1,45 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed } from "vue";
 
-import { writeProblem } from "@/api/problems";
-import { changedOnDisk, confirmThen } from "@/authored/confirm";
+import type { StepsEntry } from "@/api/generated/draft/dossier/status";
+import { confirmThen } from "@/authored/confirm";
 import { SAVE_FIRST } from "@/carry/labels";
-import { Button } from "@/components/ui/button";
+import { LANGUAGES, OTHER } from "@/lib/languages";
 
-const SUGGESTED = ["en-GB", "en-US", "en-IN"];
+import { useScopeChoice } from "./useScopeChoice";
 
-const props = defineProps<{ draft: string; language: string | null; dirty: boolean }>();
+const props = defineProps<{ draft: string; entry: StepsEntry; dirty: boolean }>();
 const emit = defineEmits<{ moved: [] }>();
-const problem = ref<string | null>(null);
 
-async function change(): Promise<void> {
-  problem.value = null;
-  const field = { name: "language", label: "Language", required: true, start: props.language ?? undefined, suggest: SUGGESTED };
-  try {
-    if (await confirmThen("/api/draft/dossier/set-language", { draft: props.draft }, { action: "Set the language", field, open: false })) emit("moved");
-  } catch (error) {
-    problem.value = writeProblem(error);
-    if (changedOnDisk(error)) emit("moved");
-  }
+// Empty is Not set.
+const { held, shown, problem, change } = useScopeChoice({
+  entry: () => props.entry,
+  recorded: (entry) => entry.language ?? "",
+  write: record,
+  moved: () => emit("moved"),
+});
+const unlisted = computed(() => !LANGUAGES.some((one) => one.tag === held.value));
+
+async function record(choice: string): Promise<string | null> {
+  const typed = choice === OTHER;
+  const body = { draft: props.draft, ...(typed ? {} : { language: choice }) };
+  const field = typed ? { name: "language", label: "Language", required: true, start: held.value } : undefined;
+  const result = await confirmThen("/api/draft/dossier/set-language", body, { action: "Set the language", field, open: false });
+  return result && (result.payload.language as string);
 }
 </script>
 
 <template>
-  <div data-scope-language class="mt-1 flex flex-wrap items-center gap-2 text-sm">
-    <p data-language role="status">Language: <strong class="font-semibold">{{ language ?? "Not set" }}</strong></p>
-    <Button size="sm" variant="outline" data-change-language aria-label="Change language…" :disabled="dirty" :aria-describedby="dirty ? 'language-waits' : undefined" @click="change">Change…</Button>
-    <span v-if="dirty" id="language-waits" class="text-muted-foreground text-xs">{{ SAVE_FIRST }}</span>
-    <p v-if="problem" role="alert" class="text-destructive">{{ problem }}</p>
+  <div data-scope-language class="flex min-w-0 flex-col gap-1 text-sm">
+    <label class="flex min-w-0 items-center gap-2">
+      <span class="shrink-0">Language</span>
+      <select data-scope-language-pick :value="shown" :disabled="dirty" :aria-describedby="dirty ? 'language-waits' : undefined" class="border-input bg-background h-9 min-w-0 rounded-md border px-2 disabled:opacity-50" @change="change">
+        <option v-if="unlisted" :value="held">{{ held || "Not set" }}</option>
+        <option v-for="one in LANGUAGES" :key="one.tag" :value="one.tag">{{ one.label }}</option>
+        <option :value="OTHER">{{ OTHER }}</option>
+      </select>
+    </label>
+    <span v-if="dirty" id="language-waits" class="text-muted-foreground w-0 min-w-full text-xs">{{ SAVE_FIRST }}</span>
+    <p v-if="problem" role="alert" class="text-destructive w-0 min-w-full">{{ problem }}</p>
   </div>
 </template>
