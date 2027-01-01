@@ -7,6 +7,7 @@ from typing import Any
 
 from chitragupta.core import chroma_paging
 from chitragupta.core import config
+from chitragupta.core.overlap import vector_cache
 
 
 def optional_stack() -> tuple[Any, Any] | None:
@@ -86,6 +87,7 @@ class Embedder:
 
     def __init__(self, model=None) -> None:
         self._model = model
+        self._seen: dict[str, Any] = {}
 
     @property
     def model(self) -> Any:
@@ -94,8 +96,22 @@ class Embedder:
         return self._model
 
     def encode(self, texts: list[str]) -> Any:
-        # Normalized, so a dot product is the cosine.
-        return self.model.encode(texts, show_progress_bar=False, normalize_embeddings=True)
+        import numpy as np
+
+        new = [text for text in dict.fromkeys(texts) if text not in self._seen]
+        rows: Any = []
+        if new:
+            # Normalized, so a dot product is the cosine.
+            rows = self.model.encode(new, show_progress_bar=False, normalize_embeddings=True)
+        if len(new) != len(texts):
+            known = dict(zip(new, rows)) if new else {}
+            rows = np.stack([known[t] if t in known else self._seen[t] for t in texts])
+        # Rows of the returned array, so the memo holds no second copy.
+        self._seen.update(zip(texts, rows))
+        return rows
+
+    def encode_source(self, citekey: str, texts: list[str]) -> Any:
+        return vector_cache.cached(citekey, texts, self.encode)
 
     def encode_lists(self, texts: list[str]) -> list[list[float]]:
         return self.encode(texts).tolist()

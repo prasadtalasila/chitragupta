@@ -323,10 +323,10 @@ two timings are not comparable row by row.
 **`verbatim`'s tier 3 decides its cost.** It needs the `enrich` extra,
 `content/chroma/`, the Docling sidecars, the draft's dossier and a
 synced ledger ([PLAGIARISM.md](PLAGIARISM.md)). Without tier 3 the
-scan is **447 ms**; with it, **19.7-41.0 s**. It fetches each source once,
-so its cost tracks *distinct citekeys*, roughly **1.0-1.5 s per distinct
-citekey**, and so does `provenance`'s. **Estimate them from the citekey
-count, not the word count.**
+scan is **447 ms**; with it, **19.7-41.0 s** on a first scan. It embeds
+each source once, so that cost tracks *distinct citekeys*, roughly
+**1.0-1.5 s per distinct citekey**, and so does `provenance`'s.
+**Estimate them from the citekey count, not the word count.**
 
 Two larger drafts, measured 2026-12-20 on an NVIDIA A40 with chromadb
 1.5.9 and a 57,560-chunk collection, two runs each. "Before" is up to
@@ -339,7 +339,9 @@ v9.28.0, which queried Chroma per source and section:
 
 The shortlists were identical (70 of 70). The memory cost is the cached
 vectors, about 0.5 MB per cited source (53 and 88 MB here), held for one
-scan.
+scan. Since v9.61.0 the sentence vectors are also kept on disk
+([PLAGIARISM.md](PLAGIARISM.md#-what-a-scan-costs)), about 3.4 MB per
+cited source.
 
 **`support` has no off switch.** It always loads the model and scores
 every citation, costing **21.2-62.3 s on every draft measured**: ~95% of
@@ -415,10 +417,10 @@ only under `--write`.
 
 - **`quotation`'s ~90 ms is unmeasured, not cheap.** No dossier on this
   host carried a `quote:` line, so it found no work.
-- **Tier 3 is not cached, deliberately**
-  ([PLAGIARISM.md](PLAGIARISM.md#-how-the-tiers-were-chosen)): three
-  scans of an unchanged draft measured 20,172 / 20,141 / 20,340 ms.
-  Tiers 1 and 2 are cached and sub-second after the first run.
+- **Tier 3's figures here are first scans.** A repeat scan reads each
+  source's vectors from disk
+  ([PLAGIARISM.md](PLAGIARISM.md#-what-a-scan-costs)). Tiers 1 and 2 are
+  cached and sub-second after the first run.
 - **`support`'s 21-62 s does not warm up.** Each invocation loads the
   model again.
 

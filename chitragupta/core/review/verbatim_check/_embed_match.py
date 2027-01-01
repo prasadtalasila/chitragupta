@@ -84,7 +84,7 @@ def align_draft(scope: Scope, sections: list[_segments.DraftSection]) -> list[Se
 
 def _encoded_source(scope: Scope, citekey: str) -> tuple[list[_segments.SourceSentence], object]:
     segments = scope.sentences_of(citekey)
-    return segments, scope.embedder.encode([s.text for s in segments])
+    return segments, scope.embedder.encode_source(citekey, [s.text for s in segments])
 
 
 def report(alignments: list[SectionAlignment]) -> list[SectionAlignment]:

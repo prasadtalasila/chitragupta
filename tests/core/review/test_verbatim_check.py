@@ -1862,6 +1862,9 @@ class FakeScopeEmbedder:
     def encode(self, texts):
         return list(texts)
 
+    def encode_source(self, citekey, texts):
+        return self.encode(texts)
+
     def encode_lists(self, texts):
         return [[float(len(text))] for text in texts]
 

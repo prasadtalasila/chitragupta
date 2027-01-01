@@ -131,17 +131,21 @@ method):
 | 10,003 words, dossier | 40 | 41.0 s |
 | 18,061 words, dossier | 28 | 35.7 s |
 
-Tier 3 embeds each cited source once per scan, so it costs roughly
+On a first scan tier 3 embeds each cited source once, at roughly
 1.0-1.5 s per distinct citekey: the longest draft here scans faster than
 the 10,003-word one because it cites twelve fewer sources. A scan with
 tier 3 peaks at about 1.5 GB of RAM (2.4-3.1 GB on the 2026-12-20 runs in
 PERFORMANCE.md, on a 57,560-chunk corpus with a GPU embedder), against
 23-73 MB for every other review aid but `support`.
 
-**Re-scanning is not free.** Tiers 1 and 2 are cached and sub-second
-after the first run, but tier 3 is not cached: three consecutive scans of
-an unchanged draft measured 20,172 / 20,141 / 20,340 ms. Anything that
-re-scans in a loop pays this every time.
+**A repeat scan is much cheaper.** Tier 3 keeps each source's sentence
+vectors under `content/overlap/vectors/`, and embeds a source again only
+when its sentences or `[enrich].embedding_model` change. A sentence that
+appears twice in one scan is embedded once. The draft's own sentences are
+embedded every time. On a survey citing 174 sources, measured 2027-01-01,
+a scan that took 188 s on a GPU took 181 s the first time and 44 s after
+that; on the CPU the repeat scan took 66 s. The vectors for that draft
+are 596 MB, and deleting the folder only costs the next scan its time.
 
 Two written reports over the sample corpus to read alongside this page:
 [`survey.verbatim.md`](examples/sample-project/content/review/dt-overview/survey.verbatim.md),
@@ -526,7 +530,9 @@ position postings. `overlap` needs only the first; `scan` builds and
 reuses the second. Tier 2 keeps its own pair. Both record the tokenizer
 version and the Unicode tables of the Python that built them, so a
 release that reads words differently, or a Python with newer tables,
-rebuilds them once on the next scan, which says so in a note.
+rebuilds them once on the next scan, which says so in a note. Tier 3's
+`vectors/<citekey>.npz` sits beside them
+([What a scan costs](#-what-a-scan-costs)).
 
 ### 📊 Measured: what a blocking overlap gate would block
 
@@ -623,8 +629,8 @@ advise. That gives three cumulative tiers:
      same paper overlaps.
    - It may never gate: `bench/bench_overlap_gate.py::eligible()` admits
      `exact` only.
-   - Its windows are embedded per scan and not cached
-     ([What a scan costs](#-what-a-scan-costs)).
+   - A source's window vectors are cached, keyed by the model and the
+     windows' own text ([What a scan costs](#-what-a-scan-costs)).
 
 Deliberately not tiers: a cross-encoder reranker (it can only reorder
 findings, and DF already suppresses the population it would rerank);
