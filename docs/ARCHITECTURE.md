@@ -641,12 +641,13 @@ Each other skill retrieves from the corpus layer, drafts into
    fragments, whose surrounding LaTeX owns the bibliography).
 3. `python -m chitragupta.draft render <draft> --format pdf`.
 
-**Grounding is enforced, not requested.** The gate runs at three points,
-and only one depends on the skill. A hook runs it on every write under
-`content/drafts/`, the skill runs it before presenting, and `draft render`
-runs it before producing any format, so a draft written around the hook
-still cannot become a document. [HARNESS.md](HARNESS.md) has what each
-harness enforces and [HOOKS.md](HOOKS.md) the hooks themselves.
+**The citation rule is enforced, not requested.** The gate runs at three
+points, and only one depends on the skill. A hook runs it on every write
+under `content/drafts/`, the skill runs it before presenting, and `draft
+render` runs it before producing any format, so a draft written around
+the hook still cannot become a document. [HARNESS.md](HARNESS.md) has
+what each harness enforces and [HOOKS.md](HOOKS.md) the hooks
+themselves.
 
 The skills only read the corpus. They never run `sync` or the enrichment
 layer: both take the write lock and can run for tens of minutes, so
@@ -654,7 +655,7 @@ starting one is your decision. Only `sync` writes the ledger, through
 `ledger.connect()`; every reader opens it with `ledger.read_connection()`,
 which creates nothing and refuses a missing or outdated ledger. The gate
 is the exception: with no ledger it still runs, and fails every citekey.
-On an empty ledger the citation-grounded genres stop, and the two
+On an empty ledger the genres that must cite stop, and the two
 teaching genres ask whether to continue uncited.
 
 ## 🧠 Layer 3: the enrichment layer

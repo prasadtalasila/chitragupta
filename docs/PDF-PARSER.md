@@ -132,7 +132,7 @@ supplies for every PDF the project parses.
 
 What only GROBID offered was parsing a paper's reference list into
 structured records (`/api/processFulltextDocument`, never called here).
-That serves corpus discovery, not grounding: extracted references are not
+That serves corpus discovery, not citing: extracted references are not
 in the bib file, so no draft may cite them, and the enrichment corpus is
 the ledger only, so there is nowhere to index them either.
 

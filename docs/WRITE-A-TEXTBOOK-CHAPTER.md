@@ -233,7 +233,7 @@ fields per section:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words: what to emphasise, what to leave out, how long | consumed once, **never appears in the chapter** |
-| `claim:` | your own prose, where you want a specific statement made | rewritten and grounded; anything the corpus cannot support is reported rather than shipped |
+| `claim:` | your own prose, where you want a specific statement made | rewritten and backed by your papers; anything the corpus cannot support is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 

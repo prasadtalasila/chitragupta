@@ -4,8 +4,8 @@ Status: **how-to.**
 
 This page assumes a synced corpus. A book needs you twice: you sign the
 outline before any chapter is written, and you read the finished book,
-because the checks show that it is grounded and consistent, not that its
-argument is good. Appendices are chapters of a part written
+because the checks show that it is backed by your papers and consistent,
+not that its argument is good. Appendices are chapters of a part written
 `## Appendices {#appendices}` in the outline. The preface,
 `content/drafts/<book>/preface.md`, and the copyright page,
 `content/specs/<book>/copyright.tex`, are yours to edit in any editor.
@@ -114,8 +114,8 @@ outline's sections no longer match its headings. **Re-accept** is refused
 until they do, and **Align check** on the Outline stage names the
 differences.
 
-The dialog of **Accept** lists the chapter's sources as grounding
-papers, and none is ticked until you tick it.
+The dialog of **Accept** lists the chapter's sources as the papers
+it is drawn from, and none is ticked until you tick it.
 
 The row's ⋯ menu holds **Open rendered**, **Edit the draft**, **Changes
 since the last snapshot**, **Unit contract**, **Check citations**,
@@ -134,7 +134,7 @@ To work on several chapters at once:
   selected**.
 
 Accepting several is one dialog that lists every unit: a unit already
-accepted keeps the grounding papers recorded with it, and a first
+accepted keeps the source papers recorded with it, and a first
 acceptance records none. The citations of each unit are checked first, and
 a unit the check or the contract refuses is left as it was while the
 others go on. This is `draft unit accept-many`, which only a person can

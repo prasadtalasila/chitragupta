@@ -355,7 +355,7 @@ least one of:
 
 - `brief:`, steering that never appears in the draft;
 - `claim:`, your own prose, one block or more, which the skill rewrites;
-  a sentence that can't be grounded is reported instead of shipped;
+  a sentence no paper backs is reported instead of shipped;
 - `queries:`, a list a genre skill runs verbatim instead of inventing
   sub-themes; a section with only these is written from what they find;
 - `picks:`, passages you chose.

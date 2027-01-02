@@ -69,7 +69,7 @@ name Windows reserves. An id that breaks it is reported, never rewritten.
 
 This `spec.md` shows all four levels, the briefs and the two settings.
 The sample output in steps 1 to 4 is what the commands print for it,
-grounded in the sample project's corpus:
+drawn from the sample project's corpus:
 
 ```markdown
 # Composable Twins {#book}

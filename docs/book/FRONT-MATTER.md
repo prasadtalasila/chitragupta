@@ -20,7 +20,7 @@ and their chapters carry no number.
 `spec init` puts `### Preface {#preface}` in the outline and writes a
 template, `content/drafts/<book>/preface.md`: a `# Preface` heading and a
 comment saying what a preface usually covers. **No skill drafts it**,
-because it is in your own voice rather than grounded in the corpus. Write
+because it is in your own voice rather than drawn from the corpus. Write
 it, then accept it like any chapter:
 
 ```bash

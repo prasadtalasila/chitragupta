@@ -37,7 +37,7 @@ nothing; each is still written, as one file named for the chapter's id.
 
 **Filling the headings in is the chapter author's job**, in the same
 [`outline.md`](../DOSSIER.md) every genre uses: `brief:` (steering, never
-printed), `claim:` (your prose, grounded or reported back) and
+printed), `claim:` (your prose, backed or reported back) and
 `queries:` (run verbatim). Until then `dossier outline <draft> --check`
 reports each heading as "nothing declared". Each chapter also gets its
 own `scope.md`: the reader, what the chapter covers, what it leaves to
@@ -96,8 +96,8 @@ drift into architecture; that is Part II's job.
 ```
 
 It holds the unit's title, its brief, the part above it, and the papers
-it is grounded in. `--source` is repeatable. All of these go into the
-input digest, so a unit grounded in other papers is a different unit to
+it is drawn from. `--source` is repeatable. All of these go into the
+input digest, so a unit drawn from other papers is a different unit to
 write; [what the digest leaves out](DESIGN-NOTES.md#-what-the-input-digest-covers-and-what-it-must-not).
 Asking for a part, or for a section inside a chapter that is itself the
 unit, is refused with the list of units that do exist.
@@ -173,7 +173,7 @@ Wrote content/specs/twins/units/ch-what.json.
 4. **The draft is a [skeleton](../DOSSIER.md#-the-stage-of-a-draft)** whose
    prose is not written yet.
 5. **A `--source` is not in the ledger**, or its PDF never parsed. The
-   record keeps the claim that the unit is grounded in that paper, so it
+   record keeps the claim that the unit is drawn from that paper, so it
    is held to [CLAUDE.md](../../CLAUDE.md)'s one rule.
 6. **The citation gate refuses the draft.** This is the project's one
    gate, `chitragupta draft gate`, run on the text that is recorded.

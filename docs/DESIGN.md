@@ -266,14 +266,14 @@ text reaches the draft as you wrote it:
 | Declared as | What the pipeline owes you |
 | --- | --- |
 | a **brief** | write the section from it; your wording is not preserved |
-| a **claim** | rewrite it, find a citekey supporting each assertion, and **report every sentence that could not be grounded** rather than shipping it |
+| a **claim** | rewrite it, find a citekey supporting each assertion, and **report every sentence that no paper backs** rather than shipping it |
 | **queries** | retrieve with them, verbatim, and write the section from what they find |
 | **picks** | file the passages you chose under the section, and write from them |
 
 `claim` turns your paragraphs into an obligation the pipeline can
-discharge honestly, and its grounding is **re-checkable at any point**
-against the ledger: *"I could not ground your third sentence in this
-corpus"* is the output this project exists to produce, and copying the
+discharge honestly, and its backing is **re-checkable at any point**
+against the ledger: *"No paper in this corpus backs your third
+sentence"* is the output this project exists to produce, and copying the
 paragraphs through would make it unavailable.
 
 **If you want your exact words in the draft, put them in the draft.**

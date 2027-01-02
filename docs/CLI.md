@@ -1810,7 +1810,7 @@ parsed text.
 
 One paper's figures: caption, page, the exact string to cite each by,
 and the path to the crop, so a drafting session can look at a figure
-while grounding a claim about it.
+while backing a claim with it.
 
 ```bash
 chitragupta draft figures smith2024

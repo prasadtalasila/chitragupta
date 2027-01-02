@@ -179,7 +179,7 @@ papers behind it by their real citekeys.
 [EXPLORE-CLI.md](EXPLORE-CLI.md) and [web/EXPLORE.md](web/EXPLORE.md)
 are worked tours of the terminal and the app.
 
-## ✍ Drafting layer: writing something grounded
+## ✍ Drafting layer: writing drawn from your papers
 
 ### 🤖 Eighteen skills
 

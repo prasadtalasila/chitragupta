@@ -89,9 +89,9 @@ versions. A later session picks the draft up from there, so a change is
 an edit and not a rewrite. The dossier also records who wrote which
 words, you, a co-author or the agent.
 
-**In your own voice.** You can write sections yourself and have them
-grounded in the corpus, and teach it your preferences by accepting or
-dismissing its suggestions.
+**In your own voice.** You can write sections yourself and have their
+claims backed by your papers, and teach it your preferences by accepting
+or dismissing its suggestions.
 
 ## 🔑 What keeps a draft honest
 

@@ -792,7 +792,7 @@ can catch it.
 }}%%
 flowchart TB
 
-  P0["<b>1 · CURATE</b><br/><i>you, in Zotero</i><br/>a handful of grounding papers"]
+  P0["<b>1 · CURATE</b><br/><i>you, in Zotero</i><br/>a handful of papers to draw from"]
 
   P1["<b>2 · SYNC</b><br/><code>chitragupta corpus sync</code><br/>ledger + parsed text"]
 

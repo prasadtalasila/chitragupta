@@ -233,7 +233,7 @@ Four fields per section:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words | consumed once, **never appears in the lesson** |
-| `claim:` | your own prose | rewritten and grounded. **Rare in this genre**: a tutorial makes few claims about the literature |
+| `claim:` | your own prose | rewritten and backed by your papers. **Rare in this genre**: a tutorial makes few claims about the literature |
 | `queries:` | a `-` list of search terms | run **verbatim**. In a tutorial these belong to the closing section only |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 

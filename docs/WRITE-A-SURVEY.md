@@ -282,7 +282,7 @@ required:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering, in your own words: what to emphasise, what to skip, how long | consumed once and **never appears in the draft** |
-| `claim:` | your own prose: a sentence or short block you believe is true | rewritten into the draft, and **grounded**: any sentence the corpus cannot support is reported back instead of shipped |
+| `claim:` | your own prose: a sentence or short block you believe is true | rewritten into the draft, and **backed by your papers**: any sentence the corpus cannot support is reported back instead of shipped |
 | `queries:` | a `-` list of search terms | run **verbatim**, instead of the skill inventing its own sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 

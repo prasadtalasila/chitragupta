@@ -144,13 +144,13 @@ presented. Citations appear only in a closing "Where to go next" section.
 ### 🔬 `deep-research`
 
 Seven phases and a dozen subagents: perspective discovery, parallel
-grounded interviews, contradiction mapping, outline, parallel cited
-section writing, synthesis briefing, and a peer-review panel. It adapts
-`hadufer/claude-storm`'s implementation of Stanford OVAL's STORM method
-to cite only real citekeys from this project's corpus. It alone produces
-a **contradiction map** (both sides by citekey), a named blind spot,
-findings ranked by corpus support, and a scorecard from four reviewers,
-one adversarial.
+interviews drawn from the corpus, contradiction mapping, outline,
+parallel cited section writing, synthesis briefing, and a peer-review
+panel. It adapts `hadufer/claude-storm`'s implementation of Stanford
+OVAL's STORM method to cite only real citekeys from this project's
+corpus. It alone produces a **contradiction map** (both sides by
+citekey), a named blind spot, findings ranked by corpus support, and a
+scorecard from four reviewers, one adversarial.
 
 You choose the depth, `quick`, `standard` (the default) or `deep` ([what
 each

@@ -103,7 +103,7 @@ chitragupta corpus ledger          # a summary: how many entries, how many parse
 
 If nothing is `parsed`, either your export has no usable PDF paths or
 `pdftotext` is not installed; `corpus sync` says which. Fix that first,
-because a chapter cannot be grounded in a corpus with no text in it.
+because a chapter cannot be drawn from a corpus with no text in it.
 
 > Every command here also works as `python -m chitragupta.<layer> ...`.
 
@@ -247,7 +247,7 @@ section:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words | consumed once, **never appears in the chapter** |
-| `claim:` | your own prose: the argument you intend to make | rewritten and **grounded**; any sentence the corpus cannot support is reported back rather than shipped |
+| `claim:` | your own prose: the argument you intend to make | rewritten and **backed by your papers**; any sentence the corpus cannot support is reported back rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
@@ -258,7 +258,7 @@ families to treat separately.
 
 This genre gets the most out of `claim:`. A thesis chapter argues, and
 writing your intended argument as `claim:` blocks means the skill either
-grounds each one or tells you it cannot, before an examiner finds the
+backs each one or tells you it cannot, before an examiner finds the
 gap.
 
 A worked example follows; the whole file is at
@@ -293,7 +293,7 @@ queries:
 ## Why the existing bounds do not transfer to my setting
 
 brief: The gap that motivates chapter 5. Be explicit that this is my
-argument, grounded where the corpus supports it.
+argument, backed where the corpus supports it.
 
 queries:
 

@@ -228,10 +228,10 @@ chitragupta review agenda content/drafts/twins/ch-fidelity.md
 
 The assembly reports what it composed and stops. **It does not say the
 book is finished**, and neither does anything else in this pipeline. The
-checks establish that a book is grounded, consistent and complete.
-Whether its argument is any good is for you to judge, and that is the
-second human gate. Open `book.pdf` and read it; nothing records that you
-did.
+checks establish that a book is backed by your papers, consistent and
+complete. Whether its argument is any good is for you to judge, and that
+is the second human gate. Open `book.pdf` and read it; nothing records
+that you did.
 
 To change a unit now, revise it with `draft-reviser` (or `agenda-reviser`
 for an unattended agenda finding), run `draft style` and the verbatim scan

@@ -35,8 +35,8 @@ whom all the records reside, kept safe."
 4. **The audit is incorruptible.** The record cannot be argued with or
    flattered. A hook or plugin runs the gate after every write an
    agent's file tools make under `content/drafts/`, and `draft render`
-   runs it again before any document is produced, so grounding does not
-   depend on anyone remembering to be honest.
+   runs it again before any document is produced, so citing real papers
+   does not depend on anyone remembering to be honest.
 
 5. **Evidence, quoted.** In the stories the deeds are read out. `review
    provenance` does the same: it quotes the passage in each cited source

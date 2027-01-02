@@ -120,7 +120,7 @@ It leaves out:
   answer "does this unit need regenerating?".
 - **The sign-off state and the draft's path.** Neither changes what should
   be written.
-- **The order and repetition of the sources.** A unit grounded in the same
+- **The order and repetition of the sources.** A unit drawn from the same
   papers hashes the same.
 - **The sections of a chapter that is itself the unit.** Their titles and
   briefs move the chapter's sign-off digest, not this one. `unit status`

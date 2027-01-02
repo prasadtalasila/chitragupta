@@ -68,9 +68,10 @@ of the project: the artefacts are written by deterministic
 passes, never by an LLM writing to the corpus plane.
 
 There are exactly two human sign-offs: **the outline** and **the
-finished book**. No automated check verifies that an argument is good, only that
-it is grounded, consistent and complete. Everything between the two
-sign-offs is mechanical.
+finished book**. No automated check verifies that an argument is good,
+only that its claims are backed by your papers, and that it is
+consistent and complete. Everything between the two sign-offs is
+mechanical.
 
 ## 🔭 The steps, at a glance
 
@@ -107,7 +108,7 @@ ahead of its book and the registries report that.
 
 ## 🔧 Before you start
 
-You need a synced corpus, because every unit is grounded in it:
+You need a synced corpus, because every unit is drawn from it:
 
 ```bash
 chitragupta corpus ledger        # non-empty, items `parsed`

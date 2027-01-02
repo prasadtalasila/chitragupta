@@ -566,7 +566,7 @@ fire rightly.
 
 The corpus is deep and single-field, and the drafts are written from it.
 That makes cosine similarity a weak discriminator (a draft segment's
-nearest neighbours are the passages it was legitimately grounded in) and
+nearest neighbours are the passages it was legitimately drawn from) and
 document frequency a strong one: an 8-gram in one paper is distinctive,
 an 8-gram in thirty is how the field writes. DF is free:
 `overlap.postings_for_gram` returns every posting for a gram.
