@@ -259,8 +259,10 @@ someone coming back after weeks away, one row per draft:
   `reader` report is stale when the draft, a card or an earlier chapter
   changed since any part of it was read.
 
-For every other report, stale compares file modification times. A
-`git checkout` or a copied project resets them, so read a stale mark as "run
+A filed `.json` records the digest of the draft its run started from, and
+such a report is stale when the draft's bytes differ from it. A report with
+no digest, filed by an earlier release, is judged by file modification time,
+which a `git checkout` or a copied project resets. Read a stale mark as "run
 this again to be sure", never as a finding.
 [CLI.md](CLI.md#-chitragupta-review-activity) has the filters; `--json`
 prints what the webapp's Activity screen shows.
@@ -556,9 +558,15 @@ a report found on disk months later is beyond documentation's reach, and
 revision's. The `.json` is the same findings as data; the `.tex` and
 `.pdf` are renders of the `.md`. A render that fails (no pandoc or
 LuaLaTeX, or a LaTeX error) is skipped with a warning and the run still
-exits 0. The earlier run's file in that format is deleted, so a render
-that was asked for and is there comes from this run. A run at `--formats
-md` leaves older renders in place.
+exits 0. A run at `--formats md`, or one whose render failed, leaves the
+older render in place: it is older than the `.md`, and the webapp no
+longer offers it.
+
+**A run files its report only when it finishes.** One that fails, is
+interrupted with Ctrl-C or is stopped in the webapp leaves the last report
+as it was; a stopped `agenda` run keeps the checks it had already
+refreshed. The files are written to a `.staging-…` folder beside the
+reports and moved into place at the end.
 
 ## ⏱ What the layer costs
 

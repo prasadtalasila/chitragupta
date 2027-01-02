@@ -226,8 +226,7 @@ def test_accept_after_refile_records_every_id(project, client):
     assert accepted.status_code == 200, accepted.text
     payload = accepted.json()["payload"]
     assert sorted(payload["written"]) == ["json", "md"]
-    assert not earlier.exists()
-    assert any(note.startswith("removed this agenda's earlier pdf: ") for note in payload["notes"])
+    assert review.filed_formats(project / COPIED, "agenda") == ["md"]
     after = client.get(CARDS, params={"draft": COPIED}, headers=AUTH).json()["cards"][0]
     assert after["state"] == "accepted"
     assert after["accepted_ids"] == ready["agenda_ids"]

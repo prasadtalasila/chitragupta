@@ -18,7 +18,7 @@ const groups = computed(() =>
 const stopping = computed(() => props.runs.several && props.runs.stopped);
 const button = computed(() => (stopping.value ? "Stopping…" : props.runs.several ? "Stop" : "Run all but slow"));
 
-// One check runs by itself: only several can be stopped here.
+// One check runs by itself: it is stopped beside its own Run.
 const blocked = computed(() => (props.runs.running === null || props.runs.several ? null : waitFor(props.runs.running, false)));
 
 function press(): void {

@@ -38,7 +38,7 @@ describe("Run again", () => {
     release();
     await vi.waitFor(() => expect(words(find("[data-check-said]"))).toBe("The new uncited result."));
     await shown();
-    expect(bodies("/api/review/uncited/write")).toEqual([{ draft: DRAFT }]);
+    expect(bodies("/api/review/uncited/write")).toEqual([{ draft: DRAFT, formats: ["md"] }]);
     expect(asked("/api/review/results?").at(-1)).toContain("aid=uncited");
     expect(find("[data-finding]").textContent).toContain("Sentence b");
     expect(useShellStore().said).toBe("Uncited: The new uncited result.");

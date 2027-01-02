@@ -82,7 +82,10 @@ class TestEachRung:
         class FakeRun:
             stdout = "page one\fpage two"
 
-        monkeypatch.setattr(passages.subprocess, "run", lambda *a, **k: FakeRun())
+            def check_returncode(self):
+                pass
+
+        monkeypatch.setattr(passages.tex_engine, "run", lambda *a, **k: FakeRun())
         mapped, _ = _by_hand(ANOMALY)
         payload = paper_passages(ANOMALY)
         assert payload["source"] == "pages"

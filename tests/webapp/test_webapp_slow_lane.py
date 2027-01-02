@@ -225,5 +225,5 @@ def test_an_answer_for_someone_who_left_is_dropped():
     mine, work = Future(), Future()
     work.set_result(1)
     assert mine.cancel()
-    _spare._pass_on(mine, work)
+    _spare.pass_on(mine, work)
     assert mine.cancelled()

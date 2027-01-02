@@ -80,7 +80,7 @@ describe("Figures", () => {
       },
     });
     await press("[data-check-run]");
-    expect(bodies(FILE)).toEqual([{ draft: DRAFT }]);
+    expect(bodies(FILE)).toEqual([{ draft: DRAFT, formats: ["md"] }]);
     expect(words(find("[data-check-said]"))).toBe("1 figure checked: 1 finding.");
     expect(all("[data-figure-finding]")).toHaveLength(1);
     expect(useShellStore().said).toBe("Layout check: 1 figure checked: 1 finding.");

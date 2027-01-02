@@ -58,3 +58,28 @@ def test_another_run_of_the_same_route_says_its_options_were_not_run():
         held.claim("scan{2}", DRAFT, "scan", ("scan",))
     assert str(refused.value) == OTHER_RUN
     assert refused.value.REASON == "busy"
+
+
+def test_a_stop_reaches_the_runs_of_its_draft_and_check_only():
+    record = InFlight()
+    stopped = []
+    releases = {}
+    for key, draft, path in [
+        ("a", "d.md", "/api/review/verbatim/scan/write"),
+        ("b", "d.md", "/api/review/verbatim/refile"),
+        ("c", "e.md", "/api/review/verbatim/refile"),
+        ("d", "d.md", "/api/review/verbatimly"),
+    ]:
+        releases[key] = record.claim(key, draft, path, ())
+        record.stoppable(key, lambda key=key: stopped.append(key) or True)
+    assert record.stop("d.md", "/api/review/verbatim") is True
+    assert sorted(stopped) == ["a", "b"]
+    for release in releases.values():
+        release()
+    assert record.stop("d.md", "/api/review/verbatim") is False
+
+
+def test_a_claim_with_nothing_to_stop_is_passed_over():
+    record = InFlight()
+    record.claim("a", "d.md", "/api/review/union/write", ())
+    assert record.stop("d.md", "/api/review/union") is False

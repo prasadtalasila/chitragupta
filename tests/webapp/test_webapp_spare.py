@@ -22,6 +22,7 @@ from chitragupta.webapp._app import build_app
 from chitragupta.webapp._routes import review_reads
 from tests.webapp import _spare_builders as builders
 from tests.webapp.agent.agent_app import eventually
+from tests.substitutes import fresh_filing_gate
 from tests.webapp.jobs import kit
 
 PORT = 8123
@@ -31,6 +32,12 @@ BASE = f"http://127.0.0.1:{PORT}"
 WAIT = 60
 WARM = ("tests.webapp._spare_builders",)
 pytestmark = pytest.mark.real_spare
+
+
+# An in-process `serve` closes the filing gate, which is one per process.
+@pytest.fixture(autouse=True)
+def gate_of_its_own(monkeypatch):
+    fresh_filing_gate(monkeypatch)
 
 
 class Kept(io.BytesIO):

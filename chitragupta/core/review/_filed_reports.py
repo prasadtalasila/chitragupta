@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 from chitragupta.core import review
+from chitragupta.core.report_kinds import older_than_draft
 
 ReportState = Literal["missing", "current", "stale"]
 
@@ -30,7 +31,7 @@ def report_state(
     if ids is not None and not ids <= by_id(filed_report.get("findings")).keys():
         return "stale"
     path = review.report_path(draft, aid, "json")
-    return "stale" if path.stat().st_mtime < draft.stat().st_mtime else "current"
+    return "stale" if older_than_draft(draft, filed_report, path) else "current"
 
 
 def by_id(findings: object) -> dict[str, list[dict]]:

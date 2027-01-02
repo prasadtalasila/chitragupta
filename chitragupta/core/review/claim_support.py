@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from chitragupta.core.draft import citation_gate
-from chitragupta.core import config
+from chitragupta.core import config, report_staging
 from chitragupta.core.corpus import ledger
 from chitragupta.core.refusals import ToolMissing
 from chitragupta.core.review import entailment
@@ -163,6 +163,7 @@ INVOCATION = Invocation(
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_support(
     draft: Path,
     *,

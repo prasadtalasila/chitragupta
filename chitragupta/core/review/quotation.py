@@ -17,7 +17,7 @@ from chitragupta.core.draft import citation_gate
 from chitragupta.core.corpus import passages
 from chitragupta.core.draft import evidence_appendix
 from chitragupta.core.corpus import ledger
-from chitragupta.core import results, review
+from chitragupta.core import report_staging, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Flag, Invocation, Option, Positional
 from chitragupta.core.draft.dossier import DossierError, dossier_dir
@@ -171,6 +171,7 @@ INVOCATION = Invocation(
 
 
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_quotation(
     draft: Path,
     *,

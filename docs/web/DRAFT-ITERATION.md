@@ -322,7 +322,8 @@ of a sentence you edited shows no passage.
 `review support` is not re-run for you, because it loads a model and can
 take minutes. **Run support…** asks first, with how many citations it
 will score and how long the last run took. It needs the `enrich` extra.
-You can keep editing, or leave the page, while it runs.
+You can keep editing, or leave the page, while it runs, and **Stop** beside
+it ends it with the last report unchanged.
 
 #### Coverage
 
@@ -394,7 +395,7 @@ longer match the draft, "Verbatim: age unknown" that the run was not
 timed, and "Verbatim none" that no full run has compared restatements
 yet; the card report says why. **Run verbatim…** asks first and runs it
 in the background. It needs the `enrich` extra and an enriched corpus,
-Docling sidecars included.
+Docling sidecars included. **Stop** beside a running one ends it.
 
 Accept and **Run verbatim…** can replace the filed verbatim report, so
 copy it first if it is your `recheck` baseline.

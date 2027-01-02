@@ -57,8 +57,8 @@ export function sourcesContext(source: SourcesSource) {
     if (source.editor!.selectClaim(SOURCES_NAME, keyOf(card)) === false) shared.state.trouble = GONE;
   }
   useClaims(source, { owner: SOURCES_NAME, keyOf, payload: () => shared.state.payload, edited, take: rephrase, lost: () => void (shared.state.trouble = ELSEWHERE) });
-  const { checking, running, problem, accept, unaccept, undo, dismiss, want } = shared;
-  return reactive({ ...toRefs(shared.state), ...toRefs(own), source, view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase, want });
+  const { halt, checking, running, problem, accept, unaccept, undo, dismiss, want } = shared;
+  return reactive({ ...toRefs(shared.state), ...toRefs(own), source, view, checking, running, problem, unsaved, rows, says, seeSource, accept, unaccept, undo, dismiss, support, rephrase, want, halt });
 }
 
 export type SourcesContext = ReturnType<typeof sourcesContext>;

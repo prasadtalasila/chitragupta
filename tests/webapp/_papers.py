@@ -52,6 +52,9 @@ SOURCES = {OVERVIEW: "docling", SYNC: "docling", FACTORY: "pages", ANOMALY: "pag
 class _Pdftotext:
     stdout = "Left column text.    Right column text.\fSecond page of the PDF."
 
+    def check_returncode(self):
+        pass
+
 
 def _pdftotext(*_args, **_kwargs):
     return _Pdftotext()
@@ -59,7 +62,7 @@ def _pdftotext(*_args, **_kwargs):
 
 def seed(monkeypatch, keys=KEYS):
     monkeypatch.setattr(programs, "resolve_program", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(passages.subprocess, "run", _pdftotext)
+    monkeypatch.setattr(passages.tex_engine, "run", _pdftotext)
     write(keys)
 
 

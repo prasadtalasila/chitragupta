@@ -60,7 +60,7 @@ Reason = Literal[
 
 # The webapp's own refusals, raised outside a builder. Kept apart from `Reason`, which is the
 # published contract of `--json`.
-RouteReason = Literal[Reason, "busy", "queue_full", "changed"]
+RouteReason = Literal[Reason, "busy", "queue_full", "stopped", "changed"]
 
 
 class RefusalBody(TypedDict):

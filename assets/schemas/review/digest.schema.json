@@ -300,6 +300,9 @@
         "version": {
           "type": "string"
         },
+        "draft_digest": {
+          "type": "string"
+        },
         "view": {
           "const": "report",
           "type": "string"
@@ -415,6 +418,9 @@
           "type": "string"
         },
         "version": {
+          "type": "string"
+        },
+        "draft_digest": {
           "type": "string"
         },
         "view": {

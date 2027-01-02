@@ -279,9 +279,13 @@ REGISTER = {
     "policy/scope.py::_regular_text": "read",
     "profile/cards.py::build_card_delete": ("profile card delete",),
     "profile/cards.py::_put": ("profile card copy",),
+    "report_staging.py::filing": REPORTS,
+    "report_staging.py::staged": REPORTS,
+    "report_staging.py::discard": REPORTS,
+    "report_staging.py::_file": REPORTS,
+    "report_staging.py::_clear_abandoned": REPORTS,
     "review/__init__.py::write_json": REPORTS,
     "review/__init__.py::write": REPORTS,
-    "review/__init__.py::_drop_earlier": REPORTS,
     "review/handoff.py::taken": ("review feedback", "review reader"),
     "review/handoff.py::discard": "person",
     "review/_run_record.py::write": (
@@ -291,12 +295,7 @@ REGISTER = {
         "review reader",
     ),
     "review/citation_coverage/_reject.py::reject": ("review coverage --reject",),
-    "review/agenda/__init__.py::_drop_renders": (
-        "review agenda --accept",
-        "review agenda --unaccept",
-    ),
     "review/agenda/_accept.py::write": ("review agenda --accept",),
-    "review/agenda/_refresh.py::_restore": ("review agenda --baseline",),
     "tikz/_probe.py::measure": "temp",
     "_file_lock.py::_open": "journal",
     "_file_lock.py::held": "journal",
@@ -422,6 +421,8 @@ ATOMIC = {
     "overlap/_tier_files.py::_atomic_write_json": "cache",
     "profile/cards.py::_put": "reader card",
     "review/__init__.py::write_json": "report",
+    "review/__init__.py::write": "report",
+    "review/_run_record.py::write": "report",
     "review/agenda/_accept.py::write": "report",
 }
 

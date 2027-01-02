@@ -20,7 +20,7 @@ from tests.core.review.test_review_quotation import a_source
 from tests.core.review.test_review_units import draft_at
 
 KEY = "shao_analysis_2023"
-AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version"]
+AID_ENVELOPE = ["notice", "aid", "verb", "draft", "command", "version", "draft_digest"]
 SOURCE = (
     "Layered twins separate the physical entity from its models. "
     "Each layer exposes one interface to the next."
@@ -447,7 +447,7 @@ class TestBuildDigest:
         filed = json.loads(js.read_text(encoding="utf-8"))
         assert event["report"] == {k: v for k, v in filed.items() if k != "notes"}
         assert {k: v for k, v in payload.items() if k != "written"} == filed
-        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "unsupported_fraction"]
+        assert list(payload)[:9] == [*AID_ENVELOPE, "view", "unsupported_fraction"]
         assert payload["view"] == "report"
         assert payload["written"] == {
             "md": str(config.REVIEW_DIR / "dt" / "notes.digest.md"),
@@ -474,7 +474,7 @@ class TestBuildDigest:
             "report"
         ]
         assert set(payload["written"]) == {"md", "json"}
-        assert list(payload)[:8] == [*AID_ENVELOPE, "view", "baseline"]
+        assert list(payload)[:9] == [*AID_ENVELOPE, "view", "baseline"]
         assert payload["view"] == "recheck"
         filed = json.loads(Path(payload["written"]["json"]).read_text(encoding="utf-8"))
         assert filed["view"] == "report"

@@ -188,6 +188,7 @@ class TestObject:
             "draft",
             "command",
             "version",
+            "draft_digest",
             "items",
             "notes",
         ]

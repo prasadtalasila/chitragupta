@@ -42,10 +42,11 @@ onScopeDispose(useOutsideChanges({ draft: props.draft, enabled: true }, ["reader
 watch(
   () => runs.ended,
   (ended) => {
-    const { aid: ran, several, making, checks: found } = ended!;
+    const { aid: ran, several, making, halted, checks: found } = ended!;
     if (!found) return void read();
     take(ran, found);
     if (several || runs.problems[ran] || runs.skipped[ran]) return;
+    if (halted) return void (shell.said = "Stopped");
     shell.said = making ? "Done: Make the PDF" : `${checkOf(ran)!.label}: ${found.find((each) => each.aid === ran)!.said}`;
   },
 );
@@ -112,7 +113,7 @@ async function refile(filed: string, run: Run, body: Record<string, unknown>): P
     </div>
     <div v-if="checks" class="grid items-start gap-6" :class="!alone && 'grid-cols-[11rem_minmax(0,1fr)]'">
       <CheckList v-if="!alone || !current" :checks="checks" :others="others" :current="current" :runs="runs" :class="!alone && 'sticky top-0'" @choose="choose" @all="runAll" @stop="store.stop(draft)" />
-      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :authors="authors" :reading="reading" :runs="runs" :paper="only" :alone="alone" :file="file" :refile="refile" @run="runOne()" @make="runOne(true)" @back="back" />
+      <CheckDetail v-if="open" :key="open.aid" :draft="draft" :check="checkOf(open.aid)!" :result="open" :findings="findings" :authors="authors" :reading="reading" :runs="runs" :paper="only" :alone="alone" :file="file" :refile="refile" @stop="store.stop(draft)" @run="runOne()" @make="runOne(true)" @back="back" />
       <OtherReport v-else-if="other" :key="other.kind" :draft="draft" :report="other" :only="only" :alone="alone" @back="back" />
     </div>
   </div>

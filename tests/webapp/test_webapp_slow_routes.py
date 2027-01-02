@@ -367,6 +367,7 @@ def test_a_refile_takes_a_slow_place_only_while_it_has_a_render_to_replace(proje
     assert route.cost_of(arguments) is Cost.QUICK
     rendered = review.report_path(draft, aid, "pdf")
     rendered.parent.mkdir(parents=True, exist_ok=True)
+    review.report_path(draft, aid).write_text("report", encoding="utf-8")
     rendered.write_bytes(b"")
     assert route.cost_of(arguments) is Cost.SLOW
 
@@ -611,3 +612,30 @@ def test_a_change_between_a_slow_confirmation_and_the_click_is_still_refused(slo
         )
     assert answer.status_code == 409
     assert answer.json()["refusal"]["message"] == _authored.CHANGED
+
+
+def test_stop_ends_a_running_write_and_says_it_was_stopped_not_failed(slow_app, gates):
+    async def body():
+        async with posting_client(slow_app) as client:
+            running = asyncio.create_task(client.post(SCAN_WRITE, json={"draft": "a"}))
+            await _started(slow_app.app.state.spares, 1)
+            other = await client.post("/api/review/stop", json={"draft": "a", "aid": "uncited"})
+            stop = await client.post("/api/review/stop", json={"draft": "a", "aid": "verbatim"})
+            answered = await running
+            again = await client.post("/api/review/stop", json={"draft": "a", "aid": "verbatim"})
+            return other, stop, answered, again
+
+    other, stop, answered, again = asyncio.run(body())
+    assert other.json() == {"stopped": False}
+    assert stop.json() == {"stopped": True}
+    assert answered.status_code == 409 and answered.json()["refusal"]["reason"] == "stopped"
+    assert again.status_code == 200 and again.json() == {"stopped": False}
+    assert list(slow_app.app.state.writing) == []
+
+
+def test_stop_takes_no_check_it_does_not_know(slow_app):
+    async def body():
+        async with posting_client(slow_app) as client:
+            return await client.post("/api/review/stop", json={"draft": "a", "aid": "drain"})
+
+    assert asyncio.run(body()).status_code == 422

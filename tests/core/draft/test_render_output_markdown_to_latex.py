@@ -52,9 +52,11 @@ def test_a_conversion_that_loses_a_text_is_refused(monkeypatch):
     class Result:
         stdout = "only one part"
 
+        def check_returncode(self):
+            pass
+
     monkeypatch.setattr(_markdown_to_latex, "require_binary", lambda binary: None)
-    monkeypatch.setattr(_markdown_to_latex.programs, "require_program", lambda binary: binary)
-    monkeypatch.setattr(_markdown_to_latex.subprocess, "run", lambda *a, **k: Result())
+    monkeypatch.setattr(_markdown_to_latex.tex_engine, "run", lambda *a, **k: Result())
     with pytest.raises(ConversionError, match="2 texts"):
         _markdown_to_latex.markdown_to_latex(["one", "two"])
 
@@ -65,12 +67,14 @@ def test_the_output_is_split_on_the_separator_block(monkeypatch):
     class Result:
         stdout = f"one\n\n%{_markdown_to_latex._SEPARATOR}\n\ntwo\n"
 
-    def run(argv, **kwargs):
+        def check_returncode(self):
+            pass
+
+    def run(program, args, **kwargs):
         seen["input"] = kwargs["input"]
         return Result()
 
     monkeypatch.setattr(_markdown_to_latex, "require_binary", lambda binary: None)
-    monkeypatch.setattr(_markdown_to_latex.programs, "require_program", lambda binary: binary)
-    monkeypatch.setattr(_markdown_to_latex.subprocess, "run", run)
+    monkeypatch.setattr(_markdown_to_latex.tex_engine, "run", run)
     assert _markdown_to_latex.markdown_to_latex(["a", "b"]) == ["one", "two"]
     assert f"```{{=latex}}\n%{_markdown_to_latex._SEPARATOR}\n```" in seen["input"]

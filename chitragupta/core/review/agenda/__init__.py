@@ -12,11 +12,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from chitragupta.core import events, results, review
+from chitragupta.core import events, report_staging, results, review
 from chitragupta.core.envelope import Envelope
 from chitragupta.core.invocation import Invocation, Option, Positional
 from chitragupta.core.policy import guard
-from chitragupta.core.progname import shell_line
 from chitragupta.core.corpus import ledger
 from chitragupta.core.draft import dossier
 from chitragupta.core.draft.citation_gate import is_latex
@@ -161,34 +160,11 @@ def _file(
     report = review.placed(env, _render.agenda_payload(agenda, command))
     if not guard.files():
         return report, {}
+    # An accept or un-accept renders nothing: LuaLaTeX would make each click wait seconds.
     if clicked:
-        formats = _drop_renders(draft)
+        formats = ["md"]
     body = _render.render_markdown(agenda, command)
     return report, review.file_report(draft, "agenda", report, body, formats, notes)
-
-
-def _drop_renders(draft: Path) -> list[str]:
-    """An accept or un-accept files only the `.md` and `.json`: a LuaLaTeX render would make each
-    click wait seconds. Earlier renders would read as current, so they go.
-    """
-    gone = [fmt for fmt in review.FORMATS[1:] if review.report_path(draft, "agenda", fmt).exists()]
-    for fmt in gone:
-        review.report_path(draft, "agenda", fmt).unlink(missing_ok=True)
-    if gone:
-        events.note(
-            f"removed this agenda's earlier {' and '.join(gone)}: an accept or un-accept files "
-            f"only its .md and .json, so they would no longer match it; {_rerun(draft)} to "
-            "render them again"
-        )
-    return ["md"]
-
-
-def _rerun(draft: Path) -> str:
-    relpath = dossier.draft_relpath(draft)
-    again = shell_line(["chitragupta", "review", "agenda", relpath])
-    if again is None:
-        return f"run the bare review agenda again for the draft {relpath}"
-    return f"run `{again}`"
 
 
 # `--accept` is a one-time write, recorded in the acceptance file's own envelope; `--baseline`
@@ -207,6 +183,7 @@ INVOCATION = Invocation(
 # Filed whatever the output mode, since the next baseline needs it; no write lock, and no aid is
 # run.
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_agenda(
     draft: Path,
     *,
@@ -232,6 +209,7 @@ def build_agenda(
 # usually the very file this run overwrites; then the ledger (#893), before any acceptance, refresh
 # or filing.
 @results.command(INVOCATION)
+@report_staging.files_a_report
 def build_agenda_recheck(
     draft: Path,
     baseline: str | Path,

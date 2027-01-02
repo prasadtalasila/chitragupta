@@ -1,13 +1,17 @@
 import subprocess
 from dataclasses import replace
 
-from chitragupta.core import config_load
+from chitragupta.core import config_load, report_staging
 from chitragupta.core.journal import _steps, _transaction
 from chitragupta.core.overlap import doc_index, skipgram
 from chitragupta.core.corpus import pdf_text, reranker, sync_pool
 from chitragupta.core.corpus.discover import _resolve
 from chitragupta.core.draft.style.spelling import check as spelling_check
 from chitragupta.core.draft.style import check as style_check, profile as style_profile
+
+
+def fresh_filing_gate(monkeypatch):
+    monkeypatch.setattr(report_staging, "_STATE", report_staging._State())
 
 
 def toml_settings(monkeypatch, settings):

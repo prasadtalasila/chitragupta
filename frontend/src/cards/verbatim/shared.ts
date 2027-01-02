@@ -190,7 +190,8 @@ function createShared(draft: string, enabled: boolean) {
     clearTimeout(timer);
     quiet();
   }
-  return { state, views, running, problem, join, accept, unaccept, undo, dismiss, saved, run, stop };
+  const halt = () => runs.stop(draft);
+  return { halt, state, views, running, problem, join, accept, unaccept, undo, dismiss, saved, run, stop };
 }
 
 export const useSharedVerbatim = perDraft<VerbatimSource, ReturnType<typeof createShared>>(createShared);

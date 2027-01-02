@@ -607,7 +607,7 @@ class TestEdgeShapes:
         path.write_text("Hysteresis matters [@a_2024].\n")
 
         written = cp.write_report(path, ["md", "tex"])
-        assert written["tex"] == out
+        assert written["tex"].name == "r.tex"
 
     def test_blank_lines_between_paragraphs_close_each_span(self, isolated_config):
         spans = _blocks.paragraph_spans(["one", "", "two", "", "three"])
@@ -720,14 +720,15 @@ class TestBuildProvenance:
         assert f"- Command: `{payload['command']}`" in markdown.splitlines()
         assert payload["command"].endswith(" --formats md --json")
 
-    def test_the_report_is_shown_once_it_is_filed(self, isolated_config):
+    def test_the_report_is_filed_by_the_time_the_run_ends(self, isolated_config):
         path = self._draft()
         seen = []
         with events.sink(
             lambda e: seen.append((e["kind"], review.report_path(path, "provenance").exists()))
         ):
             cp.build_provenance(path, formats=["md"])
-        assert seen == [(review.REPORT_READY, True)]
+        assert seen == [(review.REPORT_READY, False)]
+        assert review.report_path(path, "provenance").exists()
 
 
 class TestRecheck:
@@ -865,6 +866,7 @@ class TestRecheck:
         path = self._draft()
         tex = review.report_path(path, "provenance", "tex")
         tex.parent.mkdir(parents=True, exist_ok=True)
+        review.report_path(path, "provenance").write_text("earlier", encoding="utf-8")
         tex.write_text("stale", encoding="utf-8")
         asked = []
 
@@ -880,12 +882,13 @@ class TestRecheck:
         assert tex.read_text(encoding="utf-8") == "fresh"
         assert self._filed(path)["command"].endswith(" --formats md,tex --json")
 
-    def test_a_render_that_cannot_be_filed_again_is_removed_and_noted(
+    def test_a_render_that_cannot_be_filed_again_is_left_out_and_noted(
         self, isolated_config, monkeypatch
     ):
         path = self._draft()
         pdf = review.report_path(path, "provenance", "pdf")
         pdf.parent.mkdir(parents=True, exist_ok=True)
+        review.report_path(path, "provenance").write_text("earlier", encoding="utf-8")
         pdf.write_bytes(b"%PDF stale")
 
         def unavailable(*_args, **_kwargs):
@@ -893,9 +896,10 @@ class TestRecheck:
 
         monkeypatch.setattr(render_output, "render", unavailable)
         cp.recheck(path)
-        assert not pdf.exists()
+        assert pdf.read_bytes() == b"%PDF stale"
+        assert review.filed_formats(path, "provenance") == ["md"]
         [note] = self._filed(path)["notes"]
-        assert "skipped pdf -- lualatex is not installed; removed the earlier pdf" in note
+        assert "skipped pdf -- lualatex is not installed" in note
 
     def test_only_notes_are_filed_and_every_event_still_reaches_the_caller(
         self, isolated_config, monkeypatch, emitted

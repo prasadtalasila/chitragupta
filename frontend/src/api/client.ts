@@ -26,7 +26,7 @@ export class Refusal extends Error {
 }
 
 // Every reason the server gives a conflict; tests/webapp/test_conflict_reasons.py holds this list to the server's.
-const CONFLICTS: readonly RouteRefusalBody["reason"][] = ["conflict", "busy", "queue_full", "changed"];
+const CONFLICTS: readonly RouteRefusalBody["reason"][] = ["conflict", "busy", "queue_full", "stopped", "changed"];
 
 export function isConflict(error: unknown): boolean {
   return error instanceof Refusal && error.refusal !== null && CONFLICTS.includes(error.refusal.reason);
