@@ -1,7 +1,5 @@
 # 📚 Write a survey, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** an author who wants a literature survey, a related-work
@@ -48,7 +46,7 @@ For a draft you decide to call `dt/survey`:
 
 Every citekey in that draft appears in your own `.bib` export **and** was
 picked up by a real parse of a real PDF. The gate in step 6 enforces
-this, and it is the one guarantee the pipeline exists to make.
+this.
 
 ## 🔧 Before you start
 
@@ -85,7 +83,7 @@ cp /path/to/your-library.bib papers/bibliography.bib
 Your reference manager must export the PDF file paths with the entries,
 or the sync below will record citekeys with no text behind them and
 retrieval will find nothing. Zotero users: see
-[ZOTERO.md](ZOTERO.md).
+[IMPORT-CORPUS.md](IMPORT-CORPUS.md).
 
 **3. Build the corpus.** This reads the bib, parses each PDF and writes
 `content/ledger.sqlite`:
@@ -178,6 +176,14 @@ format is right:
 
 ```bash
 chitragupta draft dossier set-language content/drafts/dt/survey.md en-GB
+```
+
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/dt/survey.md my-reader
 ```
 
 `en-US` for most IEEE and ACM venues, `en-GB` for most European funders,
@@ -276,7 +282,7 @@ required:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering, in your own words: what to emphasise, what to skip, how long | consumed once and **never appears in the draft** |
-| `claim:` | your own prose: a sentence or short block you believe is true | rewritten into the draft, and **grounded**: any sentence the corpus cannot support is reported back instead of shipped |
+| `claim:` | your own prose: a sentence or short block you believe is true | rewritten into the draft, and **backed by your papers**: any sentence the corpus cannot support is reported back instead of shipped |
 | `queries:` | a `-` list of search terms | run **verbatim**, instead of the skill inventing its own sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
@@ -401,8 +407,7 @@ plausible sentence.
 
 ## ✅ Step 6: gate, references, render
 
-The skill runs these itself. Run them yourself after any hand edit; this
-is the sequence that turns a draft into a document.
+The skill runs these itself. Run them yourself after any hand edit.
 
 **The gate** is the one hard check in this pipeline:
 
@@ -473,7 +478,7 @@ What each is for, and what a finding from it means:
 
 | Aid | Reads for | A finding means |
 | --- | --- | --- |
-| `draft style` | defect markers, an acronym never expanded at first use, dialect against `scope.md`, and table, figure and equation ids and references | a place to look, not a defect: a marker inside a quotation is correct as it stands |
+| `draft style` | defect markers, a word that may be misspelt, an acronym never expanded at first use, dialect against `scope.md`, and table, figure and equation ids and references | a place to look, not a defect: a marker inside a quotation is correct as it stands |
 | `review verbatim` | wording shared with any parsed source, cited or not | a run of words that also appears in a source. A `quoted` run that cites its source is a legitimate quotation; `long` and `short` are the buckets to read |
 | `review coverage` | how much of what retrieval surfaced got cited | a query whose top results the draft ignored: sometimes correct, sometimes a theme you dropped by accident |
 | `review synthesis` | paragraphs that summarise sources in sequence instead of synthesising them | the classic survey failure: three sentences, three citekeys, no connection drawn |
@@ -492,13 +497,9 @@ than the draft:
 chitragupta review results content/drafts/dt/survey.md
 ```
 
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
-
 ### The agenda: all of them as one worklist
 
-[AGENDA.md](AGENDA.md) explains every section of an agenda file in
-full; what follows is the short version for this genre.
+[AGENDA.md](AGENDA.md) explains every section of an agenda file in full.
 
 Instead of reading each report in turn, merge them:
 
@@ -678,11 +679,10 @@ chitragupta draft dossier export dt/survey --at "sent to Ana"
 chitragupta draft dossier backups content/drafts/dt/survey.md   # the files you have
 ```
 
-The version's file holds nothing written after it, but its authorship record
-keeps words you wrote and deleted before it, and its dossier quotes your
-sources. Do not send it to anyone as if it held only the text
-([MIGRATION.md](MIGRATION.md#one-version-alone)). In the webapp all of this
-is on **Backup › Versions** ([web/BACKUP.md](web/BACKUP.md)).
+The version's file holds nothing written after it, but its authorship
+record keeps words you wrote and deleted before it, and its dossier
+quotes your sources. Do not send it to anyone as if it held only the
+text ([MIGRATION.md](MIGRATION.md#one-version-alone)).
 
 ## 🚑 When something goes wrong
 

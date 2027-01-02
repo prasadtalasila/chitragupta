@@ -3,11 +3,11 @@
 Status: **implemented.**
 
 Hooks are how a check stops depending on somebody remembering to run it.
-[ARCHITECTURE.md](ARCHITECTURE.md) states the reason under "Grounding is
-enforced, not requested": the citation gate runs once because the skill's
-prose says to, and once because the harness does it regardless. This page
-is about that second run, for anyone adding a hook or changing
-`.claude/settings.json`.
+[ARCHITECTURE.md](ARCHITECTURE.md) states the reason under "The citation
+rule is enforced, not requested": the citation gate runs once because
+the skill's prose says to, and once because the harness does it
+regardless. This page is about that second run, for anyone adding a hook
+or changing `.claude/settings.json`.
 
 Five hooks live in `.claude/hooks/`, and Claude Code, Codex and OpenCode
 launch the same scripts ([HARNESS.md](HARNESS.md)). What the checks

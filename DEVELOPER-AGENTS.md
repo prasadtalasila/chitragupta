@@ -611,22 +611,23 @@ Before saying so, run, in this repo:
   bash scripts/check_local.sh
   ```
 
-  It runs every step of `ci.yml`'s `lint` job in CI's order and stops
-  at the first failure: the version-bump check (skipped when `HEAD` is
-  `origin/main`), pylint, `ruff check`, `ruff format --check`, shellcheck,
-  actionlint, markdownlint, the OpenCode plugins' node tests, and the
-  Vale exemptions check. It then runs every step of the
-  `frontend` job: `npm ci` in `frontend/`, `vue-tsc`, ESLint, vitest at
-  100% coverage, the Vite build and the initial-JS budget (at most
-  170,000 bytes gzipped, `npm run size`). CI's install steps become
-  checks that the tool is installed, with a warning when a pip or npm
-  tool's version is not CI's pin (actionlint and Vale are pinned inside
-  `install_full_pipeline.sh` instead). `npm ci` is the exception and
-  runs as in CI: it writes only `frontend/node_modules/`.
-  `tests/test_check_local.py` fails when the script and `ci.yml` part, so
-  a step added to either job reaches the script in the same change. None
-  of it is optional or CI's job alone: `markdownlint` in particular fails
-  on prose that no test touches.
+  It runs every step of `ci.yml`'s `lint` job in CI's order and stops at
+  the first failure: the version-bump check (skipped when `HEAD` is
+  `origin/main`), pylint, `ruff check`, `ruff format --check`,
+  shellcheck, actionlint, markdownlint, the OpenCode plugins' node
+  tests, and the Vale exemptions check. It leaves out the feature-parity
+  suites and the source scans, which your full test run has run. It then
+  runs every step of the `frontend` job: `npm ci` in `frontend/`,
+  `vue-tsc`, ESLint, vitest at 100% coverage, the Vite build and the
+  initial-JS budget (at most 170,000 bytes gzipped, `npm run size`).
+  CI's install steps become checks that the tool is installed, with a
+  warning when a pip or npm tool's version is not CI's pin (actionlint
+  and Vale are pinned inside `install_full_pipeline.sh` instead). `npm
+  ci` is the exception and runs as in CI: it writes only
+  `frontend/node_modules/`. `tests/test_check_local.py` fails when the
+  script and `ci.yml` part, so a step added to either job reaches the
+  script in the same change. None of it is optional or CI's job alone:
+  `markdownlint` in particular fails on prose that no test touches.
 
 - **The webapp's end-to-end tests**, in `frontend/e2e/`. Each file starts
   its own server and browser through `harness.ts`, with a fake agent on

@@ -74,7 +74,7 @@ def _warn_legacy_collections(entries, bib_name) -> None:
         events.report(
             f"  WARNING: {bib_name} has `groups` fields but no `cg-collections`: "
             "chitragupta no longer reads `groups`, so no paper is in a collection. "
-            "Collections now come from chitragupta-importer (docs/ZOTERO.md)."
+            "Collections now come from chitragupta-importer (docs/IMPORT-CORPUS.md)."
         )
 
 

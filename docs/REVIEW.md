@@ -1,7 +1,5 @@
 # 🔍 The review layer
 
-**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
-
 Status: **reference.**
 
 **Written for** you, after a draft is finished: is it good enough to hand
@@ -208,10 +206,8 @@ older draft's record is worked out from its snapshots the first time
 something is recorded. Several people are told apart once each has set
 `[author].id` in their own `config.toml`; words recorded with no name
 set stay in a row named `person`
-([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The
-webapp's Read view can tint each author's text
-([web/REVIEW.md](web/REVIEW.md#-who-wrote-what)). The rules and the file
-formats are in
+([DOSSIER.md](DOSSIER.md#-sharing-a-draft-with-a-co-author)). The rules
+and the file formats are in
 [AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md),
 and the inspiration and caveats in
 [INSPIRATION.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/INSPIRATION.md).
@@ -274,10 +270,9 @@ prints what the webapp's Activity screen shows.
 ## 🧾 What every check last found (`review results`)
 
 `python -m chitragupta.review results <draft>` says in one sentence what
-each filed report of a draft counted, and how old the report is. It is not
-an aid: it runs nothing and files nothing. `--aid uncited` also lists that
-check's findings. The webapp's Checks page
-([web/REVIEW.md](web/REVIEW.md#-the-checks-page)) is drawn from it.
+each filed report of a draft counted, and how old the report is. It is
+not an aid: it runs nothing and files nothing. `--aid uncited` also
+lists that check's findings.
 
 A sentence is a count and never a verdict, and it says what the report did
 not look at: a tier that did not run, a source with no readable text, a list
@@ -286,14 +281,12 @@ cut at a limit. [CLI.md](CLI.md#-chitragupta-review-results) has the rest.
 ## 🃏 The evidence beside each sentence (`review sources`)
 
 `python -m chitragupta.review sources <draft>` puts the findings of
-`provenance` and `support` back beside the sentences: one **Source card**
-per cited paper per sentence, which the webapp draws in the margin
-([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#sources) has what you
-can do there). It is not an aid: it reads the two filed reports and the
-agenda's acceptance record, scores nothing and files nothing. With no
-provenance report filed it says `provenance report: missing` and shows
-every citation's card as `unchecked`, so an unchecked draft reads
-neither as checked nor as one that cites nothing.
+`provenance` and `support` back beside the sentences: one **Source
+card** per cited paper per sentence. It is not an aid: it reads the two
+filed reports and the agenda's acceptance record, scores nothing and
+files nothing. With no provenance report filed it says `provenance
+report: missing` and shows every citation's card as `unchecked`, so an
+unchecked draft reads neither as checked nor as one that cites nothing.
 
 A card holds:
 
@@ -361,18 +354,13 @@ filed passage the paper no longer holds, reuses the rest, and files the
 report again; the webapp runs it after each save.
 [CLI.md](CLI.md#-chitragupta-review-sources) has the flags and the JSON.
 
-The webapp also opens the same evidence from the citekey itself
-([web/REVIEW.md](web/REVIEW.md#-from-a-citekey-to-its-paper)).
-
 ## 🪧 The uncited sentences beside the text (`review uncited-cards`)
 
 `python -m chitragupta.review uncited-cards <draft>` gives the findings
-of `review uncited` as one **Uncited card** per sentence
-([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#uncited) has what you
-can do with one in the webapp). It is not an aid and files nothing. It
-runs the check on the saved draft, so the cards are as current as the
-file, and its JSON says whether the filed `uncited` report is `current`,
-`stale` or `missing`.
+of `review uncited` as one **Uncited card** per sentence. It is not an
+aid and files nothing. It runs the check on the saved draft, so the
+cards are as current as the file, and its JSON says whether the filed
+`uncited` report is `current`, `stale` or `missing`.
 
 A card holds the sentence, its line and section (or "before the first
 heading"), and one state:
@@ -409,9 +397,8 @@ JSON.
 ## 🪧 The flagged passages beside the text (`review verbatim-cards`)
 
 `python -m chitragupta.review verbatim-cards <draft>` gives the findings
-of `review verbatim scan` as one **Verbatim card** per flagged passage
-([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#verbatim) has what you
-can do with one in the webapp). It is not an aid and files nothing.
+of `review verbatim scan` as one **Verbatim card** per flagged passage.
+It is not an aid and files nothing.
 [PLAGIARISM.md](PLAGIARISM.md#-verbatim-cards) says how findings become
 cards, when a passage can be quoted, and what replaces the filed report.
 
@@ -443,7 +430,8 @@ never add a citation, and none is accepted for you: an agent that runs
 **What is current.** The copied and near-copied passages are read from
 the saved text on each call, so they are as current as the file. The
 restatements come from the last full run of `verbatim scan`, which embeds
-the sources and takes minutes, so a save does not repeat it. A
+the draft and any new source and can take minutes, so a save does not
+repeat it. A
 restatement is shown only where its exact words are still in the draft.
 The JSON's `restatements` counts those that no longer match, since that
 run and not since the last re-file, and dates the run; a report filed
@@ -482,11 +470,8 @@ shown, and a rewrite may cite only what its section already cites. With
 
 **The comments are temporary.** They are kept nowhere: the agent hands
 them over in a file the command deletes, and no snapshot or export holds
-them. In the webapp they are cards beside the text until you discard
-them, their sentence changes in a Save, or the page reloads
-([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-step-1-edit-the-file-where-it-is)).
-In a terminal the conversation is the only copy: say "apply 2, drop the
-rest", and `draft-reviser` makes that one edit.
+them. In a terminal the conversation is the only copy: say "apply 2,
+drop the rest", and `draft-reviser` makes that one edit.
 
 A rewrite you accept is your decision and the agent's wording, so [`review
 authorship`](#-the-thirteen-aids) credits its new words to the agent's
@@ -495,15 +480,12 @@ run and what you type over it to you.
 
 ### 🪄 Rewriting one passage
 
-You can also ask for one rewrite and no critique. In the webapp, select the
-words in Edit and press **Tighten**, **Clarify**, **Add citation** or an action
-of your own
-([web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#-rewriting-words-you-select)).
-In a terminal, ask in words, such as "tighten the second sentence of section
-2": the same skill reads the action's instruction from [`draft
+You can also ask for one rewrite and no critique. Ask in words, such as
+"tighten the second sentence of section 2": the same skill reads the
+action's instruction from [`draft
 actions`](CLI.md#-chitragupta-draft-actions), writes one rewrite and has
-`review feedback` check it. Say "again, and lead with the result" to refine
-it, and "accept" to have `draft-reviser` put it in the draft.
+`review feedback` check it. Say "again, and lead with the result" to
+refine it, and "accept" to have `draft-reviser` put it in the draft.
 
 ## 📋 What every report looks like
 
@@ -588,7 +570,8 @@ reports and moved into place at the end.
 
 ## ⏱ What the layer costs
 
-The layer costs zero tokens. Twelve of the thirteen aids are
+The layer's commands cost zero tokens; the reading `reader` files is an
+agent's, and does. Twelve of the thirteen aids are
 deterministic Python with no model call; `support`'s NLI model, like the
 embedding model of `verbatim`'s tier 3, scores rather than generates.
 Those two are the only ones with a real wall-clock and memory floor, and

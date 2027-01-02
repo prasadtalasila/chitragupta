@@ -18,7 +18,7 @@ you first meet them.
 - **Ledger**: the database (`content/ledger.sqlite`) recording each
   entry's citekey, title, whether its PDF parsed, and where the
   extracted text lives. `chitragupta corpus ledger` inspects it
-  ([ZOTERO.md](ZOTERO.md)); the webapp's **All papers** lists it.
+  ([IMPORT-CORPUS.md](IMPORT-CORPUS.md)); the webapp's **All papers** lists it.
 - **Sync**: `chitragupta corpus sync`, the run that reads your `.bib`,
   updates the ledger, and extracts each PDF's text. No AI is involved,
   so the same bibliography always yields the same citekeys.
@@ -29,10 +29,11 @@ you first meet them.
 
 - **Genre skill**: one of the six drafting skills (survey, thesis
   chapter, textbook chapter, tutorial, deep research, verbatim digest).
-  You ask in ordinary words and the right one answers. Ten more skills
+  You ask in ordinary words and the right one answers. Twelve more skills
   write a draft as a skeleton first and expand it, revise drafts, give
-  feedback on a section, assemble a book, draw figures, make a picture
-  and answer questions about your dossiers ([GENRE.md](GENRE.md)).
+  feedback on a section, write a reader card, have a draft read as its
+  reader, assemble a book, draw figures, make a picture and answer
+  questions about your dossiers ([GENRE.md](GENRE.md)).
 - **Draft**: the document being written, under `content/drafts/`.
 - **Skeleton**: a draft that holds points and no prose yet, one point a
   paragraph with what supports it, for the author to cut and reorder
@@ -99,7 +100,7 @@ you first meet them.
   ([PROFILES.md](PROFILES.md)). It is no *card* in the sense below.
 - **Known word**: a term that a draft's reader knows, marked by a person on a
   finding and kept in the draft's `scope.md`. In a book it is known from that
-  chapter onwards
+  chapter onwards.
 - **Read-through**: a separate agent reading a draft as the reader on a
   reader card, or as the reader its own `scope.md` describes. Its
   findings are the `reader` aid's report.
@@ -123,9 +124,9 @@ You need these only when reading the deeper pages.
 
 - **Layer**: one of the four parts of the pipeline, each with its own
   command: corpus (deterministic), drafting (generative, reviewed by
-  you), enrichment (optional depth), review (advisory). `init`,
-  `install`, `doctor`, `figure`, `profile` and `webapp` sit outside the
-  layers
+  you), enrichment (optional depth), review (advisory). `config`,
+  `init`, `install`, `doctor`, `figure`, `profile` and `webapp` sit
+  outside the layers
   ([FEATURES.md](FEATURES.md#-the-four-layers)).
 - **Stage**: one step of the enrichment layer (`docling`, `embed`,
   `bertopic`, `extract-keywords`, `seed-topics`, `converge`,

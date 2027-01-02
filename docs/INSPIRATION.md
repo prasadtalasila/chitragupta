@@ -33,14 +33,14 @@ came from.
 
 ## ✍ The drafting layer's method
 
-- **[hadufer/claude-storm](https://github.com/hadufer/claude-storm)** (MIT
-  License): the `.claude/skills/deep-research/` skill and its
+- **[hadufer/claude-storm](https://github.com/hadufer/claude-storm)**
+  (MIT License): the `.claude/skills/deep-research/` skill and its
   `deep-research-interviewer`/`deep-research-writer` subagents adapt its
-  7-phase pipeline (perspective discovery, parallel grounded interviews,
-  contradiction mapping, outline, cited writing, synthesis, self peer-review).
-  Retooled here for a closed, citekey-grounded local corpus instead of live
-  web sources; see `references/report.md` in that skill's directory for
-  what changed and why.
+  7-phase pipeline (perspective discovery, parallel interviews,
+  contradiction mapping, outline, cited writing, synthesis, self
+  peer-review). Retooled here for a closed local corpus, cited by
+  citekey, instead of live web sources; see `references/report.md` in
+  that skill's directory for what changed and why.
 - **[stanford-oval/storm](https://github.com/stanford-oval/storm)**: the
   original STORM method claude-storm implements: "Assisting in Writing
   Wikipedia-like Articles From Scratch with Large Language Models" (Shao,

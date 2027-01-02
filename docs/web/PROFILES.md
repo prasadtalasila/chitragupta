@@ -1,13 +1,12 @@
 # 🪪 Reader cards in the webapp
 
-**Terminal twin:** [Reader cards and the read-through](../PROFILES.md).
-
 Status: **how-to.**
 
-Describe a kind of reader on a card, have an agent write a draft for that
-reader or read one as them, and answer what it found. The terminal twin says
-[what a card holds](../PROFILES.md#-what-a-card-is) and [what earlier chapters
-teach](../PROFILES.md#-what-earlier-chapters-teach). A reading needs a
+Describe a kind of reader on a card, have an agent write a draft for
+that reader or read one as them, and answer what it found. A card lists
+the terms its reader uses freely, needs a reminder of or needs
+explained, and what such readers often have wrong. In a book, the terms
+in the earlier chapters' glossaries count as known. A reading needs a
 finished draft ([Write a draft](WRITING-A-DRAFT.md)).
 
 A card is optional: a draft can be read as the reader its own Scope describes.
@@ -70,9 +69,10 @@ above the text:
 **Draft › Content** then names the reader above the text, as in
 **Reader: ECE + ME ▸ Scope**, which opens Scope.
 
-The card changes no text by itself: the agent follows it from its next request
-on. What it does with the card, and what it does without one, is in [the
-terminal twin](../PROFILES.md#-write-a-draft-for-a-card).
+The card changes no text by itself: the agent follows it from its next
+request on. It uses the terms the reader knows freely, reminds or
+explains the others, and puts the reader's wrong beliefs right. With no
+card, it writes for the reader that `## Reader` in Scope describes.
 
 ## 📖 Step 3: ask for a reading
 
@@ -170,8 +170,9 @@ other chapter after that one.
   you have unsaved changes in Scope and mark a word, your text stays, and Scope
   offers both versions.
 
-[What the reader knows, and
-where](../PROFILES.md#-what-the-reader-knows-and-where) has the whole table.
+A word marked in a chapter of a book counts for that chapter and every
+later one, for that card. A word under *Use freely* on a card counts for
+every draft read with it.
 
 **Filters ▾** above the cards has a Reader part:
 
@@ -197,9 +198,10 @@ changed. A finding you answer in one place is answered in the others.
 
 ## 🚧 Limits
 
-A finding is a model's judgement, one reading does not find every term, and
-the chapters' glossaries decide what counts as taught. Let one reading of a
-draft finish before you start the next, or the findings of one can be lost.
-The terminal twin has [the limits, with the numbers of our
-trial](../PROFILES.md#-limits), and [where the files
-are](../PROFILES.md#-where-the-files-are).
+A finding is a model's judgement, one reading does not find every term,
+and the chapters' glossaries decide what counts as taught. Let one
+reading of a draft finish before you start the next, or the findings of
+one can be lost. In our trial, 23 of 38 corrections and 110 of 135
+wordings were right, as judged by a model. Your cards are in
+`content/profiles/readers/cards/`, and a reading's report is
+`<draft>.reader.md` under `content/review/`.

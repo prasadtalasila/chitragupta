@@ -1,8 +1,5 @@
 # 🔭 Per-citekey TL;DR: the written summary, and the abstract behind it
 
-**Webapp twin:**
-[TL;DR summaries and figures in the webapp](web/FIGURES-AND-TLDR.md).
-
 Status: **reference.**
 
 `chitragupta draft tldr` keeps a one-paragraph summary per citekey,
@@ -122,8 +119,7 @@ next heading.
 Sending a paper with no detectable abstract whole to an LLM for 100-120
 words is **declined**, not deferred
 ([FEATURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FEATURE-ROADMAP.md#-what-is-deliberately-not-proposed)
-carries the row). The reasons follow, so whoever reopens it need not
-re-derive them.
+carries the row).
 
 ### 📈 Measured: the papers without abstracts are the long ones
 

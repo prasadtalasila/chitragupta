@@ -1,7 +1,5 @@
 # 🎓 Write a thesis chapter, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** a doctoral or master's student who wants a chapter of
@@ -105,7 +103,7 @@ chitragupta corpus ledger          # a summary: how many entries, how many parse
 
 If nothing is `parsed`, either your export has no usable PDF paths or
 `pdftotext` is not installed; `corpus sync` says which. Fix that first,
-because a chapter cannot be grounded in a corpus with no text in it.
+because a chapter cannot be drawn from a corpus with no text in it.
 
 > Every command here also works as `python -m chitragupta.<layer> ...`.
 
@@ -165,6 +163,14 @@ Set the dialect with the command, so the format is right:
 
 ```bash
 chitragupta draft dossier set-language content/drafts/thesis/methods.tex en-GB
+```
+
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/thesis/methods.tex my-reader
 ```
 
 A filled-in thesis-chapter `scope.md` follows; the whole file is at
@@ -241,7 +247,7 @@ section:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words | consumed once, **never appears in the chapter** |
-| `claim:` | your own prose: the argument you intend to make | rewritten and **grounded**; any sentence the corpus cannot support is reported back rather than shipped |
+| `claim:` | your own prose: the argument you intend to make | rewritten and **backed by your papers**; any sentence the corpus cannot support is reported back rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
@@ -252,7 +258,7 @@ families to treat separately.
 
 This genre gets the most out of `claim:`. A thesis chapter argues, and
 writing your intended argument as `claim:` blocks means the skill either
-grounds each one or tells you it cannot, before an examiner finds the
+backs each one or tells you it cannot, before an examiner finds the
 gap.
 
 A worked example follows; the whole file is at
@@ -287,7 +293,7 @@ queries:
 ## Why the existing bounds do not transfer to my setting
 
 brief: The gap that motivates chapter 5. Be explicit that this is my
-argument, grounded where the corpus supports it.
+argument, backed where the corpus supports it.
 
 queries:
 
@@ -437,9 +443,6 @@ than the draft:
 chitragupta review results content/drafts/thesis/methods.tex
 ```
 
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
-
 An agent can also read the chapter as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).
 
@@ -454,7 +457,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a thesis chapter.
+`--accept`.
 
 For the methods chapter we have been building, the report reads like
 this (the fixed "How to read this" paragraph, the `claim-support` items,

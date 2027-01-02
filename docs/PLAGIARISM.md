@@ -1,7 +1,5 @@
 # 🔍 Plagiarism / verbatim-reuse detection
 
-**Webapp twin:** [Review a draft in the webapp](web/REVIEW.md).
-
 Status: **implemented.**
 
 **Written for** someone deciding whether the verbatim `overlap` and
@@ -324,10 +322,8 @@ run, never hides it.
 `python -m chitragupta.review verbatim-cards <draft>` gives the scan's
 findings as **Verbatim cards**, one per flagged passage.
 [REVIEW.md](REVIEW.md#-the-flagged-passages-beside-the-text-review-verbatim-cards)
-says what a card holds and
-[web/DRAFT-ITERATION.md](web/DRAFT-ITERATION.md#verbatim) what you can do
-with one. This section says where the cards come from and what they do
-not do.
+says what a card holds. This section says where the cards come from and
+what they do not do.
 
 The read runs tiers 1 and 2 on the saved draft, at the filed report's
 floor, and adds the filed report's embedding findings whose exact words
@@ -570,7 +566,7 @@ fire rightly.
 
 The corpus is deep and single-field, and the drafts are written from it.
 That makes cosine similarity a weak discriminator (a draft segment's
-nearest neighbours are the passages it was legitimately grounded in) and
+nearest neighbours are the passages it was legitimately drawn from) and
 document frequency a strong one: an 8-gram in one paper is distinctive,
 an 8-gram in thirty is how the field writes. DF is free:
 `overlap.postings_for_gram` returns every posting for a gram.

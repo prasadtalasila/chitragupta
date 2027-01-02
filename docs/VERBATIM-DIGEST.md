@@ -1,7 +1,5 @@
 # 📋 The verbatim digest
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **reference.**
 
 A verbatim digest is **a survey written in the sources' words**: private

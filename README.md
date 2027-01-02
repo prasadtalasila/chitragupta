@@ -11,10 +11,10 @@
 </p>
 
 <p align="center">
-<b>Turns a BibTeX bibliography into grounded survey papers, thesis chapters,
-undergraduate textbook chapters, hands-on tutorials, deep-research reports
-and books</b>, with every citation
-traceable back to a paper the bibliography actually holds.
+<b>A local workspace for researching, writing, reviewing and assembling
+scholarly documents from your own library of papers</b>: surveys, thesis
+and textbook chapters, tutorials, deep-research reports and whole books,
+with every citation traceable to a paper you hold.
 </p>
 
 <p align="center">
@@ -31,53 +31,21 @@ against it. This does the same to citations.
 
 ---
 
-- [What it is](#-what-it-is)
+- [What it does](#-what-it-does)
+- [How you work with it](#-how-you-work-with-it)
+- [What keeps a draft honest](#-what-keeps-a-draft-honest)
 - [Quickstart](#-quickstart)
 - [The enrichment layer](#-the-enrichment-layer)
 - [Documentation](#-documentation)
-- [Acknowledgements](#-acknowledgements)
 
-## ✍ What it is
+## ✍ What it does
 
-Chitragupta is a local-first system for **co-authoring scholarly prose
-over a corpus you curated**: a human and a language model write the
-same document by turns. You curate the library, decide the scope, steer
-and edit. Chitragupta retrieves sources from your corpus, writes drafts
-grounded in them, verifies every citation mechanically, and records the
-judgment behind each draft, so that changing it months later is an edit
-and not a rewrite.
-
-You contribute in three ways, and each has a mechanical effect:
-
-- **Declare structure before drafting.** An optional outline carries,
-  per section, a brief the draft must obey but never show, your own
-  prose as claims to be grounded, and the retrieval queries to run
-  verbatim.
-- **Write prose directly.** The pipeline grounds a section you wrote
-  against the corpus. Any sentence it cannot ground is dropped *and
-  named back to you*.
-- **Edit what the model produced.** A text fingerprint notices that the
-  draft moved, reports what went stale, and offers (never applies) one
-  further retrieval round with your new wording as the query.
-
-The pipeline cannot cite a paper you have not catalogued, so *"the
-corpus does not contain this"* is a frequent and deliberate answer.
-
-### 🔑 The one rule
-
-Asked to write a literature review, language models fabricate citations
-at rates measured in the double digits, and fabricated placeholder
-references have reached real published papers. Retrieval-augmented
-generation makes that *unlikely*, but nothing stands between a generated
-citekey and the rendered document. Chitragupta puts something there:
-
-> **A citekey may only be used if it appears in your own `.bib` export
-> *and* was picked up into the ledger by a real parse of a real PDF.**
-
-Architecture enforces that sentence, not a prompt: the bibliography you
-export is the only way a source gets in, and one blocking check, the
-citation gate, is the only way a draft gets out. A gate failure loops
-back to drafting, not to you.
+Chitragupta is for **co-authoring scholarly prose with a language model
+over a library you chose**. You pick the papers, set the scope, steer and
+edit. A coding agent (Claude Code, Codex or OpenCode) searches your
+papers and writes, through chitragupta's skills. Chitragupta does the
+searching, checking, record-keeping and typesetting around both of you,
+on your own machine, in the browser or in a terminal.
 
 <!-- markdownlint-disable-next-line MD033 -->
 <p align="center">
@@ -88,6 +56,66 @@ its topics, and syncs; then a terminal runs the same pipeline's
 commands, from corpus sync and topic discovery to the citation gate and
 the review aids." width="704">
 </p>
+
+| Stage | What you can do |
+| --- | --- |
+| Build a corpus | Import from Zotero, a BibTeX file or a folder of PDFs, then parse every paper into text, figures and equations you can search and read |
+| Explore it | Ask your papers a question and keep the answer; map their topics and how they connect; see which papers yours cite and which you are missing |
+| Plan | Declare an outline with briefs, claims and queries; start from a skeleton of points you can cut and reorder; say who the reader is with a reader card; learn a style from example papers |
+| Write | Draft a survey, thesis chapter, textbook chapter, tutorial, deep-research report or verbatim digest, with figures drawn for it |
+| Revise | Edit by hand or ask the agent; rewrite a passage you select; carry a section to another draft; compare, snapshot and roll back versions |
+| Review | Run thirteen checks: what supports each citation, copied wording, exact quotations, uncited claims, coverage, figures, and whether your reader could follow it |
+| Assemble a book | Sign off an outline, accept chapters one by one, keep terms and cross-references consistent, and build one LaTeX book with its PDF |
+| Publish and keep | Render to PDF, Word, LaTeX or Markdown with a numbered reference list; export a draft with its whole record, and restore it elsewhere |
+
+[docs/FEATURES.md](docs/FEATURES.md) lists every feature.
+
+## 🤝 How you work with it
+
+`chitragupta webapp` opens a local app in the browser: your drafts
+beside their steps and findings, the corpus with its papers and topic
+graph, a book screen, and the agent in a pane of its own. The
+`chitragupta` command does the same work from a terminal, and both run
+the same code.
+
+You talk to the coding agent you already use, in ordinary words, such as
+"write a survey section on digital twin composability". Eighteen skills
+cover writing, revising, reviewing, figures and books. A written policy
+limits what the agent may run or change without asking you first.
+
+Every draft keeps a *dossier*: its scope, reader, evidence, rejected
+sources, your steering and its versions. Months later, a new session
+picks the draft up from there and changes only what you ask for. The
+dossier also records who wrote which words: you, a co-author or the
+agent.
+
+You can write sections yourself and have their claims backed by your
+papers. Chitragupta also learns your preferences as you accept or
+dismiss its suggestions, and asks before it remembers one.
+
+## 🔑 What keeps a draft honest
+
+A language model writes fluently whether or not a source supports it.
+Chitragupta checks the text while you write and after, in five ways:
+
+1. **Real citations only.** The citation gate stops a draft that cites a
+   paper your corpus does not hold, so an invented reference never
+   reaches the finished document.
+2. **Claims linked to your papers.** Each citation can show the passage
+   behind it. Reviews point out claims with no citation, and citations
+   whose source does not seem to support them.
+3. **Plagiarism checks.** The draft is compared with every paper in the
+   corpus, cited or not, for copied and closely reworded passages.
+   Quotations are checked against the source's exact words.
+4. **Writing standards.** Spelling, dialect, acronyms, wordiness, and
+   the numbering of figures, tables and equations are checked against
+   one house standard, with a one-step fix where there is one.
+5. **Feedback as you write.** In the webapp's editor, misspelt words are
+   underlined as you type, and findings appear as cards beside the lines
+   they are about. Select a passage to have the agent suggest a rewrite.
+
+Only the first can stop a draft. The others show you the evidence, and
+you decide.
 
 ## 🚀 Quickstart
 
@@ -129,63 +157,64 @@ source .venv-full/bin/activate
 ```
 
 ```bash
-# 1. Fill papers/ from your reference manager. docs/ZOTERO.md has both ways:
-#    chitragupta-importer, or Zotero's BibTeX export with "Export Files"
-#    ticked, saved as `bibliography`. Don't rename or move the PDF folder.
-#      papers/bibliography.bib
-#      papers/bibliography/files/<id>/<name>.pdf
-mkdir -p papers && cp -r /path/to/your/export/. papers/
+# 1. Fill papers/ with your library: papers/bibliography.bib and its PDFs.
+#    docs/IMPORT-CORPUS.md has the other sources and the options.
+uv tool install chitragupta-importer
+chitragupta-importer zotero --data-dir ~/Zotero --out papers
 
-# To work in the browser, start the webapp and do the rest there. A git
-# checkout builds it first (docs/PACKAGING.md).
-chitragupta webapp --agent claude  # or codex, opencode
-
-# 2. Sync the corpus. A citekey that later drops out of the bib file is only
-#    *reported*; --remove-stale deletes its row once you've read that list.
-#    The citation gate fails on such a key until an export restores it.
-chitragupta corpus sync            # or: python -m chitragupta.corpus sync
-
-# 3. Inspect what it found. Read-only, takes no lock.
+# 2. Sync the corpus: parse every paper, and list what was found.
+chitragupta corpus sync
 chitragupta corpus ledger
 
-# 4. In your coding agent (Claude Code, Codex or OpenCode), ask for a draft, e.g.:
-#    "write a survey section on digital twin composability"
-#    "draft a thesis chapter on runtime verification for autonomous robots"
-#    "write a textbook chapter introducing digital twin asset reuse"
-#    "write a tutorial that builds a minimal digital twin asset from scratch"
-#    "do deep research on fault injection for digital twin testbeds"
-# The matching skill picks it up, and runs gate -> references -> render itself.
-# docs/LLM-AGENTS.md has each agent's setup and skill names.
+# 3. Work in the browser. A git checkout builds the webapp first
+#    (docs/PACKAGING.md).
+chitragupta webapp --agent claude     # or codex, opencode
 ```
 
-From here, [Quickstart in the webapp](docs/web/QUICKSTART.md) carries on
-in the browser, and [The full first run, step by
-step](docs/CLI.md#-the-full-first-run-step-by-step) in the terminal.
-[docs/CLI.md](docs/CLI.md) has every command, the thirteen review aids
-that check a finished draft against its sources included.
+Then choose a card under **Start a draft**. To stay in the terminal, open
+your agent in the project directory and ask for a draft instead:
+
+```text
+write a survey section on digital twin composability
+draft a thesis chapter on runtime verification for autonomous robots
+write a textbook chapter introducing digital twin asset reuse
+write a tutorial that builds a minimal digital twin asset from scratch
+do deep research on fault injection for digital twin testbeds
+```
+
+The matching skill writes the draft, passes it through the gate, builds
+its reference list and renders it. Carry on with the
+[webapp quickstart](docs/web/QUICKSTART.md) or the
+[command-line quickstart](docs/CLI-QUICKSTART.md).
 
 ## 🧠 The enrichment layer
 
-Everything above works without it. The enrichment layer is a second,
-optional pass over the same corpus that buys four things: layout-aware
-parsing that yields quotable passages, semantic search that finds a
-paper arguing your point in different words, topic modelling, and the
-topic graph that `corpus discover` and the webapp's Topics views read.
+Everything above works without it, except the topic map, search by
+meaning, and figures and equations from your papers. Those come from a
+second, optional pass over the corpus:
 
 ```bash
-chitragupta enrich --stages docling,embed      # or: python -m chitragupta.enrich --stages docling,embed
-chitragupta enrich                             # all seven stages
+chitragupta enrich --stages docling,embed      # layout-aware parsing and semantic search
+chitragupta enrich                             # all seven stages, topics included
 ```
 
-A first full-corpus parse takes tens of minutes and the dependencies are
-several gigabytes, so **no genre skill builds it for you**; the skills
-read what is there and fall back to the lightweight default when it
-isn't. Each stage probes its own prerequisites and reports `ok`,
-`partial`, `skipped` or `error`. No stage needs an LLM API key.
+The dependencies take several gigabytes and a first run takes tens of
+minutes, so nothing starts it for you. No stage needs an LLM API key.
+[docs/RETRIEVAL.md](docs/RETRIEVAL.md) says which stage is worth its
+cost.
 
-[docs/RETRIEVAL.md](docs/RETRIEVAL.md) says which stage is worth the
-cost, and [docs/TOPIC-DISCOVERY.md](docs/TOPIC-DISCOVERY.md) what the
-topic stages produce.
+## 🗂 Documentation
+
+| Read | For |
+| --- | --- |
+| [Features](docs/FEATURES.md) | everything it does, on one page |
+| [Import your library](docs/IMPORT-CORPUS.md) | getting papers in |
+| [The command line](docs/CLI-OVERVIEW.md) | working in a terminal, page by page |
+| [The webapp](docs/web/README.md) | working in the browser, page by page |
+| [LLMs and coding agents](docs/LLM-AGENTS.md) | setting up each agent |
+| [Glossary](docs/GLOSSARY.md) | the words used here |
+| [Hardware requirements](docs/PERFORMANCE.md#-hardware-requirements) | what machine you need |
+| [Documentation index](docs/INDEX.md) | every other document, for users and for developers |
 
 ## 📖 Research Citation
 
@@ -200,14 +229,6 @@ url = {https://github.com/prasadtalasila/chitragupta},
 publisher = {GitHub}
 }
 ```
-
-## 🗂 Documentation
-
-[docs/INDEX.md](docs/INDEX.md) lists every document, split by whether
-you are using the pipeline or working on it.
-[docs/FEATURES.md](docs/FEATURES.md) is everything it does on one page,
-and [docs/PERFORMANCE.md](docs/PERFORMANCE.md#-hardware-requirements)
-has the hardware requirements.
 
 ## 🙏 Acknowledgements
 

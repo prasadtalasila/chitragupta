@@ -1,12 +1,5 @@
 # ✍ Write a draft in the webapp
 
-**Terminal twins:** [Write a survey](../WRITE-A-SURVEY.md),
-[a thesis chapter](../WRITE-A-THESIS-CHAPTER.md),
-[a textbook chapter](../WRITE-A-TEXTBOOK-CHAPTER.md),
-[a tutorial](../WRITE-A-TUTORIAL.md),
-[a deep-research report](../WRITE-A-DEEP-RESEARCH-REPORT.md) and
-[a verbatim digest](../VERBATIM-DIGEST.md).
-
 Status: **how-to.**
 
 This page takes one draft from a card on Home to a rendered file, and
@@ -14,16 +7,16 @@ assumes a synced corpus ([Import your library](IMPORT-LIBRARY.md)) and
 the webapp running ([Quickstart](QUICKSTART.md)). A book is [Write a
 book](WRITING-A-BOOK.md).
 
-## 🧭 Which card, which skill, which terminal twin
+## 🧭 Which card, which skill
 
-| Card on Home | Skill the request names | File | Terminal twin |
-| --- | --- | --- | --- |
-| Survey | `survey-writer` | `.md` | [WRITE-A-SURVEY.md](../WRITE-A-SURVEY.md) |
-| Thesis chapter | `thesis-chapter-writer` | `.tex` | [WRITE-A-THESIS-CHAPTER.md](../WRITE-A-THESIS-CHAPTER.md) |
-| Textbook chapter | `textbook-chapter-writer` | `.md` | [WRITE-A-TEXTBOOK-CHAPTER.md](../WRITE-A-TEXTBOOK-CHAPTER.md) |
-| Tutorial | `tutorial-writer` | `.md` | [WRITE-A-TUTORIAL.md](../WRITE-A-TUTORIAL.md) |
-| Deep research | `deep-research` | `.md` | [WRITE-A-DEEP-RESEARCH-REPORT.md](../WRITE-A-DEEP-RESEARCH-REPORT.md) |
-| Digest | `review-digest` | `.md` | [VERBATIM-DIGEST.md](../VERBATIM-DIGEST.md) |
+| Card on Home | Skill the request names | File |
+| --- | --- | --- |
+| Survey | `survey-writer` | `.md` |
+| Thesis chapter | `thesis-chapter-writer` | `.tex` |
+| Textbook chapter | `textbook-chapter-writer` | `.md` |
+| Tutorial | `tutorial-writer` | `.md` |
+| Deep research | `deep-research` | `.md` |
+| Digest | `review-digest` | `.md` |
 
 ## 🎯 What you will have at the end
 
@@ -35,9 +28,8 @@ a real PDF.
 
 ## 🔧 Before you start
 
-Check that **Corpus › Papers › All papers** lists your papers. The installs
-and the project directory are the terminal twin's; the webapp starts
-only inside a project.
+Check that **Corpus › Papers › All papers** lists your papers. The
+webapp starts only inside a project ([Quickstart](QUICKSTART.md)).
 
 ## 📐 Step 1: start the draft
 
@@ -58,7 +50,7 @@ window under about 1340px, press **+ New draft** first). Its dialog has two tabs
   points for you to cut and reorder first
   ([below](#-if-you-asked-for-a-skeleton-first)).
 
-**Advanced** adds what the terminal twin's Steps 1 to 3 settle, each
+**Advanced** adds the draft's scope, argument and outline, each
 optional:
 
 | Step | What it holds |
@@ -181,15 +173,14 @@ draft it writes](../images/web/agent-desktop.png)
 ## 🦴 If you asked for a skeleton first
 
 The agent writes the points, one a paragraph with its citekeys, and
-stops ([GENRE.md](../GENRE.md#-a-skeleton-first)). You cut and reorder
-them on **Draft › Skeleton**, then ask for the full draft. A draft with
-only a title can ask for one there too: **Ask for a skeleton first**.
+stops. You cut and reorder them on **Draft › Skeleton**, then ask for
+the full draft. A draft with only a title can ask for one there too:
+**Ask for a skeleton first**.
 
 A chip beside the draft's name says how far it is: **Skeleton planned**,
-**Skeleton**, **Expanding**, **Draft** or **Revised** ([the stage of a
-draft](../DOSSIER.md#-the-stage-of-a-draft)). Until the prose is
-finished, **Content** says "The full draft is not written yet" and links
-to the skeleton: points are never shown as if they were prose.
+**Skeleton**, **Expanding**, **Draft** or **Revised**. Until the prose
+is finished, **Content** says "The full draft is not written yet" and
+links to the skeleton: points are never shown as if they were prose.
 
 ### Cut, reorder and settle
 
@@ -289,14 +280,14 @@ cards each tagged old, Render marked out of date in the steps list, the
 Evidence for reviewers card, and staleness-chapter.pdf open in the viewer
 at page 1 of 2](../images/web/render-desktop.png)
 
-**Evidence for reviewers**, below the files, makes the evidence sidecar: a
-file that lists each cited paper you kept exact words from, with those
-words ([which genres keep
-one](../DOSSIER.md#-the-evidence-sidecar-decided-per-genre)). Give it to a
-supervisor or an examiner who wants to check your sources. It holds
-copyrighted wording, so do not publish it. **Make it ▾** asks for the
-format. The card counts the papers and quotes, and says when the file is
-out of date, or that no quote is kept yet and what to do about it.
+**Evidence for reviewers**, below the files, makes the evidence sidecar:
+a file that lists each cited paper you kept exact words from, with those
+words. Surveys, thesis and textbook chapters and deep-research reports
+have one; a tutorial and a digest do not. Give it to a supervisor or an
+examiner who wants to check your sources. It holds copyrighted wording,
+so do not publish it. **Make it ▾** asks for the format. The card counts
+the papers and quotes, and says when the file is out of date, or that no
+quote is kept yet and what to do about it.
 
 ## 🔍 Step 7: read the review aids
 
@@ -320,7 +311,5 @@ elsewhere ([Back up a draft](BACKUP.md)).
 ## 🚑 When something goes wrong
 
 A refusal gives the core's words, under the draft's toolbar or in the
-console. A
-refused write leaves the files as they were. The terminal twin's last
-section applies unchanged. When you doubt the toolchain, **Corpus ›
-Project › Doctor** runs `chitragupta doctor`.
+console. A refused write leaves the files as they were. When you doubt
+the toolchain, **Corpus › Project › Doctor** runs `chitragupta doctor`.

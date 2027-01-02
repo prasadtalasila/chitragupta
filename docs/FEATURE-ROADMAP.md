@@ -48,75 +48,27 @@ taken and what was refused.
 ## ▶ Open items
 
 A new item goes here as one row once it has been proposed and costed.
-"One PR" is the unit throughout. Six items link an issue that GitHub shows
-as closed: TB-2, TB-5, TB-6, the edited-volume genre, WA-12 and the terminal
-policy's gaps. Each was closed on 2026-12-08 in favour of its row here, not
-because it was built. The issue holds the design; reopen it, or start a new
-one from it, when the item is picked up.
+"One PR" is the unit throughout. An issue closed as not planned has no
+row here; the issue keeps its reasons.
 
 | Item | Theme | Size | Depends on |
 | --- | --- | --- | --- |
 | Figure work: the remaining figure-drawer items and the parts not yet built | Figures | see there | [FIGURE-ROADMAP.md](FIGURE-ROADMAP.md) owns the list and the order |
-| **TB-2**: `<!-- objective: ob-N -->` and `<!-- objectiveref: ob-N -->` markers, six `draft style` findings they make possible (an objective no exercise exercises, an exercise with no objective, a section with none, an unknown or duplicate id, an unobservable verb), and a cross-unit id check in `book-assembler` ([#1130](https://github.com/prasadtalasila/chitragupta/issues/1130)) | Textbook pedagogy | One PR | None |
-| **TB-5**: a catalogue of exercise forms keyed to the objective's verb (`references/exercise-types.md`), named subgoals in worked examples that the faded ones reuse, and the exercise's form following its objective ([#1133](https://github.com/prasadtalasila/chitragupta/issues/1133)) | Textbook pedagogy | One PR | None |
-| **TB-6**: section-level objectives (2-4 per section), a ceiling of four new glossary terms per section recorded in `scope.md`, "Questions this chapter answers" in Before You Start, and one key point per objective in the Summary ([#1134](https://github.com/prasadtalasila/chitragupta/issues/1134)) | Textbook pedagogy | One PR | TB-2, for the tag each section carries |
-| An edited-volume genre: "Edited by" on the title page, each chapter's authors under its title and in the contents, one bibliography per chapter, a List of Contributors, and the shared parts of `book-assembler` moved into references both skills read ([#1157](https://github.com/prasadtalasila/chitragupta/issues/1157)) | Books | Several PRs: the shared references first, then the skill | `book-assembler`'s outline and front/back matter ([#1137](https://github.com/prasadtalasila/chitragupta/issues/1137), shipped) |
-| **WA-12**: tighten the webapp's Content-Security-Policy: `default-src 'none'`, scripts, styles and fonts only from `/assets/`, no inline handlers or style attributes, Trusted Types with one sanitising HTML entry point, no `data:` images, `fetch` only to `/api/`, plus COOP and a `Permissions-Policy` ([#1284](https://github.com/prasadtalasila/chitragupta/issues/1284)) | Webapp security | One PR | None |
-| The terminal policy's known gaps under Codex and OpenCode: setters later in a command, git-relevant variables on a line without git, a bare repository's config, the unmeasured M1 and M4 harness measurements and `\|\| exit 2` on a Windows hook shell; each closed with a test or recorded in SECURITY.md as an accepted residual ([#1409](https://github.com/prasadtalasila/chitragupta/issues/1409)) | Security | One PR per gap | Real Codex and OpenCode sessions, and a Windows runner, for the measurements |
-| Reader and subject graphs: what each kind of reader knows, kept as a graph with shared ids, and combined by code ([#1757](https://github.com/prasadtalasila/chitragupta/issues/1757)) | Reader cards | Not costed | None |
-| Chapter graphs: the ideas in a chapter, proposed by a model and accepted by the author region by region ([#1758](https://github.com/prasadtalasila/chitragupta/issues/1758)) | Reader cards | Not costed | [#1757](https://github.com/prasadtalasila/chitragupta/issues/1757), for the graphs and their ids |
-| Reader cards worked out from the graphs, so that no term is missed ([#1759](https://github.com/prasadtalasila/chitragupta/issues/1759)) | Reader cards | Not costed | [#1757](https://github.com/prasadtalasila/chitragupta/issues/1757) and [#1758](https://github.com/prasadtalasila/chitragupta/issues/1758) |
 | One reader card, and the terms already explained, carried across a book's chapters ([#1805](https://github.com/prasadtalasila/chitragupta/issues/1805)) | Reader cards | Not costed | Evidence that authors need it, and the owner's word |
 | A `carry:` field in `outline.md`, declaring that a section comes from another draft. Today's parser reports a lone `carry:` line as unrecognised and folds one after `brief:` or `claim:` into that text | Carry | One PR: the parser, `--check`, `dossier status`, every genre skill that drafts from `outline.md`, and the help bundle | `draft carry` ([#1470](https://github.com/prasadtalasila/chitragupta/issues/1470), shipped) |
 | Untick a glossary term one by one on the carry dialog's review step, as a brought block is; today every used term is listed and carried | Carry | One PR | `draft carry` (shipped) |
 | A count of the carries into a draft beside its **Draft › Carries** step, as the Tokens step shows a total; the step model has marks, not counts | Carry | One PR | `draft carry` (shipped) |
 
-The three TB rows are what remains open of the textbook-pedagogy epic,
-[#1128](https://github.com/prasadtalasila/chitragupta/issues/1128).
-Of its eleven items, TB-1, TB-7, TB-9, TB-10 and TB-11 shipped, TB-4
-(Check yourself blocks,
-[#1132](https://github.com/prasadtalasila/chitragupta/issues/1132))
-shipped after them, and TB-3 and TB-8 are below under closed without
-building. Every new check the epic proposes is a review
-aid in `draft style` or `registry check`, never a gate, and none
-touches a citekey.
-
 The Carry rows are what
 [#1470](https://github.com/prasadtalasila/chitragupta/issues/1470) left
 for later; `plans/carry-between-drafts.md` has the reasoning behind each.
 
-The Reader cards rows are what remains open of
-[#1746](https://github.com/prasadtalasila/chitragupta/issues/1746), which
-holds their design. Two parts are built: reader cards, with a read-through
-of a draft as the reader on one, and a draft planned and written for the
-reader on its card
-([#1760](https://github.com/prasadtalasila/chitragupta/issues/1760), shipped;
-[PROFILES.md](PROFILES.md)). A card is still written by a person or a
-model, so it can miss terms.
-
-No row is left open of the co-writing support epic,
-[#1482](https://github.com/prasadtalasila/chitragupta/issues/1482). Every item
-comes from one study of trained writers co-writing with an LLM (Chakrabarty,
-Padmakumar, Brahman and Muresan, C&C '24,
-<https://doi.org/10.1145/3635636.3656201>). The model helped most when it
-rewrote a passage the writer selected or critiqued the draft, and least as a
-source of ideas. Writers kept little of its first drafts, and they asked for
-feedback on one section rather than the whole. The `draft style` cards the
-epic builds on, CW-1, CW-2 (rewriting selected words,
-[#1484](https://github.com/prasadtalasila/chitragupta/issues/1484)), CW-4,
-CW-5, CW-7 (style preferences,
-[#1489](https://github.com/prasadtalasila/chitragupta/issues/1489)) and CW-9
-shipped, and CW-3 and CW-6 are below under closed without building. CW-9
-([#1491](https://github.com/prasadtalasila/chitragupta/issues/1491)) was to be
-built only if authors kept little of a first draft. That share was never
-measured on this project's drafts. It shipped for another reason, as a stop
-where the author cuts and reorders a skeleton of points before the prose
-([GENRE.md](GENRE.md#-a-skeleton-first)). CW-8, a read-through by a model of
-the dossier's reader
-([#1490](https://github.com/prasadtalasila/chitragupta/issues/1490)), was
-built as the reader cards above, without its option of `peer-reviewer` roles.
-Each ships in the webapp and the CLI over one core, and each new check is a
-review aid, never a gate.
+The Reader cards row was taken out of
+[#1760](https://github.com/prasadtalasila/chitragupta/issues/1760), which
+shipped ([PROFILES.md](PROFILES.md)). In that work's trial, six of the
+seven terms explained twice had been explained in the same chapter, which
+a list from earlier chapters cannot prevent. The row therefore waits for
+evidence from a real book.
 
 Check a new proposal against two rules before costing it. An item that
 makes something run without a person asking needs the amendment in
@@ -133,18 +85,10 @@ reopen it.
 | Item | Closed as | Why | Revisit if |
 | --- | --- | --- | --- |
 | **A1b**: route `verbatim scan` findings into `agenda-reviser` automatically | Declined | A genre skill repairing its own output is marking its own homework, and `agenda-reviser` runs only when a person asks for it (R11 in [AUTO-IMPROVEMENT.md](AUTO-IMPROVEMENT.md#-the-requirements)). The scan runs and reports; the person decides whether to invoke the repair | Never on convenience alone; it needs a change to R11 |
-| **B3**: open each section with a one-sentence thesis and a source count | Not a priority ([#379](https://github.com/prasadtalasila/chitragupta/issues/379)) | The design is in the issue | Someone wants it; start from the issue |
 | **C4**: report a prose numeral with no traceable origin | Deferred as mis-specified | An adjacent citekey is the only traceable origin with instances, so the aid would mark the motivating case (a magnitude beside a real citation) as traced and report its complement. Every dossier here records `textbook-chapter`, where numerals are invented worked examples, so the base rate is zero. `plans/c4-numeral-as-claim.md` has the measurements | A survey, thesis chapter or deep-research draft with a dossier exists; or the finding is redefined as the *cited* case, with a passage narrow enough to check the number in |
 | **C6**: measure negative rejection (how often a draft asserts what the corpus cannot support) | Skipped by evidence | On a single-subject corpus, neither construction of a negative query set works: unparsed bib entries and held-out shelves still match parsed papers on the same topic. No logged retrieval call has returned fewer results than asked, so the rate would be zero over zero | The corpus spans more than one subject, or a hand-authored negative query set is accepted as ground truth |
 | **D4**: an optional vision critique of rendered figures | Skipped by evidence | A full visual pass over the 43 figures of this project's drafted book found nothing beyond what `review figure` already reports. Routing defects are measured by `figure check`'s connector rules | A denser figure set where the checks come back clean and a reader still disagrees |
-| **D5**: two figure checks computed from source | Closed, not planned ([#624](https://github.com/prasadtalasila/chitragupta/issues/624)) | The point-size half is `figure check`'s `type-below-floor` rule. Whether two declared colours stay apart in a greyscale print is still a human judgement on [TIKZ-STYLE.md](TIKZ-STYLE.md)'s pre-flight list | Someone wants the greyscale half; the design is in the issue |
-| **TB-3**: backward design (exercises with solutions before the prose), a four-field learner persona and an expected-misconceptions table in `scope.md` | Closed, not planned ([#1131](https://github.com/prasadtalasila/chitragupta/issues/1131)) | The project owner decided on 2026-12-07 that an exercises-before-prose drafting sequence is not wanted. The persona fields and the misconceptions table went with it; TB-4's Check yourself blocks take each wrong answer from what its own section rebuts instead | The owner asks for a different drafting order, or for a reader record in `scope.md` |
-| **TB-8**: `DismissiveWord` ("just", "simply", "obviously", "clearly", "trivially", "of course") and `HeadingLevelSkipped` findings in `draft style` | Closed, not planned ([#1136](https://github.com/prasadtalasila/chitragupta/issues/1136)) | No reason was recorded in the issue. `draft style` already reports *easy* and a tentative *just* | Someone wants the rest of the list or the heading check; the design is in the issue |
-| **CW-3**: `draft style` findings that compare paragraphs: a repeated opener, a laboured point, a cut candidate and a flat rhythm | Closed on measured numbers, 2026-12-23 ([#1485](https://github.com/prasadtalasila/chitragupta/issues/1485)) | On 24 drafts (2,161 paragraphs, one labeller) the four rules gave about one useful finding for every two drafts, and none of the 24 strongest cut candidates was a real cut. `review feedback` already comments on repetition in a section. The laboured-point check is built and unmerged on branch `1485-paragraph-findings` | Drafts from another project give different numbers |
-| **CW-6**: each agent session labelled planning, rewriting or reviewing, shown as a sequence and mix per draft | Closed, not planned, 2026-12-16 ([#1488](https://github.com/prasadtalasila/chitragupta/issues/1488)) | No reason was recorded in the issue | Someone wants it; the design is in the issue |
-| A record of each write an agent makes, so that text a person types in an outside editor during a run stays theirs | Closed, superseded, 2026-12-23 ([#1532](https://github.com/prasadtalasila/chitragupta/issues/1532)) | The authorship journal records each run's start and end, which covers most of what the issue asked for. Agents also write drafts through the shell, so the rest would need a hook before and after every shell command as well as every file write ([AUTHORSHIP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/AUTHORSHIP.md#-when-an-entry-is-written)) | Authors report their own edits credited to the agent |
 | Carry part of a paragraph: a selection that starts or ends mid-sentence carried as a fragment rather than widened to whole blocks | Not planned (the owner, 2026-12-13) | Whole blocks, with the figures, tables and equations they cite brought along, are enough. A fragment needs token-safe edges in Markdown, sentence snapping that can land a clause early or late (on a move, deleting part of the next sentence), footnotes and reference-style links as a fourth reference kind, and about three times the block work (`plans/carry-between-drafts.md`) | Authors report carrying part of a paragraph often enough that widening to whole blocks gets in the way |
-| Full-text Word and Markdown for the entire book: one pandoc pass over every chapter in outline order with the book's CSL style, writing a full-text `book.md` and `book.docx` that the Read page shows under "Entire book" ([#1516](https://github.com/prasadtalasila/chitragupta/issues/1516)) | Not a priority (the owner, 2026-12-17) | Each chapter already has its own Word and Markdown from assembly, and `book.md` stays an index of links. Three questions were left unsettled: whether pandoc handles every chapter in one pass with one reference list (not tried), how the book policy applies in Word (parts, appendices, solutions at the back, front matter, the generated glossary, symbols and index pages), and that pandoc is absent on some hosts (Windows CI has none), so the step would have to be optional and say so | Authors ask for the whole book as one Word or Markdown file; start from the issue |
 | **F4**: a blocking overlap gate | Declined | Measured on this project's own 178,000-word book, no span-length threshold separated the one genuine violation from correctly quoted passages several corpus papers share | A corpus of real rather than planted reuse, or a version-controlled seed allowlist |
 | Earlier judgements shown inside `retrieve search` results (from the basic-memory comparison, [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450)) | Skipped by the owner, 2026-12-10 | Cheap to get already: `draft dossier discover --paper` answers it in one call next to the existing retrieval commands | A drafting run is seen re-judging a paper another draft already settled |
 | Refuse a dossier-file save when the file changed since it was read (from [#1450](https://github.com/prasadtalasila/chitragupta/issues/1450)) | Declined, 2026-12-10 | A person works in the terminal or the webapp, not both at once on one draft, and the webapp's draft lock already keeps a second tab off a bound draft | A lost edit is reported from overlapping terminal and webapp work |
@@ -233,7 +177,7 @@ Recorded so each is not re-proposed as an oversight.
 | Any ML dependency in the core | `bibtexparser` as sole core dependency is a design decision in `pyproject.toml`, not an accident |
 | Fetching papers from arXiv or anywhere else | Admission is the reference manager's job alone ([AGENTS.md](../AGENTS.md)) |
 | Copying from zotero-arxiv-daily | AGPLv3, and excluded by the project owner |
-| Agent help that generates ideas, plot or an argument's structure | The co-writing study behind #1482 found planning output the least kept: 7 of the 10 least-retained instruction types were planning (§5.3) |
+| Agent help that generates ideas, plot or an argument's structure | A study of writers co-writing with an LLM (Chakrabarty, Padmakumar, Brahman and Muresan, C&C '24, <https://doi.org/10.1145/3635636.3656201>) found planning output the least kept: 7 of the 10 least-retained instruction types were planning (§5.3) |
 | Rewriting a passage in a named author's style | The same study's writers found the result shallow, "a shallow campy weird facsimile" (§7.2); learnt style from example papers already serves the need |
 | An "Elaborate selection" action | It adds text with nothing behind it, which in a cited draft is the uncited claim the gate exists to stop; the bar over selected words offers Add citation instead |
 | A tone control or a random-outcome mode | Asked for by fiction writers in the same study (§6.2); the house style fixes a draft's register |

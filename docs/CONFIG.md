@@ -72,14 +72,14 @@ Paths resolve **relative to the project directory** (the one holding
 
 - **`[bib] path`**: the BibTeX export, and the only source of citekeys.
   Collections are read from the `cg-collections` field chitragupta-importer
-  writes ([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)). An
+  writes ([CLI.md](CLI.md#-chitragupta-corpus-ledger)). An
   old `[bib] collections_field` key is ignored, and sync says so once.
 - **`[content] dir`**: everything every layer writes (`ledger.sqlite`,
   `parsed/`, `drafts/`, `dossiers/`, `specs/`, `rendered/`, `review/`,
   the enrichment stages' `docling/`, `chroma/` and `topics.json`, and
   [the rest](MIGRATION.md#-what-a-project-holds)). Every command that
   takes a draft's path refuses one outside this directory, so a copy of
-  it is the complete record of the work. Five hand-edited files live in
+  it is the complete record of the work. Six hand-edited files live in
   it too: `acronyms.toml`
   ([below](#-style----prose-conformance-and-the-acronym-vocabulary)),
   `seed_topics.toml`
@@ -88,9 +88,12 @@ Paths resolve **relative to the project directory** (the one holding
   ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)),
   `style/style_exceptions.toml`, terms no prose rule reports
   ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)),
+  `style/spelling.txt`, words the spelling check accepts
+  ([CLI.md](CLI.md#-chitragupta-draft-style)),
   and `unicode-extra.tex`, LaTeX for a character no font has
   ([RENDERING-FLOW.md](RENDERING-FLOW.md#-the-pdf-engine-and-its-fonts)).
-  `chitragupta init` creates only the first.
+  `chitragupta init` creates only the first. Your reader cards are in
+  `profiles/readers/cards/` ([PROFILES.md](PROFILES.md)).
 
 ### 👤 `[author]` -- your name in the authorship report
 

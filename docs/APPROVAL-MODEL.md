@@ -39,14 +39,13 @@ on through every change of scope.
 
 For you, that means:
 
-- **The agent runs without asking:** reads of any file in the
-  project but its secret files (`config.toml`, `.env` files, `.git`);
-  the tier table's 62 read commands and modes,
-  such as `draft gate` and `review support`, and any command's
-  `--help`; a [reader report](PROFILES.md), while a line in the webapp says
-  that its reading runs;
-  and, once you hand it a draft, the writes that keep that
-  draft. In a terminal, the writes that keep any draft it names.
+- **The agent runs without asking:** reads of any file in the project
+  but its secret files (`config.toml`, `.env` files, `.git`); the tier
+  table's 79 read commands and modes, such as `draft gate` and `review
+  support`, and any command's `--help`; a [reader report](PROFILES.md),
+  while a line in the webapp says that its reading runs; and, once you
+  hand it a draft, the writes that keep that draft. In a terminal, the
+  writes that keep any draft it names.
 - **It asks for everything else:** another program, a write outside
   the bound draft, an unlisted command, a line with a pipe or redirect
   (but an allowed line followed only by `2>&1`, a read piped into
@@ -55,12 +54,12 @@ For you, that means:
   webapp shows a card in the Agent pane; a terminal shows the
   harness's own prompt.
 - **It is refused, whatever you click:** `corpus sync`, `enrich`,
-  `init`, `install`, `webapp`, `draft dossier skeleton`,
-  `draft dossier declare-author`, `draft unit accept-many`, the network,
-  writes to the bibliography, `papers/`, the ledger and the agent's own
-  configuration, and anything reaching a private directory
-  ([the always-denied list](#the-always-denied-list)). You run these
-  yourself, in a terminal or through a webapp button.
+  `init`, `install`, `webapp`, `config set`, `config wizard`, `draft
+  dossier skeleton`, `draft dossier declare-author`, `draft unit
+  accept-many`, the network, writes to the bibliography, `papers/`, the
+  ledger and the agent's own configuration, and anything reaching a
+  private directory ([the always-denied list](#the-always-denied-list)).
+  You run these yourself, in a terminal or through a webapp button.
 
 ## 🙋 Answering a card
 
@@ -111,7 +110,7 @@ edit in Read only, in every tab, until **Take back**
 The Agent pane's header shows "Writes:" and the bound draft, or *Reads
 only*. The first bind takes a `dossier snapshot`, and `draft gate` runs
 after every change to the draft, so a bad session can be
-[rolled back](DRAFT-ITERATION.md#-rolling-back-a-webapp-session) and a
+[rolled back](web/DRAFT-ITERATION.md#-rolling-back-a-webapp-session) and a
 fabricated citekey fails in plain sight.
 
 ### Sign-offs
@@ -245,7 +244,7 @@ line gets:
 
 - **allow** when it starts with an entry the scope lists, one per
   command and mode, in the form `python -m chitragupta.<layer> <verb>
-  [<mode>]`. Under `read` these are the 62 read rows and plain reads
+  [<mode>]`. Under `read` these are the 79 read rows and plain reads
   under [the read rule](#the-read-rule); `draft:<path>` adds
   [the draft scope's rows](#the-draft-scopes-rows) for the bound draft.
   `python -P -m chitragupta.<layer> ...`, the form every skill spells,
@@ -463,14 +462,15 @@ running is not checked again.
 
 Under `draft:<path>`, for the bound draft only, the agent may also run:
 
-- the authored writes: `draft dossier init` (with or without
-  `--outline` or `--skeleton`), `mark-revision`, `snapshot`, `stamp`,
-  `stage`, `points --settle` (what the author answered), `prune --apply`,
+- the authored writes: `draft dossier init` (with or without `--outline`
+  or `--skeleton`), `mark-revision`, `snapshot`, `stamp`, `stage`,
+  `points --settle` (what the author answered), `prune --apply`,
   `apply-renames`, `sections --write` and `style --from`; `draft
   retrieve search --log` and `evidence --log`; `draft references`;
-  `figure new` and `figure sync`;
+  `figure new` and `figure sync`; `draft style fix`, `dismiss` and
+  `restore`; `draft tokens mark`; and `review feedback`;
 - the regenerable outputs: `draft evidence`, `draft render`, both
-  `draft diff` modes, the nine aids' `--write`, the four
+  `draft diff` modes, the seven aids' `--write`, the four
   always-filing aids, `review agenda --baseline`, `review digest
   --baseline`, and `figure look` with or without `--draft`.
 
@@ -486,25 +486,29 @@ among the named draft's paths, or the line asks.
 
 **These ask every time, under any scope:** `review agenda --accept` and
 `--unaccept`, `review reader --knows` and `--forgets` (what the draft's
-reader knows is yours to say), `review coverage --reject` and `--unreject`,
-`draft dossier set-language` and `set-card`, `acronyms-suggest --apply`,
-`restore --force`, `export`, `init --style-from` and `pick --apply`
-(refused outright while the draft has no outline: only a person starts
-one); `draft query run --save`, `query summary`, `query delete` and
-`query send --apply` (rows 139, 142, 143 and 145: what a person keeps, and
-the outline again, so `send` is refused with no outline too); `draft
-dossier rename-heading --apply` and `drop-pick --apply` (rows 158 and
-160: the outline once more; without `--apply` each is a read); `draft
-actions save` and `delete` (rows 147 and 148: the actions are the whole
-project's, not one draft's; `draft actions list`, row 146, is a read);
-`draft preferences accept`, `decline` and `remove` (rows 150 to 152: each
-is the person's own answer, for every draft of the project, and approving
-the card is their Yes; `draft preferences list`, row 149, is a read); and the
-book track's `draft spec init` and `seed`, `draft registry
-build` (every mode) and `index`, `draft book assemble` (row 132: it
-writes only regenerable outputs, but it runs the TeX toolchain for
-minutes, so the webapp's Assemble stage starts it behind one
-confirmation and an agent is asked each time), and `review union --write`.
+reader knows is yours to say), `review coverage --reject` and
+`--unreject`, `draft dossier set-language` and `set-card`,
+`acronyms-suggest --apply`, `restore --force`, `rollback --force`,
+`export`, `init --title`, `--style-from` and `--style-like`, and `pick
+--apply` (refused outright while the draft has no outline: only a person
+starts one); `draft query run --save`, `query summary`, `query delete`
+and `query send --apply` (rows 139, 142, 143 and 145: what a person
+keeps, and the outline again, so `send` is refused with no outline too);
+`draft dossier rename-heading --apply` and `drop-pick --apply` (rows 158
+and 160: the outline once more; without `--apply` each is a read);
+`draft actions save` and `delete` (rows 147 and 148: the actions are the
+whole project's, not one draft's; `draft actions list`, row 146, is a
+read); `draft preferences accept`, `decline` and `remove` (rows 150 to
+152: each is the person's own answer, for every draft of the project,
+and approving the card is their Yes; `draft preferences list`, row 149,
+is a read); and the book track's `draft spec init`, `seed` and `write`,
+`draft registry build` (every mode) and `index`, `draft book assemble`
+(row 132: it writes only regenerable outputs, but it runs the TeX
+toolchain for minutes, so the webapp's Assemble stage starts it behind
+one confirmation and an agent is asked each time), and `review union
+--write`; `review authorship --write`; `draft carry --apply`, in every
+form; `profile card copy` and `delete`; and `draft style add-word` and
+`remove-word` (rows 180 and 181: the word list is the whole project's).
 
 **The bound draft's paths.** `draft:<path>` names one `.md` or `.tex`
 file under `content/drafts/`, outside every `figures/`; anything else
@@ -587,10 +591,10 @@ folder. Paths are compared resolved and case-folded, through `..`,
 links, `~`, `$HOME` and the expanded home.
 
 - **Commands:** `corpus sync`, `enrich`, `init`, `install`, `webapp`,
-  the `outline.md` generator `draft dossier skeleton` (row 98),
-  `draft unit accept-many` (row 131) and `draft dossier declare-author`
-  (row 137), which says who gets the credit for a text. Spelled with
-  `python -P -m` too.
+  `config set` and `config wizard` (rows 168 and 169), the `outline.md`
+  generator `draft dossier skeleton` (row 98), `draft unit accept-many`
+  (row 131) and `draft dossier declare-author` (row 137), which says who
+  gets the credit for a text. Spelled with `python -P -m` too.
 - **The network**, from the agent's shell.
 - **Writes** to a `.bib` file, `papers/`, the ledger and its `-wal`,
   `-shm` and `-journal` files, the scope file, `.claude/`, `.codex/`,

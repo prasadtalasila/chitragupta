@@ -183,7 +183,7 @@ predicts. Three decisions shape it:
 ## 🧲 Semantic edges: best-match cosine, mutual top-k
 
 Two topics can be about the same thing and share no papers (review
-articles and case studies, say). Three decisions shape a semantic edge:
+articles and case studies, say). Four decisions shape a semantic edge:
 
 - **Average best-match, not centroid-to-centroid**, because an HDBSCAN
   cluster's centroid can sit outside it. Each member of A is scored by its
@@ -359,13 +359,6 @@ looser ones: 131 topics in ten broad areas, or forty fine ones.
 **Why there are two clusterings at one dial.** Clustering runs once per
 edge family, never on a merged graph, and the two families disagree
 about the best inflation (previous section).
-
-## 🖼 Seeing the graph
-
-The webapp's **Corpus › Topics** draws the graph as a table or a canvas,
-with views for the path between two topics and for the families'
-disagreements ([web/EXPLORE.md](web/EXPLORE.md)). It reads the same
-artefacts as the terminal, so the two cannot disagree.
 
 ## 🚫 Alternatives considered
 

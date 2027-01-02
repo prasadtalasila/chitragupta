@@ -1,7 +1,5 @@
 # ✅ Sign the outline off
 
-**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
-
 Status: **tutorial**, step 2 of [Write a book](../WRITE-A-BOOK.md).
 
 You need an outline that parses ([step 1](OUTLINE.md)). An outline

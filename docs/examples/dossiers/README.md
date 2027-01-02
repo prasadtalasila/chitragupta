@@ -59,7 +59,7 @@ heading:
 | Field | What goes in it | How it is used |
 | --- | --- | --- |
 | `brief:` | steering, in your words | consumed once, **never appears in the draft** |
-| `claim:` | your own prose, a sentence or short block | rewritten and grounded; every sentence that cannot be grounded in the corpus is reported rather than shipped |
+| `claim:` | your own prose, a sentence or short block | rewritten and backed by your papers; every sentence that no paper backs is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 

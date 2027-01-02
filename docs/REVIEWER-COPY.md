@@ -1,7 +1,5 @@
 # 🔀 Reviewer copy: snapshot a draft, then diff it
 
-**Webapp twin:** [Back up a draft in the webapp](web/BACKUP.md).
-
 Status: **reference.**
 
 Keep earlier versions of a draft and see what changed between them, for
@@ -160,4 +158,4 @@ show:
 
 The report and the redline are for reading: never gated, never submitted,
 and never a source for another draft. The deliverable is the rendered
-draft, not the redline.
+draft.

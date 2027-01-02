@@ -25,7 +25,7 @@ flowchart TB
 
   Q1{{"<b>config present,<br/>lock free, .bib readable?</b>"}}
   Q1 -- yes --> LOOP
-  Q1 -- no --> E2["<b>stops early</b><br/>no config: refuses to import<br/>lock held: <b>exit 2</b>, nothing lost<br/>no .bib: FileNotFoundError"]
+  Q1 -- no --> E2["<b>stops early</b><br/>no config: refuses to import<br/>lock held: <b>exit 2</b>, nothing lost<br/>no .bib: <b>exit 1</b>, one line"]
 
   LOOP["<b>for each citekey</b><br/>upsert the ledger row"] --> Q4
 

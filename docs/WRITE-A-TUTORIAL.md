@@ -1,7 +1,5 @@
 # 🧪 Write a tutorial, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** anyone who wants a hands-on lesson (a lab exercise, a
@@ -148,6 +146,14 @@ chitragupta draft dossier set-language \
     content/drafts/labs/first-twin.md en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/labs/first-twin.md my-reader
+```
+
 A filled-in tutorial `scope.md` (the whole file is at
 [`examples/dossiers/tutorial/scope.md`](examples/dossiers/tutorial/scope.md)):
 
@@ -227,7 +233,7 @@ Four fields per section:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words | consumed once, **never appears in the lesson** |
-| `claim:` | your own prose | rewritten and grounded. **Rare in this genre**: a tutorial makes few claims about the literature |
+| `claim:` | your own prose | rewritten and backed by your papers. **Rare in this genre**: a tutorial makes few claims about the literature |
 | `queries:` | a `-` list of search terms | run **verbatim**. In a tutorial these belong to the closing section only |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
@@ -350,7 +356,7 @@ chitragupta review verbatim scan content/drafts/labs/first-twin.md --write
 
 | Aid | Reads for | Why it matters in a lesson |
 | --- | --- | --- |
-| `draft style` | defect markers, an acronym never expanded at first use, dialect, wide code lines, and table, figure and equation ids and references | **the most useful one here.** An unexpanded acronym mid-task stops a learner who cannot look it up without losing their place |
+| `draft style` | defect markers, a word that may be misspelt, an acronym never expanded at first use, dialect, wide code lines, and table, figure and equation ids and references | **the most useful one here.** An unexpanded acronym mid-task stops a learner who cannot look it up without losing their place |
 | `review verbatim` | wording shared with any parsed source | a lesson quoting a source's prose reads as borrowed rather than taught |
 
 A long code block can also be reported as a wide line by the typesetting
@@ -364,9 +370,6 @@ than the draft:
 ```bash
 chitragupta review results content/drafts/labs/first-twin.md
 ```
-
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
 
 An agent can also read the lesson as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).
@@ -382,7 +385,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a tutorial.
+`--accept`.
 
 A tutorial that cites only in its closing section produces the shortest
 agenda of any genre (the fixed "How to read this" paragraph is left

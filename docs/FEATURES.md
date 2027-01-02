@@ -154,7 +154,7 @@ Four things to know before you rely on it:
 - **A citekey is also a filename stem.** One that cannot be a filename
   is **skipped with a warning naming it**, never sanitised; rename it in
   your reference manager
-  ([ZOTERO.md](ZOTERO.md#-citekeys-have-to-work-as-filenames)).
+  ([CLI.md](CLI.md#-citekeys-have-to-work-as-filenames)).
 - **Docling is not bit-reproducible**;
   [ARCHITECTURE.md](ARCHITECTURE.md) says where that bites.
 - **A topic id is not a stable identifier.** Adding one document can
@@ -179,7 +179,7 @@ papers behind it by their real citekeys.
 [EXPLORE-CLI.md](EXPLORE-CLI.md) and [web/EXPLORE.md](web/EXPLORE.md)
 are worked tours of the terminal and the app.
 
-## ✍ Drafting layer: writing something grounded
+## ✍ Drafting layer: writing drawn from your papers
 
 ### 🤖 Eighteen skills
 
@@ -271,7 +271,9 @@ each file. `chitragupta draft dossier` works with one by hand:
 
 - `status` names citekeys new to the corpus apart from cited ones that
   have left it, reports a hand edit since the last `stamp`, and says
-  whether the draft ran the queries its outline declared.
+  whether the draft ran the queries its outline declared. With `--steps`
+  it lists the draft's steps and says what the draft needs next, as the
+  webapp's Next line does.
 - `init --outline` lets you declare the structure and queries before
   drafting.
 - `init --skeleton`, `stage` and `points` take a draft through a skeleton
@@ -554,7 +556,7 @@ carries the evidence for the topic stages, and
 ## 🗺 Where to go next
 
 - Never used it: [README.md](../README.md), then
-  [ZOTERO.md](ZOTERO.md) to get your library in.
+  [IMPORT-CORPUS.md](IMPORT-CORPUS.md) to get your library in.
 - Choosing a genre: [GENRE.md](GENRE.md).
 - Looking for a command: [CLI.md](CLI.md).
 - Wondering what is coming:

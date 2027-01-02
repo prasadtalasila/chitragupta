@@ -2,12 +2,11 @@
 
 Status: **reference.**
 
-`draft carry`, and its dialog in the webapp, copies or moves a section
-(with its subsections) or a run of whole blocks from one Markdown draft
-into another, with everything the text depends on. Nothing is written
-until you have seen what will happen, the result is gated before the
-first write, each draft written is snapshotted first, and the webapp can
-undo it.
+`draft carry` copies or moves a section (with its subsections) or a run
+of whole blocks from one Markdown draft into another, with everything
+the text depends on. Nothing is written until you have seen what will
+happen, the result is gated before the first write, each draft written
+is snapshotted first, and the webapp can undo it.
 
 Both drafts live under `content/drafts/` and have a dossier
 ([DOSSIER.md](DOSSIER.md)). A carry does not merge two sections into one
@@ -129,8 +128,7 @@ as the table above says. Three things stay:
 
 Every choice has a default that neither overwrites nor deletes, so no
 choice stops a run. The dry run lists each choice it met, the answer it
-took and the flag that changes it; the webapp asks the same ones, only
-when one arises.
+took and the flag that changes it.
 
 | Flag | When it arises | Default | The others |
 | --- | --- | --- | --- |
@@ -140,12 +138,11 @@ when one arises.
 | `--on-duplicate-figure` | the target already shows a selected figure | `drop` the carried marker and caption, so the reference uses the target's figure | `keep` both |
 | `--on-math-conflict` | the target's `math.md` maps a carried span to different LaTeX, or lists it as code | `target`: keep the target's row, so the carried text is set the way the target sets that span | `skip` the block that uses it |
 
-In the webapp the review step lists each brought block with a tick, on by
-default; unticking one leaves it behind, as `leave` does. The glossary terms
-cannot be unticked one by one. In the terminal, `--ref "table
+Glossary terms cannot be left out one by one. `--ref "table
 strategies=leave"` gives one block its own answer, named as the report's
-choices name it; it is repeatable. A `--ref` naming a block the selection does
-not cite from outside it, or answering one block two ways, is refused.
+choices name it; it is repeatable. A `--ref` naming a block the
+selection does not cite from outside it, or answering one block two
+ways, is refused.
 
 ## ⚠ Warnings and Left for you
 
@@ -186,17 +183,16 @@ blocks on it:
 - **New `spec align` findings** for the touched chapters: a carried
   section the outline does not declare, or, on a move, a declared
   section now missing.
-- **Add it to the spec** (`--add-to-spec`, a tick-box in the webapp),
-  offered when the chapter's outline describes it at section level and
-  the carry brings a section the outline lacks: it appends a `####`
-  section for each, after the chapter's last one. The outline's
-  approval of that chapter then no longer holds, and the carry never
-  signs; re-approving is `spec sign`. Undo puts the outline's earlier
-  text back, and refuses if the outline has changed since the carry.
+- **Add it to the spec** (`--add-to-spec`), offered when the chapter's
+  outline describes it at section level and the carry brings a section
+  the outline lacks: it appends a `####` section for each, after the
+  chapter's last one. The outline's approval of that chapter then no
+  longer holds, and the carry never signs; re-approving is `spec sign`.
+  Undo puts the outline's earlier text back, and refuses if the outline
+  has changed since the carry.
 - **Left for you**: accept the chapter again, build the registries again
   (when they were written), assemble the book again, and approve the
-  outline again when it was edited. In the webapp each is a button to
-  that stage of the Book screen.
+  outline again when it was edited.
 
 A file in a book's folder that the outline does not name as a unit is
 carried like a plain draft, with no Book part.
@@ -291,95 +287,10 @@ record, not the whole snapshot:
 - It is all or nothing the way a carry is. A failure before its commit
   leaves the carry whole and still undoable.
 
-## 🌐 In the webapp
+## ▶ Applying a carry
 
-A carry starts from the draft you are carrying **from**, in one of three
-ways:
-
-1. **The ⋯ button beside a heading** in Read: hover, tap or focus a
-   heading and choose **Copy section to another draft…** or **Move
-   section to another draft…**. On a narrow screen the button is always
-   shown.
-2. **A selection.** Select text in Read or Edit and a bar offers **Copy
-   to…** and **Move to…**. It is widened to the whole blocks it touches
-   when you press the button.
-3. **Carry…** on the toolbar: the selection if there is one, otherwise
-   the section holding the cursor in Edit, or the focused block in Read.
-
-A section whose heading the draft writes more than once is carried by
-its lines. All three wait with "Save first" while the editor has unsaved
-changes, because a carry reads the drafts from disk; so does Undo. Move
-is disabled while the agent is bound to the draft, since a move writes
-it; Copy stays enabled. Beside Move the page says why: wait while the
-agent works or a rollback runs, or, with the agent idle, take the draft
-back first (**Agent writes ▾** › **Take back**).
-
-The dialog has three steps:
-
-1. **Choose where.** Copy or Move; the target draft, each with its genre
-   and dialect; then a gap before one of its headings, or its end. The
-   gap before a heading the target repeats is disabled, since it names no
-   one place. When the target has an `outline.md`, its sections not yet
-   written are offered too. A book's chapters are grouped under the book
-   and marked with their state (accepted, drafted, stale). A draft with
-   unsaved text is disabled, and the drafts that cannot be a target, one
-   the agent is writing in a turn or a background subagent included, fold
-   into one closed group with their reasons.
-2. **Choices**, only when one arises, each with its default selected.
-3. **Review what travels.** The text as it will read, each figure's
-   `.txt` twin, the brought blocks with their ticks, the citekeys with
-   any paper reopened and its reason, each dossier write, the glossary
-   terms, the gate's result, and a **Book** panel per book
-   ([above](#-carrying-into-and-out-of-a-book-chapter)). Nothing is
-   written until you press **Copy now** or **Move now**. If a file
-   changed since the review was built, or the carry would now do anything
-   other than what the review shows, it is refused and offers **Look at
-   it again**. The choices wait while an answer is being planned again,
-   and if that plan is refused the answer goes back to the one shown.
-
-The target then opens on the carried text, marked with a **carried**
-chip until its next save, under a banner with **Undo**, **View
-changes** (the Carries step) and the **Left for you** checklist, with a
-button to the Book screen's stage for each book item. The console prints
-the equivalent command, one `--ref` per tick. **Draft › Carries**, under
-Advanced, lists every carry into the draft, newest first, with the files
-each wrote and whether each is still as the carry left it, the rows taken
-out of `rejected.md`, the choices taken and the snapshots.
-
-## ⌨ In the terminal
-
-```bash
-chitragupta draft carry content/drafts/dt-overview/survey.md \
-    content/drafts/dt-overview/staleness-chapter.md \
-    --section "2. Keeping the twin true" --after "3.2 Definitions"
-```
-
-On the sample project, with its ledger synced, this prints:
-
-```text
-Carry (copy, dry run): content/drafts/dt-overview/survey.md -> content/drafts/dt-overview/staleness-chapter.md
-Selection: section '2. Keeping the twin true', lines 20-43
-Goes: after '3.2 Definitions' (line 32)
-Citekeys:
-  sample_dt_sync_2023 (target's evidence)
-  sample_dt_factory_2022 (target's evidence)
-Writes:
-  write content/dossiers/dt-overview/staleness-chapter/sections.md
-  write content/drafts/dt-overview/staleness-chapter.md
-  append content/dossiers/dt-overview/staleness-chapter/revisions.md
-Warnings:
-  The target keeps its own evidence for sample_dt_sync_2023; its claim differs.
-  The target keeps its own evidence for sample_dt_factory_2022; its claim differs.
-  The target keeps its own glossary definition of Staleness; the source's differs.
-Gate: passes (9 citations checked)
-Dry run: nothing written. Each draft written is snapshotted first; add --apply to carry.
-```
-
-Both papers already have evidence blocks in the target, so no
-`evidence.md` write is listed. Add `--apply` to carry it, and `--move`
-to take it out of the source as well. `--apply` prints the same report,
-then the carry's id, its record and its snapshot. `--json` prints the
-webapp's own payload. Every flag, default and exit code is in
+`--apply` prints the same report as the dry run, then the carry's id, its
+record and its snapshot. Every flag, default and exit code is in
 [CLI.md](CLI.md#-chitragupta-draft-carry).
 
 Only a person applies a carry. An agent may run the dry run, with or
@@ -392,21 +303,19 @@ drafts and an agent's grant names one
 
 A refusal writes nothing.
 
-| Refused when | Exit | In the webapp |
-| --- | --- | --- |
-| The source or the target does not exist | 1 | 404 |
-| A draft is not Markdown, is not under `content/drafts/`, belongs to a book whose outline does not parse, or has no dossier (it names `dossier init`); or source and target are one draft | 1 | 422; the dialog shows the draft disabled with its reason |
-| The heading is not in the source, or is there more than once (select by line with `--blocks` instead), or the lines hold only blank lines | 1 | 422 |
-| The composed target, or a move's source, would fail the gate | 1 | 422 |
-| The target rejected a carried paper and the source keeps no evidence block for it | 1 | 422 |
-| Taking a reopened paper's key out of a `rejected.md` row would not keep that row's other keys | 1 | 422 |
-| More than 20 blocks would be brought along | 1 | 422 |
-| A figure or image path is absolute, uses `..`, a backslash or a drive letter, or a file to read or write is a symlink or lies outside the draft's folder | 1 | 422 |
-| `--on-left-ref refuse` and staying text cites a moved block; every carried block clashes with the target's `math.md`; the target already shows every selected figure | 1 | 422 |
-| A file the carry read changed between the plan and the write | 1 | 409, with **Look at it again** |
-| A topic folder on the way to a file it writes is a symlink | 1 | 422 |
-| Another carry, Undo or rollback is still writing one of these files, or left one unfinished that could not be finished | 1 | 409 |
-| Writing failed before the commit (disk full, permission denied): `not_written` | 1 | 500 |
-| The agent bound to a draft the carry would write has a turn or a background subagent running, or a card waiting | -- | 409 |
-| A rollback of a draft the carry would write is running | -- | 409 |
-| Flags that do not combine, `--blocks` that is not a range inside the draft, or a `--ref` for a block the selection does not cite from outside it, with another answer than `bring`, `cut` or `leave`, or answered two ways | 2 | 400 |
+| Refused when | Exit |
+| --- | --- |
+| The source or the target does not exist | 1 |
+| A draft is not Markdown, is not under `content/drafts/`, belongs to a book whose outline does not parse, or has no dossier (it names `dossier init`); or source and target are one draft | 1 |
+| The heading is not in the source, or is there more than once (select by line with `--blocks` instead), or the lines hold only blank lines | 1 |
+| The composed target, or a move's source, would fail the gate | 1 |
+| The target rejected a carried paper and the source keeps no evidence block for it | 1 |
+| Taking a reopened paper's key out of a `rejected.md` row would not keep that row's other keys | 1 |
+| More than 20 blocks would be brought along | 1 |
+| A figure or image path is absolute, uses `..`, a backslash or a drive letter, or a file to read or write is a symlink or lies outside the draft's folder | 1 |
+| `--on-left-ref refuse` and staying text cites a moved block; every carried block clashes with the target's `math.md`; the target already shows every selected figure | 1 |
+| A file the carry read changed between the plan and the write | 1 |
+| A topic folder on the way to a file it writes is a symlink | 1 |
+| Another carry, Undo or rollback is still writing one of these files, or left one unfinished that could not be finished | 1 |
+| Writing failed before the commit (disk full, permission denied): `not_written` | 1 |
+| Flags that do not combine, `--blocks` that is not a range inside the draft, or a `--ref` for a block the selection does not cite from outside it, with another answer than `bring`, `cut` or `leave`, or answered two ways | 2 |

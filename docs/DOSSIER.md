@@ -355,7 +355,7 @@ least one of:
 
 - `brief:`, steering that never appears in the draft;
 - `claim:`, your own prose, one block or more, which the skill rewrites;
-  a sentence that can't be grounded is reported instead of shipped;
+  a sentence no paper backs is reported instead of shipped;
 - `queries:`, a list a genre skill runs verbatim instead of inventing
   sub-themes; a section with only these is written from what they find;
 - `picks:`, passages you chose.
@@ -418,14 +418,14 @@ updates the `figures (<old>):` lines of `evidence.md`. `dossier drop-pick`
 removes one pick. Each is a dry run without `--apply`, never writes the
 draft, and asks a person each time an agent wants to apply it.
 
-**Picks: passages you chose, filed under their section.** You pick one in
-the webapp, with **Pick** beside a passage
-([where](web/OUTLINE-AND-RETRIEVAL.md#-step-2-pick-passages-from-a-paper)),
-or with `draft dossier pick --apply` (a passage's index and digest as
-`draft paper` prints them), or several at once, with their query under
-`queries:`, by [sending a query](web/QUERY.md#-step-4-send-it-to-a-draft).
-Each is one line: a backticked citekey, its page or `?`, and the passage
-verbatim, its line breaks folded to spaces.
+**Picks: passages you chose, filed under their section.** You pick one
+in the webapp, with **Pick** beside a passage, or with `draft dossier
+pick --apply` (a passage's index and digest as `draft paper` prints
+them), or several at once, with their query under `queries:`, by sending
+a query with `draft query send --apply`
+([CLI.md](CLI.md#-chitragupta-draft-query)). Each is one line: a
+backticked citekey, its page or `?`, and the passage verbatim, its line
+breaks folded to spaces.
 
 ```markdown
 ## Keeping the twin true
@@ -1110,10 +1110,6 @@ reads a dossier
 A topic's membership says what the corpus holds, and kept or rejected
 says what a writer decided; the verb shows both and never folds them into
 one score.
-
-The webapp shows the answers in Corpus › Papers › Usage, in the reader's
-**Usage** tab and in a Drafts column of Topics › Table
-([EXPLORE.md](web/EXPLORE.md#-where-the-drafts-used-a-paper)).
 
 ### Why nothing is stored
 

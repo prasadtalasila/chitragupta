@@ -43,12 +43,18 @@ export interface Context {
   quiet(): Promise<void>;
 }
 
-// Every webapp screen the registries list: Activity, each Corpus view, and each of a draft's steps. A view that would
+// Every webapp screen the registries list: Activity, the reader cards, each Corpus view, and each of a draft's steps. A view that would
 // print the project's path (a sync, an enrich) is opened, not run.
 export async function featureSteps(c: Context): Promise<void> {
   await c.step("activity", async () => {
     await c.go("#/activity", '[data-screen="activity"] [data-activity-row]');
     await c.caption("Activity: each draft, its step, its gate, and which reviews are stale", 4);
+  });
+  await c.step("profiles", async () => {
+    await c.go("#/profiles/readers/cards", '[data-card-list] [data-card-row]');
+    await c.caption("Profiles › Cards: who a draft is for, and which terms that reader knows", 3);
+    await c.go("#/profiles/readers/cards/ece-me", "[data-card-sections], [data-card-editor]");
+    await c.caption("One card: terms to use freely, to remind of and to explain, and the reader's wrong beliefs", 4);
   });
   for (const view of corpusViews()) {
     await c.step(`corpus-${view.id}`, async () => {

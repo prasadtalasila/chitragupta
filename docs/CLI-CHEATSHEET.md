@@ -1,7 +1,5 @@
 # 📋 CLI cheat sheet
 
-**Webapp twin:** [Webapp cheat sheet](web/CHEATSHEET.md).
-
 Status: **reference.**
 
 The commands you type most, by what you want to do. `cg` is short for

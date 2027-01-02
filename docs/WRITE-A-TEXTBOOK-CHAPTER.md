@@ -1,7 +1,5 @@
 # 📘 Write a textbook chapter, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** a lecturer or course author who wants a chapter of
@@ -154,6 +152,14 @@ chitragupta draft dossier set-language \
     content/drafts/course/ch3-state-estimation.md en-GB
 ```
 
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/course/ch3-state-estimation.md my-reader
+```
+
 A filled-in textbook-chapter `scope.md` (the whole file is at
 [`examples/dossiers/textbook-chapter/scope.md`](examples/dossiers/textbook-chapter/scope.md)):
 
@@ -227,7 +233,7 @@ fields per section:
 | Field | What goes in it | What the skill does with it |
 | --- | --- | --- |
 | `brief:` | steering in your own words: what to emphasise, what to leave out, how long | consumed once, **never appears in the chapter** |
-| `claim:` | your own prose, where you want a specific statement made | rewritten and grounded; anything the corpus cannot support is reported rather than shipped |
+| `claim:` | your own prose, where you want a specific statement made | rewritten and backed by your papers; anything the corpus cannot support is reported rather than shipped |
 | `queries:` | a `-` list of search terms | run **verbatim** instead of the skill inventing sub-themes |
 | `picks:` | passages you chose, one `- \`citekey\`, p. N: passage` line each | filed verbatim under the section by the webapp's **Pick** or `draft dossier pick`; counts as declaring the section |
 
@@ -367,7 +373,7 @@ What each is for here:
 | Aid | Reads for | Why it matters in teaching material |
 | --- | --- | --- |
 | `review verbatim` | wording shared with any parsed source, cited or not | the one that matters most. A chapter that reuses a source's wording is a copyright problem in a way a private research note is not |
-| `draft style` | defect markers, an acronym never expanded at first use, dialect, and table, figure and equation ids and references | a student meets every acronym for the first time; an unexpanded one costs them the paragraph |
+| `draft style` | defect markers, a word that may be misspelt, an acronym never expanded at first use, dialect, and table, figure and equation ids and references | a student meets every acronym for the first time; an unexpanded one costs them the paragraph |
 | `review figure` | overlapping nodes, overlong labels, and the edge list | confirm the edge list against your own prose: a diagram that wires the concepts up wrongly teaches the wrong thing convincingly |
 
 `review uncited` is deliberately gentler on this genre, since prose
@@ -380,9 +386,6 @@ than the draft:
 ```bash
 chitragupta review results content/drafts/course/ch3-state-estimation.md
 ```
-
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
 
 An agent can also read the chapter as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).
@@ -398,7 +401,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a textbook chapter.
+`--accept`.
 
 A chapter that cites lightly produces a short agenda, and that is the
 expected shape here (the fixed "How to read this" paragraph and the

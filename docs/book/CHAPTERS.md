@@ -1,7 +1,5 @@
 # ✏ Write and accept the chapters
 
-**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
-
 Status: **tutorial**, steps 3, 3b and 4 of [Write a book](../WRITE-A-BOOK.md).
 
 You need a signed outline ([step 2](SIGN-OFF.md)). How each genre drafts
@@ -39,7 +37,7 @@ nothing; each is still written, as one file named for the chapter's id.
 
 **Filling the headings in is the chapter author's job**, in the same
 [`outline.md`](../DOSSIER.md) every genre uses: `brief:` (steering, never
-printed), `claim:` (your prose, grounded or reported back) and
+printed), `claim:` (your prose, backed or reported back) and
 `queries:` (run verbatim). Until then `dossier outline <draft> --check`
 reports each heading as "nothing declared". Each chapter also gets its
 own `scope.md`: the reader, what the chapter covers, what it leaves to
@@ -98,8 +96,8 @@ drift into architecture; that is Part II's job.
 ```
 
 It holds the unit's title, its brief, the part above it, and the papers
-it is grounded in. `--source` is repeatable. All of these go into the
-input digest, so a unit grounded in other papers is a different unit to
+it is drawn from. `--source` is repeatable. All of these go into the
+input digest, so a unit drawn from other papers is a different unit to
 write; [what the digest leaves out](DESIGN-NOTES.md#-what-the-input-digest-covers-and-what-it-must-not).
 Asking for a part, or for a section inside a chapter that is itself the
 unit, is refused with the list of units that do exist.
@@ -164,17 +162,20 @@ Accepted ch-what at input digest 6308a33dca71.
 Wrote content/specs/twins/units/ch-what.json.
 ```
 
-`accept` refuses five ways, checked in this order:
+`accept` refuses six ways, checked in this order:
 
-1. **The unit's chapter is not signed off.** Only its own chapter counts,
+1. **The unit's chapter is not signed off**, or [its part
+   changed](SIGN-OFF.md) since. Only its own chapter and part count,
    so revising chapter 7 does not stop you accepting one in chapter 3.
 2. **The chapter does not match the outline**, as `spec align` reports.
    The record says a human approved this prose against that outline.
 3. **There is no draft.**
-4. **A `--source` is not in the ledger**, or its PDF never parsed. The
-   record keeps the claim that the unit is grounded in that paper, so it
+4. **The draft is a [skeleton](../DOSSIER.md#-the-stage-of-a-draft)** whose
+   prose is not written yet.
+5. **A `--source` is not in the ledger**, or its PDF never parsed. The
+   record keeps the claim that the unit is drawn from that paper, so it
    is held to [CLAUDE.md](../../CLAUDE.md)'s one rule.
-5. **The citation gate refuses the draft.** This is the project's one
+6. **The citation gate refuses the draft.** This is the project's one
    gate, `chitragupta draft gate`, run on the text that is recorded.
 
 The record holds the input digest, the sources, the citekeys the unit

@@ -13,7 +13,7 @@ genre skills write prose against, this one is the standard an agent
 changes *this repository's own code* against.
 
 **Written for** someone changing code in `chitragupta/`, `scripts/` or
-`assets/webapp/`, or deciding whether a proposed rule is worth enforcing.
+`frontend/`, or deciding whether a proposed rule is worth enforcing.
 It assumes `DEVELOPER-AGENTS.md` for the process around a change (test
 policy, the local check suite, commit/PR/release conventions) and states
 only what the code itself must look like.
@@ -168,9 +168,9 @@ a function *does*, and is blind to how well it is explained. On that
 measure the codebase is in good shape: 26 offenders in `chitragupta/`,
 not 128, and the tests hold the bar almost perfectly at 1 in 1926.
 
-The same correction applies to files: `chitragupta/core/config.py` is 696
-physical lines and 246 lines of code, the difference being
-450 lines of per-setting rationale. The file rule counts code lines (non-blank,
+The same correction applies to files: `chitragupta/core/config.py` is
+330 physical lines and 227 lines of code, the difference being blank
+lines and comments. The file rule counts code lines (non-blank,
 non-comment) for the same reason.
 
 **This is a re-expression, not a relaxation.** One outlier got stricter
@@ -225,17 +225,18 @@ quality gate to keep in sync, the same idiom as
 | **C1** | A function body holds at most **25 statements** | `chitragupta/`, `scripts/`, `tests/` | `ast` statement nodes in the body, not descending into nested definitions. A docstring is one statement (an `Expr`); a lambda or comprehension is an expression and counts zero however large it is |
 | **C2** | A module holds at most **250 lines of code** | `chitragupta/`, `scripts/` | Physical lines that are neither blank nor a whole-line comment. A line inside a triple-quoted string that begins with `#` is dropped as though it were a comment |
 
-**Why the scopes differ.** C1 covers the tests because the tests already hold it
-(1 offender in 1926), so including them locks in a bar that is met rather than
-declaring one that is not. C2 does not cover the tests because a test module
-here is one-per-source-module by convention, and its length tracks the surface
-of the module under test rather than a count of responsibilities;
-`tests/core/corpus/test_pdf_text.py` at over 2,000 code lines is thorough, not
-overloaded. (`tests/core/corpus/test_enrich_real_libraries.py` is the one
-exception to the convention rather than to the rule: it is a second module
-against `chitragupta/core/corpus/enrich/embed_index.py`, split out because it
-runs against the real libraries where the first mocks them.) Capping it would
-push tests into new files for no reason other than the cap.
+**Why the scopes differ.** C1 covers the tests because the tests already
+hold it (1 offender in 1926), so including them locks in a bar that is
+met rather than declaring one that is not. C2 does not cover the tests
+because a test module here is one-per-source-module by convention, and
+its length tracks the surface of the module under test rather than a
+count of responsibilities; `tests/core/corpus/test_pdf_text.py` at over
+1,600 code lines is thorough, not overloaded.
+(`tests/core/corpus/test_enrich_real_libraries.py` is the one exception
+to the convention rather than to the rule: it is a second module against
+`chitragupta/core/corpus/enrich/embed_index.py`, split out because it
+runs against the real libraries where the first mocks them.) Capping it
+would push tests into new files for no reason other than the cap.
 
 **`bench/` is out of scope for both.** It is the parser measurement
 harness, it is one of the four trees `scripts/release.py` deliberately
@@ -364,7 +365,7 @@ should not get one.
 | --- | --- |
 | Keep configurable data at high levels | Already here: `config.toml` is the single source, every key overridable by an env var |
 | Prefer polymorphism to if/else | **N/A as stated**: `chitragupta/` has no class hierarchies; its classes are dataclasses, exceptions and a few small wrappers. Its functional equivalent *is* used: `review.AIDS` is a dispatch table, and a new aid is added by registering it rather than by editing a branch |
-| Separate multi-threading code | Already here: the parse's process pool lives in `chitragupta/core/corpus/pdf_text/` and `chitragupta/core/corpus/sync_pool.py`, and the webapp's processes in `chitragupta/webapp/_spare.py` (every route of a slow verb) and `chitragupta/webapp/_jobs.py` (sync and enrich); nothing else in the codebase knows about them |
+| Separate multi-threading code | Already here: the parse's process pool lives in `chitragupta/core/corpus/pdf_text/`, `chitragupta/core/corpus/sync_pool.py` and `chitragupta/core/corpus/enrich/_docling_pool.py`, and the webapp's processes in `chitragupta/webapp/_spare.py` and `_queue.py` (checks and slow verbs), `_searcher.py` (semantic search) and `_jobs.py` (sync, enrich and a book assembly); nothing else in the codebase knows about them |
 | Prevent over-configurability | Review. A `config.toml` key with one caller and no user asking for it is a maintenance cost, not flexibility |
 | Use dependency injection | Already here as **the probe pattern**: a stage depends on "is pandoc on PATH?", answered at run time, never on a `--target` flag naming its environment |
 | Follow Law of Demeter | Already here as module boundaries: `references.py` reads the ledger's `bib_fields` column and must not reach through to `bibliography.bib` |
@@ -400,7 +401,7 @@ the thing is for, not what type it returns. `MAX_STATEMENTS` and
 | Rule | Fate |
 | --- | --- |
 | Small | **Enforced** as C1, counted in statements |
-| Do one thing | Review, and the reason C1 works as a proxy. The common smell here is a `main()` that parses arguments, does the work, and formats the output; most of the C1 register has that shape |
+| Do one thing | Review, and the reason C1 works as a proxy. The common smell here is a `main()` that parses arguments, does the work, and formats the output; most of the C1 register had that shape when the rule landed |
 | Use descriptive names | Review (see Names) |
 | Prefer fewer arguments | Review |
 | Have no side effects | Review. Note the deliberate exception: the corpus layer's whole job is a side effect, and it is confined to the one layer that takes the write lock |
@@ -437,7 +438,7 @@ already covers its methods.
 | --- | --- |
 | One assert per test | **Adopted in spirit, not literally.** One *behaviour* per test, named for it. A literal single assert would split `test_a_deeper_path_is_flagged_and_reported_in_full` into two tests that mean nothing apart |
 | Readable | Review, and the reason the tests duplicate setup freely rather than DRYing it. A test that reads top to bottom is worth more than a DRY one |
-| Fast | Already held: the whole suite runs in well under a minute |
+| Fast | Held per test: one that runs past 60 seconds fails. The whole suite takes minutes |
 | Independent | Already held, and load-bearing: `tests/conftest.py` isolates per-test state |
 | Repeatable | Already held, and it is a *product* rule here too: the review layer's reports carry no timestamp, so two runs over unchanged input produce byte-identical output |
 
@@ -550,7 +551,7 @@ The detectors that extend the enforced half, each at a binary bar.
    `render_text` takes one parameter typed as its builder's payload.
 
    `tests/core/test_top_level.py` holds the other end: the top level of
-   `chitragupta/` is `__init__.py`, `__main__.py`, the ten shims,
+   `chitragupta/` is `__init__.py`, `__main__.py`, the twelve shims,
    `cli/`, `core/` and `webapp/`, and nothing else. A new module goes
    into `core/` or `cli/`, never beside the entry points.
 7. **Patches of private names in tests.** A test that replaces
@@ -580,6 +581,14 @@ The detectors that extend the enforced half, each at a binary bar.
    that import each other. An import that is inside a function only
    because it is slow to load is not counted. `tests/import_cycles.toml`
    lists what remains, and only shrinks.
+10. **Layers inside the core.** `tests/test_layer_imports.py` fails when
+    a module below the drafting and review layers names one of them, and
+    when `core/profile/` imports a package beside it.
+11. **One home for each job.** `tests/test_duplicate_code_scan.py` fails
+    on two functions with one body, `tests/test_structure_scan.py` on a
+    second reader of a draft's headings and code, and
+    `tests/test_scope_md_scan.py` on a second reader or writer of
+    `scope.md`. Each lists its exceptions with their reasons.
 
 **A census fails on what is missing; it does not pin a total.** A test
 that compares two lists, such as the commands and the policy's rows,
@@ -596,9 +605,8 @@ nothing binary to check such a claim against, and
 prose-accuracy *score* instead. A claim becomes checkable when something
 machine-readable becomes its source of truth, not when someone writes a
 cleverer scanner. This document has one such claim: the
-physical-line-versus-statement measurement above is quoted here and in
-`tests/test_code_standards_scan.py`'s docstring, and a refactor that
-moves those numbers leaves two copies to update by hand.
+physical-line-versus-statement measurement above, which a refactor can
+move and no test re-measures.
 
 ## 🚫 What this does not change
 

@@ -1,26 +1,21 @@
 # 📕 Write a book in the webapp
 
-**Terminal twins:** [Write a book](../WRITE-A-BOOK.md) and its step
-pages: [Plan the outline](../book/OUTLINE.md),
-[Sign the outline off](../book/SIGN-OFF.md),
-[Write and accept the chapters](../book/CHAPTERS.md),
-[Build the registries](../book/REGISTRIES.md) and
-[Assemble, build and sign off](../book/ASSEMBLE.md).
-
 Status: **how-to.**
 
-This page assumes a synced corpus, and the terminal twin's opening
-sections, which say why a book has two human sign-offs. Front matter,
-appendices, back matter, the index, a changed outline and a retrofit
-have no screen of their own: follow the terminal twin's pages, and use
-the Book screen where they name a command.
+This page assumes a synced corpus. A book needs you twice: you sign the
+outline before any chapter is written, and you read the finished book,
+because the checks show that it is backed by your papers and consistent,
+not that its argument is good. Appendices are chapters of a part written
+`## Appendices {#appendices}` in the outline. The preface,
+`content/drafts/<book>/preface.md`, and the copyright page,
+`content/specs/<book>/copyright.tex`, are yours to edit in any editor.
 
 ## 🔭 The steps, at a glance
 
 `#/book/<book>` shows the book's pipeline as four stages, each with its
-panel. The stages are the terminal twin's steps, grouped:
+panel. Each stage groups some of the steps below:
 
-| Stage | Terminal steps | What you do there |
+| Stage | Steps | What you do there |
 | --- | --- | --- |
 | Outline | 1, 2, 3 | read, edit and compare `spec.md`, check it against the chapters, sign it, seed the chapters |
 | Chapters | 3b, 4 | write, gate, review and accept each chapter |
@@ -59,9 +54,8 @@ leave the file untouched:
 - a `spec.md` that changed on disk since you began editing. **Reload
   from disk** loads it, and loses your edit.
 
-You may also write the outline in your own editor, or ask the agent
-([Plan the outline](../book/OUTLINE.md)), which has to ask you each time
-it rewrites it.
+You may also write the outline in your own editor, or ask the agent,
+which has to ask you each time it rewrites it.
 
 **Align check** prints where the chapters and the outline disagree, once
 there are chapters.
@@ -96,8 +90,7 @@ To move a section into or out of a chapter, open the chapter's draft and
 use **Carry…** ([Carrying a
 section](DRAFT-ITERATION.md#-carrying-a-section-to-another-draft)). The
 review step's **Book** panel shows what the carry does to the book, and
-**Left for you** has buttons to the stages that need you next
-([CARRY-TEXT.md](../CARRY-TEXT.md#-carrying-into-and-out-of-a-book-chapter)).
+**Left for you** has buttons to the stages that need you next.
 
 ### The Chapters table
 
@@ -121,8 +114,8 @@ outline's sections no longer match its headings. **Re-accept** is refused
 until they do, and **Align check** on the Outline stage names the
 differences.
 
-The dialog of **Accept** lists the chapter's sources as grounding
-papers, and none is ticked until you tick it.
+The dialog of **Accept** lists the chapter's sources as the papers
+it is drawn from, and none is ticked until you tick it.
 
 The row's ⋯ menu holds **Open rendered**, **Edit the draft**, **Changes
 since the last snapshot**, **Unit contract**, **Check citations**,
@@ -141,7 +134,7 @@ To work on several chapters at once:
   selected**.
 
 Accepting several is one dialog that lists every unit: a unit already
-accepted keeps the grounding papers recorded with it, and a first
+accepted keeps the source papers recorded with it, and a first
 acceptance records none. The citations of each unit are checked first, and
 a unit the check or the contract refuses is left as it was while the
 others go on. This is `draft unit accept-many`, which only a person can
@@ -156,8 +149,7 @@ one piece alone, open **Single steps** on the **Assemble** stage:
 
 - **Build** runs `draft registry build`.
 - **Build the back matter** runs it and also writes the Glossary, the
-  List of Symbols, the index's term table and the
-  [solutions](../book/SOLUTIONS.md).
+  List of Symbols, the index's term table and the solutions.
 - **Build the index** runs `draft registry index` once the book has
   compiled.
 - **Check** runs `draft registry check`, which also reports a label
@@ -165,15 +157,13 @@ one piece alone, open **Single steps** on the **Assemble** stage:
 - **Excerpt** prints what the rest of the book settled that one
   chapter's generation should be told.
 
-[Build the registries](../book/REGISTRIES.md) says what each holds.
-
 ## 📦 Steps 6 and 7: assemble and build
 
-The **Assemble** stage runs [`draft book
-assemble`](../CLI.md#-chitragupta-draft-book) as a job. The page states
-what must hold first: the outline is signed, every chapter is accepted,
-and the book has an author. **Assemble…** stays off until the first two
-hold; the Next line says which comes first, with a button to its stage.
+The **Assemble** stage runs `draft book assemble` as a job. The page
+states what must hold first: the outline is signed, every chapter is
+accepted, and the book has an author. **Assemble…** stays off until the
+first two hold; the Next line says which comes first, with a button to
+its stage.
 
 **Assemble…** opens one confirmation, and no later step asks again. In
 it:
@@ -203,8 +193,7 @@ Under the results, **Did every paper the chapters cite reach the book?**
 opens the one check that reads a whole book, `review union`. **Check the
 book** files its report and shows it on the page.
 
-[Assemble, build and sign off](../book/ASSEMBLE.md) has the terminal
-twin, and `draft book status` prints what the last run did.
+`draft book status` prints what the last run did.
 
 ## 📖 Step 8: read the book
 

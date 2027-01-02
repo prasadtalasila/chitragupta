@@ -1,15 +1,9 @@
 # 🔍 Review a draft in the webapp
 
-**Terminal twins:** [The review layer](../REVIEW.md),
-[the agenda file](../AGENDA.md),
-[citation provenance](../CITATION-PROVENANCE.md) and
-[verbatim-reuse detection](../PLAGIARISM.md).
-
 Status: **how-to.**
 
 Decide whether a finished draft is good enough to hand over. This page
-assumes a gated draft ([Write a draft](WRITING-A-DRAFT.md)); the
-terminal twins say what each aid measures and how to read its report.
+assumes a gated draft ([Write a draft](WRITING-A-DRAFT.md)).
 
 ## 🔑 No review aid is a gate
 
@@ -83,11 +77,11 @@ the check says so and asks for a query.
 **Other reports** lists what is on file for the draft and comes from none
 of its checks, such as one an older release made.
 
-A report is filed under `content/review/`, as a terminal's `--write` does,
-and [what every report looks
-like](../REVIEW.md#-what-every-report-looks-like) applies unchanged. A link
-can narrow a check and its report to one paper: **Paper: …** above the
-findings says so, and pressing it shows all of them again.
+A report is filed under `content/review/`, as a terminal's `--write`
+does. It opens by saying that it is not a verdict, and names the command
+that made it. A link can narrow a check and its report to one paper:
+**Paper: …** above the findings says so, and pressing it shows all of
+them again.
 
 Style, Provenance, Support, Coverage, Uncited, Verbatim and Reader also put
 their findings beside the text, as
@@ -97,13 +91,13 @@ their findings beside the text, as
 
 **Review › Checks › Authorship** shows one row for each author, with the
 words, equations, code blocks and figures each wrote, how many are kept,
-and their share. Text that changed with no record of who changed it counts
-as a person's. **Declare author…** says who wrote it: **Author** starts as
-`agents`, and you type over it to name a person. **Up to snapshot** limits
-it to one version and the text before it, and a tick box to the change
-that is not recorded yet. A confirmation says how many units change
-author, and the report is filed again after ([what a declaration
-does](../CLI.md#-declaring-an-author)).
+and their share. Text that changed with no record of who changed it
+counts as a person's. **Declare author…** says who wrote it: **Author**
+starts as `agents`, and you type over it to name a person. **Up to
+snapshot** limits it to one version and the text before it, and a tick
+box to the change that is not recorded yet. A confirmation says how many
+units change author, and the report is filed again after. Text recorded
+as somebody's own never changes author.
 
 **Contributors**, in the draft's toolbar outside Edit, tints the words an
 agent run wrote that no one has changed since, and the equations, code
@@ -113,13 +107,12 @@ for the skill that wrote it. It works on a Markdown draft only.
 ![Read view with the agent's untouched words tinted, and one sentence a
 person rewrote left plain](../images/web/authorship-tint-desktop.png)
 
-When a person has set
-[`[author].id`](../DOSSIER.md#-sharing-a-draft-with-a-co-author), the
-button also opens a row with one toggle for each author. Agents are on
-at first. Each person has a colour, and pointing at a tinted word, or
-clicking or tapping it, names who wrote it, with "(declared)" where a person [said
-so](../CLI.md#-declaring-an-author). After six people the colours
-repeat. Work recorded while no name was set is under **person**.
+When a person has set `[author].id` in `config.toml`, the button also
+opens a row with one toggle for each author. Agents are on at first.
+Each person has a colour, and pointing at a tinted word, or clicking or
+tapping it, names who wrote it, with "(declared)" where a person said
+so. After six people the colours repeat. Work recorded while no name was
+set is under **person**.
 
 ![Read view with two people's words and an agent's tinted apart, and a
 toggle for each author above the
@@ -145,7 +138,7 @@ in Edit show the same findings, and check spelling while you type
 ([Style](DRAFT-ITERATION.md#style)).
 
 **Papers to write like** is the style learnt from example papers
-([`style.md`](../DOSSIER.md#stylemd-the-style-learnt-from-example-papers)):
+(`style.md`):
 
 1. Press **Choose papers…**. Search for a collection or a paper, and press
    its name to add it. Its **✕** removes it again. Mix as many of both as
@@ -192,10 +185,8 @@ want first. **Review › Report** shows it finding by finding:
   finding as resolved, persisting, new or accepted.
 - **Accept finding**, on each finding, records it as accepted after a
   confirmation. Later runs report it as accepted, not new. A card's
-  **Accept** writes the same record ([the agenda
-  file](../AGENDA.md#-accepting-a-citation-from-its-card)). A reader's
-  finding has **Dismiss** instead, which asks nothing first. **Undo** shows
-  after either.
+  **Accept** writes the same record. A reader's finding has **Dismiss**
+  instead, which asks nothing first. **Undo** shows after either.
 
 ![Review › Report: the filed agenda as a list of findings, each with its
 class, section and citekey, and an Accept finding button under
@@ -265,9 +256,8 @@ the whole corpus. Its **More** has the rest of the family:
 
 An **Accept** on a Verbatim card, and **Run verbatim…** beside the
 cards, can replace the filed scan report. Copy the report before you use
-it as a `recheck` baseline.
-[PLAGIARISM.md](../PLAGIARISM.md#-verbatim-cards) says why, and what
-none of the checks can see.
+it as a `recheck` baseline. None of these checks sees a restatement in
+new words unless the `enrich` extra is installed.
 
 ## 💬 An opinion on one section
 
@@ -282,5 +272,7 @@ a [reader card](PROFILES.md).
 
 ## ⏱ What the review costs
 
-The same as in a terminal: [What the layer
-costs](../REVIEW.md#-what-the-layer-costs) has the figures.
+No tokens: none of the checks on the Checks page calls a language model,
+except that an agent does the reading behind Reader. On five real drafts
+of 1,258 to 18,061 words, a full pass took 35 to 106 seconds, nearly all
+of it in Support and Verbatim.

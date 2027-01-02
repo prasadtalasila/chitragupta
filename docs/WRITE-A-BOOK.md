@@ -1,7 +1,5 @@
 # ✍ Write a book, start to finish
 
-**Webapp twin:** [Write a book in the webapp](web/WRITING-A-BOOK.md).
-
 Status: **tutorial.**
 
 **Written for** someone drafting a document larger than a chapter with
@@ -70,9 +68,10 @@ of the project: the artefacts are written by deterministic
 passes, never by an LLM writing to the corpus plane.
 
 There are exactly two human sign-offs: **the outline** and **the
-finished book**. No automated check verifies that an argument is good, only that
-it is grounded, consistent and complete. Everything between the two
-sign-offs is mechanical.
+finished book**. No automated check verifies that an argument is good,
+only that its claims are backed by your papers, and that it is
+consistent and complete. Everything between the two sign-offs is
+mechanical.
 
 ## 🔭 The steps, at a glance
 
@@ -109,7 +108,7 @@ ahead of its book and the registries report that.
 
 ## 🔧 Before you start
 
-You need a synced corpus, because every unit is grounded in it:
+You need a synced corpus, because every unit is drawn from it:
 
 ```bash
 chitragupta corpus ledger        # non-empty, items `parsed`
@@ -163,9 +162,7 @@ chitragupta draft dossier export twins      # every chapter, its dossier and its
 
 The outline, its sign-off and the acceptance records are in
 `content/specs/`, which this bundle leaves out. Copy that folder too, or
-make a [full backup](MIGRATION.md#-a-full-backup). In the webapp, each
-chapter's own **Backup › Versions** page takes its snapshots and backs it up
-([web/BACKUP.md](web/BACKUP.md)).
+make a [full backup](MIGRATION.md#-a-full-backup).
 
 ## ➡ Where to start
 

@@ -1,16 +1,12 @@
 # 🕸 Explore the graph in the webapp
 
-**Terminal twin:** [Explore the graph, CLI](../EXPLORE-CLI.md).
-
 Status: **how-to.**
 
 Decide where the next draft starts. This page covers two parts of the
 Corpus menu: **Topics**, how your papers group by subject, and
 [**Citations**](#-citations-what-your-corpus-cites-and-what-cites-it),
-which papers they cite and which papers cite them.
-To ask about a subject in your own words, use the [Query page](QUERY.md).
-[TOPIC-DISCOVERY.md](../TOPIC-DISCOVERY.md) says how each topic number
-is computed.
+which papers they cite and which papers cite them. To ask about a
+subject in your own words, use the [Query page](QUERY.md).
 
 The screenshots come from the five-paper [sample
 project](../examples/README.md); the Citations ones add made-up outside
@@ -22,9 +18,8 @@ Open **Corpus** in the top bar, then **Topics** in the menu. The bar at
 the top of the page switches between **Table**, **Graph** and **Path**,
 and the menu opens the one you used last. **Disagreements** is a menu
 entry of its own, and so is [**Ask about topics**](#-ask-about-topics).
-Nothing in these views writes to the project. The
-console shows the command behind each answer, and the terminal twin's
-[command map](../EXPLORE-CLI.md#-the-command-map) lists them all.
+Nothing in these views writes to the project. The console shows the
+command behind each answer.
 
 | View | Address | What it shows |
 | --- | --- | --- |
@@ -166,11 +161,10 @@ few, under an Inflation slider at
 
 **Disagreements** shows where the two families' stored MCL partitions
 split. Two topics in one semantic cluster that share no papers are close
-in meaning, but no paper of yours joins them: a gap to open a survey with.
-The **Inflation** slider reads another stored partition; the
-[plain-terms
-section](../TOPIC-DISCOVERY.md#-in-plain-terms-the-two-families-and-the-inflation-dial)
-explains the dial.
+in meaning, but no paper of yours joins them: a gap to open a survey
+with. The **Inflation** slider reads another stored partition: high
+inflation gives many small, tight clusters, and low inflation fewer,
+bigger ones.
 
 ## 🛤 The path between two pinned topics
 
@@ -183,8 +177,8 @@ shares papers** and **Path · semantic**, never fused into one weight.
 The answer lists every hop with its evidence (the shared citekeys, or
 the bridging pair), each opening its paper, and the Graph draws the
 path, with any topic it passes through. "No path over shared papers" is
-a valid answer, and often the interesting one. A path is walked over the
-whole graph whatever the filters, and a hop that leaves them says so.
+a valid answer. A path is walked over the whole graph whatever the
+filters, and a hop that leaves them says so.
 
 ## 🚫 Why is there *no* edge here?
 
@@ -235,8 +229,7 @@ says so.
 ## 🧾 Where the drafts used a paper
 
 Three places show what your drafts decided about a paper, as `draft
-dossier discover` reports it
-([DOSSIER.md](../DOSSIER.md#-questions-across-every-dossier-dossier-discover)).
+dossier discover` reports it.
 
 - **Corpus › Papers › Usage** (`#/corpus/usage`) is a form: Paper (a
   citekey or title words), Draft, Topic, Text, Verdict, Group by and
@@ -302,7 +295,7 @@ recut, and brokerage and the absence verdict stay corpus-wide.
 
 It reads one optional file, `papers/citation-network.gexf`, which
 `chitragupta-importer` builds from OpenAlex
-([ZOTERO.md](../ZOTERO.md#-building-the-citation-network-optional)). The
+([IMPORT-CORPUS.md](../IMPORT-CORPUS.md#network---build-a-citation-network)). The
 webapp itself never contacts OpenAlex.
 
 | View | Address | What it shows |
@@ -312,8 +305,6 @@ webapp itself never contacts OpenAlex.
 
 As in Topics, a bar at the top of the page switches between the views,
 both share one state, and the address holds it.
-[CLI.md](../CLI.md#-chitragupta-corpus-citations) has the same network
-in a terminal, which has no graph.
 
 ### 🚪 With no network file
 

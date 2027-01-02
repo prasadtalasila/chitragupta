@@ -157,6 +157,6 @@ early.
 `DEVELOPER-AGENTS.md` forbids a second install path: there is one place
 a dependency fact can be written, so a fix lands once and every target
 picks it up. The gap on Windows is three OS packages with no apt behind
-them, and scripting `winget` would not close it. What helps is knowing
-which binaries matter and what stops working without them, and this page
-and `chitragupta doctor` say that.
+them, and scripting `winget` would not close it. This page and
+`chitragupta doctor` say which binaries matter and what stops working
+without them.

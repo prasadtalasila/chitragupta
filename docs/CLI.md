@@ -64,18 +64,17 @@ hooks as `python` ([HOOKS.md](HOOKS.md#-the-launcher-contract)).
 
 | Tier | Interpreter | Commands |
 | --- | --- | --- |
-| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty-one commands), `chitragupta.review` (all nineteen; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
+| 1 | **`python`**: stdlib only, no venv | `chitragupta.draft` (all twenty-one commands; `style suggest` needs the base install's `symspellpy`, `query run --semantic` the `enrich` extra, and each exits 1 without it), `chitragupta.review` (all twenty; `support` needs the `enrich` extra and exits 0 with a notice without it), `chitragupta.figure`, `chitragupta.profile`, `chitragupta.config`, `chitragupta doctor`, `chitragupta.corpus ledger`, `topics`, `citations`, `pdf` and `discover` (its semantic rung upgrades itself when tier 3 is installed) |
 | 2 | **`.venv-full/bin/python`**: venv with the base install | `chitragupta.corpus sync` (`bibtexparser`), `chitragupta webapp` (`fastapi`, `uvicorn`) |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` extra | `chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
-Tier 1 is deliberate. The chain that enforces the one rule
-(`chitragupta.draft gate` -> `chitragupta.draft references` ->
-`chitragupta.draft render`) imports nothing outside the standard
-library, so a broken, missing or wrong-Python virtual environment
-cannot block it
-([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)).
-`draft render` shells out to `pandoc` and LuaLaTeX, and
-`review verbatim` to `pdftotext`; those are OS packages.
+The tier 1 chain that enforces the one rule (`chitragupta.draft gate` ->
+`chitragupta.draft references` -> `chitragupta.draft render`) imports
+nothing outside the standard library, so a broken, missing or
+wrong-Python virtual environment cannot block it
+([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)). `draft
+render` shells out to `pandoc` and LuaLaTeX, and `review verbatim` to
+`pdftotext`; those are OS packages.
 
 A `pip install`ed project has one environment, so only the `enrich`
 extra matters there. An installed project has no `chitragupta/` beside
@@ -102,9 +101,9 @@ only what differs.
 | `--write` | the review aids that print by default | Also file the report under `content/review/`, mirroring the draft's path: `content/review/<topic>/<stem>.<aid>.md`, its renders and its `.json` |
 | `--formats FORMATS` | the review aids that file a report | The renders filed beside the Markdown report, comma-separated; default `md,tex,pdf`. The `.md` and `.json` are always filed. `tex` needs `pandoc`, `pdf` also LuaLaTeX |
 
-`chitragupta`, `corpus`, `draft`, `review` and `review verbatim` with
-nothing after them print their usage and exit 0; the other groups, such
-as `draft dossier`, exit 2.
+`chitragupta`, `corpus`, `draft`, `review`, `review verbatim` and
+`profile` with nothing after them print their usage and exit 0; the other
+groups, such as `draft dossier`, exit 2.
 
 **The draft argument.** `<draft>` is a path to a Markdown or LaTeX file
 under `content/`; a command that reads or writes a dossier needs it
@@ -112,9 +111,10 @@ under `content/drafts/`. A path that resolves outside is refused.
 
 **The review aids.** All are advisory: they exit 0 whatever they find,
 and none is a gate. `provenance`, `agenda` and `digest` file their
-report on every run and have no `--write`; `verbatim overlap`, `recheck`
-and `locate` file nothing; the rest print, and file under `--write`. The
-Markdown report opens by saying it is not a verdict and names the
+report on every run and have no `--write`; `reader` has none either, and
+files what an agent hands over; `verbatim overlap`, `recheck` and `locate`
+file nothing; the rest print, and file under `--write`. The Markdown
+report opens by saying it is not a verdict and names the
 command that made it ([REVIEW.md](REVIEW.md#-what-every-report-looks-like)).
 
 **Exit codes.** A command section lists a code only where it means more
@@ -140,100 +140,23 @@ therefore a bug: please report it.
 `--version`, `init`, `install` and `doctor` run. Any other command says
 on stderr how to get a project, with no traceback, and exits **2**;
 `draft gate` exits **3**, because it checked nothing and a hook that
-runs it must block rather than pass. The advice is `chitragupta init` or
-`CHITRAGUPTA_PROJECT` for an installed package, and `cp
+runs it must block rather than pass. Where `config.toml.example` is
+there, `config` and `webapp --setup` run too. The advice is `chitragupta
+init` or `CHITRAGUPTA_PROJECT` for an installed package, and `cp
 config.toml.example config.toml` for a git checkout.
 [CONFIG.md](CONFIG.md#-how-configuration-is-loaded) says where the file
 is looked for.
 
 **A config value a setting refuses**, or a `config.toml` that is not
-valid TOML, stops any command that reads the configuration, `doctor`
-and a layer's `--help` included, with one line on stderr naming the key
-(or the file), and no traceback. It exits **1**, or **3** from `draft gate`,
-which checked nothing, and the webapp does not start
-([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
+valid TOML, stops any command that reads the configuration (`config`
+does not), `doctor` and a layer's `--help` included, with one line on
+stderr naming the key (or the file), and no traceback. It exits **1**,
+or **3** from `draft gate`, which checked nothing, and the webapp does
+not start ([CONFIG.md](CONFIG.md#-how-values-are-parsed)).
 
-## 🚀 The full first run, step by step
+## 🐍 As the module form (`python -m chitragupta.<layer>`)
 
-The commands a first run uses, in order.
-[Every command and flag](#-every-command-and-flag) is the exhaustive
-reference.
-
-### ⌨ As the `chitragupta` command
-
-With `.venv-full/bin/activate` sourced (see [Installing](#-installing)):
-
-```bash
-# 1. Install, and get a project directory -- see Installing above.
-
-# 2. Export your library to BibTeX at papers/bibliography.bib (gitignored,
-#    so no install path populates it). ZOTERO.md has Zotero specifics.
-mkdir -p papers && cp /path/to/your/exported-library.bib papers/bibliography.bib
-
-# 3. Your config: `chitragupta init` created it, and in a git checkout
-#    the install script did. See CONFIG.md.
-
-# 4. Sync the corpus. Needs the venv; only one sync (or enrichment run)
-#    can write at a time -- a second one exits 2 at once.
-chitragupta corpus sync
-
-# 5. Inspect what it found. Read-only, takes no lock, needs no venv.
-chitragupta corpus ledger
-# chitragupta corpus ledger --status parse_failed
-# chitragupta corpus ledger --citekey talasila_composable_2025
-
-# 5b. Optional: name your topics in content/seed_topics.toml and see
-#     which papers match each.
-# chitragupta enrich --stages seed-topics
-chitragupta corpus topics
-
-# 6. Optional: the enrichment layer. Nothing below needs it --
-#    RETRIEVAL.md says which stage is worth your time.
-chitragupta enrich --stages docling,embed
-
-# 7. Search the corpus the way a skill does. Read-only.
-chitragupta draft retrieve search "digital twin composability" --k 15
-chitragupta draft retrieve evidence "calibration" --citekey talasila_composable_2025
-
-# 8. In your coding agent (Claude Code, Codex or OpenCode), ask for a draft, e.g.:
-#    "write a survey section on digital twin composability"
-#    "draft a thesis chapter on runtime verification for autonomous robots"
-# The matching skill runs its own gate -> references -> render chain and
-# writes a dossier beside the draft. LLM-AGENTS.md has each agent's setup.
-
-# 9. Re-run that chain by hand (no venv needed). `render` runs the gate
-#    first and refuses a draft citing a key the ledger does not hold.
-chitragupta draft gate content/drafts/<slug>.md
-chitragupta draft references content/drafts/<slug>.md
-chitragupta draft render content/drafts/<slug>.md --format pdf
-
-# 10. Read and maintain the draft's dossier.
-chitragupta draft dossier list
-chitragupta draft dossier status content/drafts/<slug>.md --steps   # the genre's steps as a checklist
-chitragupta draft dossier status --all                              # after a sync
-chitragupta draft dossier export <slug>
-
-# 11. Check the draft against its sources. Review aids, not gates.
-chitragupta review provenance content/drafts/<slug>.md     # what in each source supports the claim citing it
-chitragupta review verbatim scan content/drafts/<slug>.md  # wording shared with any parsed source, cited or not
-chitragupta review quotation content/drafts/<slug>.md      # is each quoted span really in that source?
-chitragupta review agenda content/drafts/<slug>.md         # merges the draft-level aids into one worklist
-chitragupta review activity --stale                        # which drafts changed since they were reviewed?
-```
-
-Two commands are for working *on* this repository, so only their
-checkout form exists:
-
-```bash
-bash scripts/install_full_pipeline.sh dev-deps   # pytest, pytest-cov, actionlint and the git hooks
-python -m pytest                                 # the suite itself
-
-python3 scripts/release.py                       # bundles release/chitragupta-<version>.zip
-```
-
-### 🐍 As the module form (`python -m chitragupta.<layer>`)
-
-Every command above is also `python -m chitragupta.<layer> <verb>`, for
+Every command below is also `python -m chitragupta.<layer> <verb>`, for
 example `python -m chitragupta.draft gate content/drafts/<slug>.md`.
 Hooks and skills invoke this form, so don't change what one of them
 invokes; use either by hand. Skills spell it `python -P -m ...`, which
@@ -301,7 +224,13 @@ show`. A document with several shapes says which in `view`:
 | `corpus discover` | `list`, `topic`, `search`, `paper`, `why`, `groups`, `hops`, `clusters`, `path`, `compare` or `around` |
 | `corpus ledger` | `summary`, `item`, `items`, `found`, `collections` or `no_ledger` |
 | `corpus citations` | `network`, `fields`, `paper` or `no_network` |
+| `draft dossier discover` | `paper`, `draft`, `topics`, `topic`, `contested` or `find` |
+| `draft dossier pick` | `targets` or `picked` |
+| `draft spec show` | `tree` or `unit` |
+| `draft spec status` | `status`, `pipeline` or `books` |
+| `draft style` | `live` or `dismissed` |
 | `review agenda`, `review digest` | `report`, or `recheck` for a `--baseline` comparison. Their filed `.json` is always a `report` |
+| `review reader` | `report`, `brief` or `marked` |
 
 A command that writes a file prints what it wrote, never the file's
 content. `draft evidence`'s `path` is `null` when nothing is quoted, and
@@ -434,7 +363,8 @@ to no verb are:
   prints. A route that answers with a command's document has that
   command's schema;
 - the files under `webapp/`: one event of the agent stream, one line of
-  a job, and the read and write views the webapp's forms are built from.
+  a job, the read and write views the webapp's forms are built from, and
+  the size limit of an uploaded file.
 
 `init` and `install` print no document and have no schema.
 
@@ -499,199 +429,6 @@ does not know rather than refusing the document:
 
 A release's version is the highest class among all its changes.
 
-## 🌐 Where each command lives in the webapp
-
-Each command and mode, with its route in the webapp or the reason it has
-none. A test renders this table from the parity census in
-`tests/feature-parity/`, and fails when the two differ. The page's
-buttons and the routes they post are listed in
-`frontend/src/workspace/catalogue.ts` (a draft's steps),
-`frontend/src/corpus/views.ts` (the Corpus screen),
-`frontend/src/book/rows.ts` and `frontend/src/actions/actions.ts` (the
-Book screen).
-
-| Command | What it writes | In the webapp |
-| --- | --- | --- |
-| `corpus sync` | the corpus, as a job | `POST /api/corpus/sync` |
-| `corpus sync --reparse` | the corpus, as a job | `POST /api/corpus/sync` |
-| `corpus sync --remove-stale` | the corpus, as a job | `POST /api/corpus/sync` |
-| `corpus ledger` | nothing | `GET /api/corpus/ledger` |
-| `corpus topics` | nothing | `GET /api/corpus/topics` |
-| `corpus discover` | nothing | `GET /api/corpus/discover` |
-| `corpus discover --out` | a regenerable output | `POST /api/corpus/discover/out` |
-| `draft gate` | nothing | `GET /api/draft/gate` |
-| `draft dossier init` | authored content, after a confirmation | `POST /api/draft/dossier/init`, `POST /api/draft/dossier/figure-conventions` |
-| `draft dossier init --outline` | authored content, after a confirmation | `POST /api/draft/dossier/init/outline` |
-| `draft dossier status` | nothing | `GET /api/draft/dossier/status` |
-| `draft dossier mark-revision` | authored content, after a confirmation | `POST /api/draft/dossier/mark-revision` |
-| `draft dossier apply-renames` | authored content, after a confirmation | `POST /api/draft/dossier/apply-renames` |
-| `draft dossier snapshot` | authored content, after a confirmation | `POST /api/draft/dossier/snapshot` |
-| `draft dossier versions` | nothing | `GET /api/draft/dossier/versions` |
-| `draft dossier stamp` | authored content, after a confirmation | `POST /api/draft/dossier/stamp` |
-| `draft dossier sections` | nothing | `GET /api/draft/dossier/sections` |
-| `draft dossier sections --write` | a regenerable output | `POST /api/draft/dossier/sections/write` |
-| `draft dossier prune` | nothing | shown as the confirmation of `draft dossier prune --apply` |
-| `draft dossier prune --apply` | authored content, after a confirmation | `POST /api/draft/dossier/prune/apply` |
-| `draft dossier outline` | nothing | `GET /api/draft/dossier/outline` |
-| `draft dossier brief` | nothing | `GET /api/draft/dossier/brief` |
-| `draft dossier set-language` | authored content, after a confirmation | `POST /api/draft/dossier/set-language` |
-| `draft dossier acronyms-suggest` | nothing | `GET /api/draft/dossier/acronyms-suggest` |
-| `draft dossier acronyms-suggest --apply` | authored content, after a confirmation | `POST /api/draft/dossier/acronyms-suggest/apply` |
-| `draft dossier check-evidence` | nothing | `GET /api/draft/dossier/check-evidence` |
-| `draft dossier list` | nothing | `GET /api/draft/dossier/list` |
-| `draft dossier export` | a regenerable output | `POST /api/draft/dossier/export` |
-| `draft dossier restore` | nothing | shown as the confirmation of `draft dossier restore --force` |
-| `draft dossier restore --force` | authored content, after a confirmation | `POST /api/draft/dossier/restore/force` |
-| `draft retrieve search` | nothing | `GET /api/draft/retrieve/search` |
-| `draft retrieve search --log` | authored content, after a confirmation | `POST /api/draft/retrieve/search/log` |
-| `draft retrieve evidence` | nothing | `GET /api/draft/retrieve/evidence` |
-| `draft retrieve evidence --log` | authored content, after a confirmation | `POST /api/draft/retrieve/evidence/log` |
-| `draft references` | authored content, after a confirmation | `POST /api/draft/references` |
-| `draft evidence` | a regenerable output | `POST /api/draft/evidence` |
-| `draft render` | a regenerable output | `POST /api/draft/render` |
-| `draft style` | nothing | `GET /api/draft/style` |
-| `draft spec init` | authored content, after a confirmation | `POST /api/draft/spec/init` |
-| `draft spec show` | nothing | `GET /api/draft/spec/show` |
-| `draft spec sign` | authored content, after a confirmation | `POST /api/draft/spec/sign` |
-| `draft spec status` | nothing | `GET /api/draft/spec/status` |
-| `draft spec align` | nothing | `GET /api/draft/spec/align` |
-| `draft spec seed --dry-run` | nothing | shown as the confirmation of `draft spec seed` |
-| `draft spec seed` | authored content, after a confirmation | `POST /api/draft/spec/seed` |
-| `draft unit contract` | nothing | `GET /api/draft/unit/contract` |
-| `draft unit accept` | authored content, after a confirmation | `POST /api/draft/unit/accept` |
-| `draft unit status` | nothing | `GET /api/draft/unit/status` |
-| `draft registry build` | a regenerable output | `POST /api/draft/registry/build` |
-| `draft registry build --glossary --notation --index --solutions` | a regenerable output | `POST /api/draft/registry/build/back-matter` |
-| `draft registry index` | a regenerable output | `POST /api/draft/registry/index` |
-| `draft registry check` | nothing | `GET /api/draft/registry/check` |
-| `draft registry excerpt` | nothing | `GET /api/draft/registry/excerpt` |
-| `draft tldr write` | authored content, after a confirmation | `POST /api/draft/tldr/write` |
-| `draft tldr show` | nothing | `GET /api/draft/tldr/show` |
-| `draft figures` | nothing | `GET /api/draft/figures` |
-| `draft diff` | a regenerable output | `POST /api/draft/diff` |
-| `draft diff --format` | a regenerable output | `POST /api/draft/diff/redline` |
-| `review provenance` | a regenerable output | `GET /api/review/provenance`, `POST /api/review/provenance`, `POST /api/review/provenance/recheck` |
-| `review verbatim overlap` | nothing | `GET /api/review/verbatim/overlap` |
-| `review verbatim scan` | nothing | `GET /api/review/verbatim/scan` |
-| `review verbatim scan --write` | a regenerable output | `POST /api/review/verbatim/scan/write`, `POST /api/review/verbatim/refile` |
-| `review verbatim recheck` | nothing | `GET /api/review/verbatim/recheck` |
-| `review verbatim locate` | nothing | `GET /api/review/verbatim/locate` |
-| `review coverage` | nothing | `GET /api/review/coverage` |
-| `review coverage --write` | a regenerable output | `POST /api/review/coverage/write` |
-| `review synthesis` | nothing | `GET /api/review/synthesis` |
-| `review synthesis --write` | a regenerable output | `POST /api/review/synthesis/write` |
-| `review figure` | nothing | `GET /api/review/figure` |
-| `review figure --write` | a regenerable output | `POST /api/review/figure/write` |
-| `review uncited` | nothing | `GET /api/review/uncited` |
-| `review uncited --write` | a regenerable output | `POST /api/review/uncited/write`, `POST /api/review/uncited/refile` |
-| `review quotation` | nothing | `GET /api/review/quotation` |
-| `review quotation --write` | a regenerable output | `POST /api/review/quotation/write` |
-| `review support` | nothing | `GET /api/review/support` |
-| `review support --write` | a regenerable output | `POST /api/review/support/write` |
-| `review union` | nothing | `GET /api/review/union` |
-| `review union --write` | a regenerable output | `POST /api/review/union/write` |
-| `review agenda` | a regenerable output | `GET /api/review/agenda`, `POST /api/review/agenda` |
-| `review agenda --baseline` | a regenerable output | `POST /api/review/agenda/baseline` |
-| `review agenda --accept` | authored content, after a confirmation | `POST /api/review/agenda/accept` |
-| `review digest` | a regenerable output | `GET /api/review/digest`, `POST /api/review/digest` |
-| `review digest --baseline` | a regenerable output | `POST /api/review/digest/baseline` |
-| `enrich` | the corpus, as a job | `POST /api/enrich` |
-| `init` | -- | CLI only: it scaffolds a project, and the server refuses to start outside a project, so there is none yet |
-| `init --dry-run` | -- | CLI only: its dry run shows a scaffold, and the server refuses to start outside a project, so there is none yet |
-| `doctor` | nothing | `GET /api/doctor` |
-| `install` | -- | CLI only: it changes the interpreter the server itself runs in |
-| `figure sync` | authored content, after a confirmation | `POST /api/figure/sync/write` |
-| `figure sync --check` | nothing | `GET /api/figure/sync/check` |
-| `figure new` | authored content, after a confirmation | `POST /api/figure/new` |
-| `figure look` | a regenerable output | `POST /api/figure/look` |
-| `figure look --draft` | a regenerable output | `POST /api/figure/look/draft` |
-| `figure check` | nothing | `GET /api/figure/check` |
-| `webapp` | -- | CLI only: it starts the webapp, which is already running |
-| `draft dossier skeleton` | authored content, after a confirmation | `POST /api/draft/dossier/skeleton` |
-| `draft dossier style` | nothing | `GET /api/draft/dossier/style` |
-| `draft dossier style --from` | authored content, after a confirmation | `POST /api/draft/dossier/style/from` |
-| `draft style-notes write` | authored content, after a confirmation | `POST /api/draft/style-notes/write` |
-| `draft style-notes show` | nothing | `GET /api/draft/style-notes/show` |
-| `draft dossier init --style-from` | authored content, after a confirmation | `POST /api/draft/dossier/init/style` |
-| `draft paper` | nothing | `GET /api/paper`, `GET /api/draft/paper` |
-| `draft dossier pick` | nothing | `GET /api/draft/dossier/pick-targets` |
-| `draft dossier pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/pick` |
-| `draft dossier discover` | nothing | `GET /api/draft/dossier/discover` |
-| `review activity` | nothing | `GET /api/review/activity` |
-| `draft tokens mark` | authored content, after a confirmation | agent only: a harness session runs it, and the webapp marks its own agent runs at each turn end |
-| `draft tokens show` | nothing | `GET /api/draft/tokens/show` |
-| `draft dossier rollback` | nothing | shown as the confirmation of `draft dossier rollback --force` |
-| `draft dossier rollback --force` | authored content, after a confirmation | `POST /api/draft/dossier/rollback/force` |
-| `draft dossier init --title` | authored content, after a confirmation | `POST /api/draft/dossier/init/draft` |
-| `draft dossier init --style-like` | authored content, after a confirmation | sent as `style_like` in the route of `draft dossier init --title` |
-| `draft style fix` | authored content, after a confirmation | `POST /api/draft/style/fix` |
-| `draft style dismiss` | authored content, after a confirmation | `POST /api/draft/style/dismiss` |
-| `draft style restore` | authored content, after a confirmation | `POST /api/draft/style/restore` |
-| `draft carry` | nothing | `POST /api/draft/carry/plan` |
-| `draft carry --apply` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
-| `draft carry --apply --move` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
-| `review authorship` | nothing | `GET /api/review/authorship` |
-| `review authorship --write` | a regenerable output | `POST /api/review/authorship/write` |
-| `review agenda --unaccept` | authored content, after a confirmation | `POST /api/review/agenda/unaccept` |
-| `review sources` | nothing | `GET /api/review/sources` |
-| `review candidates` | nothing | `GET /api/review/candidates` |
-| `review coverage --reject` | authored content, after a confirmation | `POST /api/review/coverage/reject` |
-| `review coverage --unreject` | authored content, after a confirmation | `POST /api/review/coverage/unreject` |
-| `review uncited-cards` | nothing | `GET /api/review/uncited-cards` |
-| `draft carry --apply --add-to-spec` | authored content, after a confirmation | `POST /api/draft/carry/apply` |
-| `draft spec write` | authored content, after a confirmation | `POST /api/draft/spec/write` |
-| `draft unit accept-many` | authored content, after a confirmation | `POST /api/draft/unit/accept-many` |
-| `draft book assemble` | a regenerable output | `POST /api/draft/book/assemble` |
-| `draft book status` | nothing | `GET /api/draft/book/status` |
-| `corpus citations` | nothing | `GET /api/corpus/citations` |
-| `review verbatim-cards` | nothing | `GET /api/review/verbatim-cards` |
-| `review feedback` | authored content, after a confirmation | agent only: an agent hands its comments over, and the page shows what the command printed |
-| `draft dossier declare-author` | authored content, after a confirmation | `POST /api/draft/dossier/declare-author` |
-| `draft query run` | nothing | `GET /api/draft/query/run` |
-| `draft query run --save` | authored content, after a confirmation | `POST /api/draft/query/save` |
-| `draft query list` | nothing | `GET /api/draft/query/list` |
-| `draft query show` | nothing | `GET /api/draft/query/show` |
-| `draft query summary` | authored content, after a confirmation | `POST /api/draft/query/save` |
-| `draft query delete` | authored content, after a confirmation | `POST /api/draft/query/delete` |
-| `draft query send` | nothing | shown as the confirmation of `draft query send --apply` |
-| `draft query send --apply` | authored content, after a confirmation | `POST /api/draft/query/send` |
-| `draft actions list` | nothing | `GET /api/draft/actions/list` |
-| `draft actions save` | authored content, at once | `POST /api/draft/actions/save` |
-| `draft actions delete` | authored content, at once | `POST /api/draft/actions/delete` |
-| `draft preferences list` | nothing | `GET /api/draft/preferences/list` |
-| `draft preferences accept` | authored content, at once | `POST /api/draft/preferences/accept` |
-| `draft preferences decline` | authored content, at once | `POST /api/draft/preferences/decline` |
-| `draft preferences remove` | authored content, at once | `POST /api/draft/preferences/remove` |
-| `draft dossier points` | nothing | `GET /api/draft/dossier/points` |
-| `draft dossier points --settle` | authored content, after a confirmation | `POST /api/draft/dossier/points/settle` |
-| `draft dossier stage` | authored content, after a confirmation | `POST /api/draft/dossier/stage` |
-| `draft dossier init --skeleton` | authored content, after a confirmation | `POST /api/draft/dossier/init/skeleton` |
-| `draft dossier rename-heading` | nothing | shown as the confirmation of `draft dossier rename-heading --apply` |
-| `draft dossier rename-heading --apply` | authored content, after a confirmation | `POST /api/draft/dossier/rename-heading/apply` |
-| `draft dossier drop-pick` | nothing | shown as the confirmation of `draft dossier drop-pick --apply` |
-| `draft dossier drop-pick --apply` | authored content, after a confirmation | `POST /api/draft/dossier/drop-pick/apply` |
-| `draft dossier backups` | nothing | `GET /api/draft/dossier/backups` |
-| `review results` | nothing | `GET /api/review/results` |
-| `figure list` | nothing | `GET /api/figure/list` |
-| `draft dossier upkeep` | nothing | `GET /api/draft/dossier/upkeep` |
-| `corpus pdf` | nothing | `GET /api/corpus/pdf` |
-| `config list` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
-| `config get` | nothing | setup mode only: `webapp --setup` shows every setting; the webapp does not |
-| `config set` | -- | CLI only: configuration is changed only by setup mode or a terminal |
-| `config wizard` | -- | CLI only: configuration is changed only by setup mode or a terminal |
-| `profile card list` | nothing | `GET /api/profile/card/list` |
-| `profile card show` | nothing | `GET /api/profile/card/show` |
-| `profile card check` | nothing | `GET /api/profile/card/check` |
-| `profile card copy` | authored content, after a confirmation | `POST /api/profile/card/copy` |
-| `profile card delete` | authored content, after a confirmation | `POST /api/profile/card/delete` |
-| `review reader` | a regenerable output | `GET /api/review/reader`, `GET /api/review/reader/brief` |
-| `review reader --knows --forgets` | authored content, after a confirmation | `POST /api/review/reader/knows`, `POST /api/review/reader/forgets` |
-| `draft dossier set-card` | authored content, after a confirmation | `POST /api/draft/dossier/set-card` |
-| `draft style suggest` | nothing | `GET /api/draft/style/suggest` |
-| `draft style words` | nothing | `GET /api/draft/style/words` |
-| `draft style add-word` | authored content, after a confirmation | `POST /api/draft/style/add-word` |
-| `draft style remove-word` | authored content, after a confirmation | `POST /api/draft/style/remove-word` |
-
 ## ⌨ Every command and flag
 
 A **default** is the value used when the flag is omitted.
@@ -702,9 +439,9 @@ Examples use the console script with `.venv-full` activated;
 `python -m chitragupta.<layer> <verb>` reaches the same command.
 `chitragupta --help` lists every layer and verb.
 
-Three commands set a project up rather than work in one: `init`,
-`doctor` and `install`. [PACKAGING.md](PACKAGING.md) has the design
-behind them.
+Four commands set a project up rather than work in one: `init`,
+`config`, `doctor` and `install`. [PACKAGING.md](PACKAGING.md) has the
+design behind them.
 
 ### 🏗 `chitragupta init`
 
@@ -728,8 +465,6 @@ target already holds a name that would shadow the installed package.
 | `--dry-run` | off | Print the tree that would be written; write nothing |
 
 ### ⚙ `chitragupta config`
-
-**Webapp twin:** [Set up a project in the browser](web/SETUP.md).
 
 Reads and changes `config.toml`. These commands load no configuration, so
 they run when the file is missing or holds a bad value.
@@ -783,17 +518,16 @@ policy refuses it to an agent ([LLM-AGENTS.md](LLM-AGENTS.md)).
 
 Serves the webapp on `127.0.0.1` only and opens your browser at a URL
 that carries a one-run token. There is no way to bind another address:
-from another machine, use an SSH tunnel
-(`ssh -L PORT:127.0.0.1:PORT HOST`). It needs nothing beyond the base
-install or, in a checkout, a build ([PACKAGING.md](PACKAGING.md#-what-carries-the-webapp));
-[web/QUICKSTART.md](web/QUICKSTART.md) walks through a first session.
+from another machine, use an SSH tunnel (`ssh -L PORT:127.0.0.1:PORT
+HOST`). It needs nothing beyond the base install or, in a checkout, a
+build ([PACKAGING.md](PACKAGING.md#-what-carries-the-webapp)).
 
 | Flag | Default | What it does |
 | --- | --- | --- |
 | `--port PORT` | a free port the OS picks | Serve on this port (1-65535) |
 | `--no-browser` | off | Print the URL; do not open a browser |
 | `--agent claude\|codex\|opencode` | the one harness the project is set up for | The agent harness the webapp runs. A project `chitragupta init` made is set up for all three, so it needs this flag. Codex needs 0.173.0 or later, OpenCode 1.19.6 or later with ripgrep; a harness that is missing or too old exits 2 |
-| `--setup` | off | Serve only the [setup page](web/SETUP.md), which edits `config.toml`: no agent and no other route. It stops after a save |
+| `--setup` | off | Serve only the setup page, which edits `config.toml`: no agent and no other route. It stops after a save |
 | `--reconfigure` | off | With `--setup`, change a project that was saved this way before, or that has a ledger |
 | `--json` | off | Print the paths of the project's private runtime folder and its files, and whether a server is `running` there, on which `port` and `url` (never with the token), and exit without serving. Takes none of the other flags |
 
@@ -934,6 +668,36 @@ changed also loses its enrichment sidecar,
 `content/docling/<citekey>.passages.json`, until `enrich` runs again;
 an unchanged one keeps it, under `--reparse` too.
 
+### 🏷 Citekeys have to work as filenames
+
+A citekey is also the stem of every file the pipeline writes for that
+paper (`content/parsed/<citekey>.txt`, `content/docling/<citekey>.md`).
+So a citekey containing `/` or `\`, one of `: * ? " < > |`, or a name
+Windows reserves (`CON`, `NUL`, `COM1`...) is **skipped**, with a
+warning naming it. So are a key whose accents are stored decomposed (not
+Unicode NFC), and every key that differs from another only in letter case
+(`sample_dt_sync_2023` and `Sample_dt_sync_2023`): both work on Linux, but
+on Windows or macOS one paper's files would overwrite the other's.
+
+```text
+  WARNING skipping citekey 'smith/2024': it contains '/', which cannot
+  appear in a filename. ...  Rename it in your reference manager,
+  re-export, and re-run sync.
+```
+
+You are most likely to hit this with a custom Better BibTeX key pattern.
+This project never rewrites a citekey, so rename it in the reference
+manager and re-export. Accented characters (`naïve_2024`) are fine; the
+key is read exactly as written, so a LaTeX escape in it (`na\"ive_2024`,
+`sample\_dt\_sync\_2023`) is a backslash, and is skipped.
+
+Earlier versions decoded such a key and stored it under the decoded
+spelling (`naïve_2024`), which matches no key in the `.bib`. That row is
+kept, so drafts and the citation gate see no change, and the warning
+names it. Rename the key in your reference manager, re-export,
+run `sync`, then `chitragupta draft dossier apply-renames <draft>` for
+each draft that cites the old spelling.
+
 ### 🗄 `chitragupta corpus ledger`
 
 Read-only view of the corpus layer. **Takes no lock**, so it works while
@@ -965,8 +729,24 @@ chitragupta corpus ledger --find "digital twin" --in title --sort year --desc
 equal to the query first, then one starting with it, then a title
 holding the whole query, then an author's name holding it. Collections
 come from a bib written by chitragupta-importer
-([ZOTERO.md](ZOTERO.md#-keeping-your-collections-optional)); without
-them `--collections` says so.
+([IMPORT-CORPUS.md](IMPORT-CORPUS.md)); without them `--collections`
+says so.
+
+`--collection` takes either form. A slug path is read only in lower case,
+as slugs are written; anything else is compared, whole and ignoring case
+and the spacing around `/`, with every display path, so a name holding
+`/` still matches. A parent selects everything beneath it. A value that
+names no collection, or names two (two collections called `Medical`),
+**exits 2** with the choices rather than returning nothing:
+
+```text
+'Digital Twin/Use Cases/Medical' names 2 collections; pass one slug path:
+  digital-twin.use-cases.medical
+  digital-twin.use-cases.medical-1
+```
+
+A genre skill offers the list once, records the collection you choose in
+the draft's `scope.md`, and passes it on every search.
 
 Exits `0` with no ledger yet, or one that needs a sync to migrate it,
 printing the instruction (under `--json`, the `no_ledger` view).
@@ -1045,14 +825,12 @@ view and the paper-search fallback carry it as `note`.
 
 ### 📑 `chitragupta corpus citations`
 
-Show the papers your corpus cites and the papers that cite it.
-**Takes no lock, needs no venv and no network connection.** It reads
+Show the papers your corpus cites and the papers that cite it. **Takes
+no lock, needs no venv and no network connection.** It reads
 `citation-network.gexf`, an optional file of at most 64 MB beside your
 bibliography that `chitragupta-importer` writes
-([ZOTERO.md](ZOTERO.md#-building-the-citation-network-optional)). Without
-the file it prints how to build one and exits `0`.
-[web/EXPLORE.md](web/EXPLORE.md#-citations-what-your-corpus-cites-and-what-cites-it)
-shows the same network in the webapp.
+([IMPORT-CORPUS.md](IMPORT-CORPUS.md#network---build-a-citation-network)).
+Without the file it prints how to build one and exits `0`.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -1088,11 +866,10 @@ else. A paper of kind `external` is outside your corpus: it has an
 OpenAlex ID and no citekey, so a draft cannot cite it. A corpus paper
 marked `not in ledger` cannot be cited either, until a sync records it.
 
-**The filters are not a fixed list.** The core deduces them from the
-attributes of the papers in the network, so an attribute that a later
-importer adds is a filter at once. `--fields` prints the names and
-values yours has, with at most the eight most frequent values of each;
-`--json` lists them all:
+**The core deduces the filters** from the attributes of the papers in
+the network, so an attribute that a later importer adds is a filter at
+once. `--fields` prints the names and values yours has, with at most the
+eight most frequent values of each; `--json` lists them all:
 
 ```console
 $ chitragupta corpus citations --fields
@@ -1421,8 +1198,9 @@ in the meantime, nothing is written, and the command exits 1, or answers
 that writes several files checks them all before it writes the first.
 In the webapp, the snapshot taken before such a write stays.
 
-**Who took a version** is `mark-revision`, `manual`, `skill-` and the
-skill that finished, or the kind of write it was taken before:
+**Who took a version** is `mark-revision`, `manual`, `skeleton` or
+`skeleton-edited` ([`stage`](#-a-skeleton-of-points-first)), `skill-` and
+the skill that finished, or the kind of write it was taken before:
 `before-rollback`, `carry-before`, `undo-carry-before`, `cli-style-fix`,
 or `webapp-` and the kind of write. `agent-run` is one an older release
 took ([DRAFT-ITERATION.md](DRAFT-ITERATION.md#-reviewing-a-revision)).
@@ -1747,7 +1525,7 @@ it as empty would report again what you set aside.
 
 The rules computed in Python, and what each reports
 ([WRITING-STANDARDS.md](WRITING-STANDARDS.md#-9-what-is-checked-mechanically-and-what-is-not)
-maps every rule, Vale's included, to its standard):
+maps every rule but `Spelling`, Vale's included, to its standard):
 
 | Rule | What it means |
 | --- | --- |
@@ -1760,6 +1538,7 @@ maps every rule, Vale's included, to its standard):
 | `chitragupta.SectionNoCheck` | `review`. A textbook section where a `## Glossary` term first appears that closes with no Check yourself block (`::: {.check}`) |
 | `chitragupta.ResearchNarrative`, `CitationAsSubject`, `WeakEnding` | `review`. A "First I searched, then I read" narrative; a paragraph whose sentences keep opening with a citation as their subject; a draft whose last section closes on a gesture instead of a concrete next question (§4, §7, §11) |
 | `chitragupta.AcronymCase` | `review`. An acronym's expansion written in a different case from `content/acronyms.toml`. A capital at a sentence, line or heading start is accepted |
+| `chitragupta.AcronymDrift` | A `## Glossary` term in the draft's `scope.md` whose expansion differs from `content/acronyms.toml` (§2) |
 | `chitragupta.AcronymRepeat` | `review`. An acronym expanded a second time, as in "digital twin (DT)" twice. One finding per acronym; an expansion inside a quotation is not counted as the repeat (§2) |
 | `chitragupta.BareCitekey` | A ledger citekey a reader would see printed raw. A parsed key in prose without its `@` may be repaired unattended to `[@key]`; a key set as code, inside a quotation or with no parsed PDF is `review`, and one such occurrence makes the whole finding `review` (§16). The marker lines of a skeleton are skipped until its prose is written |
 | `chitragupta.BareUrl` | A URL printed raw where a `[text](https://…)` link would read better. A code span that is *only* a URL counts; one holding a command that contains a URL does not, nor does a URL inside a quotation or an HTML comment |
@@ -1901,9 +1680,9 @@ the outline `spec` owns; writes only
 
 `--source` is repeatable and part of the input digest, which covers the
 inputs only, never the unit's prose. `accept` **invokes the citation
-gate, it does not replace it**: nothing here is a second gate.
-`accept-many` is a person's: the approval policy denies it to an agent,
-which accepts one unit at a time.
+gate** and adds no second gate of its own. `accept-many` is a person's:
+the approval policy denies it to an agent, which accepts one unit at a
+time.
 
 `status --json` also gives `chapters`, each with a `state`: `accepted`
 when every unit is, `stale` when any is, `unwritten` when every unit is,
@@ -2029,7 +1808,7 @@ parsed text.
 
 One paper's figures: caption, page, the exact string to cite each by,
 and the path to the crop, so a drafting session can look at a figure
-while grounding a claim about it.
+while backing a claim with it.
 
 ```bash
 chitragupta draft figures smith2024
@@ -2086,8 +1865,6 @@ or `none`, and the passages are empty unless it is `one`.
 
 ### ❓ `chitragupta draft query`
 
-**Webapp twin:** [Query your papers in the webapp](web/QUERY.md).
-
 What the corpus says about a subject, before there is a draft: ranked
 papers with their best passages, and the queries you keep.
 
@@ -2113,9 +1890,6 @@ An agent may run the reading forms. `--save`, `summary`, `delete` and
 `send --apply` ask you every time.
 
 ### 🪄 `chitragupta draft actions`
-
-**Webapp twin:** [Rewriting words you
-select](web/DRAFT-ITERATION.md#-rewriting-words-you-select).
 
 The named instructions you run on selected text. Three are built in:
 `tighten`, `clarify` and `ground` (shown as "Add citation"; its earlier
@@ -2146,9 +1920,6 @@ change. Each has `id`, `label`, `instruction`, `built_in` and `changed`,
 which is true for a built-in action whose wording you replaced.
 
 ### 🧭 `chitragupta draft preferences`
-
-**Webapp twin:** [the question above the Style
-cards](web/DRAFT-ITERATION.md#style).
 
 The style preferences learnt from your own choices. When you dismiss the
 same `draft style` finding, or apply the same fix, at least 5 times across
@@ -2655,20 +2426,20 @@ compile is a finding on that figure.
 
 #### 📏 It measures; it never places
 
-**Nothing here computes where a node should go.** TikZ does the layout,
-and this reads back the boxes TikZ decided. Fix a finding by changing
-what you asked TikZ for (a `sibling distance`, a `row sep`), not by
-nudging a coordinate until the number moves; when a finding and your
-own eyes disagree, the eyes win ([TIKZ-STYLE.md](TIKZ-STYLE.md)). A
-picture that names no nodes reports `nothing-measurable` rather than a
-clean result, so name the nodes you draw. The edge list is recovered
-from the source; confirming it against the prose is the author's job.
+TikZ does the layout, and this reads back the boxes TikZ decided. Fix a
+finding by changing what you asked TikZ for (a `sibling distance`, a
+`row sep`), not by nudging a coordinate until the number moves; when a
+finding and your own eyes disagree, the eyes win
+([TIKZ-STYLE.md](TIKZ-STYLE.md)). A picture that names no nodes reports
+`nothing-measurable` rather than a clean result, so name the nodes you
+draw. The edge list is recovered from the source; confirming it against
+the prose is the author's job.
 
 ### 📊 `chitragupta review coverage`
 
 How much of what retrieval surfaced made it into a draft's citations.
-The report records its queries, since a coverage figure means nothing
-without knowing 62% *of what*.
+The report records its queries, since a coverage figure such as 62%
+means nothing without them.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -2872,9 +2643,9 @@ a draft with none:
 | `--unit {paragraph,section,document}` | from `scope.md` | Measure at this unit instead. For a draft with no dossier, or to look at one deliberately at another scale |
 
 The report gives **spread** (distinct citekeys per unit) and, for a
-section, the **longest run of paragraphs on one citekey**. It counts
-and does not judge: no threshold, nothing acts on it unattended. A
-marker directly above a unit (no blank line) declares it deliberately
+section, the **longest run of paragraphs on one citekey**. It counts and
+does not judge: it has no threshold, and nothing acts on it unattended.
+A marker directly above a unit (no blank line) declares it deliberately
 single-source:
 
 ```markdown
@@ -2969,8 +2740,8 @@ explains digests, the report's fractions and classes, page notes, and
 the repair loop. It uses [`review quotation`](#-chitragupta-review-quotation)'s
 matcher, so it needs the Docling sidecars `chitragupta enrich --stages
 docling` writes; a source without one is reported as not checkable.
-Given a draft that is not a digest, it simply reports most of its prose
-as not copied. Its finding classes are `unsupported-text`,
+Given a draft that is not a digest, it reports most of its prose as
+not copied. Its finding classes are `unsupported-text`,
 `copy-mismatch`, `dangling-reference`, `repeated-text` and
 `unquoted-text`.
 
@@ -3058,13 +2829,15 @@ intended caller.
 
 **The disk cache.** The first `scan` builds a corpus-wide index under
 `content/overlap/` (about 27s over a 497-document corpus); later scans
-over an unchanged corpus are sub-second, and a changed document is
-re-fingerprinted alone. Delete the directory and the next run rebuilds
-it. A release that reads words differently, or a Python with newer
-Unicode tables, rebuilds it once on the next scan or Verbatim cards
-read, with the note `rebuilding the overlap index once`. Stopping that
-scan keeps every document finished so far, and the next one goes on
-from there. `scan` also honours a per-host, gitignored
+over an unchanged corpus are sub-second where the embedding tier does
+not run, and a changed document is re-fingerprinted alone. Where it
+runs, it keeps each source's sentence vectors there too ([what a scan
+costs](PLAGIARISM.md#-what-a-scan-costs)). Delete the directory and the
+next run rebuilds it. A release that reads words differently, or a
+Python with newer Unicode tables, rebuilds it once on the next scan or
+Verbatim cards read, with the note `rebuilding the overlap index once`.
+Stopping that scan keeps every document finished so far, and the next
+one goes on from there. `scan` also honours a per-host, gitignored
 `content/verbatim_allowlist.toml`
 ([PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist)).
 

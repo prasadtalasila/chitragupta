@@ -21,7 +21,7 @@
 # re-run `python -m chitragupta.corpus sync`. Gitignored, per-host data.
 # Collections come from the `cg-collections` field and name table that
 # chitragupta-importer writes into this file; any other export has no
-# collections, and every command works without them. docs/ZOTERO.md.
+# collections, and every command works without them. docs/IMPORT-CORPUS.md.
 # Relative to the repo root, or absolute.  Default: papers/bibliography.bib
 path = "papers/bibliography.bib"
 
@@ -32,8 +32,8 @@ path = "papers/bibliography.bib"
 # topics.json.
 # This is also what every tier-1 command that takes a path will accept
 # as an input: citation_gate, references and render_output refuse a
-# draft that resolves outside it, and so do all eleven of chitragupta.review's
-# aids. ledger takes no path argument at all, so the rule applies to it
+# draft that resolves outside it, and so does every chitragupta.review
+# aid. ledger takes no path argument at all, so the rule applies to it
 # vacuously.
 # That one directory is then the whole record of the work, and a copy of
 # it is complete.

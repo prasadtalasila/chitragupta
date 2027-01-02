@@ -21,7 +21,7 @@
 # re-run `python -m chitragupta.corpus sync`. Gitignored, per-host data.
 # Collections come from the `cg-collections` field and name table that
 # chitragupta-importer writes into this file; any other export has no
-# collections, and every command works without them. docs/ZOTERO.md.
+# collections, and every command works without them. docs/IMPORT-CORPUS.md.
 # Relative to the project directory, or absolute.
 #                                         Default: papers/bibliography.bib
 path = "papers/bibliography.bib"

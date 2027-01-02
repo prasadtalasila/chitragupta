@@ -2,16 +2,16 @@
 
 Status: **reference.**
 
-Every file under `sample-project/` is a real output of the real pipeline,
+Every file under `sample-project/` is an output of the real pipeline,
 run against the five synthetic sample papers in
 `sample-project/papers/`. The documentation quotes these files
 throughout; this page is the map.
 
 - **The sources are synthetic.** The five "papers" were written purely
   as sample sources (each carries a notice; all are CC0), so their claims
-  are illustrative, not scholarship. The *machinery* is real: every
-  artefact came out of a real `corpus sync`, a real `draft gate` pass,
-  real review aids and real renders.
+  are illustrative, not scholarship. The runs are real: every artefact
+  came out of `corpus sync`, a `draft gate` pass, the review aids and the
+  renders.
 - **The drafts were written the way the pipeline writes drafts**: from
   logged retrieval over this corpus, citing only citekeys the ledger
   holds, each under 1,000 words.
@@ -34,7 +34,7 @@ Three more directories sit beside it:
 
 | Path (under `sample-project/`) | What it is | The document that explains it |
 | --- | --- | --- |
-| [`papers/bibliography.bib`](sample-project/papers/bibliography.bib) + `papers/files/*.pdf` | the whole input universe: five entries, five PDFs | [ZOTERO.md](../ZOTERO.md) |
+| [`papers/bibliography.bib`](sample-project/papers/bibliography.bib) + `papers/files/*.pdf` | the whole input universe: five entries, five PDFs | [IMPORT-CORPUS.md](../IMPORT-CORPUS.md) |
 | [`content/drafts/dt-overview/survey.md`](sample-project/content/drafts/dt-overview/survey.md) | a literature survey (gate-passed, referenced) | [GENRE.md](../GENRE.md) |
 | [`content/drafts/dt-overview/staleness-tutorial.md`](sample-project/content/drafts/dt-overview/staleness-tutorial.md) | a hands-on tutorial; every step was executed for real before presenting | [GENRE.md](../GENRE.md) |
 | [`content/drafts/dt-overview/staleness-chapter.md`](sample-project/content/drafts/dt-overview/staleness-chapter.md) | an undergraduate textbook chapter | [GENRE.md](../GENRE.md) |

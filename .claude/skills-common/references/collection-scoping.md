@@ -57,7 +57,7 @@ Three rules, none of them negotiable:
   already chosen, so there is nothing left for a collection to filter.
   Use it as normal.
 - **Degrade silently.** Only a bib written by chitragupta-importer
-  carries collections (`docs/ZOTERO.md`). If `ledger --collections`
+  carries collections (`docs/IMPORT-CORPUS.md`). If `ledger --collections`
   reports none, say nothing, ask nothing, record
   `- collection: (whole corpus)`, and behave exactly as this skill did
   before this section existed.

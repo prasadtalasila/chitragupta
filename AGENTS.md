@@ -1,10 +1,10 @@
 # 🤖 AGENTS.md
 
-The contract for agents (and anyone else) **using this pipeline to
-draft content**. A draft here is co-authored: the human curates the
-corpus, sets the scope and steers; the agent retrieves, writes grounded
-prose, and records the judgement behind it. This file is the agent's
-half of that bargain.
+The contract for agents (and anyone else) **using this pipeline to draft
+content**. A draft here is co-authored: the human curates the corpus,
+sets the scope and steers; the agent retrieves, writes prose backed by
+that corpus, and records the judgement behind it. This file is the
+agent's half of that bargain.
 
 > **Changing chitragupta's own code, rather than drafting with it? Read
 > `DEVELOPER-AGENTS.md` first; it governs.** (It exists in a git checkout
@@ -41,7 +41,7 @@ Rule: a citekey may only be used if it appears in `papers/bibliography.bib`
 (the source of truth; see below), was picked up into `content/ledger.sqlite`
 by `python -m chitragupta.corpus sync`, **and its PDF parsed** (ledger
 status `parsed`). An entry with no PDF, such as a web page, is in the
-`.bib`, but nothing in the corpus can ground a claim on it: the gate
+`.bib`, but nothing in the corpus can back a claim with it: the gate
 fails it and retrieval never offers it.
 
 A citation is always a marker: `[@key]`, or `\citep{key}` in a `.tex`
@@ -169,8 +169,8 @@ re-run with `--remove-stale`, because a short export is more often a
 botched one than an intentional deletion. The row is kept, but the key
 is not citable while the bib file lacks it: the citation gate fails on it
 from that sync on, and a corrected export and another sync make it
-citable again with nothing lost. README.md and docs/ZOTERO.md
-have the full semantics.
+citable again with nothing lost. docs/CLI.md has the full
+semantics.
 
 ## 🏗 The four layers
 
@@ -244,16 +244,16 @@ enrichment layer is optional and nothing above it needs it.
   never a source for any other draft, `draft-reviser` is still the way
   to change one, and `agenda-reviser` is never run on one.
 
-  **The human's own prose is a first-class input.** An
-  `outline.md` in the dossier can declare, per section, a brief the
-  draft must obey but never show, the human's own claims to be grounded,
-  and the exact retrieval queries to run verbatim; a hand-written
-  section is grounded against the corpus, and any sentence the corpus
-  cannot warrant is dropped *and named back to the user*, never silently
-  kept. Steering respects the same boundary in reverse: obey it in
-  emphasis and selection, but never let it manufacture support the
-  corpus does not offer. "The corpus does not contain this" is a
-  correct and expected answer, not a failure to route around.
+  **The human's own prose is a first-class input.** An `outline.md` in
+  the dossier can declare, per section, a brief the draft must obey but
+  never show, the human's own claims to be backed, and the exact
+  retrieval queries to run verbatim; a hand-written section is checked
+  claim by claim against the corpus, and any sentence the corpus cannot
+  warrant is dropped *and named back to the user*, never silently kept.
+  Steering respects the same boundary in reverse: obey it in emphasis
+  and selection, but never let it manufacture support the corpus does
+  not offer. "The corpus does not contain this" is a correct and
+  expected answer, not a failure to route around.
 
   **Verbatim source wording has one legitimate home, and it is not the
   draft.** The dossier's `evidence.md` records it in a `quote:` field:

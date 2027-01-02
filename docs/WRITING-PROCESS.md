@@ -1,8 +1,5 @@
 # ✍ Writing process: from a bare corpus to a finished draft or book
 
-**Webapp twin:**
-[Outline and retrieval in the webapp](web/OUTLINE-AND-RETRIEVAL.md).
-
 Status: **reference.**
 
 This page gives the order the phases of writing happen in, and which
@@ -12,7 +9,7 @@ to the phase you are at.
 ## 📚 Phase 1: set up your corpus
 
 1. **Fill `papers/`** with `chitragupta-importer` or Zotero's BibTeX
-   export ([ZOTERO.md](ZOTERO.md)).
+   export ([IMPORT-CORPUS.md](IMPORT-CORPUS.md)).
 2. **Sync the corpus layer**: `chitragupta corpus sync`. A citekey that
    later drops out of your `.bib` file is only reported, never deleted,
    unless you pass `--remove-stale`. The citation gate fails on it until

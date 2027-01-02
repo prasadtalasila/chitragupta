@@ -168,6 +168,11 @@ ROWS = (
     Row(VERBATIM_SCAN, "review verbatim scan", "findings[].quoted"),
     Row(VERBATIM_SCAN, "review verbatim scan", "findings[].cites_source"),
     *(Row(STYLE_HOOK, "draft style", p) for p in STYLE_PATHS),
+    Row(
+        ".claude/skills/demo-recorder/scripts/tour.sh",
+        "draft style",
+        "drafts[0].findings[0].occurrences[0].id",
+    ),
 )
 NAMES_NO_FIELD = {".claude/skills/figure-drawer/references/check.md": "figure check"}
 RUNS_A_SCRIPT_NOT_A_DOCUMENT = {".claude/hooks/code_standards_hook.py": "code_standards.py"}

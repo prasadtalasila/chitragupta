@@ -2,10 +2,10 @@
 
 Status: **reasoning document.**
 
-What a grounded long-form AI writing system must do, how closed- and
-open-source tools measure up against that bar, the architectural
-principles that follow from it, and where Chitragupta itself stands
-against its own requirement set.
+What an AI system that writes long documents drawn from sources must do,
+how closed- and open-source tools measure up against that bar, the
+architectural principles that follow from it, and where Chitragupta
+itself stands against its own requirement set.
 
 **Written for** someone deciding whether Chitragupta's architecture is
 the right one, or checking it against its own requirements. **Assumed:** nothing;
@@ -27,24 +27,26 @@ Chitragupta itself in §5 is checked against the code.*
 
 ## 🧭 Table of contents
 
-- [1. What a Good Grounded Writing Software Must Do](#-1-what-a-good-grounded-writing-software-must-do)
+- [1. What Good Source-Backed Writing Software Must
+  Do](#-1-what-good-source-backed-writing-software-must-do)
 - [2. The Landscape: Closed and Open Source](#-2-the-landscape-closed-and-open-source)
-- [3. Architectural Principles for Grounded Long-Form Drafting](#-3-architectural-principles-for-grounded-long-form-drafting)
+- [3. Architectural Principles for Long Drafts Drawn From
+  Sources](#-3-architectural-principles-for-long-drafts-drawn-from-sources)
 - [4. How Chitragupta Is Built](#-4-how-chitragupta-is-built)
 - [5. Where Chitragupta Stands, and What's Left](#-5-where-chitragupta-stands-and-whats-left)
 - [6. One Experiment Worth Running Regardless](#-6-one-experiment-worth-running-regardless)
 
 ---
 
-## 📋 1. What a Good Grounded Writing Software Must Do
+## 📋 1. What Good Source-Backed Writing Software Must Do
 
 The defining failure of LLM-assisted academic writing is **citation
 fabrication**: models invent plausible-looking references, page numbers,
-and quotes. A grounded writing system exists to make this failure
+and quotes. A source-backed writing system exists to make this failure
 impossible or detectable. The full requirement set, in rough order of
 importance:
 
-### ✅ 1.1 Hard citation grounding (the gate property)
+### ✅ 1.1 Every citation backed by a real source (the gate property)
 
 - Every citation key that appears in output must correspond to an entry
   in the user's own reference library (e.g. a Zotero-exported `.bib`
@@ -74,7 +76,7 @@ existence-gating, a mature system should verify:
 
 ### 🔍 1.3 Plagiarism / verbatim-overlap detection against the cited corpus
 
-The complement of citation grounding: the system must ensure the draft
+The complement of that requirement: the system must ensure the draft
 does not silently **reuse the wording** of its sources. This means
 source-vs-draft text alignment (iThenticate-style overlap regions)
 against the *specific PDFs in the corpus*, which is a different problem
@@ -206,9 +208,9 @@ exists:
   explicitly a small learning-oriented reference implementation, and the
   check is a judged pass/fail score, not an existence-gated block.
 - **OpenScholar** (Apache-2.0): retrieval-augmented scientific answer
-  generation over a pes2o datastore, with an optional self-feedback pass.
-  Already credited in [INSPIRATION.md](INSPIRATION.md) as an influence on
-  [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)'s synthesis half.
+  generation over a pes2o datastore, with an optional self-feedback
+  pass. Already credited in [INSPIRATION.md](INSPIRATION.md) as an
+  influence on this project's multi-source synthesis.
 - **RAGFlow** (Apache-2.0), a full production RAG platform: layout-aware
   "deep document understanding", fifteen chunking templates, hybrid
   keyword+vector retrieval with a tunable fusion weight, and a
@@ -269,7 +271,7 @@ already took differently:
    prompt tells the model that one citation suffices even where several
    sources support a claim. Against a closed, human-curated bibliography
    the opposite disposition is available and better: **an empty result
-   means the claim cannot be grounded, so the sentence is cut rather than
+   means no source backs the claim, so the sentence is cut rather than
    cited.**
 3. **Marking coverage on the query rather than on the evidence is a real
    and repeated bug.** local-deep-research marks a topic covered when it
@@ -502,12 +504,12 @@ of its three detection tiers, and why; see §5.1 below.
 
 ---
 
-## 🏗 3. Architectural Principles for Grounded Long-Form Drafting
+## 🏗 3. Architectural Principles for Long Drafts Drawn From Sources
 
 The fundamental constraint: **a book does not fit in a context window,
 and generation quality degrades long before the limit.** Every sound
-architecture is a response to that fact plus the grounding requirement.
-These are the principles Chitragupta's own architecture follows;
+architecture is a response to that fact plus the need to back every
+claim. These are the principles Chitragupta's own architecture follows;
 [DESIGN.md](DESIGN.md) is the fuller rationale document for the same
 choices, where the two overlap.
 
@@ -558,7 +560,7 @@ the spec and the registries (§5.2).
 
 Book -> part -> chapter -> section, **planned top-down** (outline
 approved first), **generated bottom-up** in units small enough that
-grounding retrieval + genre instructions + local context fit comfortably
+retrieved sources + genre instructions + local context fit comfortably
 in the context budget: typically a *section*, not a chapter. Each unit
 has a contract: inputs (spec slice, registry excerpts, retrieved source
 chunks) -> outputs (draft + citations + claims to register). Units are
@@ -618,7 +620,7 @@ touching enforcement machinery.
   loud failure.
 - Everything content-hashed and resumable.
 - Human sign-off at outline and final stages: no automated check
-  verifies the argument is *good*, only that it is *grounded*.
+  verifies the argument is *good*, only that it is *backed by sources*.
 
 ---
 
@@ -633,7 +635,7 @@ principles above imply. §5 has the status table.
    `chitragupta/core/corpus/bib_reader.py` handles the real format quirks. Zotero's
    `file` field is `Description:path:mimetype`, `;`-separated per attachment,
    with relative paths anchored to the `.bib` file's own directory
-   (`docs/ZOTERO.md` documents the trap this avoids); brace-matches
+   (`docs/IMPORT-CORPUS.md` documents the trap this avoids); brace-matches
    entries to their true end rather than naive `\n}` matching, which
    truncates entries with multi-line fields.
 2. **Parsing**: `chitragupta/core/corpus/pdf_text/` extracts text per PDF (`pdftotext
@@ -747,8 +749,8 @@ principles above imply. §5 has the status table.
 
 - The deterministic plane gets ordinary unit/CI tests (fixtures of bib
   files, PDFs, drafts with planted violations). This repository holds
-  itself to 100% line and branch coverage on both CI legs, Linux and
-  Windows (`DEVELOPER-AGENTS.md`).
+  itself to 100% line and branch coverage, which CI checks on Linux; its
+  Windows leg runs the tests and measures none (`DEVELOPER-AGENTS.md`).
 - The gates get adversarial fixtures: drafts with fabricated citekeys,
   planted verbatim runs, planted paraphrases. The pipeline catches
   every planted violation, or the test fails.
@@ -779,24 +781,24 @@ Every principle in §3 is built:
 | Language quality: dialect recording, deterministic style/defect-marker check, automatic invocation, copy-edit revision path | Built: `python -m chitragupta.draft style`, a vendored-Vale review aid; a non-blocking hook and a step in every skill invoke it automatically; `draft-reviser`'s copy-edit mode is the sanctioned edit path. Advisory, never a gate, by the same reasoning as the overlap gate: a recorded target can be wrong in a way a ledger entry cannot |
 | Multi-language plumbing (render metadata, non-English reference connectives, non-English retrieval/OCR) | **Explicitly parked**, not merely absent: each of the three was fully designed in its own issue, then closed "not a priority" |
 | Book-scale: spec/outline sign-off, unit decomposition, consistency registries, book assembly | Built; see [WRITE-A-BOOK.md](WRITE-A-BOOK.md) |
-| Topic discovery: topic graph, phrase-to-topic resolution with a cross-encoder precision tier, extractive overviews, gold-set benchmark, offline HTML map | Built: LLM-free end to end, every relation explainable by naming citekeys; see [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) and §"Five more" above for what those systems contributed and what was refused |
+| Topic discovery: topic graph, phrase-to-topic resolution with a cross-encoder precision tier, extractive overviews, gold-set benchmark, and the webapp's Topics views | Built: LLM-free end to end, every relation explainable by naming citekeys; see [TOPIC-DISCOVERY.md](TOPIC-DISCOVERY.md) and §"Five more" above for what those systems contributed and what was refused |
 
 Competitive position: **commercial tools (Paperguide, SciSpace, Jenni,
 ThesisAI, ...) remain feature supersets as products, but Chitragupta's
-architecture is ahead of them on grounding**. It does closed-corpus
-overlap detection across all three PAN-literature tiers, with a
-measured, on-the-record decision about where a second blocking gate
-would and would not help, which none of the commercial tools publish
-enough to even ask about.
+architecture is ahead of them on backing claims with sources**. It does
+closed-corpus overlap detection across all three PAN-literature tiers,
+with a measured, on-the-record decision about where a second blocking
+gate would and would not help, which none of the commercial tools
+publish enough to even ask about.
 
 ### 📕 5.2 Book scale
 
-What raises the ceiling from chapter/report scale to book scale is
-built and described in full in
-[WRITE-A-BOOK.md](WRITE-A-BOOK.md). It depended on none of the tracks
-above, but benefits from all of them, since every gate and every
-review aid built there applies per-unit at book scale, which is what
-makes a 300-page grounded document tractable at all. Its four parts:
+What raises the ceiling from chapter/report scale to book scale is built
+and described in full in [WRITE-A-BOOK.md](WRITE-A-BOOK.md). It depended
+on none of the tracks above, but benefits from all of them, since every
+gate and every review aid built there applies per-unit at book scale,
+which is what makes a 300-page document drawn from sources tractable at
+all. Its four parts:
 
 1. **A spec/outline artifact with human sign-off before any prose.** The
    smallest piece, and independently useful at chapter scale: an

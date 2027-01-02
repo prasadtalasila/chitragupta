@@ -1,7 +1,5 @@
 # 📋 Webapp cheat sheet
 
-**Terminal twin:** [CLI cheat sheet](../CLI-CHEATSHEET.md).
-
 Status: **reference.**
 
 Where to click, by what you want to do. A step such as **Backup ›

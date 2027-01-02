@@ -1,8 +1,5 @@
 # 🖍 Drawing a figure: the `figure-drawer` skill
 
-**Webapp twin:**
-[TL;DR summaries and figures in the webapp](web/FIGURES-AND-TLDR.md).
-
 Status: **how-to.**
 
 A figure is drawn once as TikZ for the PDF and once as ASCII for every

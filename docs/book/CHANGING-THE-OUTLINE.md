@@ -6,9 +6,8 @@ For a book that has outgrown its signed outline: a chapter to add, drop,
 split or move. A change to a chapter's prose is `draft-reviser`'s job and
 needs none of this.
 
-**The book is the outline.** Every assembly writes `book.tex` afresh from
-the signed outline and the units accepted under it, and prints nothing
-else.
+Every assembly writes `book.tex` afresh from the signed outline and the
+units accepted under it, and prints nothing else.
 
 ## 🧭 The loop
 

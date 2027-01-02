@@ -1,7 +1,5 @@
 # 🔬 Write a deep-research report, start to finish
 
-**Webapp twin:** [Write a draft in the webapp](web/WRITING-A-DRAFT.md).
-
 Status: **tutorial.**
 
 **Written for** an author who wants a multi-perspective, contradiction-
@@ -111,7 +109,7 @@ decision the twin serves?" is a deep-research question.
 research group, a decision you have to make, or the background section of
 something larger.
 
-**The depth** is a dial you set when you ask:
+**The depth** is yours to set when you ask:
 
 | Depth | Perspectives | Interview rounds | Section writers |
 | --- | --- | --- | --- |
@@ -151,6 +149,14 @@ Set the dialect with the command:
 ```bash
 chitragupta draft dossier set-language \
     content/drafts/deep-research-fidelity.md en-GB
+```
+
+If you have a [reader card](PROFILES.md) for this reader, name it too,
+and the skill writes for it: which terms to use freely, which to explain,
+and which wrong beliefs to put right.
+
+```bash
+chitragupta draft dossier set-card content/drafts/deep-research-fidelity.md my-reader
 ```
 
 A filled-in deep-research `scope.md` (the whole file is at
@@ -215,7 +221,7 @@ chitragupta draft dossier init \
 ```
 
 The four fields are the same as every genre: `brief:` (steering, never
-printed), `claim:` (your prose, grounded or reported), `queries:` (run
+printed), `claim:` (your prose, backed or reported), `queries:` (run
 verbatim), `picks:` (passages you chose, filed verbatim under the
 section). A complete example is at
 [`examples/dossiers/deep-research/outline.md`](examples/dossiers/deep-research/outline.md).
@@ -246,7 +252,7 @@ either.
 | Phase | What happens | What you do |
 | --- | --- | --- |
 | **1. Perspective discovery** | Names the perspectives to interview: typically the Practitioner, the Academic, the Skeptic, the Adoption/Incentives analyst, the Historian, plus a basic-fact pass | **Read the list, and interrupt to change it.** A perspective that does not fit your question wastes a whole interview; one you add can be the report's best section |
-| **2. Grounded interviews** | One subagent per perspective, in parallel, each searching the corpus and citing only real citekeys | Nothing, but watch for a perspective reporting that it found nothing |
+| **2. Interviews** | One subagent per perspective, in parallel, each searching the corpus and citing only real citekeys | Nothing, but watch for a perspective reporting that it found nothing |
 | **3. Contradiction map** | Direct contradictions, strongest vs weakest evidence, the resolving question, universal agreement, and the blind spot nobody's searches reached | **Read this closely.** It is the most useful artefact of the whole run, whatever the report ends up saying |
 | **4. Outline** | Turns the map into a section plan | **Redirect it now if it is wrong**, before writing starts. Cheap now, expensive after five sections exist |
 | **5. Cited section writing** | One writer per section, in parallel, from pre-vetted citekeys | Nothing |
@@ -310,9 +316,6 @@ than the draft:
 chitragupta review results content/drafts/deep-research-fidelity.md
 ```
 
-In the webapp these aids are on **Review › Checks**, and `draft style` is on
-**Review › Style** ([Review a draft in the webapp](web/REVIEW.md)).
-
 An agent can also read the report as its reader, and report what that reader
 cannot follow ([PROFILES.md](PROFILES.md)).
 
@@ -327,7 +330,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a deep-research report.
+`--accept`.
 
 This genre produces the longest agendas, because it makes the most
 claims. For the fidelity report (the fixed "How to read this" paragraph,

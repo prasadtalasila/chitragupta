@@ -372,11 +372,12 @@ the model and package source before enabling that layer. See
 ### Local webapp
 
 `webapp --setup` is a second, smaller server: the same loopback binding,
-checks and token, three routes that read and write `config.toml`, and no
-agent. The normal webapp has no route that edits configuration, and an agent
-may not run `webapp`, `config set` or `config wizard`. A save is refused when
-the config loader would refuse the file, or when `content.dir` would widen the
-folder commands work inside.
+checks and token, three routes that read and write `config.toml`, one
+that runs `doctor`, and no agent. The normal webapp has no route that
+edits configuration, and an agent may not run `webapp`, `config set` or
+`config wizard`. A save is refused when the config loader would refuse
+the file, or when `content.dir` would widen the folder commands work
+inside.
 
 `chitragupta webapp`, in the base install, serves the
 webapp, a page built from `frontend/` into `assets/webapp/app/`, and
@@ -579,66 +580,63 @@ printed for them:
   `review synthesis`. The gate runs with no `CHITRAGUPTA_GATE_CALLER`,
   so it records nothing, and a test compares the whole project tree
   before and after every input.
-- **Every other read view takes only what its command reads.**
-  Their rows under `chitragupta/webapp/_routes/` share one handler, but
-  for the ten described below. It refuses, with `422`, a query parameter
-  the route does not declare before anything else runs, so `write`,
-  `apply`, `log`, `origin`, `formats`, `accept` and `baseline` never
-  reach a builder that would write. It bounds every value (a string 1 to
-  512 characters, a list at most 64 items, a number within a ceiling) and
+- **Every other read view takes only what its command reads.** Their
+  rows under `chitragupta/webapp/_routes/` share one handler, but for
+  the ten described below. It refuses, with `422`, a query parameter the
+  route does not declare before anything else runs, so `write`, `apply`,
+  `log`, `origin`, `formats`, `accept` and `baseline` never reach a
+  builder that would write. It bounds every value (a string 1 to 512
+  characters, a list at most 64 items, a number within a ceiling) and
   calls the command's builder on the one core thread, under the
   read-only scope. The editor's spelling check is a `POST`,
   `/api/draft/style/live`, because it carries the unsaved text: it takes
   a draft under `content/drafts/` and at most a save's length of text,
   writes nothing, and runs in a child of its own, as below, as do its
-  suggestions. A read of a verb marked slow on its `Invocation`
-  (`review verbatim scan`, `review agenda`, `review support`), and the
-  verbatim cards' read, runs instead in a child of its own that runs
+  suggestions. A read of a verb marked slow on its `Invocation` (`review
+  verbatim scan`, `review agenda`, `review support`), and the verbatim
+  cards' read, runs instead in a child of its own that runs
   `chitragupta/webapp/_spare_worker.py`'s `main` with the server's
-  interpreter, package, project and current environment, under the
-  same scope; it serves that one call and exits, the call and its
-  answer cross only the pipes between the server and that child (a
-  program the call starts gets the null device as its input, never
-  those pipes), and
+  interpreter, package, project and current environment, under the same
+  scope; it serves that one call and exits, the call and its answer
+  cross only the pipes between the server and that child (a program the
+  call starts gets the null device as its input, never those pipes), and
   the server ends every such child when it stops, a forced stop
   included. A child whose server dies before taking its answer ends
   itself, part-way through its call, and first ends the pandoc and TeX
   engine of a render it started: a file the verb writes whole (a
-  temporary file, then a rename) is never left half-written, though
-  its temporary file may stay, while one it writes in place (a review
+  temporary file, then a rename) is never left half-written, though its
+  temporary file may stay, while one it writes in place (a review
   report's `.md`, the files pandoc writes for a render, the authorship
   journal it appends to) may be. A stopping server closes each child's
   input, which the child reads as its server gone, and kills only a
-  child still running 5 seconds later, all children counted together;
-  a child ended either way leaves the same. Every
-  review report the webapp files runs in such a child too. At most
-  `[checks].workers` of them run, slow ones taking at most
-  `[checks].slow_workers`, and at most eight more than that run or wait; a
-  request past that is refused with `409`, saying the queue is full, and
-  one identical
-  (same verb, arguments and mode) to one running or waiting is
-  dropped with `503`; neither runs, and a waiting one
-  whose client has left is dropped before it starts. The every-dossier
-  drift read (`GET /api/draft/dossier/status?all=true`) runs in the
-  same lane under the same scope, but its identical duplicate
-  is waited out and then run, never answered `503`, and the wait ends
-  when its client leaves. A confirmation that is slow to work out runs in
-  such a child too, in two slots of its own with eight waiting; an
-  identical one on unchanged files is joined, never dropped, which is safe
-  because it writes nothing. A test fails
-  when a route accepts a field that selects one of the command's write
-  rows in the tier table. The three
-  review aids that always file (`provenance`, `agenda`, `digest`) run
-  with filing off under that scope, and `figure sync` runs only as
-  `--check`. A test snapshots `content/` and `papers/` around every
-  view, cold and warm, and around the CLI's own runs, and finds nothing
-  changed but the search caches, `content/overlap/` and
-  `content/chroma/`, which chromadb rewrites whenever a process opens
-  the embedding index, the CLI's included.
-  The ten rows of `_routes/legacy_reads.py` have a second handler, and an
-  undeclared parameter reaches no builder there either: six refuse it with
-  `422` before the core runs, and `retrieve search`, `tldr show`, `figures`
-  and `dossier list` ignore it.
+  child still running 5 seconds later, all children counted together; a
+  child ended either way leaves the same. Every review report the webapp
+  files runs in such a child too. At most `[checks].workers` of them
+  run, slow ones taking at most `[checks].slow_workers`, and at most
+  eight more than that run or wait; a request past that is refused with
+  `409`, saying the queue is full, and one identical (same verb,
+  arguments and mode) to one running or waiting is dropped with `503`;
+  neither runs, and a waiting one whose client has left is dropped
+  before it starts. The every-dossier drift read (`GET
+  /api/draft/dossier/status?all=true`) runs in the same lane under the
+  same scope, but its identical duplicate is waited out and then run,
+  never answered `503`, and the wait ends when its client leaves. A
+  confirmation that is slow to work out runs in such a child too, in two
+  slots of its own with eight waiting; an identical one on unchanged
+  files is joined, never dropped, which is safe because it writes
+  nothing. A test fails when a route accepts a field that selects one of
+  the command's write rows in the tier table. Three of the review aids
+  that always file (`provenance`, `agenda`, `digest`) run with filing
+  off under that scope, `review reader` is asked only for what it holds,
+  and `figure sync` runs only as `--check`. A test snapshots `content/`
+  and `papers/` around every view, cold and warm, and around the CLI's
+  own runs, and finds nothing changed but the search caches,
+  `content/overlap/` and `content/chroma/`, which chromadb rewrites
+  whenever a process opens the embedding index, the CLI's included. The
+  ten rows of `_routes/legacy_reads.py` have a second handler, and an
+  undeclared parameter reaches no builder there either: six refuse it
+  with `422` before the core runs, and `retrieve search`, `tldr show`,
+  `figures` and `dossier list` ignore it.
 - **Every path a read route takes is confined to the project.**
   `confined()` (`webapp/_paths.py`) joins the path to the project
   root, resolves its links, and refuses with `403` one that lands
@@ -662,8 +660,8 @@ printed for them:
   in a body is confined as above; an output path is confined to
   `content/rendered/` or `content/review/` (`OUTPUTS`, `RENDERED`), so
   a typed draft path can never be overwritten. The builder runs on the
-  one core thread as a person's click, unrestricted, or, for a slow
-  verb (a render, the scan, support and agenda reports), in one of the
+  one core thread as a person's click, unrestricted, or, for a render
+  and every review report, in one of the
   same children under the same scope and the same bounds, and a second
   request for the same output while the first runs is dropped with
   `503` until that call ends, even after its client has gone. No module

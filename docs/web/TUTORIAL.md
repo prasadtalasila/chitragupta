@@ -14,8 +14,7 @@ the optional step 9.
 
 You need:
 
-- **chitragupta**, installed with `pip install chitragupta-cli`
-  ([PACKAGING.md](../PACKAGING.md) has the details).
+- **chitragupta**, installed with `pip install chitragupta-cli`.
 - **`pdftotext`**, which reads the PDFs. `chitragupta doctor` says
   whether you have it.
 - **One coding agent**: Claude Code, Codex or OpenCode. The webapp does
@@ -70,7 +69,8 @@ can search or check anything.
    stale 0." The status bar now says when the last sync was.
 
 The console shows the command that ran, `chitragupta corpus sync`. Every
-button does this, so you can always see what happened.
+button that runs a command does this, so you can always see what
+happened.
 
 > **Tip:** Run Sync again whenever you add papers. It reads only what is
 > new or changed.

@@ -229,7 +229,14 @@ HEAD=12 show 2 draft unit contract "$BOOK" ch-staleness
 HEAD=8 show 2 draft registry build "$BOOK"
 
 say "53. style fix -- apply one finding's one-step fix"
-HEAD=8 show 2 draft style fix "$DRAFT" f135939
+FIXED=content/drafts/dt-overview/wordy.md
+printf '# A wordy draft\n\nWe measure a twin in order to trust it.\n' >"$FIXED"
+show 1.5 draft style "$FIXED"
+FINDING=$("$PY" -m chitragupta.draft style "$FIXED" --json | "$PY" -c 'import json, sys; print(json.load(sys.stdin)["drafts"][0]["findings"][0]["occurrences"][0]["id"])')
+show 1.5 draft style fix "$FIXED" "$FINDING"
+printf '$ tail -1 %s\n' "$FIXED"
+tail -1 "$FIXED"
+pause 2
 
 say "54. digest -- a verbatim study digest of a topic"
 HEAD=10 show 2 review digest "$DRAFT"

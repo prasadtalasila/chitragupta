@@ -1,7 +1,5 @@
 # 📖 Build the registries
 
-**Webapp twin:** [Write a book in the webapp](../web/WRITING-A-BOOK.md).
-
 Status: **tutorial**, step 5 of [Write a book](../WRITE-A-BOOK.md).
 
 You need at least one accepted unit

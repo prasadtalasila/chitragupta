@@ -722,8 +722,8 @@ way.
 - Serve the model **out of process** (a local vLLM endpoint or an API)
   instead of importing it. `adapters` pins `transformers` to
   `>=4.57.6,<4.58.0`, a single-patch window, and most current
-  vision-language models want newer. Importing one into the `enrich` venv
-  turns the next `poetry lock` into a fight.
+  vision-language models want newer. Importing one into the `enrich`
+  venv turns the next `uv lock` into a fight.
 - Advisory only, exit 0, in the review layer. This is a Layer 2
   (generative) capability and must not become a corpus-layer artefact,
   because it is not deterministic.
