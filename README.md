@@ -95,21 +95,28 @@ dismissing its suggestions.
 
 ## 🔑 What keeps a draft honest
 
-Language models asked for a literature review invent a large share of
-their citations, and invented references have reached published papers.
-Chitragupta has one rule against that:
+A language model writes fluently whether or not a source supports it.
+Chitragupta checks the text from several sides, while you write and
+after:
 
-> **A citekey may only be used if it appears in your own `.bib` export
-> *and* was picked up into the ledger by a real parse of a real PDF.**
+1. **Real citations only.** The citation gate stops a draft that cites a
+   paper your corpus does not hold, so an invented reference never
+   reaches the finished document.
+2. **Claims linked to your papers.** Each citation can show the passage
+   behind it. Reviews point out claims with no citation, and citations
+   whose source does not seem to support them.
+3. **Plagiarism checks.** The draft is compared with every paper in the
+   corpus, cited or not, for copied and closely reworded passages.
+   Quotations are checked against the source's exact words.
+4. **Writing standards.** Spelling, dialect, acronyms, wordiness, and
+   the numbering of figures, tables and equations are checked against
+   one house standard, with a one-step fix where there is one.
+5. **Feedback as you write.** In the webapp's editor, misspelt words are
+   underlined as you type, and findings appear as cards beside the lines
+   they are about. Select a passage to have the agent suggest a rewrite.
 
-The *citation gate* enforces it mechanically. It is the one check that
-can stop a draft: a citation your corpus does not hold sends the draft
-back to be rewritten. So "the corpus does not contain this" is a
-frequent and deliberate answer.
-
-Everything else is advice. A review shows you the evidence, such as the
-passage behind a citation or the sentence that matches a source too
-closely, and you decide.
+Only the first can stop a draft. The others show you the evidence, and
+you decide.
 
 ## 🚀 Quickstart
 
