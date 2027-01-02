@@ -401,7 +401,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a textbook chapter.
+`--accept`.
 
 A chapter that cites lightly produces a short agenda, and that is the
 expected shape here (the fixed "How to read this" paragraph and the

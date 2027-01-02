@@ -46,7 +46,7 @@ For a draft you decide to call `dt/survey`:
 
 Every citekey in that draft appears in your own `.bib` export **and** was
 picked up by a real parse of a real PDF. The gate in step 6 enforces
-this, and it is the one guarantee the pipeline exists to make.
+this.
 
 ## 🔧 Before you start
 
@@ -407,8 +407,7 @@ plausible sentence.
 
 ## ✅ Step 6: gate, references, render
 
-The skill runs these itself. Run them yourself after any hand edit; this
-is the sequence that turns a draft into a document.
+The skill runs these itself. Run them yourself after any hand edit.
 
 **The gate** is the one hard check in this pipeline:
 
@@ -500,8 +499,7 @@ chitragupta review results content/drafts/dt/survey.md
 
 ### The agenda: all of them as one worklist
 
-[AGENDA.md](AGENDA.md) explains every section of an agenda file in
-full; what follows is the short version for this genre.
+[AGENDA.md](AGENDA.md) explains every section of an agenda file in full.
 
 Instead of reading each report in turn, merge them:
 

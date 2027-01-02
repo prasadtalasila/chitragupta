@@ -12,13 +12,13 @@ how to read a report and record an exception. The figures are files in
 
 **Catches.** Two nodes whose boxes intersect. Target: the pair,
 `a+b`. A zone containing its nodes is not an overlap, though two nodes
-stacked on one place are, each box holding the other. In a file with
-more than one `tikzpicture`, nodes are compared only within their own
-picture, since each has its own frame. Nor is a
-tag on a line (that is [`c6-tag-covered`](CONNECTORS.md#c6-tag-covered)),
-a round node under 7mm, such as a step badge, or an undrawn node that is empty or
-only groups others. Every other node TikZ drew is measured; an unnamed one
-is named by its centre, `(x,y)` in mm.
+stacked on one place are, each box holding the other. Nor is a tag on a
+line (that is [`c6-tag-covered`](CONNECTORS.md#c6-tag-covered)), a round
+node under 7mm, such as a step badge, or an undrawn node that is empty
+or only groups others. Every other node TikZ drew is measured; an
+unnamed one is named by its centre, `(x,y)` in mm. In a file with more
+than one `tikzpicture`, nodes are compared only within their own
+picture, since each has its own frame.
 
 Faulty: a negative gap puts `index` on top of `parse`.
 

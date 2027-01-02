@@ -109,7 +109,7 @@ decision the twin serves?" is a deep-research question.
 research group, a decision you have to make, or the background section of
 something larger.
 
-**The depth** is a dial you set when you ask:
+**The depth** is yours to set when you ask:
 
 | Depth | Perspectives | Interview rounds | Section writers |
 | --- | --- | --- | --- |
@@ -330,7 +330,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a deep-research report.
+`--accept`.
 
 This genre produces the longest agendas, because it makes the most
 claims. For the fidelity report (the fixed "How to read this" paragraph,

@@ -158,4 +158,4 @@ show:
 
 The report and the redline are for reading: never gated, never submitted,
 and never a source for another draft. The deliverable is the rendered
-draft, not the redline.
+draft.

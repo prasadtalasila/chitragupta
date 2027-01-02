@@ -59,45 +59,44 @@ the review aids." width="704">
 
 | Stage | What you can do |
 | --- | --- |
-| **Build a corpus** | Import from Zotero, a BibTeX file or a folder of PDFs, then parse every paper into text, figures and equations you can search and read |
-| **Explore it** | Ask your papers a question and keep the answer; map their topics and how they connect; see which papers yours cite and which you are missing |
-| **Plan** | Declare an outline with briefs, claims and queries; start from a skeleton of points you can cut and reorder; say who the reader is with a reader card; learn a style from example papers |
-| **Write** | Draft a survey, thesis chapter, textbook chapter, tutorial, deep-research report or verbatim digest, with figures drawn for it |
-| **Revise** | Edit by hand or ask the agent; rewrite a passage you select; carry a section to another draft; compare, snapshot and roll back versions |
-| **Review** | Run thirteen checks: what supports each citation, copied wording, exact quotations, uncited claims, coverage, figures, and whether your reader could follow it |
-| **Assemble a book** | Sign off an outline, accept chapters one by one, keep terms and cross-references consistent, and build one LaTeX book with its PDF |
-| **Publish and keep** | Render to PDF, Word, LaTeX or Markdown with a numbered reference list; export a draft with its whole record, and restore it elsewhere |
+| Build a corpus | Import from Zotero, a BibTeX file or a folder of PDFs, then parse every paper into text, figures and equations you can search and read |
+| Explore it | Ask your papers a question and keep the answer; map their topics and how they connect; see which papers yours cite and which you are missing |
+| Plan | Declare an outline with briefs, claims and queries; start from a skeleton of points you can cut and reorder; say who the reader is with a reader card; learn a style from example papers |
+| Write | Draft a survey, thesis chapter, textbook chapter, tutorial, deep-research report or verbatim digest, with figures drawn for it |
+| Revise | Edit by hand or ask the agent; rewrite a passage you select; carry a section to another draft; compare, snapshot and roll back versions |
+| Review | Run thirteen checks: what supports each citation, copied wording, exact quotations, uncited claims, coverage, figures, and whether your reader could follow it |
+| Assemble a book | Sign off an outline, accept chapters one by one, keep terms and cross-references consistent, and build one LaTeX book with its PDF |
+| Publish and keep | Render to PDF, Word, LaTeX or Markdown with a numbered reference list; export a draft with its whole record, and restore it elsewhere |
 
 [docs/FEATURES.md](docs/FEATURES.md) lists every feature.
 
 ## 🤝 How you work with it
 
-**In the browser or the terminal.** `chitragupta webapp` opens a local
-app: your drafts beside their steps and findings, the corpus with its
-papers and topic graph, a book screen, and the agent in a pane of its
-own. The `chitragupta` command does the same work from a terminal, and
-both run the same code.
+`chitragupta webapp` opens a local app in the browser: your drafts
+beside their steps and findings, the corpus with its papers and topic
+graph, a book screen, and the agent in a pane of its own. The
+`chitragupta` command does the same work from a terminal, and both run
+the same code.
 
-**With the agent you already use.** Ask in ordinary words, such as
+You talk to the coding agent you already use, in ordinary words, such as
 "write a survey section on digital twin composability". Eighteen skills
-cover writing, revising, reviewing, figures and books. What the agent may
-run or change without asking you first is limited by a written policy.
+cover writing, revising, reviewing, figures and books. A written policy
+limits what the agent may run or change without asking you first.
 
-**Over months, not one session.** Every draft keeps a *dossier*: its
-scope, reader, evidence, rejected sources, your steering and its
-versions. A later session picks the draft up from there, so a change is
-an edit and not a rewrite. The dossier also records who wrote which
-words, you, a co-author or the agent.
+Every draft keeps a *dossier*: its scope, reader, evidence, rejected
+sources, your steering and its versions. Months later, a new session
+picks the draft up from there and changes only what you ask for. The
+dossier also records who wrote which words: you, a co-author or the
+agent.
 
-**In your own voice.** You can write sections yourself and have their
-claims backed by your papers, and teach it your preferences by accepting
-or dismissing its suggestions.
+You can write sections yourself and have their claims backed by your
+papers. Chitragupta also learns your preferences as you accept or
+dismiss its suggestions, and asks before it remembers one.
 
 ## 🔑 What keeps a draft honest
 
 A language model writes fluently whether or not a source supports it.
-Chitragupta checks the text from several sides, while you write and
-after:
+Chitragupta checks the text while you write and after, in five ways:
 
 1. **Real citations only.** The citation gate stops a draft that cites a
    paper your corpus does not hold, so an invented reference never

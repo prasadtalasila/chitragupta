@@ -126,8 +126,8 @@ model's default. Six preferences have that shape:
 - **The boilerplate allowlist (built).** `content/verbatim_allowlist.toml`
   is per-host, gitignored data on the same footing as `config.toml`. A
   phrase waved through once is not re-flagged in the next draft on the
-  *same* host. "Auditable" means "in this host's own file," not "visible
-  in the project's git history." See
+  *same* host. The record is in this host's own file, not in the
+  project's git history. See
   [PLAGIARISM.md](PLAGIARISM.md#-the-boilerplate-allowlist).
 - **Terms no prose rule should report (built).**
   `content/style/style_exceptions.toml` holds them for every draft in the
@@ -146,7 +146,7 @@ model's default. Six preferences have that shape:
 
 The loop proposes and the human accepts at this level too. A loop that
 rewrote its own standards from its own accepted-edit statistics would be
-a machine revising the terms of its own supervision.
+setting the rules it is supervised by.
 
 So a cross-draft pass may *report* that `en-GB` was chosen four times out
 of four, or that a term is defined three ways, and may offer the edit. It
@@ -174,7 +174,7 @@ invocation, on which the prose class of
 render-language items and multilingual corpus support are unrelated to
 this loop.
 
-The detector is decidable but not a gate, for a narrower reason than
-"prose is soft": the gate is measured against the ledger, which is ground
-truth, and a dialect check against a line someone typed, which can be
-wrong or stale. See [ARCHITECTURE.md](ARCHITECTURE.md)'s "Layer 4".
+The detector is decidable but not a gate, because the gate is measured
+against the ledger, which is ground truth, and a dialect check against a
+line someone typed, which can be wrong or stale. See
+[ARCHITECTURE.md](ARCHITECTURE.md)'s "Layer 4".

@@ -177,8 +177,8 @@ shares papers** and **Path · semantic**, never fused into one weight.
 The answer lists every hop with its evidence (the shared citekeys, or
 the bridging pair), each opening its paper, and the Graph draws the
 path, with any topic it passes through. "No path over shared papers" is
-a valid answer, and often the interesting one. A path is walked over the
-whole graph whatever the filters, and a hop that leaves them says so.
+a valid answer. A path is walked over the whole graph whatever the
+filters, and a hop that leaves them says so.
 
 ## 🚫 Why is there *no* edge here?
 

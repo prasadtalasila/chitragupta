@@ -119,8 +119,7 @@ next heading.
 Sending a paper with no detectable abstract whole to an LLM for 100-120
 words is **declined**, not deferred
 ([FEATURE-ROADMAP.md](https://github.com/prasadtalasila/chitragupta/blob/main/docs/FEATURE-ROADMAP.md#-what-is-deliberately-not-proposed)
-carries the row). The reasons follow, so whoever reopens it need not
-re-derive them.
+carries the row).
 
 ### 📈 Measured: the papers without abstracts are the long ones
 

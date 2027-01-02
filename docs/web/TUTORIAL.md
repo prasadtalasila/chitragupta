@@ -68,8 +68,8 @@ can search or check anything.
 3. Wait a few seconds for "Parsed 5, skipped 0, failed 0, no PDF 0,
    stale 0." The status bar now says when the last sync was.
 
-The console shows the command that ran, `chitragupta corpus sync`. Every
-button does this, so you can always see what happened.
+The console shows the command that ran, `chitragupta corpus sync`. Every button
+that runs a command does this, so you can always see what happened.
 
 > **Tip:** Run Sync again whenever you add papers. It reads only what is
 > new or changed.

@@ -457,7 +457,7 @@ worklist. It never runs an aid itself, and it names any aid whose report
 is absent. [AGENDA.md](AGENDA.md) explains every section of the file;
 [WRITE-A-SURVEY.md's step 7](WRITE-A-SURVEY.md#the-agenda-all-of-them-as-one-worklist)
 covers the `[unattended]`/`[surfaced]` classes, `--baseline` and
-`--accept`. What follows is the part specific to a thesis chapter.
+`--accept`.
 
 For the methods chapter we have been building, the report reads like
 this (the fixed "How to read this" paragraph, the `claim-support` items,

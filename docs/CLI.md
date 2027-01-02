@@ -68,14 +68,13 @@ hooks as `python` ([HOOKS.md](HOOKS.md#-the-launcher-contract)).
 | 2 | **`.venv-full/bin/python`**: venv with the base install | `chitragupta.corpus sync` (`bibtexparser`), `chitragupta webapp` (`fastapi`, `uvicorn`) |
 | 3 | **`.venv-full/bin/python`**: venv with the `enrich` extra | `chitragupta.enrich`; the embedding search (`embed_index.search()`) that `deep-research`'s agents and `draft-reviser` may use |
 
-Tier 1 is deliberate. The chain that enforces the one rule
-(`chitragupta.draft gate` -> `chitragupta.draft references` ->
-`chitragupta.draft render`) imports nothing outside the standard
-library, so a broken, missing or wrong-Python virtual environment
-cannot block it
-([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)).
-`draft render` shells out to `pandoc` and LuaLaTeX, and
-`review verbatim` to `pdftotext`; those are OS packages.
+The tier 1 chain that enforces the one rule (`chitragupta.draft gate` ->
+`chitragupta.draft references` -> `chitragupta.draft render`) imports
+nothing outside the standard library, so a broken, missing or
+wrong-Python virtual environment cannot block it
+([ARCHITECTURE.md](ARCHITECTURE.md#-which-interpreter-and-why)). `draft
+render` shells out to `pandoc` and LuaLaTeX, and `review verbatim` to
+`pdftotext`; those are OS packages.
 
 A `pip install`ed project has one environment, so only the `enrich`
 extra matters there. An installed project has no `chitragupta/` beside
@@ -867,11 +866,10 @@ else. A paper of kind `external` is outside your corpus: it has an
 OpenAlex ID and no citekey, so a draft cannot cite it. A corpus paper
 marked `not in ledger` cannot be cited either, until a sync records it.
 
-**The filters are not a fixed list.** The core deduces them from the
-attributes of the papers in the network, so an attribute that a later
-importer adds is a filter at once. `--fields` prints the names and
-values yours has, with at most the eight most frequent values of each;
-`--json` lists them all:
+**The core deduces the filters** from the attributes of the papers in
+the network, so an attribute that a later importer adds is a filter at
+once. `--fields` prints the names and values yours has, with at most the
+eight most frequent values of each; `--json` lists them all:
 
 ```console
 $ chitragupta corpus citations --fields
@@ -1682,9 +1680,9 @@ the outline `spec` owns; writes only
 
 `--source` is repeatable and part of the input digest, which covers the
 inputs only, never the unit's prose. `accept` **invokes the citation
-gate, it does not replace it**: nothing here is a second gate.
-`accept-many` is a person's: the approval policy denies it to an agent,
-which accepts one unit at a time.
+gate** and adds no second gate of its own. `accept-many` is a person's:
+the approval policy denies it to an agent, which accepts one unit at a
+time.
 
 `status --json` also gives `chapters`, each with a `state`: `accepted`
 when every unit is, `stale` when any is, `unwritten` when every unit is,
@@ -2428,20 +2426,20 @@ compile is a finding on that figure.
 
 #### 📏 It measures; it never places
 
-**Nothing here computes where a node should go.** TikZ does the layout,
-and this reads back the boxes TikZ decided. Fix a finding by changing
-what you asked TikZ for (a `sibling distance`, a `row sep`), not by
-nudging a coordinate until the number moves; when a finding and your
-own eyes disagree, the eyes win ([TIKZ-STYLE.md](TIKZ-STYLE.md)). A
-picture that names no nodes reports `nothing-measurable` rather than a
-clean result, so name the nodes you draw. The edge list is recovered
-from the source; confirming it against the prose is the author's job.
+TikZ does the layout, and this reads back the boxes TikZ decided. Fix a
+finding by changing what you asked TikZ for (a `sibling distance`, a
+`row sep`), not by nudging a coordinate until the number moves; when a
+finding and your own eyes disagree, the eyes win
+([TIKZ-STYLE.md](TIKZ-STYLE.md)). A picture that names no nodes reports
+`nothing-measurable` rather than a clean result, so name the nodes you
+draw. The edge list is recovered from the source; confirming it against
+the prose is the author's job.
 
 ### 📊 `chitragupta review coverage`
 
 How much of what retrieval surfaced made it into a draft's citations.
-The report records its queries, since a coverage figure means nothing
-without knowing 62% *of what*.
+The report records its queries, since a coverage figure such as 62%
+means nothing without them.
 
 | Flag | Default | What it does |
 | --- | --- | --- |
@@ -2645,9 +2643,9 @@ a draft with none:
 | `--unit {paragraph,section,document}` | from `scope.md` | Measure at this unit instead. For a draft with no dossier, or to look at one deliberately at another scale |
 
 The report gives **spread** (distinct citekeys per unit) and, for a
-section, the **longest run of paragraphs on one citekey**. It counts
-and does not judge: no threshold, nothing acts on it unattended. A
-marker directly above a unit (no blank line) declares it deliberately
+section, the **longest run of paragraphs on one citekey**. It counts and
+does not judge: it has no threshold, and nothing acts on it unattended.
+A marker directly above a unit (no blank line) declares it deliberately
 single-source:
 
 ```markdown
@@ -2742,8 +2740,8 @@ explains digests, the report's fractions and classes, page notes, and
 the repair loop. It uses [`review quotation`](#-chitragupta-review-quotation)'s
 matcher, so it needs the Docling sidecars `chitragupta enrich --stages
 docling` writes; a source without one is reported as not checkable.
-Given a draft that is not a digest, it simply reports most of its prose
-as not copied. Its finding classes are `unsupported-text`,
+Given a draft that is not a digest, it reports most of its prose as
+not copied. Its finding classes are `unsupported-text`,
 `copy-mismatch`, `dangling-reference`, `repeated-text` and
 `unquoted-text`.
 

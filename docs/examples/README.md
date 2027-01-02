@@ -2,16 +2,16 @@
 
 Status: **reference.**
 
-Every file under `sample-project/` is a real output of the real pipeline,
+Every file under `sample-project/` is an output of the real pipeline,
 run against the five synthetic sample papers in
 `sample-project/papers/`. The documentation quotes these files
 throughout; this page is the map.
 
 - **The sources are synthetic.** The five "papers" were written purely
   as sample sources (each carries a notice; all are CC0), so their claims
-  are illustrative, not scholarship. The *machinery* is real: every
-  artefact came out of a real `corpus sync`, a real `draft gate` pass,
-  real review aids and real renders.
+  are illustrative, not scholarship. The runs are real: every artefact
+  came out of `corpus sync`, a `draft gate` pass, the review aids and the
+  renders.
 - **The drafts were written the way the pipeline writes drafts**: from
   logged retrieval over this corpus, citing only citekeys the ledger
   holds, each under 1,000 words.

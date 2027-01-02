@@ -100,7 +100,7 @@ you first meet them.
   ([PROFILES.md](PROFILES.md)). It is no *card* in the sense below.
 - **Known word**: a term that a draft's reader knows, marked by a person on a
   finding and kept in the draft's `scope.md`. In a book it is known from that
-  chapter onwards
+  chapter onwards.
 - **Read-through**: a separate agent reading a draft as the reader on a
   reader card, or as the reader its own `scope.md` describes. Its
   findings are the `reader` aid's report.
